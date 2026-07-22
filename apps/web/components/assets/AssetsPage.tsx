@@ -217,6 +217,7 @@ const COLORS = {
   savings: '#24b383',
   other: '#9a9a92',
   expense: '#e45f38',
+  trend: '#38bdf8',
 };
 
 const CHECK_THRESHOLDS = {
@@ -335,6 +336,21 @@ function elapsedDaysInMonth(month: string): number {
   const totalDays = daysInMonth(month);
   if (month !== currentMonthKey()) return totalDays;
   return Math.min(new Date().getDate(), totalDays);
+}
+
+// 최소자승법(OLS)으로 (day, cumulativeAmount) 점들에 직선을 맞춘다.
+function linearRegression(points: { x: number; y: number }[]): { slope: number; intercept: number } | null {
+  const n = points.length;
+  if (n < 2) return null;
+  const sumX = points.reduce((sum, p) => sum + p.x, 0);
+  const sumY = points.reduce((sum, p) => sum + p.y, 0);
+  const sumXY = points.reduce((sum, p) => sum + p.x * p.y, 0);
+  const sumXX = points.reduce((sum, p) => sum + p.x * p.x, 0);
+  const denominator = n * sumXX - sumX * sumX;
+  if (denominator === 0) return null;
+  const slope = (n * sumXY - sumX * sumY) / denominator;
+  const intercept = (sumY - slope * sumX) / n;
+  return { slope, intercept };
 }
 
 function composition(snapshot: Snapshot) {
@@ -1240,7 +1256,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                 <div>
                   <div className="text-sm font-bold text-text-primary">일별 누적 소비</div>
                   <div className="mt-1 text-xs font-semibold text-text-muted">
-                    {elapsedDays}/{totalDaysInSelectedMonth}일 기준 · 고정비 반영 페이스 비교
+                    {elapsedDays}/{totalDaysInSelectedMonth}일 기준 · 고정비 반영 페이스 · 선형 추세선 비교
                   </div>
                 </div>
                 <div className="text-right">
@@ -1645,10 +1661,12 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
 }
 
 function ExpenseCumulativeChart({ data, hasBudget }: { data: DailyExpense[]; hasBudget: boolean }) {
+  const trend = linearRegression(data.map((point) => ({ x: point.day, y: point.cumulativeAmount })));
   const chartData = data.map((point) => ({
     label: `${point.day}일`,
     spent: point.cumulativeAmount,
     pace: point.budgetPaceKrw,
+    trend: trend ? Math.max(0, trend.slope * point.day + trend.intercept) : undefined,
   }));
   const firstPoint = data[0];
   const lastPoint = data[data.length - 1];
@@ -1687,7 +1705,7 @@ function ExpenseCumulativeChart({ data, hasBudget }: { data: DailyExpense[]; has
             contentStyle={tooltipStyle}
 	            formatter={(value, name) => [
 	              money(Number(value ?? 0)),
-	              name === 'pace' ? '고정비 반영 페이스' : '누적 소비',
+	              name === 'pace' ? '고정비 반영 페이스' : name === 'trend' ? '선형 추세선' : '누적 소비',
 	            ]}
           />
           <Area
@@ -1710,6 +1728,18 @@ function ExpenseCumulativeChart({ data, hasBudget }: { data: DailyExpense[]; has
               strokeDasharray="5 4"
               dot={false}
               activeDot={{ r: 4, stroke: '#fbbf24', strokeWidth: 2, fill: 'var(--bg-card)' }}
+            />
+          )}
+          {trend && (
+            <Line
+              type="linear"
+              dataKey="trend"
+              name="trend"
+              stroke={COLORS.trend}
+              strokeWidth={1.8}
+              strokeDasharray="2 3"
+              dot={false}
+              activeDot={{ r: 4, stroke: COLORS.trend, strokeWidth: 2, fill: 'var(--bg-card)' }}
             />
           )}
         </ComposedChart>
