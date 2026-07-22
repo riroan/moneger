@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 import { formatNumber, formatDateOnly } from '@/utils/formatters';
 import { FaPlus } from 'react-icons/fa';
-import { MdEventRepeat, MdEdit, MdDelete, MdHistory, MdExpandMore, MdPieChart, MdSchedule, MdCheckCircle, MdAccessTime } from 'react-icons/md';
+import { MdEventRepeat, MdEdit, MdDelete, MdHistory, MdExpandMore, MdPieChart, MdSchedule, MdCheckCircle, MdAccessTime, MdPause, MdPlayArrow } from 'react-icons/md';
 import { RECURRING_EXPENSE_LIMITS } from '@/lib/constants';
 import { useModalStore } from '@/stores';
 import type { TransactionWithCategory } from '@/types';
@@ -239,17 +239,15 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                 >
                   {/* 상단: 토글 + 이름/메타 + 편집/삭제 */}
                   <div className="flex items-start gap-3">
-                    <button
-                      onClick={() => handleToggleActive(expense)}
-                      className={`w-11 h-11 rounded-[10px] flex items-center justify-center text-lg cursor-pointer transition-all hover:scale-105 shrink-0 ${
+                    <div
+                      className={`w-11 h-11 rounded-[10px] flex items-center justify-center text-lg shrink-0 ${
                         expense.isActive
                           ? 'bg-accent-coral/15 text-accent-coral'
                           : 'bg-gray-400/15 text-gray-400'
                       }`}
-                      title={expense.isActive ? '중지하기' : '활성화하기'}
                     >
                       <MdEventRepeat />
-                    </button>
+                    </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
                         <p className="text-sm sm:text-base font-medium truncate">{expense.description}</p>
@@ -267,7 +265,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                         {(() => {
                           if (!expense.isActive) {
                             return (
-                              <span className="text-[10px] text-text-muted bg-bg-card px-1.5 py-0.5 rounded-full whitespace-nowrap">중지</span>
+                              <span className="text-[10px] text-text-muted bg-bg-card px-1.5 py-0.5 rounded-full whitespace-nowrap">일시정지</span>
                             );
                           }
                           if (expense.processedThisMonth) {
@@ -307,6 +305,13 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                       </p>
                     </div>
                     <div className="flex items-center gap-0.5 shrink-0">
+                      <button
+                        onClick={() => handleToggleActive(expense)}
+                        className="p-1.5 rounded-[8px] text-text-muted hover:text-text-secondary transition-colors cursor-pointer"
+                        title={expense.isActive ? '일시정지' : '재개'}
+                      >
+                        {expense.isActive ? <MdPause className="text-base" /> : <MdPlayArrow className="text-base" />}
+                      </button>
                       <button
                         onClick={() => {
                           setSelectedExpense(expense);
