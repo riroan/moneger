@@ -156,7 +156,8 @@ bg-accent-blue/20 text-accent-blue font-medium rounded-lg px-2.5 py-1
 
 - 증감·변화량: `formatSignedCurrency(value)` (`@moneger/shared`) — **직접 구현 금지**
 - 절대 금액: `formatCurrency(value)`
-- `formatCurrency(-1000)`은 `₩-1,000`(마이너스가 기호 뒤)을 반환하므로 증감 표시에 쓰면 안 된다
+- 둘 다 음수는 `-₩1,000`(부호가 기호 앞)이다. 차이는 양수뿐 — `formatSignedCurrency`만 `+`를 붙인다.
+  따라서 증감 표시에 `formatCurrency`를 쓰면 상승분에 `+`가 빠진다
 - 숫자가 세로로 정렬되는 곳(표·카드 그리드)은 `tabular-nums` 필수
 
 ### 월별 변화 뱃지

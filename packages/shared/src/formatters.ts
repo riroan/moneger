@@ -73,11 +73,27 @@ export function formatNumber(num: number): string {
 }
 
 /**
- * 금액을 원화 형식으로 포맷
+ * 금액을 원화 형식으로 포맷. 음수는 마이너스가 원화 기호 앞에 온다: `-₩1,000`
+ *
+ * `'₩' + (-1000).toLocaleString()`은 `₩-1,000`이 되어 부호가 기호 뒤에 붙는다.
+ * 앱 전체가 부호 우선 표기이므로 여기서 맞춘다. (DESIGN.md "금액 표기")
  */
 export function formatCurrency(amount: number | undefined | null): string {
   if (amount === undefined || amount === null) return '₩0';
-  return '₩' + amount.toLocaleString('ko-KR');
+  const sign = amount < 0 ? '-' : '';
+  return sign + '₩' + Math.abs(amount).toLocaleString('ko-KR');
+}
+
+/**
+ * 증감액을 부호 우선 원화 형식으로 포맷: `+₩1,000` / `-₩1,000` / `₩0`
+ *
+ * formatCurrency와 달리 양수에 `+`를 붙인다. 0은 부호 없이 `₩0`.
+ */
+export function formatSignedCurrency(amount: number | undefined | null): string {
+  if (amount === undefined || amount === null || !Number.isFinite(amount)) return '₩0';
+  const rounded = Math.round(amount);
+  const sign = rounded > 0 ? '+' : rounded < 0 ? '-' : '';
+  return sign + formatCurrency(Math.abs(rounded));
 }
 
 /**

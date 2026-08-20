@@ -1,4 +1,8 @@
-import { formatCurrency } from '@moneger/shared';
+import { formatSignedCurrency } from '@moneger/shared';
+
+// 부호 우선 금액 표기(`+₩1,000`/`-₩1,000`/`₩0`)의 단일 구현은 @moneger/shared 에 있다.
+// 기존 import 경로를 유지하려고 여기서 재수출한다.
+export { formatSignedCurrency as signedCurrency };
 
 // 평가손익 표시 컨벤션 (한국 증시 관습): 수익(>0)=빨강(coral)▲, 손실(<0)=파랑(blue)▼, 0=중립·.
 // 색만으로 의미를 전달하지 않도록 마크(▲/▼)와 부호(+/-)를 항상 병행한다(a11y).
@@ -10,11 +14,6 @@ export function pnlClass(v: number): string {
 
 export function pnlMark(v: number): string {
   return v > 0 ? '▲' : v < 0 ? '▼' : '·';
-}
-
-export function signedCurrency(v: number): string {
-  const s = formatCurrency(Math.abs(v));
-  return v > 0 ? `+${s}` : v < 0 ? `-${s}` : s;
 }
 
 export function signedPercent(rate: number): string {

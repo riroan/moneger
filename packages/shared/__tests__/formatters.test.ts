@@ -1,6 +1,7 @@
 import {
   formatNumber,
   formatCurrency,
+  formatSignedCurrency,
   formatDate,
   formatYearMonth,
   formatTime,
@@ -40,6 +41,34 @@ describe('formatters', () => {
 
     it('should handle zero', () => {
       expect(formatCurrency(0)).toBe('₩0');
+    });
+
+    it('should put the minus before the won symbol', () => {
+      expect(formatCurrency(-1000)).toBe('-₩1,000');
+      expect(formatCurrency(-12000)).toBe('-₩12,000');
+    });
+  });
+
+  describe('formatSignedCurrency', () => {
+    it('should put the sign before the won symbol', () => {
+      expect(formatSignedCurrency(1000)).toBe('+₩1,000');
+      expect(formatSignedCurrency(-207773)).toBe('-₩207,773');
+    });
+
+    it('should not sign zero', () => {
+      expect(formatSignedCurrency(0)).toBe('₩0');
+      expect(formatSignedCurrency(-0)).toBe('₩0');
+    });
+
+    it('should handle null, undefined and non-finite', () => {
+      expect(formatSignedCurrency(null)).toBe('₩0');
+      expect(formatSignedCurrency(undefined)).toBe('₩0');
+      expect(formatSignedCurrency(NaN)).toBe('₩0');
+    });
+
+    it('should round before signing so -0.4 is not "-₩0"', () => {
+      expect(formatSignedCurrency(-0.4)).toBe('₩0');
+      expect(formatSignedCurrency(1234.6)).toBe('+₩1,235');
     });
   });
 

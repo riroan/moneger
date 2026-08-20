@@ -1,11 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { formatCurrency } from '@moneger/shared';
+import Link from 'next/link';
+import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { Area, AreaChart, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import {
   MdAccountBalanceWallet,
   MdAutoAwesome,
+  MdCalendarMonth,
   MdCalendarToday,
   MdCheckCircle,
   MdEdit,
@@ -257,10 +259,6 @@ const EMPTY_INVESTMENT_DERIVED: InvestmentDerivedData = {
 
 function money(value: number): string {
   return formatCurrency(Math.round(value));
-}
-
-function signedMoney(value: number): string {
-  return `${value > 0 ? '+' : value < 0 ? '-' : ''}${money(Math.abs(value))}`;
 }
 
 function shortMoney(value: number): string {
@@ -845,7 +843,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
     {
       key: 'netFlow',
       label: '순현금흐름',
-      value: signedMoney(netOperatingFlow),
+      value: formatSignedCurrency(netOperatingFlow),
       sub: `수입 ${money(current.monthlyIncomeKrw)} · 소비 ${money(current.monthlyExpenseKrw)}`,
       valueClass: positiveGoodClass(netOperatingFlow),
     },
@@ -859,8 +857,8 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
     {
       key: 'investmentEffect',
       label: '투자 변동',
-      value: signedMoney(investmentChange),
-      sub: `평가손익 ${signedMoney(current.investmentPnlKrw)}`,
+      value: formatSignedCurrency(investmentChange),
+      sub: `평가손익 ${formatSignedCurrency(current.investmentPnlKrw)}`,
       valueClass: signedAmountClass(investmentChange),
     },
   ];
@@ -875,7 +873,15 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           <h1 className="min-w-0 truncate text-xl font-bold tracking-tight text-text-primary sm:text-3xl">자산 현황</h1>
         </div>
 
-        <div className="flex shrink-0 items-center">
+        <div className="flex shrink-0 items-center gap-2">
+          <Link
+            href="/assets/year"
+            className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-bg-card px-3 text-sm text-text-secondary transition-colors hover:bg-bg-card-hover hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70"
+          >
+            <MdCalendarMonth className="text-lg" />
+            <span className="hidden sm:inline">연간 보기</span>
+            <span className="sr-only sm:hidden">연간 보기</span>
+          </Link>
           <div className="flex items-center bg-bg-card border border-[var(--border)] rounded-xl relative select-none py-2 px-2 gap-1 sm:px-3 sm:gap-2">
             <button
               className="text-text-secondary hover:text-text-primary transition-colors text-sm sm:text-lg cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
@@ -988,7 +994,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                   current.totalMomDelta >= 0 ? 'bg-accent-coral/15 text-accent-coral' : 'bg-accent-blue/15 text-accent-blue'
                 }`}>
                   {current.totalMomDelta >= 0 ? <MdTrendingUp /> : <MdSouthEast />}
-                  {signedMoney(current.totalMomDelta)}
+                  {formatSignedCurrency(current.totalMomDelta)}
                 </span>
                 <span className="text-sm font-semibold text-text-muted">
                   전월 대비 {percent(current.totalMomPercent)}
@@ -1096,7 +1102,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
               </p>
             </div>
             <div className={`tabular-nums text-xl font-bold sm:text-right ${signedAmountClass(current.totalMomDelta)}`}>
-              {current.totalMomDelta == null ? '-' : signedMoney(current.totalMomDelta)}
+              {current.totalMomDelta == null ? '-' : formatSignedCurrency(current.totalMomDelta)}
             </div>
           </div>
 
@@ -1119,7 +1125,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                         </div>
                       </div>
                       <span className={`shrink-0 tabular-nums text-sm font-bold ${signedAmountClass(item.value)}`}>
-                        {signedMoney(item.value)}
+                        {formatSignedCurrency(item.value)}
                       </span>
                     </div>
                     <div className="h-2 overflow-hidden rounded-full bg-bg-primary">
@@ -1198,11 +1204,11 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           <ReportMetric
             icon={<MdShowChart />}
             label="투자"
-            value={signedMoney(data.report.investment.monthlyChangeKrw ?? 0)}
+            value={formatSignedCurrency(data.report.investment.monthlyChangeKrw ?? 0)}
             delta={percent(investmentBalanceMomPercent, 0)}
             valueClass={signedAmountClass(data.report.investment.monthlyChangeKrw)}
             deltaClass={signedAmountClass(investmentBalanceMomPercent)}
-            sub={`평가손익 ${signedMoney(data.report.investment.unrealizedPnlKrw)} · 현금 ${ratioText(investmentCashRatio, 1)}`}
+            sub={`평가손익 ${formatSignedCurrency(data.report.investment.unrealizedPnlKrw)} · 현금 ${ratioText(investmentCashRatio, 1)}`}
             tone="investment"
             active={selectedReport === 'investment'}
             onClick={() => setSelectedReport('investment')}
@@ -1374,7 +1380,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                   />
                   <ReportLine
                     label="이번 달 납입"
-                    value={signedMoney(data.report.primarySavingsGoal.monthlyDepositKrw)}
+                    value={formatSignedCurrency(data.report.primarySavingsGoal.monthlyDepositKrw)}
                     valueClass={changeClass(data.report.primarySavingsGoal.monthlyDepositKrw)}
                     bordered={false}
                   />
@@ -1426,7 +1432,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                           </div>
                           <div className="mt-3 grid gap-2 text-xs font-semibold text-text-muted sm:grid-cols-3">
                             <div>잔여 {money(remaining)}</div>
-                            <div className="tabular-nums">이번 달 {signedMoney(goal.monthlyDepositKrw)}</div>
+                            <div className="tabular-nums">이번 달 {formatSignedCurrency(goal.monthlyDepositKrw)}</div>
                             <div>{monthsLeft == null ? '현재 속도 -' : `현재 속도 ${monthsLeft}개월`}</div>
                           </div>
                         </div>
@@ -1507,7 +1513,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                   activeInvestmentBroker === 'ALL'
                     ? data.report.investment.monthlyChangeKrw == null
                       ? '-'
-                      : signedMoney(data.report.investment.monthlyChangeKrw)
+                      : formatSignedCurrency(data.report.investment.monthlyChangeKrw)
                     : visibleInvestmentWeight == null
                       ? '-'
                       : `${visibleInvestmentWeight.toFixed(1)}%`
@@ -1521,7 +1527,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
               />
               <ReportLine
                 label="평가손익"
-                value={signedMoney(visibleInvestmentPnlKrw)}
+                value={formatSignedCurrency(visibleInvestmentPnlKrw)}
                 valueClass={signedAmountClass(visibleInvestmentPnlKrw)}
                 bordered={false}
               />
@@ -1540,7 +1546,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                     {lastInvestmentBalance == null ? '-' : money(lastInvestmentBalance)}
                   </div>
                   <div className={`mt-1 text-xs font-bold tabular-nums ${signedAmountClass(investmentBalanceDelta)}`}>
-                    {investmentBalanceDelta == null ? '스냅샷 없음' : signedMoney(investmentBalanceDelta)}
+                    {investmentBalanceDelta == null ? '스냅샷 없음' : formatSignedCurrency(investmentBalanceDelta)}
                   </div>
                 </div>
               </div>
@@ -1585,7 +1591,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                               <div className="mt-1 flex items-center justify-between gap-3 text-xs">
                                 <div className="tabular-nums text-text-muted">{quantity(position.quantity)}주</div>
                                 <div className={`shrink-0 text-right tabular-nums font-semibold ${signedAmountClass(position.unrealizedPnlKrw)}`}>
-                                  {signedMoney(position.unrealizedPnlKrw)} ({percent(position.pnlRate == null ? null : position.pnlRate * 100)})
+                                  {formatSignedCurrency(position.unrealizedPnlKrw)} ({percent(position.pnlRate == null ? null : position.pnlRate * 100)})
                                 </div>
                               </div>
                             </div>
@@ -1641,7 +1647,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                                 {money(position.marketValueKrw)}
                               </td>
                               <td className={`px-4 py-3 text-right tabular-nums font-bold ${signedAmountClass(position.unrealizedPnlKrw)}`}>
-                                <div>{signedMoney(position.unrealizedPnlKrw)}</div>
+                                <div>{formatSignedCurrency(position.unrealizedPnlKrw)}</div>
                                 <div className="mt-0.5 text-xs">{percent(position.pnlRate == null ? null : position.pnlRate * 100)}</div>
                               </td>
                             </tr>
