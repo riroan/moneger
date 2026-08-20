@@ -82,9 +82,7 @@ function CommittedSpendingCard({ onManage }: CommittedSpendingCardProps) {
             </button>
           )}
         </div>
-        <div className="bg-bg-secondary rounded-[12px] text-center text-text-muted text-sm p-5">
-          고정비를 등록해주세요
-        </div>
+        <p className="text-sm text-text-muted">고정비를 등록해주세요</p>
       </div>
     );
   }
@@ -117,62 +115,33 @@ function CommittedSpendingCard({ onManage }: CommittedSpendingCardProps) {
         )}
       </div>
 
-      {/* 메인 카드 — 저축 카드와 유사한 형태 */}
-      <div className="bg-bg-secondary rounded-[12px] p-4 mb-3">
-        {/* 상단: 아이콘 + 정보 */}
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-10 h-10 rounded-[10px] flex items-center justify-center text-lg bg-accent-coral/15 text-accent-coral">
-            <MdEventRepeat />
-          </div>
-          <div className="min-w-0">
-            <p className="text-sm font-medium">월 고정비</p>
-            <p className="text-xs text-text-muted">{data.activeCount}건 등록</p>
-          </div>
-        </div>
+      {/* 총액 — 이 카드의 주인공 */}
+      <p className="text-2xl font-bold text-accent-coral tabular-nums leading-none">
+        <span className="text-lg mr-0.5">₩</span>{formatNumber(data.totalMonthly)}
+        <span className="text-sm font-normal text-text-muted ml-1.5">/월</span>
+      </p>
+      <p className="text-xs text-text-muted mt-1.5">{data.activeCount}건 등록</p>
 
-        {/* 중앙: 총액 */}
-        <div className="text-right mb-3">
-          <div className="sm:hidden">
-            <p className="text-lg font-bold text-accent-coral">
-              <span className="mr-0.5">₩</span>{formatNumber(data.totalMonthly)}
-            </p>
-            <p className="text-xs font-normal text-text-muted">
-              이번 달 남은 지출 <span className="mr-px">₩</span>{formatNumber(data.remainingTotal)}
-            </p>
-          </div>
-          <p className="hidden sm:block text-xl font-bold text-accent-coral">
-            <span className="mr-0.5">₩</span>{formatNumber(data.totalMonthly)}
-            <span className="text-sm font-normal text-text-muted ml-2">
-              /월
-            </span>
-          </p>
-        </div>
-      </div>
-
-      {/* 카테고리별 분석 */}
-      {data.categoryBreakdown.length > 0 && (
-        <div className="flex flex-wrap gap-x-3 gap-y-1 mb-3">
-          {data.categoryBreakdown.slice(0, 4).map((cat, i) => (
-            <span key={cat.name} className="text-[10px] text-text-muted flex items-center gap-1">
-              <span
-                className="w-2 h-2 rounded-full inline-block"
-                style={{ backgroundColor: cat.color || `hsl(${i * 60 + 200}, 50%, 55%)` }}
-              />
-              {cat.name} {cat.percentage}%
-            </span>
-          ))}
-        </div>
-      )}
-
-      {/* 다가오는 결제 — 1건만 간결하게 */}
-      {nextAlert && (
-        <div className="text-xs text-text-muted">
-          다음 지출: {nextAlert.description} ₩{formatNumber(nextAlert.amount)}
-          <span className="text-accent-coral font-medium ml-1">
-            {nextAlertDays !== null && nextAlertDays <= 0 ? '오늘' : `${nextAlertDays}일 후`}
+      {/* 남은 지출 / 다음 지출 */}
+      <div className="mt-4 pt-3 border-t border-[var(--border)] text-xs">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-text-muted">이번 달 남은 지출</span>
+          <span className="font-medium tabular-nums">
+            <span className="mr-px">₩</span>{formatNumber(data.remainingTotal)}
           </span>
         </div>
-      )}
+        {nextAlert && (
+          <div className="flex items-center justify-between gap-2 mt-1.5">
+            <span className="text-text-muted truncate">다음 · {nextAlert.description}</span>
+            <span className="shrink-0 tabular-nums">
+              <span className="mr-px">₩</span>{formatNumber(nextAlert.amount)}
+              <span className="text-accent-coral font-medium ml-1.5">
+                {nextAlertDays !== null && nextAlertDays <= 0 ? '오늘' : `${nextAlertDays}일 후`}
+              </span>
+            </span>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

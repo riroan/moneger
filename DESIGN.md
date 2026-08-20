@@ -6,6 +6,8 @@
 - **Who it's for:** 본인의 재정 흐름을 직접 관리하는 개인 사용자 (한국어 우선)
 - **Space/industry:** Personal finance / budgeting. 경쟁 제품: 뱅크샐러드, 토스 가계부, Notion finance templates
 - **Project type:** Web app (dashboard + sub-pages)
+- **Platform:** 웹 전용. **모바일은 PWA로만 지원한다** — 네이티브 앱(`apps/mobile`)은 동결 상태이며 작업 대상이 아니다.
+  따라서 웹의 모바일 뷰포트(390×844 기준)가 곧 모바일 제품이다. 모든 화면은 모바일 우선으로 검증한다.
 
 ---
 
@@ -77,6 +79,10 @@
 - 분석/트렌드: `accent-purple`
 - 예산 경고 (66–90%): `accent-yellow`
 - 예산 위험 (90%+): `accent-coral`
+- 그룹(섹션 마커): `accent-purple`
+- 대표/즐겨찾기 마커: `accent-yellow`
+
+**하드코딩된 hex(`text-[#818CF8]` 등) 금지.** 위 토큰만 쓴다 — raw hex는 라이트 모드에서 함께 바뀌지 않는다.
 
 ---
 
@@ -138,6 +144,21 @@ text-base sm:text-lg font-semibold flex items-center gap-2
 bg-accent-blue/20 text-accent-blue font-medium rounded-lg px-2.5 py-1
 ```
 
+### 금액 표기 (고정 규칙)
+
+**부호는 항상 원화 기호 앞에 온다.** 0에는 부호를 붙이지 않는다.
+
+| 값 | 표기 | 비고 |
+|---|---|---|
+| 1000 | `+₩1,000` | |
+| -207773 | `-₩207,773` | `₩-207,773` 아님 |
+| 0 | `₩0` | `+₩0` / `-₩0` 아님 |
+
+- 증감·변화량: `formatSignedCurrency(value)` (`@moneger/shared`) — **직접 구현 금지**
+- 절대 금액: `formatCurrency(value)`
+- `formatCurrency(-1000)`은 `₩-1,000`(마이너스가 기호 뒤)을 반환하므로 증감 표시에 쓰면 안 된다
+- 숫자가 세로로 정렬되는 곳(표·카드 그리드)은 `tabular-nums` 필수
+
 ### 월별 변화 뱃지
 - 신규: `bg-blue-500/15 text-blue-400`
 - 증가 ≥ 3%: `bg-red-500/15 text-red-400` + `%↗`
@@ -159,3 +180,6 @@ bg-accent-blue/20 text-accent-blue font-medium rounded-lg px-2.5 py-1
 | 2026-04-11 | DESIGN.md created | /design-consultation 기반, 기존 코드베이스에서 추출 |
 | 2026-04-12 | 입력 필드(input/select/textarea)만 text-base(16px) 예외 적용 | iOS Safari는 font-size < 16px 입력 필드 탭 시 페이지 자동 zoom. 일반 UI 텍스트는 text-sm 유지. |
 | 2026-04-12 | 차트 YAxis tick font-size 최솟값 12px 적용 | DESIGN.md xs 최솟값(12px) 준수. recharts tick={{ fontSize: 11 }} → {{ fontSize: 12 }}. |
+| 2026-08-20 | 대시보드 카드 미니멀화 (고정비·저축·그룹) | 카드 안에 `bg-bg-secondary` 카드를 또 두는 중첩 구조 + 40px 아이콘 타일이 높이를 두 배로 만들었다. 중첩 박스·타일·breakpoint별 중복 마크업을 걷어내고 `히어로 숫자 → 서브라인 → 구분선 → 라벨/값 행` 골격으로 통일. 그룹은 총합 없이 목록만. |
+| 2026-08-20 | 그룹 = `accent-purple`, 대표 마커 = `accent-yellow` 배정 | 두 곳이 토큰에 없는 raw hex(`#818CF8`, `#06B6D4`, `#6366F1`, `amber-400`)를 쓰고 있었다. raw hex는 라이트 모드 재정의를 못 받아 흰 배경에서 대비가 깨진다. 저축은 기존 규칙대로 `accent-blue`로 교정. |
+| 2026-08-18 | 부호 우선 금액 표기 고정 + `formatSignedCurrency`로 단일화 | `formatCurrency(-1000)`이 `₩-1,000`을 반환해 양수(`+₩1,000`)와 부호 위치가 어긋났다. 구현이 4곳에 흩어져 있어 `@moneger/shared` 한 곳으로 합치고 `lib/utils/pnl.ts`는 재수출만 한다. |
