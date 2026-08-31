@@ -293,10 +293,11 @@ export default function AssetComparePage({ userId }: { userId: string }) {
           </span>
           <div className="h-12 flex-1 animate-pulse rounded-xl bg-bg-secondary" />
         </div>
-        <div className={`${CARD} h-[148px] animate-pulse`} />
+        <div className={`${CARD} h-[120px] animate-pulse`} />
         <div className={`${CARD} h-[300px] animate-pulse`} />
         <div className={`${CARD} h-[136px] animate-pulse`} />
         <div className={`${CARD} h-[220px] animate-pulse`} />
+        <div className={`${CARD} h-[260px] animate-pulse`} />
       </div>
     );
   }
@@ -410,81 +411,83 @@ export default function AssetComparePage({ userId }: { userId: string }) {
         </section>
       ) : !data ? (
         <>
-          <div className={`${CARD} h-[148px] animate-pulse`} />
+          <div className={`${CARD} h-[120px] animate-pulse`} />
           <div className={`${CARD} h-[300px] animate-pulse`} />
           <div className={`${CARD} h-[136px] animate-pulse`} />
           <div className={`${CARD} h-[220px] animate-pulse`} />
+          <div className={`${CARD} h-[260px] animate-pulse`} />
         </>
       ) : (
         // 재조회 중에도 스켈레톤으로 되돌아가지 않는다. 필터를 바꿀 때마다 화면이 무너지면 비교 자체가 불가능하다.
         <div className={`space-y-6 transition-opacity ${loading ? 'opacity-60' : ''}`} aria-busy={loading}>
-          <div className="grid min-w-0 gap-6 lg:grid-cols-[0.9fr_1.1fr]">
-            <section className={CARD}>
-              <div className="text-sm font-semibold text-text-muted">총자산 차액</div>
-
-              <div
-                className={`mt-4 flex items-baseline gap-2 tabular-nums text-4xl font-bold leading-none tracking-tight sm:text-5xl ${pnlClass(
-                  data.totalDeltaKrw
-                )}`}
-              >
-                <span aria-hidden>{pnlMark(data.totalDeltaKrw)}</span>
-                <span aria-hidden>{formatSignedCurrency(data.totalDeltaKrw)}</span>
-                <span className="sr-only">
-                  {fullMonthLabel(data.from.month)} 대비 {fullMonthLabel(data.to.month)} 총자산
-                  {data.totalDeltaKrw >= 0 ? ' 증가 ' : ' 감소 '}
-                  {formatCurrency(Math.abs(data.totalDeltaKrw))}
-                </span>
+          {/* 숫자 하나에 카드 한 칸을 통째로 주면 옆 카드 높이에 끌려 빈 공간만 커진다. 가로로 눕힌다. */}
+          <section className={CARD}>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-text-muted">총자산 차액</div>
+                <div
+                  className={`mt-1 flex items-baseline gap-2 tabular-nums text-4xl font-bold leading-none tracking-tight sm:text-5xl ${pnlClass(
+                    data.totalDeltaKrw
+                  )}`}
+                >
+                  <span aria-hidden>{pnlMark(data.totalDeltaKrw)}</span>
+                  <span aria-hidden>{formatSignedCurrency(data.totalDeltaKrw)}</span>
+                  <span className="sr-only">
+                    {fullMonthLabel(data.from.month)} 대비 {fullMonthLabel(data.to.month)} 총자산
+                    {data.totalDeltaKrw >= 0 ? ' 증가 ' : ' 감소 '}
+                    {formatCurrency(Math.abs(data.totalDeltaKrw))}
+                  </span>
+                </div>
               </div>
 
-              <div className="mt-5 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm tabular-nums text-text-secondary">
-                <span className="whitespace-nowrap">
-                  {data.from.month} {formatCurrency(data.from.totalAssetKrw)}
-                </span>
-                <span className="text-text-muted" aria-hidden>
-                  →
-                </span>
-                <span className="whitespace-nowrap">
-                  {data.to.month} {formatCurrency(data.to.totalAssetKrw)}
-                </span>
+              <div className="min-w-0 sm:text-right">
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm tabular-nums text-text-secondary sm:justify-end">
+                  <span className="whitespace-nowrap">
+                    {data.from.month} {formatCurrency(data.from.totalAssetKrw)}
+                  </span>
+                  <span className="text-text-muted" aria-hidden>
+                    →
+                  </span>
+                  <span className="whitespace-nowrap">
+                    {data.to.month} {formatCurrency(data.to.totalAssetKrw)}
+                  </span>
+                </div>
+                <div className="mt-1 text-xs text-text-muted">
+                  {monthGap(data.from.month, data.to.month)}개월 간격
+                </div>
               </div>
+            </div>
+          </section>
 
-              <div className="mt-2 text-xs text-text-muted">{monthGap(data.from.month, data.to.month)}개월 간격</div>
-            </section>
+          <section className={CARD}>
+            {/* 총액은 바로 위 배너에 크게 있다. 헤더에 또 적으면 같은 숫자가 두 번 보인다. */}
+            <h2 className="text-base font-semibold text-text-primary sm:text-lg">왜 달라졌나</h2>
 
-            <section className={CARD}>
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <h2 className="text-base font-semibold text-text-primary sm:text-lg">왜 달라졌나</h2>
-                <span className={`tabular-nums text-base font-bold ${pnlClass(data.totalDeltaKrw)}`}>
-                  {pnlMark(data.totalDeltaKrw)} {formatSignedCurrency(data.totalDeltaKrw)}
-                </span>
-              </div>
-
-              <div className="mt-5 space-y-4">
-                {causes.map((cause) => (
-                  // 구분선은 축소가 아니라 범주 구분이다 — 위 3개는 측정치, 마지막은 잔차.
-                  <div key={cause.key} className={cause.separated ? 'border-t border-[var(--border)] pt-4' : ''}>
-                    <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                      <div className="min-w-0">
-                        <div className="text-sm font-bold text-text-primary">{cause.label}</div>
-                        <div className="mt-0.5 text-xs text-text-muted">{cause.desc}</div>
-                      </div>
-                      <span className={`shrink-0 tabular-nums text-sm font-bold ${pnlClass(cause.value)}`}>
-                        {pnlMark(cause.value)} {formatSignedCurrency(cause.value)}
-                      </span>
+            <div className="mt-5 space-y-4">
+              {causes.map((cause) => (
+                // 구분선은 축소가 아니라 범주 구분이다 — 위 3개는 측정치, 마지막은 잔차.
+                <div key={cause.key} className={cause.separated ? 'border-t border-[var(--border)] pt-4' : ''}>
+                  <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                    <div className="min-w-0">
+                      <div className="text-sm font-bold text-text-primary">{cause.label}</div>
+                      <div className="mt-0.5 text-xs text-text-muted">{cause.desc}</div>
                     </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-bg-primary">
-                      <div
-                        className={`h-full rounded-full ${
-                          cause.value > 0 ? 'bg-accent-coral' : cause.value < 0 ? 'bg-accent-blue' : 'bg-bg-secondary'
-                        }`}
-                        style={{ width: `${Math.round((Math.abs(cause.value) / maxCause) * 100)}%` }}
-                      />
-                    </div>
+                    <span className={`shrink-0 tabular-nums text-sm font-bold ${pnlClass(cause.value)}`}>
+                      {pnlMark(cause.value)} {formatSignedCurrency(cause.value)}
+                    </span>
                   </div>
-                ))}
-              </div>
-            </section>
-          </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-bg-primary">
+                    <div
+                      className={`h-full rounded-full ${
+                        cause.value > 0 ? 'bg-accent-coral' : cause.value < 0 ? 'bg-accent-blue' : 'bg-bg-secondary'
+                      }`}
+                      style={{ width: `${Math.round((Math.abs(cause.value) / maxCause) * 100)}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
 
           <section className={CARD}>
             <h2 className="text-base font-semibold text-text-primary sm:text-lg">버킷별 증감</h2>
