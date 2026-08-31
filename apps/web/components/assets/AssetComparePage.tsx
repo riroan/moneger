@@ -1,21 +1,21 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { MdCompareArrows, MdExpandMore, MdInfoOutline, MdRefresh } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
-import { formatMonthKey, kstMonthKey } from '@/lib/utils/asset-month';
 import { pnlClass, pnlMark, signedPercent } from '@/lib/utils/pnl';
 import type { AssetCompareResult } from '@/lib/services/asset-compare.service';
 
 const CARD = 'min-w-0 rounded-[16px] border border-[var(--border)] bg-bg-card p-4 sm:rounded-[20px] sm:p-5';
 const ICON_BTN =
   'inline-flex h-11 min-w-11 items-center justify-center rounded-xl border border-[var(--border)] bg-bg-card px-3 text-text-secondary transition-colors hover:bg-bg-card-hover hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer';
+// h-11(44px)은 최소 터치 타겟이라 더 줄이지 않는다.
 const TRIGGER =
-  'flex h-12 w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-bg-card px-3 text-base font-semibold text-text-primary transition-colors hover:bg-bg-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70';
+  'flex h-11 cursor-pointer items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-bg-card px-3 text-sm font-semibold text-text-primary transition-colors hover:bg-bg-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70';
 const OPTION =
-  'w-full cursor-pointer border-b border-[var(--border)] px-4 py-3 text-left text-[15px] text-text-primary transition-colors last:border-b-0 hover:bg-bg-card-hover disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent';
+  'w-full cursor-pointer whitespace-nowrap border-b border-[var(--border)] px-3 py-2.5 text-left text-sm text-text-primary transition-colors last:border-b-0 hover:bg-bg-card-hover disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent';
 const NEUTRAL_BADGE =
   'shrink-0 rounded-lg border border-[var(--border)] bg-bg-secondary px-2 py-0.5 text-xs font-medium text-text-muted';
 
@@ -38,11 +38,6 @@ function monthGap(from: string, to: string): number {
   const [fromYear, fromMonth] = from.split('-').map(Number);
   const [toYear, toMonth] = to.split('-').map(Number);
   return (toYear - fromYear) * 12 + (toMonth - fromMonth);
-}
-
-/** rangeStart/rangeEnd는 KST 월 경계를 UTC로 표현한 ISO다. ISO를 그대로 자르면 한 달 어긋난다. */
-function monthKeyFromIso(iso: string): string {
-  return formatMonthKey(kstMonthKey(new Date(iso)));
 }
 
 /** 옵션 버튼은 열린 뒤 Tab으로 순회된다 — 가짜 listbox 역할 대신 진짜 버튼을 쓴다. */
@@ -79,7 +74,8 @@ function MonthDropdown({
   }, [open]);
 
   return (
-    <div ref={ref} className="relative min-w-0 flex-1">
+    // 폭은 내용에 맞춘다. flex-1로 늘리면 "2026년 6월" 한 줄에 화면 절반을 쓴다.
+    <div ref={ref} className="relative">
       <button
         type="button"
         aria-label={`${label}: ${fullMonthLabel(value)}`}
@@ -87,15 +83,15 @@ function MonthDropdown({
         onClick={() => setOpen((prev) => !prev)}
         className={TRIGGER}
       >
-        <span className="truncate">{fullMonthLabel(value)}</span>
+        <span className="whitespace-nowrap">{fullMonthLabel(value)}</span>
         <MdExpandMore
-          className={`shrink-0 text-xl text-text-secondary transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`shrink-0 text-lg text-text-secondary transition-transform ${open ? 'rotate-180' : ''}`}
           aria-hidden
         />
       </button>
 
       {open && (
-        <div className="absolute left-0 right-0 top-full z-20 mt-2 max-h-60 overflow-y-auto rounded-[12px] border border-[var(--border)] bg-bg-card shadow-2xl">
+        <div className="absolute left-0 top-full z-20 mt-2 max-h-60 w-max min-w-full overflow-y-auto rounded-[12px] border border-[var(--border)] bg-bg-card shadow-2xl">
           {options.map((month) => (
             <button
               key={month}
@@ -371,43 +367,45 @@ export default function AssetComparePage({ userId }: { userId: string }) {
   };
 
   // 화면 간 이동은 헤더 메뉴가 이미 담당한다(/assets, /assets/compare, /analytics).
-  const header = (
-    <div className="flex min-w-0 items-center gap-3">
-      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-bg-card text-text-secondary">
-        <MdCompareArrows className="text-2xl" />
-      </span>
-      <h1 className="min-w-0 truncate text-xl font-bold tracking-tight text-text-primary sm:text-3xl">월 비교</h1>
+  // 픽커는 제목과 같은 줄에 둔다. 좁으면 wrap되는데 ml-auto라 그때도 오른쪽에 붙는다.
+  const headerRow = (right?: ReactNode) => (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-bg-card text-text-secondary">
+          <MdCompareArrows className="text-2xl" />
+        </span>
+        <h1 className="min-w-0 truncate text-xl font-bold tracking-tight text-text-primary sm:text-3xl">월 비교</h1>
+      </div>
+      {right}
     </div>
   );
 
   const picker = from && to && (
-    <div>
-      <div className="flex items-center gap-2">
-        <MonthDropdown
-          label="비교 시작 월"
-          value={from}
-          options={optionMonths}
-          disabledValue={to}
-          onSelect={(month) => selectRange(month, to)}
-        />
-        <span className="shrink-0 text-text-muted" aria-hidden>
-          →
-        </span>
-        <MonthDropdown
-          label="비교 종료 월"
-          value={to}
-          options={optionMonths}
-          disabledValue={from}
-          onSelect={(month) => selectRange(from, month)}
-        />
-      </div>
+    <div className="ml-auto flex items-center gap-2">
+      <MonthDropdown
+        label="비교 시작 월"
+        value={from}
+        options={optionMonths}
+        disabledValue={to}
+        onSelect={(month) => selectRange(month, to)}
+      />
+      <span className="shrink-0 text-text-muted" aria-hidden>
+        →
+      </span>
+      <MonthDropdown
+        label="비교 종료 월"
+        value={to}
+        options={optionMonths}
+        disabledValue={from}
+        onSelect={(month) => selectRange(from, month)}
+      />
     </div>
   );
 
   if (monthsError) {
     return (
       <div className="space-y-6 animate-[fadeIn_0.4s_ease-out]">
-        {header}
+        {headerRow()}
         <section className={CARD}>
           <div className="text-base font-semibold text-text-primary">비교할 수 있는 달을 불러오지 못했어요</div>
           <button className={`${ICON_BTN} mt-4 gap-2`} onClick={() => setReloadKey((key) => key + 1)}>
@@ -422,19 +420,18 @@ export default function AssetComparePage({ userId }: { userId: string }) {
   if (!months) {
     return (
       <div className="space-y-6 animate-[fadeIn_0.4s_ease-out]">
-        {header}
-        <div className="flex items-center gap-2">
-          <div className="h-12 flex-1 animate-pulse rounded-xl bg-bg-secondary" />
-          <span className="text-text-muted" aria-hidden>
-            →
-          </span>
-          <div className="h-12 flex-1 animate-pulse rounded-xl bg-bg-secondary" />
-        </div>
+        {headerRow(
+          <div className="ml-auto flex items-center gap-2">
+            <div className="h-11 w-32 animate-pulse rounded-xl bg-bg-secondary" />
+            <span className="text-text-muted" aria-hidden>
+              →
+            </span>
+            <div className="h-11 w-32 animate-pulse rounded-xl bg-bg-secondary" />
+          </div>
+        )}
         <div className={`${CARD} h-[120px] animate-pulse`} />
-        <div className={`${CARD} h-[300px] animate-pulse`} />
-        <div className={`${CARD} h-[136px] animate-pulse`} />
-        <div className={`${CARD} h-[220px] animate-pulse`} />
-        <div className={`${CARD} h-[260px] animate-pulse`} />
+        <div className={`${CARD} h-[280px] animate-pulse`} />
+        <div className={`${CARD} h-[400px] animate-pulse`} />
       </div>
     );
   }
@@ -442,7 +439,7 @@ export default function AssetComparePage({ userId }: { userId: string }) {
   if (months.length < 2) {
     return (
       <div className="space-y-6 animate-[fadeIn_0.4s_ease-out]">
-        {header}
+        {headerRow()}
         <section className={`${CARD} py-10 text-center`}>
           <div className="text-base font-semibold text-text-primary">비교할 월간 기록이 아직 부족해요</div>
           <p className="mx-auto mt-2 max-w-[380px] text-sm leading-6 text-text-muted">
@@ -455,42 +452,6 @@ export default function AssetComparePage({ userId }: { userId: string }) {
       </div>
     );
   }
-
-  const breakdown = data?.breakdown;
-  const causes = breakdown
-    ? [
-        {
-          key: 'investment',
-          label: '투자 잔액 변화',
-          desc: '증권 계좌 잔액 차이 (입출금 포함)',
-          value: breakdown.investmentChangeKrw,
-          separated: false,
-        },
-        {
-          key: 'other',
-          label: '기타자산 변화',
-          desc: '기타 자산 항목 합계 차이',
-          value: breakdown.otherAssetChangeKrw,
-          separated: false,
-        },
-        {
-          key: 'flow',
-          label: '기록된 수입−소비',
-          desc: `${monthKeyFromIso(breakdown.rangeStart)} ~ ${monthKeyFromIso(breakdown.rangeEnd)} 거래 합계`,
-          value: breakdown.recordedNetFlowKrw,
-          separated: false,
-        },
-        // 잔차는 위 3개 항과 완전히 같은 클래스로 그린다. 0이어도 지우지 않는다.
-        {
-          key: 'residual',
-          label: '설명되지 않은 차이',
-          desc: '가계부에 기록되지 않은 현금 변동',
-          value: breakdown.unexplainedKrw,
-          separated: true,
-        },
-      ]
-    : [];
-  const maxCause = Math.max(1, ...causes.map((cause) => Math.abs(cause.value)));
 
   const bucketTiles: CompareTableRow[] = data
     ? [
@@ -551,8 +512,7 @@ export default function AssetComparePage({ userId }: { userId: string }) {
 
   return (
     <div className="space-y-6 animate-[fadeIn_0.4s_ease-out]">
-      {header}
-      {picker}
+      {headerRow(picker)}
 
       {error ? (
         <section className={CARD}>
@@ -583,10 +543,8 @@ export default function AssetComparePage({ userId }: { userId: string }) {
       ) : !data ? (
         <>
           <div className={`${CARD} h-[120px] animate-pulse`} />
-          <div className={`${CARD} h-[300px] animate-pulse`} />
-          <div className={`${CARD} h-[136px] animate-pulse`} />
-          <div className={`${CARD} h-[220px] animate-pulse`} />
-          <div className={`${CARD} h-[260px] animate-pulse`} />
+          <div className={`${CARD} h-[280px] animate-pulse`} />
+          <div className={`${CARD} h-[400px] animate-pulse`} />
         </>
       ) : (
         // 재조회 중에도 스켈레톤으로 되돌아가지 않는다. 필터를 바꿀 때마다 화면이 무너지면 비교 자체가 불가능하다.
@@ -639,36 +597,6 @@ export default function AssetComparePage({ userId }: { userId: string }) {
             </div>
 
             <div className="mt-4 text-xs text-text-muted">{monthGap(data.from.month, data.to.month)}개월 간격</div>
-          </section>
-
-          <section className={CARD}>
-            {/* 총액은 바로 위 배너에 크게 있다. 헤더에 또 적으면 같은 숫자가 두 번 보인다. */}
-            <h2 className="text-base font-semibold text-text-primary sm:text-lg">왜 달라졌나</h2>
-
-            <div className="mt-5 space-y-4">
-              {causes.map((cause) => (
-                // 구분선은 축소가 아니라 범주 구분이다 — 위 3개는 측정치, 마지막은 잔차.
-                <div key={cause.key} className={cause.separated ? 'border-t border-[var(--border)] pt-4' : ''}>
-                  <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                    <div className="min-w-0">
-                      <div className="text-sm font-bold text-text-primary">{cause.label}</div>
-                      <div className="mt-0.5 text-xs text-text-muted">{cause.desc}</div>
-                    </div>
-                    <span className={`shrink-0 tabular-nums text-sm font-bold ${pnlClass(cause.value)}`}>
-                      {pnlMark(cause.value)} {formatSignedCurrency(cause.value)}
-                    </span>
-                  </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-bg-primary">
-                    <div
-                      className={`h-full rounded-full ${
-                        cause.value > 0 ? 'bg-accent-coral' : cause.value < 0 ? 'bg-accent-blue' : 'bg-bg-secondary'
-                      }`}
-                      style={{ width: `${Math.round((Math.abs(cause.value) / maxCause) * 100)}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
           </section>
 
           <section className={CARD}>
