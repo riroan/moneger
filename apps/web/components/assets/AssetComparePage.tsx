@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { MdCompareArrows, MdExpandMore, MdInfoOutline, MdRefresh } from 'react-icons/md';
-import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
+import { formatCurrency, formatSignedCurrency, shortMoney } from '@moneger/shared';
 import { pnlClass, pnlMark, signedPercent } from '@/lib/utils/pnl';
 import type { AssetCompareResult } from '@/lib/services/asset-compare.service';
 
@@ -131,11 +131,38 @@ interface CompareTableRow {
 }
 
 /**
+ * 좁은 화면에서만 축약 표기(`2,475만`). 정확 금액은 11자라 4열이 390px 폰에 안 들어가고,
+ * 표가 가로로 스크롤되면 두 달을 나란히 못 봐서 비교 자체가 안 된다.
+ * sm 이상은 정확 금액 그대로.
+ */
+function Amount({ krw }: { krw: number | null }) {
+  if (krw == null) return <span className="text-text-muted">기록 없음</span>;
+  return (
+    <>
+      <span className="sm:hidden">{shortMoney(krw)}</span>
+      <span className="hidden sm:inline">{formatCurrency(krw)}</span>
+    </>
+  );
+}
+
+/** 차액은 부호가 방향을 지므로 축약해도 +를 붙인다(shortMoney는 음수 −만 붙인다). */
+function SignedAmount({ krw }: { krw: number }) {
+  return (
+    <>
+      <span className="sm:hidden">{`${krw > 0 ? '+' : ''}${shortMoney(krw)}`}</span>
+      <span className="hidden sm:inline">{formatSignedCurrency(krw)}</span>
+    </>
+  );
+}
+
+/**
  * 항목 | A월 | B월 | 차액 표. 버킷 요약과 항목별 그룹이 같이 쓴다.
  *
  * table-fixed: 내용에 따라 열폭이 정해지면 표마다 열이 어긋나 세로로 훑을 수 없다.
  * 네 열을 균등하게 고정해 페이지의 모든 표가 같은 격자 위에 놓인다.
- * min-w는 좁은 화면에서 금액이 줄바꿈되지 않을 만큼. 카드가 아니라 표가 가로로 넘친다.
+ *
+ * 모바일은 min-w 없이 화면폭을 4등분하고 금액을 축약해 가로 스크롤을 없앤다.
+ * sm 이상에서만 min-w-[440px] — 정확 금액이 줄바꿈되지 않을 최소폭이다.
  */
 function CompareTable({
   rows,
@@ -159,19 +186,19 @@ function CompareTable({
 
   return (
     <div className="mt-4 overflow-x-auto">
-      <table className="w-full min-w-[440px] table-fixed border-collapse text-sm">
+      <table className="w-full table-fixed border-collapse text-xs sm:min-w-[440px] sm:text-sm">
         <thead>
           <tr className="border-b border-[var(--border)] text-xs font-medium text-text-muted">
-            <th scope="col" className="py-2 pr-3 text-left">
+            <th scope="col" className="py-2 pr-2 text-left sm:pr-3">
               {itemHeader}
             </th>
-            <th scope="col" className="px-2 py-2 text-right tabular-nums">
+            <th scope="col" className="px-1.5 py-2 text-right tabular-nums sm:px-2">
               {fromMonth}
             </th>
-            <th scope="col" className="px-2 py-2 text-right tabular-nums">
+            <th scope="col" className="px-1.5 py-2 text-right tabular-nums sm:px-2">
               {toMonth}
             </th>
-            <th scope="col" className="py-2 pl-2 text-right">
+            <th scope="col" className="py-2 pl-1.5 text-right sm:pl-2">
               차액
             </th>
           </tr>
@@ -179,7 +206,7 @@ function CompareTable({
         <tbody>
           {rows.map((row) => (
             <tr key={row.key} className="border-b border-[var(--border)] last:border-b-0">
-              <th scope="row" className="py-2.5 pr-3 text-left text-sm font-bold text-text-primary">
+              <th scope="row" className="py-2.5 pr-2 text-left text-xs font-bold text-text-primary sm:pr-3 sm:text-sm">
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   {row.name}
                   {/* 뱃지는 중립 회색. 파랑은 "신규"로, 코랄/블루는 손익으로 오독된다. */}
@@ -190,16 +217,16 @@ function CompareTable({
                   ))}
                 </span>
               </th>
-              <td className="px-2 py-2.5 text-right tabular-nums text-text-secondary">
-                {row.fromKrw == null ? '기록 없음' : formatCurrency(row.fromKrw)}
+              <td className="px-1.5 py-2.5 text-right tabular-nums text-text-secondary sm:px-2">
+                <Amount krw={row.fromKrw} />
               </td>
-              <td className="px-2 py-2.5 text-right tabular-nums text-text-secondary">
-                {row.toKrw == null ? '기록 없음' : formatCurrency(row.toKrw)}
+              <td className="px-1.5 py-2.5 text-right tabular-nums text-text-secondary sm:px-2">
+                <Amount krw={row.toKrw} />
               </td>
               <td
                 className={`whitespace-nowrap py-2.5 pl-2 text-right font-bold tabular-nums ${pnlClass(row.deltaKrw)}`}
               >
-                {pnlMark(row.deltaKrw)} {formatSignedCurrency(row.deltaKrw)}
+                {pnlMark(row.deltaKrw)} <SignedAmount krw={row.deltaKrw} />
               </td>
             </tr>
           ))}
@@ -207,13 +234,17 @@ function CompareTable({
         {showTotals && (
           <tfoot>
             <tr className="border-t-2 border-[var(--border)] text-sm font-bold">
-              <th scope="row" className="py-2.5 pr-3 text-left text-text-secondary">
+              <th scope="row" className="py-2.5 pr-2 text-left text-text-secondary sm:pr-3">
                 합계
               </th>
-              <td className="px-2 py-2.5 text-right tabular-nums text-text-primary">{formatCurrency(fromTotal)}</td>
-              <td className="px-2 py-2.5 text-right tabular-nums text-text-primary">{formatCurrency(toTotal)}</td>
-              <td className={`whitespace-nowrap py-2.5 pl-2 text-right tabular-nums ${pnlClass(deltaTotal)}`}>
-                {pnlMark(deltaTotal)} {formatSignedCurrency(deltaTotal)}
+              <td className="px-1.5 py-2.5 text-right tabular-nums text-text-primary sm:px-2">
+                <Amount krw={fromTotal} />
+              </td>
+              <td className="px-1.5 py-2.5 text-right tabular-nums text-text-primary sm:px-2">
+                <Amount krw={toTotal} />
+              </td>
+              <td className={`whitespace-nowrap py-2.5 pl-1.5 text-right tabular-nums sm:pl-2 ${pnlClass(deltaTotal)}`}>
+                {pnlMark(deltaTotal)} <SignedAmount krw={deltaTotal} />
               </td>
             </tr>
           </tfoot>
