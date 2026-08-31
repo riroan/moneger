@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { MdCalendarViewMonth, MdCompareArrows, MdExpandMore, MdInfoOutline, MdRefresh } from 'react-icons/md';
+import { MdCompareArrows, MdExpandMore, MdInfoOutline, MdRefresh } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency, shortMoney } from '@moneger/shared';
 import { formatMonthKey, kstMonthKey } from '@/lib/utils/asset-month';
 import { pnlClass, pnlMark } from '@/lib/utils/pnl';
@@ -226,19 +226,13 @@ export default function AssetComparePage({ userId }: { userId: string }) {
     router.replace(`/assets/compare?from=${earlier}&to=${later}`);
   };
 
+  // 화면 간 이동은 헤더 메뉴가 이미 담당한다(/assets, /assets/compare, /analytics).
   const header = (
-    <div className="flex items-center justify-between gap-3">
-      <div className="flex min-w-0 items-center gap-3">
-        <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-bg-card text-text-secondary">
-          <MdCompareArrows className="text-2xl" />
-        </span>
-        <h1 className="min-w-0 truncate text-xl font-bold tracking-tight text-text-primary sm:text-3xl">월 비교</h1>
-      </div>
-      <Link href="/assets" className={`${ICON_BTN} shrink-0 gap-1.5 text-sm`}>
-        <MdCalendarViewMonth className="text-lg" aria-hidden />
-        <span className="hidden sm:inline">월간 보기</span>
-        <span className="sr-only sm:hidden">월간 보기</span>
-      </Link>
+    <div className="flex min-w-0 items-center gap-3">
+      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-bg-card text-text-secondary">
+        <MdCompareArrows className="text-2xl" />
+      </span>
+      <h1 className="min-w-0 truncate text-xl font-bold tracking-tight text-text-primary sm:text-3xl">월 비교</h1>
     </div>
   );
 
