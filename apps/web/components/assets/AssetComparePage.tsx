@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { MdCompareArrows, MdExpandMore, MdInfoOutline, MdRefresh } from 'react-icons/md';
-import { formatCurrency, formatSignedCurrency, shortMoney } from '@moneger/shared';
+import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { formatMonthKey, kstMonthKey } from '@/lib/utils/asset-month';
 import { pnlClass, pnlMark, signedPercent } from '@/lib/utils/pnl';
 import type { AssetCompareResult } from '@/lib/services/asset-compare.service';
@@ -135,11 +135,78 @@ interface CompareTableRow {
 }
 
 /**
- * A월 | B월 | 차액 표 한 덩이. 카드가 아니라 카드 안의 그룹이다 — 다섯 개를 각자 카드로 두면
- * 같은 표가 다섯 번 반복되며 페이지가 카드 무덤이 된다.
+ * 항목 | A월 | B월 | 차액 표. 버킷 요약과 항목별 그룹이 같이 쓴다.
  *
- * 수입·지출·저축(한 달치 흐름)과 투자·기타(월말 잔액)가 같이 쓴다. 열 의미가 그룹마다
- * 다르므로 그 설명은 각 그룹의 note가 진다.
+ * table-fixed: 내용에 따라 열폭이 정해지면 표마다 열이 어긋나 세로로 훑을 수 없다.
+ * 네 열을 균등하게 고정해 페이지의 모든 표가 같은 격자 위에 놓인다.
+ * min-w는 좁은 화면에서 금액이 줄바꿈되지 않을 만큼. 카드가 아니라 표가 가로로 넘친다.
+ */
+function CompareTable({
+  rows,
+  fromMonth,
+  toMonth,
+  itemHeader = '항목',
+}: {
+  rows: CompareTableRow[];
+  fromMonth: string;
+  toMonth: string;
+  itemHeader?: string;
+}) {
+  return (
+    <div className="mt-4 overflow-x-auto">
+      <table className="w-full min-w-[440px] table-fixed border-collapse text-sm">
+        <thead>
+          <tr className="border-b border-[var(--border)] text-xs font-medium text-text-muted">
+            <th scope="col" className="py-2 pr-3 text-left">
+              {itemHeader}
+            </th>
+            <th scope="col" className="px-2 py-2 text-right tabular-nums">
+              {fromMonth}
+            </th>
+            <th scope="col" className="px-2 py-2 text-right tabular-nums">
+              {toMonth}
+            </th>
+            <th scope="col" className="py-2 pl-2 text-right">
+              차액
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.key} className="border-b border-[var(--border)] last:border-b-0">
+              <th scope="row" className="py-2.5 pr-3 text-left text-sm font-bold text-text-primary">
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  {row.name}
+                  {/* 뱃지는 중립 회색. 파랑은 "신규"로, 코랄/블루는 손익으로 오독된다. */}
+                  {row.badges?.map((badge) => (
+                    <span key={badge} className={NEUTRAL_BADGE}>
+                      {badge}
+                    </span>
+                  ))}
+                </span>
+              </th>
+              <td className="px-2 py-2.5 text-right tabular-nums text-text-secondary">
+                {row.fromKrw == null ? '기록 없음' : formatCurrency(row.fromKrw)}
+              </td>
+              <td className="px-2 py-2.5 text-right tabular-nums text-text-secondary">
+                {row.toKrw == null ? '기록 없음' : formatCurrency(row.toKrw)}
+              </td>
+              <td
+                className={`whitespace-nowrap py-2.5 pl-2 text-right font-bold tabular-nums ${pnlClass(row.deltaKrw)}`}
+              >
+                {pnlMark(row.deltaKrw)} {formatSignedCurrency(row.deltaKrw)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/**
+ * 표 한 덩이. 카드가 아니라 카드 안의 그룹이다 — 다섯 개를 각자 카드로 두면 같은 표가
+ * 다섯 번 반복되며 페이지가 카드 무덤이 된다.
  */
 function CompareGroup({
   title,
@@ -181,59 +248,7 @@ function CompareGroup({
       {rows.length === 0 ? (
         <p className="mt-4 text-sm text-text-muted">{emptyText}</p>
       ) : (
-        // table-fixed: 내용에 따라 열폭이 정해지면 그룹마다 열이 어긋나 세로로 훑을 수 없다.
-        // 네 열을 균등하게 고정해 다섯 그룹의 표가 같은 격자 위에 놓인다.
-        // min-w는 좁은 화면에서 금액이 줄바꿈되지 않을 만큼. 카드가 아니라 표가 가로로 넘친다.
-        <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[440px] table-fixed border-collapse text-sm">
-            <thead>
-              <tr className="border-b border-[var(--border)] text-xs font-medium text-text-muted">
-                <th scope="col" className="py-2 pr-3 text-left">
-                  항목
-                </th>
-                <th scope="col" className="px-2 py-2 text-right tabular-nums">
-                  {fromMonth}
-                </th>
-                <th scope="col" className="px-2 py-2 text-right tabular-nums">
-                  {toMonth}
-                </th>
-                <th scope="col" className="py-2 pl-2 text-right">
-                  차액
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.key} className="border-b border-[var(--border)] last:border-b-0">
-                  <th scope="row" className="py-2.5 pr-3 text-left text-sm font-bold text-text-primary">
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      {row.name}
-                      {/* 뱃지는 중립 회색. 파랑은 "신규"로, 코랄/블루는 손익으로 오독된다. */}
-                      {row.badges?.map((badge) => (
-                        <span key={badge} className={NEUTRAL_BADGE}>
-                          {badge}
-                        </span>
-                      ))}
-                    </span>
-                  </th>
-                  <td className="px-2 py-2.5 text-right tabular-nums text-text-secondary">
-                    {row.fromKrw == null ? '기록 없음' : formatCurrency(row.fromKrw)}
-                  </td>
-                  <td className="px-2 py-2.5 text-right tabular-nums text-text-secondary">
-                    {row.toKrw == null ? '기록 없음' : formatCurrency(row.toKrw)}
-                  </td>
-                  <td
-                    className={`whitespace-nowrap py-2.5 pl-2 text-right font-bold tabular-nums ${pnlClass(
-                      row.deltaKrw
-                    )}`}
-                  >
-                    {pnlMark(row.deltaKrw)} {formatSignedCurrency(row.deltaKrw)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <CompareTable rows={rows} fromMonth={fromMonth} toMonth={toMonth} />
       )}
     </div>
   );
@@ -463,12 +478,12 @@ export default function AssetComparePage({ userId }: { userId: string }) {
     : [];
   const maxCause = Math.max(1, ...causes.map((cause) => Math.abs(cause.value)));
 
-  const bucketTiles = data
+  const bucketTiles: CompareTableRow[] = data
     ? [
-        { key: 'cash', label: '현금', ...data.buckets.cash },
-        { key: 'investment', label: '투자', ...data.buckets.investment },
-        { key: 'savings', label: '저축', ...data.buckets.savings },
-        { key: 'other', label: '기타', ...data.buckets.other },
+        { key: 'cash', name: '현금', ...data.buckets.cash },
+        { key: 'investment', name: '투자', ...data.buckets.investment },
+        { key: 'savings', name: '저축', ...data.buckets.savings },
+        { key: 'other', name: '기타', ...data.buckets.other },
       ]
     : [];
 
@@ -643,23 +658,14 @@ export default function AssetComparePage({ userId }: { userId: string }) {
           </section>
 
           <section className={CARD}>
+            {/* 합계는 맨 위 총자산 차액과 같은 값이라 여기 또 적지 않는다. */}
             <h2 className="text-base font-semibold text-text-primary sm:text-lg">버킷별 증감</h2>
-            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {bucketTiles.map((tile) => (
-                <div
-                  key={tile.key}
-                  className="min-w-0 rounded-xl border border-[var(--border)] bg-bg-primary px-3 py-3"
-                >
-                  <div className="text-xs font-bold text-text-muted">{tile.label}</div>
-                  <div className={`mt-2 truncate tabular-nums text-lg font-bold ${pnlClass(tile.deltaKrw)}`}>
-                    {pnlMark(tile.deltaKrw)} {formatSignedCurrency(tile.deltaKrw)}
-                  </div>
-                  <div className="mt-1 truncate text-xs tabular-nums text-text-muted">
-                    {shortMoney(tile.fromKrw)} → {shortMoney(tile.toKrw)}
-                  </div>
-                </div>
-              ))}
-            </div>
+            <CompareTable
+              rows={bucketTiles}
+              itemHeader="버킷"
+              fromMonth={data.from.month}
+              toMonth={data.to.month}
+            />
           </section>
 
           <section className={CARD}>
