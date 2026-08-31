@@ -549,54 +549,45 @@ export default function AssetComparePage({ userId }: { userId: string }) {
       ) : (
         // 재조회 중에도 스켈레톤으로 되돌아가지 않는다. 필터를 바꿀 때마다 화면이 무너지면 비교 자체가 불가능하다.
         <div className={`space-y-6 transition-opacity ${loading ? 'opacity-60' : ''}`} aria-busy={loading}>
-          {/* 아래 카테고리 표와 같은 A월 | B월 | 차액 열 구조. 세 숫자를 같은 크기로 둬야 '비교'로 읽힌다. */}
+          {/* 페이지의 결론. 상세는 아래 두 표가 지므로 여기선 차액 하나만 크게 세운다. */}
           <section className={CARD}>
-            <div className="grid gap-4 sm:grid-cols-3 sm:gap-6">
-              <div className="min-w-0">
-                <div className="text-xs font-medium text-text-muted">{fullMonthLabel(data.from.month)}</div>
-                <div className="mt-1 truncate tabular-nums text-xl font-bold text-text-primary sm:text-2xl">
-                  {formatCurrency(data.from.totalAssetKrw)}
-                </div>
-              </div>
+            <div className="text-sm font-semibold text-text-muted">총자산 차액</div>
 
-              <div className="min-w-0">
-                <div className="text-xs font-medium text-text-muted">
-                  <span className="text-text-muted" aria-hidden>
-                    →{' '}
-                  </span>
-                  {fullMonthLabel(data.to.month)}
-                </div>
-                <div className="mt-1 truncate tabular-nums text-xl font-bold text-text-primary sm:text-2xl">
-                  {formatCurrency(data.to.totalAssetKrw)}
-                </div>
+            <div className="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+              <div
+                className={`flex items-baseline gap-2 tabular-nums text-3xl font-bold leading-none tracking-tight sm:text-4xl ${pnlClass(
+                  data.totalDeltaKrw
+                )}`}
+              >
+                <span aria-hidden>{pnlMark(data.totalDeltaKrw)}</span>
+                <span aria-hidden>{formatSignedCurrency(data.totalDeltaKrw)}</span>
+                <span className="sr-only">
+                  {fullMonthLabel(data.from.month)} 대비 {fullMonthLabel(data.to.month)} 총자산
+                  {data.totalDeltaKrw >= 0 ? ' 증가 ' : ' 감소 '}
+                  {formatCurrency(Math.abs(data.totalDeltaKrw))}
+                </span>
               </div>
-
-              {/* 결론 칸이라 구분선을 둔다 — 모바일은 위로 접히니 border-t, 데스크톱은 border-l. */}
-              <div className="min-w-0 border-t border-[var(--border)] pt-4 sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0">
-                <div className="text-xs font-medium text-text-muted">총자산 차액</div>
-                <div
-                  className={`mt-1 flex items-baseline gap-2 truncate tabular-nums text-xl font-bold sm:text-2xl ${pnlClass(
-                    data.totalDeltaKrw
-                  )}`}
-                >
-                  <span aria-hidden>{pnlMark(data.totalDeltaKrw)}</span>
-                  <span aria-hidden>{formatSignedCurrency(data.totalDeltaKrw)}</span>
-                  <span className="sr-only">
-                    {fullMonthLabel(data.from.month)} 대비 {fullMonthLabel(data.to.month)} 총자산
-                    {data.totalDeltaKrw >= 0 ? ' 증가 ' : ' 감소 '}
-                    {formatCurrency(Math.abs(data.totalDeltaKrw))}
-                  </span>
-                </div>
-                {/* 시작 총자산이 0이면 변화율이 무한대다. 숫자 대신 아예 뺀다. */}
-                {data.from.totalAssetKrw !== 0 && (
-                  <div className={`mt-1 tabular-nums text-sm font-semibold ${pnlClass(data.totalDeltaKrw)}`}>
-                    {signedPercent(data.totalDeltaKrw / data.from.totalAssetKrw)}
-                  </div>
-                )}
-              </div>
+              {/* 시작 총자산이 0이면 변화율이 무한대다. 숫자 대신 아예 뺀다. */}
+              {data.from.totalAssetKrw !== 0 && (
+                <span className={`tabular-nums text-base font-semibold ${pnlClass(data.totalDeltaKrw)}`}>
+                  {signedPercent(data.totalDeltaKrw / data.from.totalAssetKrw)}
+                </span>
+              )}
             </div>
 
-            <div className="mt-4 text-xs text-text-muted">{monthGap(data.from.month, data.to.month)}개월 간격</div>
+            <div className="mt-4 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm tabular-nums text-text-secondary">
+              <span className="whitespace-nowrap">{formatCurrency(data.from.totalAssetKrw)}</span>
+              <span className="text-text-muted" aria-hidden>
+                →
+              </span>
+              <span className="whitespace-nowrap">{formatCurrency(data.to.totalAssetKrw)}</span>
+              <span className="text-text-muted" aria-hidden>
+                ·
+              </span>
+              <span className="whitespace-nowrap text-text-muted">
+                {monthGap(data.from.month, data.to.month)}개월 간격
+              </span>
+            </div>
           </section>
 
           <section className={CARD}>
