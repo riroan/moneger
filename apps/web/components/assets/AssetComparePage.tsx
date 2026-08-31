@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { MdCompareArrows, MdExpandMore, MdInfoOutline, MdRefresh } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency, shortMoney } from '@moneger/shared';
-import { pnlClass, pnlMark, signedPercent } from '@/lib/utils/pnl';
+import { pnlClass, signedPercent } from '@/lib/utils/pnl';
 import type { AssetCompareResult } from '@/lib/services/asset-compare.service';
 
 const CARD = 'min-w-0 rounded-[16px] border border-[var(--border)] bg-bg-card p-4 sm:rounded-[20px] sm:p-5';
@@ -228,7 +228,7 @@ function CompareTable({
               <td
                 className={`whitespace-nowrap py-2.5 pl-2 text-right font-bold tabular-nums ${pnlClass(row.deltaKrw)}`}
               >
-                {pnlMark(row.deltaKrw)} <SignedAmount krw={row.deltaKrw} />
+                <SignedAmount krw={row.deltaKrw} />
               </td>
             </tr>
           ))}
@@ -246,7 +246,7 @@ function CompareTable({
                 <Amount krw={toTotal} />
               </td>
               <td className={`whitespace-nowrap py-2.5 pl-1.5 text-right tabular-nums sm:pl-2 ${pnlClass(deltaTotal)}`}>
-                {pnlMark(deltaTotal)} <SignedAmount krw={deltaTotal} />
+                <SignedAmount krw={deltaTotal} />
               </td>
             </tr>
           </tfoot>
@@ -593,7 +593,7 @@ export default function AssetComparePage({ userId }: { userId: string }) {
               )}`}
             >
               <span aria-hidden>
-                {pnlMark(data.totalDeltaKrw)} {formatSignedCurrency(data.totalDeltaKrw)}
+                {formatSignedCurrency(data.totalDeltaKrw)}
               </span>
               <span className="sr-only">
                 {fullMonthLabel(data.from.month)} 대비 {fullMonthLabel(data.to.month)} 총자산
