@@ -91,6 +91,14 @@ describe('formatters', () => {
       expect(shortMoney(-15200000)).toBe('-1,520만');
       expect(shortMoney(0)).toBe('0');
     });
+
+    // 조 단위가 없으면 1조가 '10000.0억'으로 계속 늘어나 모바일 표 셀(84px)을 넘긴다.
+    it('should switch to 조 at a trillion so the string stays short', () => {
+      expect(shortMoney(999999999999)).toBe('10000.0억');
+      expect(shortMoney(1000000000000)).toBe('1.00조');
+      expect(shortMoney(10000000000000)).toBe('10.0조');
+      expect(shortMoney(-1500000000000)).toBe('-1.50조');
+    });
   });
 
   describe('formatDate', () => {

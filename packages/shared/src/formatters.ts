@@ -97,14 +97,17 @@ export function formatSignedCurrency(amount: number | undefined | null): string 
 }
 
 /**
- * 좁은 칸(카드 타일·차트 축)에 들어가는 축약 금액: `1.50억` / `1,520만` / `-3,200`
+ * 좁은 칸(카드 타일·차트 축·표)에 들어가는 축약 금액: `1.50조` / `1.50억` / `1,520만` / `-3,200`
  *
  * 원화 기호를 붙이지 않는다 — 정확 금액은 `formatCurrency`가 담당하고 이건 폭이 우선인 자리용이다.
  * AssetsPage·AssetYearPage에 중복 정의돼 있던 것을 옮겼다 (`formatSignedCurrency` 단일화와 같은 방식).
+ *
+ * 조 단위가 없으면 1조가 `10000.0억`으로 계속 늘어나 좁은 칸(모바일 표 셀 84px)을 넘긴다.
  */
 export function shortMoney(value: number): string {
   const abs = Math.abs(value);
   const sign = value < 0 ? '-' : '';
+  if (abs >= 1000000000000) return `${sign}${(abs / 1000000000000).toFixed(abs >= 10000000000000 ? 1 : 2)}조`;
   if (abs >= 100000000) return `${sign}${(abs / 100000000).toFixed(abs >= 1000000000 ? 1 : 2)}억`;
   if (abs >= 10000) return `${sign}${Math.round(abs / 10000).toLocaleString('ko-KR')}만`;
   return `${sign}${Math.round(abs).toLocaleString('ko-KR')}`;
