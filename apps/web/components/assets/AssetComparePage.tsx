@@ -16,8 +16,9 @@ const TRIGGER =
   'flex h-11 cursor-pointer items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-bg-card px-3 text-sm font-semibold text-text-primary transition-colors hover:bg-bg-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70';
 const OPTION =
   'w-full cursor-pointer whitespace-nowrap border-b border-[var(--border)] px-3 py-2.5 text-left text-sm text-text-primary transition-colors last:border-b-0 hover:bg-bg-card-hover disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent';
+// shrink-0을 쓰지 않는다 — 좁은 항목 열(모바일 90px)에서 뱃지가 안 줄면 표가 가로로 넘친다.
 const NEUTRAL_BADGE =
-  'shrink-0 rounded-lg border border-[var(--border)] bg-bg-secondary px-2 py-0.5 text-xs font-medium text-text-muted';
+  'rounded-lg border border-[var(--border)] bg-bg-secondary px-2 py-0.5 text-xs font-medium text-text-muted';
 
 const FETCH_FAILED = '비교 데이터를 불러오지 못했습니다';
 
@@ -207,8 +208,9 @@ function CompareTable({
           {rows.map((row) => (
             <tr key={row.key} className="border-b border-[var(--border)] last:border-b-0">
               <th scope="row" className="py-2.5 pr-2 text-left text-xs font-bold text-text-primary sm:pr-3 sm:text-sm">
-                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  {row.name}
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                  {/* 계좌명이 '15701059472' 같은 공백 없는 숫자열이면 줄바꿈이 안 돼 열을 넘는다. */}
+                  <span className="min-w-0 break-words">{row.name}</span>
                   {/* 뱃지는 중립 회색. 파랑은 "신규"로, 코랄/블루는 손익으로 오독된다. */}
                   {row.badges?.map((badge) => (
                     <span key={badge} className={NEUTRAL_BADGE}>
