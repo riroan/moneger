@@ -349,7 +349,10 @@ model BrokerageAccount {
   id                String   @id @default(cuid())
   connectionId      String
   externalAccountId String
+  // 증권사가 준 이름(대개 계좌번호). 동기화마다 덮어쓰므로 사용자 입력을 여기 두면 안 된다.
   displayName       String
+  // 사용자가 붙인 별명. 동기화가 건드리지 않는다. 표시는 nickname ?? displayName.
+  nickname          String?
   accountType       String // domestic | overseas | isa | unknown
   baseCurrency      String // KRW 등
   // 저축 목표 연결(1목표 ↔ N계좌). 계좌는 최대 1목표에 속한다.

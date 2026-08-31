@@ -118,6 +118,22 @@ describe('brokerage-snapshot.service syncConnection', () => {
     );
   });
 
+  // ★회귀★ displayName은 증권사가 준 계좌번호라 동기화마다 덮어쓴다. 사용자가 붙인 별명은
+  // nickname에 따로 있고, upsert가 여기 손대면 동기화 한 번에 조용히 사라진다.
+  it('동기화는 계좌 별명(nickname)을 건드리지 않는다', async () => {
+    factoryMock.mockReturnValue(mockClient());
+    p.brokerageSnapshot.findUnique.mockResolvedValue(null);
+    p.brokerageSnapshot.create.mockResolvedValue({ id: 'snap-new' });
+
+    await syncConnection('user-1', 'conn-1');
+
+    const upsertArg = p.brokerageAccount.upsert.mock.calls[0][0];
+    expect(upsertArg.update).not.toHaveProperty('nickname');
+    expect(upsertArg.create).not.toHaveProperty('nickname');
+    // displayName은 계속 증권사 값으로 갱신되어야 한다
+    expect(upsertArg.update.displayName).toBe('acc1');
+  });
+
   it('멱등: 같은 날 스냅샷 있으면 포지션 교체 + update(create 아님)', async () => {
     factoryMock.mockReturnValue(mockClient());
     p.brokerageSnapshot.findUnique.mockResolvedValue({ id: 'snap-1' });

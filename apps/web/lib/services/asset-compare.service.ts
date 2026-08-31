@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { getMonthRangeKST } from '@/lib/date-utils';
 import { formatMonthKey, kstMonthEndUTC, kstMonthKey, ymFromMonthKey } from '@/lib/utils/asset-month';
+import { accountName } from '@/lib/utils/account-name';
 import {
   getComparableSnapshot,
   getFlowBetween,
@@ -181,7 +182,7 @@ async function investmentAccountsAt(userId: string, monthEnd: Date) {
       accountId: true,
       totalEquityKrw: true,
       account: {
-        select: { displayName: true, connection: { select: { deletedAt: true } } },
+        select: { displayName: true, nickname: true, connection: { select: { deletedAt: true } } },
       },
     },
   });
@@ -190,7 +191,7 @@ async function investmentAccountsAt(userId: string, monthEnd: Date) {
   for (const row of rows) {
     if (latest.has(row.accountId)) continue;
     latest.set(row.accountId, {
-      name: row.account.displayName,
+      name: accountName(row.account),
       deleted: row.account.connection.deletedAt != null,
       amountKrw: won(Number(row.totalEquityKrw.toString())),
     });

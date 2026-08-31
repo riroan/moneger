@@ -9,6 +9,7 @@ import {
   FaCheckCircle,
   FaClock,
   FaLock,
+  FaPencilAlt,
   FaPlus,
   FaSyncAlt,
   FaTrash,
@@ -35,7 +36,9 @@ interface Position {
 }
 interface Account {
   id: string;
+  /** 증권사가 준 이름(계좌번호). 표시는 nickname을 우선한다. */
   displayName: string;
+  nickname: string | null;
   accountType: string;
   asOf: string | null;
   cashKrw: string | null;
@@ -236,6 +239,25 @@ export default function InvestmentsTab({ userId }: InvestmentsTabProps) {
     void fetchOverview();
   }, [fetchOverview]);
 
+  const handleRename = useCallback(
+    async (accountId: string, nickname: string) => {
+      setError(null);
+      const res = await fetch(`/api/brokerage/accounts/${accountId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nickname }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) {
+        setError(json.error || '별명 저장 실패');
+        return false;
+      }
+      await fetchOverview();
+      return true;
+    },
+    [fetchOverview]
+  );
+
   const handleSync = useCallback(
     async (connectionId: string) => {
       setSyncingId(connectionId);
@@ -393,6 +415,7 @@ export default function InvestmentsTab({ userId }: InvestmentsTabProps) {
                 syncingId={syncingId}
                 onSync={handleSync}
                 onDelete={handleDelete}
+                onRename={handleRename}
                 displayCurrency={displayCurrency}
                 onToggleCurrency={() => setDisplayCurrency((c) => (c === 'KRW' ? 'USD' : 'KRW'))}
               />
@@ -677,6 +700,7 @@ function ConnectionCard({
   syncingId,
   onSync,
   onDelete,
+  onRename,
   displayCurrency,
   onToggleCurrency,
 }: {
@@ -684,6 +708,7 @@ function ConnectionCard({
   syncingId: string | null;
   onSync: (connectionId: string) => void;
   onDelete: (connectionId: string) => void;
+  onRename: (accountId: string, nickname: string) => Promise<boolean>;
   displayCurrency: 'KRW' | 'USD';
   onToggleCurrency: () => void;
 }) {
@@ -756,7 +781,12 @@ function ConnectionCard({
       ) : (
         <div className="mt-4 flex flex-col gap-4">
           {connection.accounts.map((acct) => (
-            <AccountBlock key={acct.id} account={acct} displayCurrency={displayCurrency} />
+            <AccountBlock
+              key={acct.id}
+              account={acct}
+              displayCurrency={displayCurrency}
+              onRename={onRename}
+            />
           ))}
         </div>
       )}
@@ -787,13 +817,84 @@ function ConnectionStatus({ status }: { status: string }) {
   );
 }
 
-function AccountBlock({ account, displayCurrency }: { account: Account; displayCurrency: 'KRW' | 'USD' }) {
+function AccountBlock({
+  account,
+  displayCurrency,
+  onRename,
+}: {
+  account: Account;
+  displayCurrency: 'KRW' | 'USD';
+  onRename: (accountId: string, nickname: string) => Promise<boolean>;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(account.nickname ?? '');
+  const [saving, setSaving] = useState(false);
+
+  const save = async () => {
+    setSaving(true);
+    const ok = await onRename(account.id, draft);
+    setSaving(false);
+    if (ok) setEditing(false);
+  };
+
   return (
     <div className="rounded-[12px] border border-[var(--border)] bg-bg-secondary/40 p-3">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <div className="truncate text-sm font-medium text-text-secondary">{account.displayName}</div>
-          <div className="mt-1 text-[11px] text-text-muted">{formatDateTime(account.asOf)}</div>
+          {editing ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {/* text-base(16px)는 필수 — iOS Safari는 16px 미만 입력 필드를 탭하면 페이지를 확대한다 */}
+              <input
+                autoFocus
+                value={draft}
+                maxLength={30}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') void save();
+                  if (e.key === 'Escape') {
+                    setDraft(account.nickname ?? '');
+                    setEditing(false);
+                  }
+                }}
+                placeholder={account.displayName}
+                aria-label="계좌 별명"
+                className="min-w-0 flex-1 rounded-lg border border-[var(--border)] bg-bg-card px-2 py-1.5 text-base text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70"
+              />
+              <button type="button" className={ACTION_BTN} disabled={saving} onClick={() => void save()}>
+                {saving ? '저장 중' : '저장'}
+              </button>
+              <button
+                type="button"
+                className={ACTION_BTN}
+                disabled={saving}
+                onClick={() => {
+                  setDraft(account.nickname ?? '');
+                  setEditing(false);
+                }}
+              >
+                취소
+              </button>
+            </div>
+          ) : (
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="truncate text-sm font-medium text-text-secondary">
+                {account.nickname?.trim() || account.displayName}
+              </span>
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                aria-label={`${account.nickname?.trim() || account.displayName} 별명 변경`}
+                className="shrink-0 cursor-pointer p-1 text-text-muted transition-colors hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70"
+              >
+                <FaPencilAlt className="text-[11px]" />
+              </button>
+            </div>
+          )}
+          {/* 별명을 붙이면 어느 계좌인지 알 수 없어진다. 계좌번호를 아래에 남긴다. */}
+          <div className="mt-1 text-[11px] text-text-muted">
+            {account.nickname?.trim() ? `${account.displayName} · ` : ''}
+            {formatDateTime(account.asOf)}
+          </div>
         </div>
         <div className="grid grid-cols-2 gap-4 text-right sm:min-w-[300px]">
           <div>

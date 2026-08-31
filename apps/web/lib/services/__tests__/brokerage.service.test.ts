@@ -4,6 +4,7 @@ import {
   listConnections,
   createConnection,
   deleteConnection,
+  renameAccount,
   testCredentials,
   DuplicateBrokerageConnectionError,
 } from '../brokerage.service';
@@ -17,6 +18,7 @@ jest.mock('@/lib/prisma', () => ({
       findFirst: jest.fn(),
       update: jest.fn(),
     },
+    brokerageAccount: { findFirst: jest.fn(), update: jest.fn() },
   },
 }));
 
@@ -25,6 +27,7 @@ jest.mock('../brokerage/factory', () => ({
 }));
 
 const prismaMock = prisma as unknown as {
+  brokerageAccount: { findFirst: jest.Mock; update: jest.Mock };
   brokerageConnection: {
     findMany: jest.Mock;
     create: jest.Mock;
@@ -104,6 +107,39 @@ describe('brokerage.service', () => {
       const res = await deleteConnection('user-1', 'nope');
       expect(res).toBeNull();
       expect(prismaMock.brokerageConnection.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('renameAccount', () => {
+    it('별명은 nickname에 쓴다 — displayName은 동기화가 덮어써서 사용자 입력이 사라진다', async () => {
+      prismaMock.brokerageAccount.findFirst.mockResolvedValue({ id: 'a1' });
+      prismaMock.brokerageAccount.update.mockResolvedValue({ id: 'a1', displayName: '15701059472', nickname: '주력 계좌' });
+
+      await renameAccount('user-1', 'a1', '  주력 계좌  ');
+
+      const updateArg = prismaMock.brokerageAccount.update.mock.calls[0][0];
+      expect(updateArg.data).toEqual({ nickname: '주력 계좌' }); // 공백 제거, displayName 미변경
+    });
+
+    it('빈 문자열이면 별명을 지워 계좌번호로 되돌린다', async () => {
+      prismaMock.brokerageAccount.findFirst.mockResolvedValue({ id: 'a1' });
+      prismaMock.brokerageAccount.update.mockResolvedValue({ id: 'a1', displayName: '15701059472', nickname: null });
+
+      await renameAccount('user-1', 'a1', '   ');
+
+      expect(prismaMock.brokerageAccount.update.mock.calls[0][0].data).toEqual({ nickname: null });
+    });
+
+    // 계좌 id만 알면 남의 계좌 이름을 바꿀 수 있으면 안 된다. 소유 검사는 connection.userId로 한다.
+    it('남의 계좌면 null, update 호출 안 함', async () => {
+      prismaMock.brokerageAccount.findFirst.mockResolvedValue(null);
+
+      const res = await renameAccount('user-1', 'someone-elses', '별명');
+
+      expect(res).toBeNull();
+      expect(prismaMock.brokerageAccount.update).not.toHaveBeenCalled();
+      const whereArg = prismaMock.brokerageAccount.findFirst.mock.calls[0][0].where;
+      expect(whereArg.connection).toEqual({ userId: 'user-1', deletedAt: null });
     });
   });
 

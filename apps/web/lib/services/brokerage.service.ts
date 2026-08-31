@@ -79,6 +79,28 @@ export async function deleteConnection(userId: string, id: string) {
   return { id };
 }
 
+/**
+ * 계좌 별명 설정. 빈 문자열이면 별명을 지워 증권사가 준 이름(계좌번호)으로 되돌린다.
+ *
+ * `displayName`이 아니라 `nickname`에 쓴다 — displayName은 동기화마다 덮어써져서
+ * 사용자 입력이 다음 sync에 사라진다(`syncConnection`의 upsert update절).
+ */
+export async function renameAccount(userId: string, accountId: string, nickname: string) {
+  const account = await prisma.brokerageAccount.findFirst({
+    where: { id: accountId, connection: { userId, deletedAt: null } },
+    select: { id: true },
+  });
+  if (!account) return null;
+
+  const trimmed = nickname.trim();
+  const updated = await prisma.brokerageAccount.update({
+    where: { id: accountId },
+    data: { nickname: trimmed === '' ? null : trimmed },
+    select: { id: true, displayName: true, nickname: true },
+  });
+  return updated;
+}
+
 /** 저장 전 "연결 테스트": 자격증명으로 클라이언트를 만들어 토큰 발급을 시도. 실패 시 throw. */
 export async function testCredentials(broker: Broker, credentials: unknown): Promise<void> {
   const client = createBrokerageClient(broker, credentials);

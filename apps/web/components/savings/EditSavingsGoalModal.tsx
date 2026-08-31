@@ -111,11 +111,17 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
         const list: BrokerageAccountOption[] = (data.data?.connections ?? []).flatMap(
           (connection: {
             broker: string;
-            accounts?: Array<{ id: string; displayName: string; savingsGoalId: string | null }>;
+            accounts?: Array<{
+              id: string;
+              displayName: string;
+              nickname: string | null;
+              savingsGoalId: string | null;
+            }>;
           }) =>
             (connection.accounts ?? []).map((account) => ({
               id: account.id,
-              displayName: account.displayName,
+              // 별명이 있으면 별명으로. 계좌번호만 보이면 어느 계좌인지 고르기 어렵다.
+              displayName: account.nickname?.trim() || account.displayName,
               broker: connection.broker,
               savingsGoalId: account.savingsGoalId,
             }))

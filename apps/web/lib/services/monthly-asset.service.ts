@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { getKSTDateParts, getMonthRangeKST } from '@/lib/date-utils';
+import { accountName } from '@/lib/utils/account-name';
 import { calculateEffectiveMonthlyBudget } from './budget-calculation';
 import {
   buildMonthWindow,
@@ -320,6 +321,7 @@ async function getInvestmentAt(userId: string, monthEnd: Date) {
       account: {
         select: {
           displayName: true,
+          nickname: true,
           savingsGoalId: true,
           connection: {
             select: {
@@ -372,7 +374,7 @@ async function getInvestmentAt(userId: string, monthEnd: Date) {
     totalKrw += accountTotalKrw;
     accounts.push({
       accountId: row.accountId,
-      accountName: row.account.displayName,
+      accountName: accountName(row.account),
       broker: row.account.connection.broker,
       snapshotDate: rowSnapshotDate,
       asOf: row.asOf.toISOString(),
@@ -389,7 +391,7 @@ async function getInvestmentAt(userId: string, monthEnd: Date) {
       unrealizedPnlKrw += pnl;
       positions.push({
         accountId: row.accountId,
-        accountName: row.account.displayName,
+        accountName: accountName(row.account),
         broker: row.account.connection.broker,
         snapshotDate: rowSnapshotDate,
         asOf: row.asOf.toISOString(),

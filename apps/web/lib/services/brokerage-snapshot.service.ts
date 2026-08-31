@@ -245,7 +245,9 @@ export interface InvestmentsOverview {
     failureReason: string | null;
     accounts: Array<{
       id: string;
+      /** 증권사가 준 이름(계좌번호). 표시는 nickname을 우선한다 — accountName() 참고. */
       displayName: string;
+      nickname: string | null;
       accountType: string;
       savingsGoalId: string | null;
       asOf: string | null;
@@ -288,6 +290,7 @@ export async function getInvestmentsOverview(userId: string): Promise<Investment
           select: {
             id: true,
             displayName: true,
+            nickname: true,
             accountType: true,
             savingsGoalId: true,
             snapshots: {
@@ -376,6 +379,7 @@ export async function getInvestmentsOverview(userId: string): Promise<Investment
       return {
         id: a.id,
         displayName: a.displayName,
+        nickname: a.nickname,
         accountType: a.accountType,
         savingsGoalId: a.savingsGoalId,
         asOf: snap?.asOf ? snap.asOf.toISOString() : null,
