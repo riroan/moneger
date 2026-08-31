@@ -7,6 +7,7 @@ jest.mock('@/lib/prisma', () => ({
   prisma: {
     transaction: { aggregate: jest.fn(), groupBy: jest.fn() },
     category: { findMany: jest.fn() },
+    savingsGoal: { findMany: jest.fn() },
     assetSnapshot: { findMany: jest.fn() },
     brokerageSnapshot: { findMany: jest.fn() },
     monthlyAssetSnapshot: { findUnique: jest.fn(), findMany: jest.fn() },
@@ -16,6 +17,7 @@ jest.mock('@/lib/prisma', () => ({
 beforeEach(() => {
   (prisma.transaction.groupBy as jest.Mock).mockResolvedValue([]);
   (prisma.category.findMany as jest.Mock).mockResolvedValue([]);
+  (prisma.savingsGoal.findMany as jest.Mock).mockResolvedValue([]);
 });
 
 const FROM = parseMonthKey('2026-01');
@@ -297,7 +299,9 @@ describe('compareMonths 계좌 순위', () => {
   });
 });
 
-describe('compareMonths 카테고리별 지출 차액', () => {
+describe('compareMonths 한 달치 흐름 (수입·지출·저축)', () => {
+  type Pair = [[string, number][], [string, number][]];
+
   beforeEach(() => {
     jest.clearAllMocks();
     mockStoredMonths();
@@ -307,66 +311,110 @@ describe('compareMonths 카테고리별 지출 차액', () => {
     (prisma.category.findMany as jest.Mock).mockResolvedValue([
       { id: 'cat-1', name: '식비' },
       { id: 'cat-2', name: '교통' },
+      { id: 'cat-pay', name: '급여' },
     ]);
+    (prisma.savingsGoal.findMany as jest.Mock).mockResolvedValue([{ id: 'goal-1', name: '전세자금' }]);
   });
 
-  function mockCategorySpending(
-    fromRows: [string, number][],
-    toRows: [string, number][]
-  ) {
-    const toGroup = (rows: [string, number][]) =>
-      rows.map(([categoryId, amount]) => ({ categoryId, _sum: { amount } }));
-    (prisma.transaction.groupBy as jest.Mock)
-      .mockReset()
-      .mockResolvedValueOnce(toGroup(fromRows))
-      .mockResolvedValueOnce(toGroup(toRows));
+  // 호출 순서가 아니라 인자로 분기한다. 순서에 기대면 섹션을 하나 추가하는 순간 조용히 어긋난다.
+  function mockFlowGroups(groups: { income?: Pair; expense?: Pair; savings?: Pair }) {
+    const toGroup = (rows: [string, number][], key: 'categoryId' | 'savingsGoalId') =>
+      rows.map(([id, amount]) => ({ [key]: id, _sum: { amount } }));
+
+    (prisma.transaction.groupBy as jest.Mock).mockImplementation(async (args) => {
+      const isFrom = args.where.date.gte.getTime() === getMonthRangeKST(2026, 1).startDate.getTime();
+      if (args.by[0] === 'savingsGoalId') {
+        const pair = groups.savings ?? [[], []];
+        return toGroup(isFrom ? pair[0] : pair[1], 'savingsGoalId');
+      }
+      const pair = (args.where.type === 'INCOME' ? groups.income : groups.expense) ?? [[], []];
+      return toGroup(isFrom ? pair[0] : pair[1], 'categoryId');
+    });
   }
 
   it('한쪽 달만 지출이 있으면 반대쪽은 0으로 본다 (자산과 달리 "기록 없음" = 안 썼음)', async () => {
-    mockCategorySpending(
-      [['cat-1', 500_000]],
-      [
-        ['cat-1', 800_000],
-        ['cat-2', 120_000],
-      ]
-    );
+    mockFlowGroups({
+      expense: [
+        [['cat-1', 500_000]],
+        [
+          ['cat-1', 800_000],
+          ['cat-2', 120_000],
+        ],
+      ],
+    });
 
     const result = await compare();
 
-    expect(result.expenseCategories).toEqual([
+    expect(result.flows.expense).toEqual([
       { key: 'cat-1', name: '식비', fromKrw: 500_000, toKrw: 800_000, deltaKrw: 300_000 },
       { key: 'cat-2', name: '교통', fromKrw: 0, toKrw: 120_000, deltaKrw: 120_000 },
     ]);
   });
 
-  // 자산 분해는 from 다음 달부터 세지만(중복 계상 방지), 카테고리 비교는 두 달을 맞대는
-  // 값이라 from월 자체를 봐야 한다. 여기가 어긋나면 "1월 대비"라 써놓고 2월을 보여주게 된다.
-  it('집계 창은 from월 한 달과 to월 한 달이다', async () => {
-    mockCategorySpending([], []);
-
-    await compare();
-
-    const [fromCall, toCall] = (prisma.transaction.groupBy as jest.Mock).mock.calls;
-    expect(fromCall[0].where.date).toEqual({
-      gte: getMonthRangeKST(2026, 1).startDate,
-      lte: getMonthRangeKST(2026, 1).endDate,
+  // ★ 수입·지출이 한 통에 섞이면 차액 부호가 뒤집혀 읽힌다. type으로 갈라져야 한다.
+  it('수입과 지출을 각자 섹션으로 가른다', async () => {
+    mockFlowGroups({
+      income: [[['cat-pay', 3_000_000]], [['cat-pay', 3_500_000]]],
+      expense: [[['cat-1', 500_000]], [['cat-1', 800_000]]],
     });
-    expect(toCall[0].where.date).toEqual({
-      gte: getMonthRangeKST(2026, 6).startDate,
-      lte: getMonthRangeKST(2026, 6).endDate,
-    });
-    // 저축 이체는 소비가 아니라 자산 이동이라 빠져야 한다
-    expect(fromCall[0].where.savingsGoalId).toBeNull();
-  });
-
-  it('삭제된 카테고리의 지출도 빠뜨리지 않는다', async () => {
-    mockCategorySpending([['cat-gone', 200_000]], []);
-    (prisma.category.findMany as jest.Mock).mockResolvedValue([]);
 
     const result = await compare();
 
-    expect(result.expenseCategories).toEqual([
+    expect(result.flows.income).toEqual([
+      { key: 'cat-pay', name: '급여', fromKrw: 3_000_000, toKrw: 3_500_000, deltaKrw: 500_000 },
+    ]);
+    expect(result.flows.expense).toEqual([
+      { key: 'cat-1', name: '식비', fromKrw: 500_000, toKrw: 800_000, deltaKrw: 300_000 },
+    ]);
+  });
+
+  it('저축은 카테고리가 아니라 목표별로 집계한다', async () => {
+    mockFlowGroups({ savings: [[['goal-1', 400_000]], [['goal-1', 700_000]]] });
+
+    const result = await compare();
+
+    expect(result.flows.savings).toEqual([
+      { key: 'goal-1', name: '전세자금', fromKrw: 400_000, toKrw: 700_000, deltaKrw: 300_000 },
+    ]);
+  });
+
+  // 자산 분해는 from 다음 달부터 세지만(중복 계상 방지), 흐름 비교는 두 달을 맞대는 값이라
+  // from월 자체를 봐야 한다. 여기가 어긋나면 "1월 대비"라 써놓고 2월을 보여주게 된다.
+  it('집계 창은 from월 한 달과 to월 한 달이다', async () => {
+    mockFlowGroups({});
+
+    await compare();
+
+    const calls = (prisma.transaction.groupBy as jest.Mock).mock.calls.map((call) => call[0]);
+    const expenseCalls = calls.filter((args) => args.where.type === 'EXPENSE');
+    expect(expenseCalls).toHaveLength(2);
+    expect(expenseCalls[0].where.date).toEqual({
+      gte: getMonthRangeKST(2026, 1).startDate,
+      lte: getMonthRangeKST(2026, 1).endDate,
+    });
+    expect(expenseCalls[1].where.date).toEqual({
+      gte: getMonthRangeKST(2026, 6).startDate,
+      lte: getMonthRangeKST(2026, 6).endDate,
+    });
+    // 저축 이체는 소비가 아니라 자산 이동이라 지출 집계에서 빠져야 한다
+    expect(expenseCalls[0].where.savingsGoalId).toBeNull();
+  });
+
+  it('삭제된 카테고리·목표의 금액도 빠뜨리지 않는다', async () => {
+    mockFlowGroups({
+      expense: [[['cat-gone', 200_000]], []],
+      savings: [[['goal-gone', 50_000]], []],
+    });
+    (prisma.category.findMany as jest.Mock).mockResolvedValue([]);
+    (prisma.savingsGoal.findMany as jest.Mock).mockResolvedValue([]);
+
+    const result = await compare();
+
+    expect(result.flows.expense).toEqual([
       { key: 'cat-gone', name: '삭제된 카테고리', fromKrw: 200_000, toKrw: 0, deltaKrw: -200_000 },
+    ]);
+    expect(result.flows.savings).toEqual([
+      { key: 'goal-gone', name: '삭제된 목표', fromKrw: 50_000, toKrw: 0, deltaKrw: -50_000 },
     ]);
   });
 });

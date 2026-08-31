@@ -83,8 +83,15 @@ export interface AssetCompareResult {
     otherItems: CompareRankRow[];
     investmentAccounts: CompareRankRow[];
   };
-  /** 두 달의 **한 달치** 지출 비교. 창이 달라 breakdown.recordedNetFlowKrw와 합이 맞지 않는다. */
-  expenseCategories: CompareCategoryRow[];
+  /**
+   * 두 달의 **한 달치 흐름** 비교(수입·지출은 카테고리별, 저축은 목표별). 자산 분해와 창이 달라
+   * breakdown.recordedNetFlowKrw와 합이 맞지 않는다. 투자·기타는 잔액 차이라 rankings에 있다.
+   */
+  flows: {
+    income: CompareCategoryRow[];
+    expense: CompareCategoryRow[];
+    savings: CompareCategoryRow[];
+  };
 }
 
 export type AssetCompareOutcome =
@@ -213,24 +220,44 @@ async function investmentAccountRanking(userId: string, fromMonthEnd: Date, toMo
   );
 }
 
+type MonthWindow = { year: number; month: number };
+
 /**
- * 카테고리별 지출 차액. 다른 항과 달리 **from월 한 달 vs to월 한 달**을 맞댄다 — 자산 분해가 아니라
- * 소비 습관 비교라 누적 구간(from 다음 달~to월)을 쓰면 두 달을 비교한 값이 아니게 된다.
- * 저축 이체(savingsGoalId)는 소비가 아니라 자산 이동이라 앱 전체 규칙대로 뺀다.
+ * 수입·지출·저축 섹션의 공통 계산. 자산 분해(투자·기타)와 달리 **from월 한 달 vs to월 한 달**을
+ * 맞댄다 — 습관 비교라 누적 구간(from 다음 달~to월)을 쓰면 두 달을 비교한 값이 아니게 된다.
+ *
+ * 삭제된 카테고리·목표로도 빠지지 않는다. 그달엔 실제로 오간 돈이라 빼면 통째로 사라진다.
  */
-async function expenseCategoryRanking(
+function flowRows(
+  fromByKey: Map<string, number>,
+  toByKey: Map<string, number>,
+  nameByKey: Map<string, string>,
+  deletedName: string
+): CompareCategoryRow[] {
+  return [...new Set([...fromByKey.keys(), ...toByKey.keys()])]
+    .map((key) => {
+      const fromKrw = fromByKey.get(key) ?? 0;
+      const toKrw = toByKey.get(key) ?? 0;
+      return { key, name: nameByKey.get(key) ?? deletedName, fromKrw, toKrw, deltaKrw: toKrw - fromKrw };
+    })
+    .sort((a, b) => Math.abs(b.deltaKrw) - Math.abs(a.deltaKrw));
+}
+
+/** 카테고리별 한 달치 수입/지출. 저축 이체(savingsGoalId)는 소비가 아니라 자산 이동이라 뺀다. */
+async function categoryRanking(
   userId: string,
-  fromYm: { year: number; month: number },
-  toYm: { year: number; month: number }
+  fromYm: MonthWindow,
+  toYm: MonthWindow,
+  type: 'INCOME' | 'EXPENSE'
 ): Promise<CompareCategoryRow[]> {
-  const monthlySpending = (ym: { year: number; month: number }) => {
+  const monthlyTotals = (ym: MonthWindow) => {
     const { startDate, endDate } = getMonthRangeKST(ym.year, ym.month);
     return prisma.transaction.groupBy({
       by: ['categoryId'],
       where: {
         userId,
         deletedAt: null,
-        type: 'EXPENSE',
+        type,
         savingsGoalId: null,
         categoryId: { not: null },
         date: { gte: startDate, lte: endDate },
@@ -239,26 +266,48 @@ async function expenseCategoryRanking(
     });
   };
 
-  const [fromRows, toRows] = await Promise.all([monthlySpending(fromYm), monthlySpending(toYm)]);
-  const fromByCategory = new Map(fromRows.map((row) => [row.categoryId!, won(row._sum.amount ?? 0)]));
-  const toByCategory = new Map(toRows.map((row) => [row.categoryId!, won(row._sum.amount ?? 0)]));
-  const ids = [...new Set([...fromByCategory.keys(), ...toByCategory.keys()])];
-  if (ids.length === 0) return [];
+  const [fromRows, toRows] = await Promise.all([monthlyTotals(fromYm), monthlyTotals(toYm)]);
+  const fromByKey = new Map(fromRows.map((row) => [row.categoryId!, won(row._sum.amount ?? 0)]));
+  const toByKey = new Map(toRows.map((row) => [row.categoryId!, won(row._sum.amount ?? 0)]));
+  if (fromByKey.size === 0 && toByKey.size === 0) return [];
 
-  // 삭제된 카테고리로 빠지지 않는다 — 그달엔 실제로 쓴 돈이라 빼면 지출이 통째로 사라진다.
   const categories = await prisma.category.findMany({
-    where: { id: { in: ids } },
+    where: { id: { in: [...new Set([...fromByKey.keys(), ...toByKey.keys()])] } },
     select: { id: true, name: true },
   });
-  const nameById = new Map(categories.map((category) => [category.id, category.name]));
+  return flowRows(fromByKey, toByKey, new Map(categories.map((c) => [c.id, c.name])), '삭제된 카테고리');
+}
 
-  return ids
-    .map((id) => {
-      const fromKrw = fromByCategory.get(id) ?? 0;
-      const toKrw = toByCategory.get(id) ?? 0;
-      return { key: id, name: nameById.get(id) ?? '삭제된 카테고리', fromKrw, toKrw, deltaKrw: toKrw - fromKrw };
-    })
-    .sort((a, b) => Math.abs(b.deltaKrw) - Math.abs(a.deltaKrw));
+/** 저축 목표별 한 달치 이체액. getCashAt과 같은 기준(type 무관, savingsGoalId 있는 거래 전부). */
+async function savingsGoalRanking(
+  userId: string,
+  fromYm: MonthWindow,
+  toYm: MonthWindow
+): Promise<CompareCategoryRow[]> {
+  const monthlyTotals = (ym: MonthWindow) => {
+    const { startDate, endDate } = getMonthRangeKST(ym.year, ym.month);
+    return prisma.transaction.groupBy({
+      by: ['savingsGoalId'],
+      where: {
+        userId,
+        deletedAt: null,
+        savingsGoalId: { not: null },
+        date: { gte: startDate, lte: endDate },
+      },
+      _sum: { amount: true },
+    });
+  };
+
+  const [fromRows, toRows] = await Promise.all([monthlyTotals(fromYm), monthlyTotals(toYm)]);
+  const fromByKey = new Map(fromRows.map((row) => [row.savingsGoalId!, won(row._sum.amount ?? 0)]));
+  const toByKey = new Map(toRows.map((row) => [row.savingsGoalId!, won(row._sum.amount ?? 0)]));
+  if (fromByKey.size === 0 && toByKey.size === 0) return [];
+
+  const goals = await prisma.savingsGoal.findMany({
+    where: { id: { in: [...new Set([...fromByKey.keys(), ...toByKey.keys()])] } },
+    select: { id: true, name: true },
+  });
+  return flowRows(fromByKey, toByKey, new Map(goals.map((g) => [g.id, g.name])), '삭제된 목표');
 }
 
 /** 픽커용. 저장된 달 + 진행 중인 이번 달(항상 실시간 계산 가능). 오름차순. */
@@ -297,11 +346,13 @@ export async function compareMonths(
   // from월 거래는 이미 from 잔액에 반영됐다. 집계는 from 다음 달 1일부터.
   const rangeStart = getMonthRangeKST(fromYm.year, fromYm.month + 1).startDate;
 
-  const [flow, otherItems, investmentAccounts, expenseCategories] = await Promise.all([
+  const [flow, otherItems, investmentAccounts, income, expense, savings] = await Promise.all([
     getFlowBetween(userId, rangeStart, toMonthEnd),
     otherItemRanking(userId, fromMonthKey, toMonthKey),
     investmentAccountRanking(userId, fromMonthEnd, toMonthEnd),
-    expenseCategoryRanking(userId, fromYm, toYm),
+    categoryRanking(userId, fromYm, toYm, 'INCOME'),
+    categoryRanking(userId, fromYm, toYm, 'EXPENSE'),
+    savingsGoalRanking(userId, fromYm, toYm),
   ]);
 
   const totalDeltaKrw = toSnapshot.totalAssetKrw - fromSnapshot.totalAssetKrw;
@@ -333,7 +384,7 @@ export async function compareMonths(
         rangeEnd: toMonthEnd.toISOString(),
       },
       rankings: { otherItems, investmentAccounts },
-      expenseCategories,
+      flows: { income, expense, savings },
     },
   };
 }
