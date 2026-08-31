@@ -581,42 +581,67 @@ export default function AssetComparePage({ userId }: { userId: string }) {
             {categoryRows.length === 0 ? (
               <p className="mt-4 text-sm text-text-muted">두 달 모두 카테고리가 지정된 지출이 없어요.</p>
             ) : (
-              <>
-                <div className="mt-4 flex items-center justify-between text-xs text-text-muted" aria-hidden>
-                  <span>← 덜 씀</span>
-                  <span>더 씀 →</span>
-                </div>
-                <ul className="mt-2 space-y-2">
-                  {categoryRows.map((row) => {
-                    const width = `${(Math.abs(row.deltaKrw) / maxCategoryDelta) * 50}%`;
-                    return (
-                      <li key={row.key} className="rounded-xl border border-[var(--border)] bg-bg-primary px-3 py-3">
-                        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-                          <span className="min-w-0 truncate text-sm font-bold text-text-primary">{row.name}</span>
-                          <div
-                            className={`shrink-0 tabular-nums text-sm font-bold sm:text-right ${pnlClass(row.deltaKrw)}`}
+              // 좁은 화면에서 4열이 눌리면 금액이 줄바꿈돼 비교가 안 된다. 카드가 아니라 표가 가로로 넘친다.
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full min-w-[340px] border-collapse text-sm">
+                  <thead>
+                    <tr className="border-b border-[var(--border)] text-xs font-medium text-text-muted">
+                      <th scope="col" className="py-2 pr-3 text-left">
+                        카테고리
+                      </th>
+                      <th scope="col" className="px-2 py-2 text-right tabular-nums">
+                        {data.from.month}
+                      </th>
+                      <th scope="col" className="px-2 py-2 text-right tabular-nums">
+                        {data.to.month}
+                      </th>
+                      <th scope="col" className="py-2 pl-2 text-right">
+                        차액
+                      </th>
+                      {/* 막대는 금액·부호를 이미 글로 적은 뒤의 보조 표시. 좁은 화면에선 아예 뺀다. */}
+                      <th scope="col" className="hidden w-28 pl-3 sm:table-cell">
+                        <span className="sr-only">증감 막대</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {categoryRows.map((row) => {
+                      const width = `${(Math.abs(row.deltaKrw) / maxCategoryDelta) * 50}%`;
+                      return (
+                        <tr key={row.key} className="border-b border-[var(--border)] last:border-b-0">
+                          <th scope="row" className="py-2.5 pr-3 text-left text-sm font-bold text-text-primary">
+                            {row.name}
+                          </th>
+                          <td className="px-2 py-2.5 text-right tabular-nums text-text-secondary">
+                            {formatCurrency(row.fromKrw)}
+                          </td>
+                          <td className="px-2 py-2.5 text-right tabular-nums text-text-secondary">
+                            {formatCurrency(row.toKrw)}
+                          </td>
+                          <td
+                            className={`whitespace-nowrap py-2.5 pl-2 text-right font-bold tabular-nums ${pnlClass(
+                              row.deltaKrw
+                            )}`}
                           >
                             {pnlMark(row.deltaKrw)} {formatSignedCurrency(row.deltaKrw)}
-                          </div>
-                        </div>
-                        {/* 막대는 금액·부호를 이미 글로 적은 뒤의 보조 표시라 스크린리더에서 뺀다. */}
-                        <div className="relative mt-2 h-2 rounded-full bg-bg-secondary" aria-hidden>
-                          <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-[var(--border)]" />
-                          <div
-                            className={`absolute inset-y-0 rounded-full ${
-                              row.deltaKrw > 0 ? 'bg-accent-coral' : 'bg-accent-blue'
-                            }`}
-                            style={row.deltaKrw >= 0 ? { left: '50%', width } : { right: '50%', width }}
-                          />
-                        </div>
-                        <div className="mt-1.5 truncate text-xs tabular-nums text-text-muted">
-                          {shortMoney(row.fromKrw)} → {shortMoney(row.toKrw)}
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </>
+                          </td>
+                          <td className="hidden pl-3 sm:table-cell">
+                            <div className="relative h-2 rounded-full bg-bg-secondary" aria-hidden>
+                              <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-[var(--border)]" />
+                              <div
+                                className={`absolute inset-y-0 rounded-full ${
+                                  row.deltaKrw > 0 ? 'bg-accent-coral' : 'bg-accent-blue'
+                                }`}
+                                style={row.deltaKrw >= 0 ? { left: '50%', width } : { right: '50%', width }}
+                              />
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             )}
           </section>
         </div>
