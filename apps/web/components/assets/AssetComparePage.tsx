@@ -159,8 +159,6 @@ function CompareGroup({
   separated: boolean;
 }) {
   const total = rows.reduce((sum, row) => sum + row.deltaKrw, 0);
-  // 0을 축으로 좌우로 뻗는 막대라 그 그룹의 최대 절대값이 반폭(50%)을 차지한다.
-  const maxDelta = Math.max(1, ...rows.map((row) => Math.abs(row.deltaKrw)));
 
   return (
     <div className={separated ? 'mt-6 border-t border-[var(--border)] pt-6' : ''}>
@@ -168,7 +166,7 @@ function CompareGroup({
         <h3 className="text-sm font-bold text-text-primary sm:text-base">{title}</h3>
         {rows.length > 0 && (
           <span className={`shrink-0 tabular-nums text-sm font-bold sm:text-base ${pnlClass(total)}`}>
-            {formatSignedCurrency(total)}
+            {pnlMark(total)} {formatSignedCurrency(total)}
           </span>
         )}
       </div>
@@ -183,9 +181,11 @@ function CompareGroup({
       {rows.length === 0 ? (
         <p className="mt-4 text-sm text-text-muted">{emptyText}</p>
       ) : (
-        // 좁은 화면에서 4열이 눌리면 금액이 줄바꿈돼 비교가 안 된다. 카드가 아니라 표가 가로로 넘친다.
+        // table-fixed: 내용에 따라 열폭이 정해지면 그룹마다 열이 어긋나 세로로 훑을 수 없다.
+        // 네 열을 균등하게 고정해 다섯 그룹의 표가 같은 격자 위에 놓인다.
+        // min-w는 좁은 화면에서 금액이 줄바꿈되지 않을 만큼. 카드가 아니라 표가 가로로 넘친다.
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[340px] border-collapse text-sm">
+          <table className="w-full min-w-[440px] table-fixed border-collapse text-sm">
             <thead>
               <tr className="border-b border-[var(--border)] text-xs font-medium text-text-muted">
                 <th scope="col" className="py-2 pr-3 text-left">
@@ -200,55 +200,37 @@ function CompareGroup({
                 <th scope="col" className="py-2 pl-2 text-right">
                   차액
                 </th>
-                {/* 막대는 금액·부호를 이미 글로 적은 뒤의 보조 표시. 좁은 화면에선 아예 뺀다. */}
-                <th scope="col" className="hidden w-28 pl-3 sm:table-cell">
-                  <span className="sr-only">증감 막대</span>
-                </th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => {
-                const width = `${(Math.abs(row.deltaKrw) / maxDelta) * 50}%`;
-                return (
-                  <tr key={row.key} className="border-b border-[var(--border)] last:border-b-0">
-                    <th scope="row" className="py-2.5 pr-3 text-left text-sm font-bold text-text-primary">
-                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        {row.name}
-                        {/* 뱃지는 중립 회색. 파랑은 "신규"로, 코랄/블루는 손익으로 오독된다. */}
-                        {row.badges?.map((badge) => (
-                          <span key={badge} className={NEUTRAL_BADGE}>
-                            {badge}
-                          </span>
-                        ))}
-                      </span>
-                    </th>
-                    <td className="px-2 py-2.5 text-right tabular-nums text-text-secondary">
-                      {row.fromKrw == null ? '기록 없음' : formatCurrency(row.fromKrw)}
-                    </td>
-                    <td className="px-2 py-2.5 text-right tabular-nums text-text-secondary">
-                      {row.toKrw == null ? '기록 없음' : formatCurrency(row.toKrw)}
-                    </td>
-                    <td
-                      className={`whitespace-nowrap py-2.5 pl-2 text-right font-bold tabular-nums ${pnlClass(
-                        row.deltaKrw
-                      )}`}
-                    >
-                      {formatSignedCurrency(row.deltaKrw)}
-                    </td>
-                    <td className="hidden pl-3 sm:table-cell">
-                      <div className="relative h-2 rounded-full bg-bg-secondary" aria-hidden>
-                        <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-[var(--border)]" />
-                        <div
-                          className={`absolute inset-y-0 rounded-full ${
-                            row.deltaKrw > 0 ? 'bg-accent-coral' : 'bg-accent-blue'
-                          }`}
-                          style={row.deltaKrw >= 0 ? { left: '50%', width } : { right: '50%', width }}
-                        />
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
+              {rows.map((row) => (
+                <tr key={row.key} className="border-b border-[var(--border)] last:border-b-0">
+                  <th scope="row" className="py-2.5 pr-3 text-left text-sm font-bold text-text-primary">
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      {row.name}
+                      {/* 뱃지는 중립 회색. 파랑은 "신규"로, 코랄/블루는 손익으로 오독된다. */}
+                      {row.badges?.map((badge) => (
+                        <span key={badge} className={NEUTRAL_BADGE}>
+                          {badge}
+                        </span>
+                      ))}
+                    </span>
+                  </th>
+                  <td className="px-2 py-2.5 text-right tabular-nums text-text-secondary">
+                    {row.fromKrw == null ? '기록 없음' : formatCurrency(row.fromKrw)}
+                  </td>
+                  <td className="px-2 py-2.5 text-right tabular-nums text-text-secondary">
+                    {row.toKrw == null ? '기록 없음' : formatCurrency(row.toKrw)}
+                  </td>
+                  <td
+                    className={`whitespace-nowrap py-2.5 pl-2 text-right font-bold tabular-nums ${pnlClass(
+                      row.deltaKrw
+                    )}`}
+                  >
+                    {pnlMark(row.deltaKrw)} {formatSignedCurrency(row.deltaKrw)}
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
