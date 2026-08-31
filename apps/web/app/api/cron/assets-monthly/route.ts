@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { logger } from '@/lib/logger';
 import { toKST } from '@/lib/date-utils';
 import { upsertMonthlyAssetSnapshot } from '@/lib/services/monthly-asset.service';
-import { kstMonthKeyFromYM } from '@/lib/utils/asset-month';
+import { formatMonthKey, kstMonthKeyFromYM, parseMonthKey } from '@/lib/utils/asset-month';
 
 function currentKstMonth() {
   const kst = toKST(new Date());
@@ -17,6 +17,8 @@ function currentKstMonth() {
 // POST /api/cron/assets-monthly
 // 월말 KST 기준으로 모든 활성 사용자의 월간 자산 스냅샷을 멱등 저장한다.
 // 테스트/수동 보정은 ?force=true 로 실행할 수 있다.
+// 과거 달 백필은 ?month=YYYY-MM (sourceStatus='backfill'로 구분 저장). ?dryRun=true면
+// 저장하지 않고 저장될 값만 돌려준다 — 실행 전 확인용.
 export async function POST(request: NextRequest) {
   const authHeader = request.headers.get('authorization');
   const cronSecret = process.env.CRON_SECRET;
@@ -26,8 +28,15 @@ export async function POST(request: NextRequest) {
   }
 
   const force = request.nextUrl.searchParams.get('force') === 'true';
+  const monthParam = request.nextUrl.searchParams.get('month');
+  const dryRun = request.nextUrl.searchParams.get('dryRun') === 'true';
+  if (monthParam && !/^\d{4}-\d{2}$/.test(monthParam)) {
+    return NextResponse.json({ error: 'month must be YYYY-MM' }, { status: 400 });
+  }
+
   const current = currentKstMonth();
-  if (!force && current.day !== current.lastDay) {
+  // month를 명시한 백필은 의도된 실행이므로 월말 가드를 적용하지 않는다.
+  if (!monthParam && !force && current.day !== current.lastDay) {
     return NextResponse.json({
       success: true,
       skipped: true,
@@ -36,7 +45,10 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  const monthKey = kstMonthKeyFromYM(current.year, current.month);
+  const monthKey = monthParam
+    ? parseMonthKey(monthParam)
+    : kstMonthKeyFromYM(current.year, current.month);
+  const sourceStatus = monthParam ? 'backfill' : force ? 'manual' : 'cron';
 
   try {
     const users = await prisma.user.findMany({
@@ -50,7 +62,7 @@ export async function POST(request: NextRequest) {
         results.push({
           userId: user.id,
           ok: true,
-          snapshot: await upsertMonthlyAssetSnapshot(user.id, monthKey, force ? 'manual' : 'cron'),
+          snapshot: await upsertMonthlyAssetSnapshot(user.id, monthKey, sourceStatus, dryRun),
         });
       } catch (error) {
         logger.error(`[cron/assets-monthly] snapshot failed for user ${user.id}`, error as Error);
@@ -60,7 +72,9 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      month: `${current.year}-${String(current.month).padStart(2, '0')}`,
+      month: formatMonthKey(monthKey),
+      sourceStatus,
+      dryRun,
       users: users.length,
       results,
     });

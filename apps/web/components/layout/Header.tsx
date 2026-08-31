@@ -5,7 +5,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import Image from 'next/image';
 import { formatYearMonth } from '@/utils/formatters';
 import { useTheme } from '@/contexts/ThemeContext';
-import { MdAccountBalanceWallet, MdSettings, MdLogout, MdDarkMode, MdLightMode, MdBarChart } from 'react-icons/md';
+import { MdAccountBalanceWallet, MdSettings, MdLogout, MdDarkMode, MdLightMode, MdBarChart, MdCompareArrows } from 'react-icons/md';
 import type { Plan } from '@prisma/client';
 import { PlanBadge } from '@/components/common';
 import type { Feature } from '@/lib/entitlements';
@@ -278,6 +278,17 @@ export default function Header({
                     }}
                   >
                     <span className="flex items-center gap-2"><MdAccountBalanceWallet className="text-lg" /> 자산 현황</span>
+                  </button>
+                )}
+                {features?.includes('ASSETS') && (
+                  <button
+                    className="w-full text-left text-text-primary hover:bg-bg-card-hover transition-colors cursor-pointer py-2.5 px-3.5 text-sm"
+                    onClick={() => {
+                      setIsProfileMenuOpen(false);
+                      router.push('/assets/compare');
+                    }}
+                  >
+                    <span className="flex items-center gap-2"><MdCompareArrows className="text-lg" /> 월 비교</span>
                   </button>
                 )}
                 {features?.includes('ANALYTICS') && (

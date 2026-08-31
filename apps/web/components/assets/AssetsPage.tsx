@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
+import { formatCurrency, formatSignedCurrency, shortMoney } from '@moneger/shared';
 import { Area, AreaChart, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import {
   MdAccountBalanceWallet,
@@ -10,6 +10,7 @@ import {
   MdCalendarMonth,
   MdCalendarToday,
   MdCheckCircle,
+  MdCompareArrows,
   MdEdit,
   MdFlag,
   MdInfoOutline,
@@ -259,14 +260,6 @@ const EMPTY_INVESTMENT_DERIVED: InvestmentDerivedData = {
 
 function money(value: number): string {
   return formatCurrency(Math.round(value));
-}
-
-function shortMoney(value: number): string {
-  const abs = Math.abs(value);
-  const sign = value < 0 ? '-' : '';
-  if (abs >= 100000000) return `${sign}${(abs / 100000000).toFixed(abs >= 1000000000 ? 1 : 2)}억`;
-  if (abs >= 10000) return `${sign}${Math.round(abs / 10000).toLocaleString('ko-KR')}만`;
-  return `${sign}${Math.round(abs).toLocaleString('ko-KR')}`;
 }
 
 function quantity(value: number): string {
@@ -1139,6 +1132,14 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
               })
             )}
           </div>
+
+          <Link
+            href="/assets/compare"
+            className="mt-4 inline-flex h-11 items-center gap-1.5 rounded-lg text-sm text-accent-blue transition-colors hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70"
+          >
+            두 달을 직접 비교하기
+            <MdCompareArrows className="text-lg" aria-hidden />
+          </Link>
         </section>
 
         <section className={CARD}>

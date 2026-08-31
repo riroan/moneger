@@ -1,0 +1,339 @@
+import { prisma } from '@/lib/prisma';
+import { getMonthRangeKST } from '@/lib/date-utils';
+import { formatMonthKey, kstMonthEndUTC, kstMonthKey, ymFromMonthKey } from '@/lib/utils/asset-month';
+import {
+  getComparableSnapshot,
+  getFlowBetween,
+  type MonthlyAssetSnapshotData,
+} from './monthly-asset.service';
+
+/**
+ * 두 달을 대조해 "얼마나 / 왜 / 어디서" 달라졌는지 계산한다.
+ *
+ * 계산 규칙(엔지니어링 리뷰 확정):
+ * - 투자·기타 항은 **양끝 스냅샷의 차이**로 구한다. 월별 델타를 더하면 망원경처럼 접혀
+ *   같은 값이 나오므로 중간 달 순회가 불필요하다.
+ * - `investmentPnlKrw`는 그 시점의 **누적** 미실현손익이라 월별로 더하면 중복 계상된다. 쓰지 않는다.
+ * - 현금흐름은 **from 다음 달 1일 ~ to월 말일** 구간 1회 집계. 스냅샷은 해당 월 말일에
+ *   freeze되므로 from월 거래는 이미 from 잔액에 반영돼 있다(from월부터 세면 한 달 중복).
+ * - 저축 이체는 자산 안에서 자리만 옮기는 것이라 어떤 분해도 딱 떨어지지 않는다.
+ *   남는 값은 감추지 않고 "설명되지 않은 차이"(= 가계부에 기록되지 않은 현금 변동)로 드러낸다.
+ */
+
+export interface CompareMonthSide {
+  month: string;
+  totalAssetKrw: number;
+  cashKrw: number;
+  investmentKrw: number;
+  savingsKrw: number;
+  otherKrw: number;
+  stored: boolean;
+}
+
+export interface CompareBucketDelta {
+  fromKrw: number;
+  toKrw: number;
+  deltaKrw: number;
+}
+
+export interface CompareRankRow {
+  key: string;
+  name: string;
+  fromKrw: number | null; // null = 그 달 기록 없음
+  toKrw: number | null;
+  deltaKrw: number;
+  /** 엔티티가 삭제됨. 버킷 합계에는 이미 포함돼 있어 순위에서 빼면 순위합 ≠ 버킷합이 된다. */
+  deleted: boolean;
+  /** 한쪽 달만 기록됨. 취득·처분 정보가 없어 "신규/처분"으로 단정할 수 없다. */
+  oneSidedOnly: boolean;
+}
+
+export interface CompareCategoryRow {
+  key: string;
+  name: string;
+  /** 그달 한 달치 지출. 지출이 없으면 null이 아니라 0이다(자산과 달리 "기록 없음" = 안 썼음). */
+  fromKrw: number;
+  toKrw: number;
+  deltaKrw: number;
+}
+
+export interface AssetCompareResult {
+  from: CompareMonthSide;
+  to: CompareMonthSide;
+  /** 부채 모델이 없어 순자산이 아니라 총자산이다. */
+  totalDeltaKrw: number;
+  buckets: {
+    cash: CompareBucketDelta;
+    investment: CompareBucketDelta;
+    savings: CompareBucketDelta;
+    other: CompareBucketDelta;
+  };
+  breakdown: {
+    /** 평가손익이 아니다. 현금→증권 이체도 이 값을 올린다. */
+    investmentChangeKrw: number;
+    otherAssetChangeKrw: number;
+    recordedNetFlowKrw: number;
+    unexplainedKrw: number;
+    incomeKrw: number;
+    expenseKrw: number;
+    rangeStart: string;
+    rangeEnd: string;
+  };
+  rankings: {
+    otherItems: CompareRankRow[];
+    investmentAccounts: CompareRankRow[];
+  };
+  /** 두 달의 **한 달치** 지출 비교. 창이 달라 breakdown.recordedNetFlowKrw와 합이 맞지 않는다. */
+  expenseCategories: CompareCategoryRow[];
+}
+
+export type AssetCompareOutcome =
+  | { ok: true; data: AssetCompareResult }
+  | { ok: false; missingMonths: string[] };
+
+function won(value: number): number {
+  return Math.round(Number.isFinite(value) ? value : 0);
+}
+
+function bucket(fromKrw: number, toKrw: number): CompareBucketDelta {
+  return { fromKrw, toKrw, deltaKrw: toKrw - fromKrw };
+}
+
+function side(snapshot: MonthlyAssetSnapshotData): CompareMonthSide {
+  return {
+    month: snapshot.month,
+    totalAssetKrw: snapshot.totalAssetKrw,
+    cashKrw: snapshot.cashKrw,
+    investmentKrw: snapshot.investmentKrw,
+    savingsKrw: snapshot.savingsKrw,
+    otherKrw: snapshot.otherKrw,
+    stored: snapshot.stored,
+  };
+}
+
+function rankRows(rows: Iterable<Omit<CompareRankRow, 'deltaKrw' | 'oneSidedOnly'>>): CompareRankRow[] {
+  return [...rows]
+    .map((row) => ({
+      ...row,
+      deltaKrw: (row.toKrw ?? 0) - (row.fromKrw ?? 0),
+      oneSidedOnly: row.fromKrw == null || row.toKrw == null,
+    }))
+    .sort((a, b) => Math.abs(b.deltaKrw) - Math.abs(a.deltaKrw));
+}
+
+/**
+ * 기타자산 항목별 증감. `getOtherAssetsAt`은 AssetItem 조인 없이 집계해 삭제 항목의
+ * 스냅샷도 버킷 합계에 들어간다. 순위합 = 버킷합을 지키려면 삭제분도 넣고 표시만 해야 한다.
+ */
+async function otherItemRanking(userId: string, fromMonthKey: Date, toMonthKey: Date) {
+  const rows = await prisma.assetSnapshot.findMany({
+    where: { userId, month: { in: [fromMonthKey, toMonthKey] } },
+    select: {
+      assetItemId: true,
+      month: true,
+      amount: true,
+      assetItem: { select: { name: true, deletedAt: true } },
+    },
+  });
+
+  const fromKey = formatMonthKey(fromMonthKey);
+  const byItem = new Map<string, Omit<CompareRankRow, 'deltaKrw' | 'oneSidedOnly'>>();
+  for (const row of rows) {
+    const entry = byItem.get(row.assetItemId) ?? {
+      key: row.assetItemId,
+      name: row.assetItem.name,
+      fromKrw: null,
+      toKrw: null,
+      deleted: row.assetItem.deletedAt != null,
+    };
+    if (formatMonthKey(row.month) === fromKey) entry.fromKrw = won(row.amount);
+    else entry.toKrw = won(row.amount);
+    byItem.set(row.assetItemId, entry);
+  }
+  return rankRows(byItem.values());
+}
+
+/**
+ * 월말 시점의 계좌별 평가액. `getInvestmentAt`과 같은 "계좌별 최신 스냅샷(date <= 월말)" 규칙을
+ * 쓰되, 연결 삭제 필터는 `deletedAt: null` 대신 **그 월말 시점 기준**으로 본다. 지금 삭제된
+ * 연결을 빼면 이미 freeze된 investmentKrw와 순위합이 어긋나기 때문이다.
+ */
+async function investmentAccountsAt(userId: string, monthEnd: Date) {
+  const rows = await prisma.brokerageSnapshot.findMany({
+    where: {
+      date: { lte: monthEnd },
+      account: {
+        connection: {
+          userId,
+          OR: [{ deletedAt: null }, { deletedAt: { gt: monthEnd } }],
+        },
+      },
+    },
+    orderBy: [{ accountId: 'asc' }, { date: 'desc' }, { createdAt: 'desc' }],
+    select: {
+      accountId: true,
+      totalEquityKrw: true,
+      account: {
+        select: { displayName: true, connection: { select: { deletedAt: true } } },
+      },
+    },
+  });
+
+  const latest = new Map<string, { name: string; deleted: boolean; amountKrw: number }>();
+  for (const row of rows) {
+    if (latest.has(row.accountId)) continue;
+    latest.set(row.accountId, {
+      name: row.account.displayName,
+      deleted: row.account.connection.deletedAt != null,
+      amountKrw: won(Number(row.totalEquityKrw.toString())),
+    });
+  }
+  return latest;
+}
+
+async function investmentAccountRanking(userId: string, fromMonthEnd: Date, toMonthEnd: Date) {
+  const [fromAccounts, toAccounts] = await Promise.all([
+    investmentAccountsAt(userId, fromMonthEnd),
+    investmentAccountsAt(userId, toMonthEnd),
+  ]);
+
+  const keys = new Set([...fromAccounts.keys(), ...toAccounts.keys()]);
+  return rankRows(
+    [...keys].map((key) => {
+      const from = fromAccounts.get(key);
+      const to = toAccounts.get(key);
+      return {
+        key,
+        name: (to ?? from)!.name,
+        fromKrw: from ? from.amountKrw : null,
+        toKrw: to ? to.amountKrw : null,
+        deleted: (to ?? from)!.deleted,
+      };
+    })
+  );
+}
+
+/**
+ * 카테고리별 지출 차액. 다른 항과 달리 **from월 한 달 vs to월 한 달**을 맞댄다 — 자산 분해가 아니라
+ * 소비 습관 비교라 누적 구간(from 다음 달~to월)을 쓰면 두 달을 비교한 값이 아니게 된다.
+ * 저축 이체(savingsGoalId)는 소비가 아니라 자산 이동이라 앱 전체 규칙대로 뺀다.
+ */
+async function expenseCategoryRanking(
+  userId: string,
+  fromYm: { year: number; month: number },
+  toYm: { year: number; month: number }
+): Promise<CompareCategoryRow[]> {
+  const monthlySpending = (ym: { year: number; month: number }) => {
+    const { startDate, endDate } = getMonthRangeKST(ym.year, ym.month);
+    return prisma.transaction.groupBy({
+      by: ['categoryId'],
+      where: {
+        userId,
+        deletedAt: null,
+        type: 'EXPENSE',
+        savingsGoalId: null,
+        categoryId: { not: null },
+        date: { gte: startDate, lte: endDate },
+      },
+      _sum: { amount: true },
+    });
+  };
+
+  const [fromRows, toRows] = await Promise.all([monthlySpending(fromYm), monthlySpending(toYm)]);
+  const fromByCategory = new Map(fromRows.map((row) => [row.categoryId!, won(row._sum.amount ?? 0)]));
+  const toByCategory = new Map(toRows.map((row) => [row.categoryId!, won(row._sum.amount ?? 0)]));
+  const ids = [...new Set([...fromByCategory.keys(), ...toByCategory.keys()])];
+  if (ids.length === 0) return [];
+
+  // 삭제된 카테고리로 빠지지 않는다 — 그달엔 실제로 쓴 돈이라 빼면 지출이 통째로 사라진다.
+  const categories = await prisma.category.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, name: true },
+  });
+  const nameById = new Map(categories.map((category) => [category.id, category.name]));
+
+  return ids
+    .map((id) => {
+      const fromKrw = fromByCategory.get(id) ?? 0;
+      const toKrw = toByCategory.get(id) ?? 0;
+      return { key: id, name: nameById.get(id) ?? '삭제된 카테고리', fromKrw, toKrw, deltaKrw: toKrw - fromKrw };
+    })
+    .sort((a, b) => Math.abs(b.deltaKrw) - Math.abs(a.deltaKrw));
+}
+
+/** 픽커용. 저장된 달 + 진행 중인 이번 달(항상 실시간 계산 가능). 오름차순. */
+export async function listComparableMonths(userId: string): Promise<string[]> {
+  const rows = await prisma.monthlyAssetSnapshot.findMany({
+    where: { userId },
+    select: { month: true },
+    orderBy: { month: 'asc' },
+  });
+  const months = rows.map((row) => formatMonthKey(row.month));
+  const currentMonth = formatMonthKey(kstMonthKey(new Date()));
+  if (!months.includes(currentMonth)) months.push(currentMonth);
+  return months;
+}
+
+export async function compareMonths(
+  userId: string,
+  fromMonthKey: Date,
+  toMonthKey: Date
+): Promise<AssetCompareOutcome> {
+  const [fromSnapshot, toSnapshot] = await Promise.all([
+    getComparableSnapshot(userId, fromMonthKey),
+    getComparableSnapshot(userId, toMonthKey),
+  ]);
+
+  const missingMonths = [
+    ...(fromSnapshot ? [] : [formatMonthKey(fromMonthKey)]),
+    ...(toSnapshot ? [] : [formatMonthKey(toMonthKey)]),
+  ];
+  if (!fromSnapshot || !toSnapshot) return { ok: false, missingMonths };
+
+  const fromYm = ymFromMonthKey(fromMonthKey);
+  const toYm = ymFromMonthKey(toMonthKey);
+  const fromMonthEnd = kstMonthEndUTC(fromYm.year, fromYm.month);
+  const toMonthEnd = kstMonthEndUTC(toYm.year, toYm.month);
+  // from월 거래는 이미 from 잔액에 반영됐다. 집계는 from 다음 달 1일부터.
+  const rangeStart = getMonthRangeKST(fromYm.year, fromYm.month + 1).startDate;
+
+  const [flow, otherItems, investmentAccounts, expenseCategories] = await Promise.all([
+    getFlowBetween(userId, rangeStart, toMonthEnd),
+    otherItemRanking(userId, fromMonthKey, toMonthKey),
+    investmentAccountRanking(userId, fromMonthEnd, toMonthEnd),
+    expenseCategoryRanking(userId, fromYm, toYm),
+  ]);
+
+  const totalDeltaKrw = toSnapshot.totalAssetKrw - fromSnapshot.totalAssetKrw;
+  const investmentChangeKrw = toSnapshot.investmentKrw - fromSnapshot.investmentKrw;
+  const otherAssetChangeKrw = toSnapshot.otherKrw - fromSnapshot.otherKrw;
+  const recordedNetFlowKrw = won(flow.income - flow.expense);
+
+  return {
+    ok: true,
+    data: {
+      from: side(fromSnapshot),
+      to: side(toSnapshot),
+      totalDeltaKrw,
+      buckets: {
+        cash: bucket(fromSnapshot.cashKrw, toSnapshot.cashKrw),
+        investment: bucket(fromSnapshot.investmentKrw, toSnapshot.investmentKrw),
+        savings: bucket(fromSnapshot.savingsKrw, toSnapshot.savingsKrw),
+        other: bucket(fromSnapshot.otherKrw, toSnapshot.otherKrw),
+      },
+      breakdown: {
+        investmentChangeKrw,
+        otherAssetChangeKrw,
+        recordedNetFlowKrw,
+        unexplainedKrw:
+          totalDeltaKrw - investmentChangeKrw - otherAssetChangeKrw - recordedNetFlowKrw,
+        incomeKrw: won(flow.income),
+        expenseKrw: won(flow.expense),
+        rangeStart: rangeStart.toISOString(),
+        rangeEnd: toMonthEnd.toISOString(),
+      },
+      rankings: { otherItems, investmentAccounts },
+      expenseCategories,
+    },
+  };
+}

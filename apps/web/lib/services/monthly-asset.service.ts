@@ -232,16 +232,41 @@ async function getCashAt(userId: string, monthEnd: Date): Promise<number> {
   return (incomeAgg._sum.amount ?? 0) - (expenseAgg._sum.amount ?? 0) - (savingsAgg._sum.amount ?? 0);
 }
 
-// 저축 목표들의 currentAmount 합. 단, 증권 계좌에 연결되어 투자 평가액(investmentKrw)으로
+// 저축 목표들의 monthEnd 시점 잔액 합. 단, 증권 계좌에 연결되어 투자 평가액(investmentKrw)으로
 // 이미 카운트되는 목표(excludedGoalIds)는 원금을 제외해 이중계상을 막는다.
 // 연결됐지만 유효 스냅샷이 없는 목표는 excludedGoalIds에 없으므로 원금 fallback으로 합산된다.
-async function getSavingsTotalAt(userId: string, excludedGoalIds: Set<string>): Promise<number> {
-  const goals = await prisma.savingsGoal.findMany({
-    where: { userId, deletedAt: null },
-    select: { id: true, currentAmount: true },
-  });
+//
+// SavingsGoal에는 월별 이력이 없고 currentAmount(현재값)만 있다. 그래서 과거 달은
+// monthEnd 이후의 저축 이체를 되돌려 역산한다:
+//   savings(M) = currentAmount − Σ(savingsGoalId 있는 거래 중 date > M월 말일)
+// 이번 달은 monthEnd가 미래라 뺄 거래가 없어 자동으로 currentAmount 그대로다.
+//
+// 한계: 거래로 남지 않은 변동은 되돌릴 수 없다. currentAmount를 사후에 수동 편집했다면
+// 그 편집분이 과거 달에도 소급 반영되어 역산이 어긋난다(거래 이력이 진실의 원천일 때만 정확).
+async function getSavingsTotalAt(
+  userId: string,
+  monthEnd: Date,
+  excludedGoalIds: Set<string>
+): Promise<number> {
+  const [goals, laterDeposits] = await Promise.all([
+    prisma.savingsGoal.findMany({
+      where: { userId, deletedAt: null },
+      select: { id: true, currentAmount: true },
+    }),
+    // getCashAt과 같은 기준(type 무관, savingsGoalId 있는 거래 전부)이라 잔차 항등식이 유지된다.
+    prisma.transaction.groupBy({
+      by: ['savingsGoalId'],
+      where: { userId, deletedAt: null, savingsGoalId: { not: null }, date: { gt: monthEnd } },
+      _sum: { amount: true },
+    }),
+  ]);
+
+  const laterByGoal = new Map(laterDeposits.map((row) => [row.savingsGoalId, row._sum.amount ?? 0]));
   return goals.reduce(
-    (sum, goal) => (excludedGoalIds.has(goal.id) ? sum : sum + goal.currentAmount),
+    (sum, goal) =>
+      excludedGoalIds.has(goal.id)
+        ? sum
+        : sum + goal.currentAmount - (laterByGoal.get(goal.id) ?? 0),
     0
   );
 }
@@ -459,9 +484,8 @@ async function getInvestmentDailyBalances(
     .sort((a, b) => a.date.localeCompare(b.date) || a.broker.localeCompare(b.broker));
 }
 
-async function getMonthlyFlow(userId: string, monthKey: Date) {
-  const { year, month } = ymFromMonthKey(monthKey);
-  const { startDate, endDate } = getMonthRangeKST(year, month);
+// 임의 구간 [startDate, endDate]의 거래 집계. 한 달(getMonthlyFlow)과 여러 달 구간(월 비교)이 함께 쓴다.
+export async function getFlowBetween(userId: string, startDate: Date, endDate: Date) {
   const [incomeAgg, expenseAgg, savingsAgg] = await Promise.all([
     prisma.transaction.aggregate({
       where: { userId, deletedAt: null, date: { gte: startDate, lte: endDate }, type: 'INCOME' },
@@ -487,9 +511,13 @@ async function getMonthlyFlow(userId: string, monthKey: Date) {
     income: incomeAgg._sum.amount ?? 0,
     expense: expenseAgg._sum.amount ?? 0,
     savings: savingsAgg._sum.amount ?? 0,
-    startDate,
-    endDate,
   };
+}
+
+async function getMonthlyFlow(userId: string, monthKey: Date) {
+  const { year, month } = ymFromMonthKey(monthKey);
+  const { startDate, endDate } = getMonthRangeKST(year, month);
+  return { ...(await getFlowBetween(userId, startDate, endDate)), startDate, endDate };
 }
 
 async function getDailyExpenseAmounts(
@@ -593,7 +621,7 @@ async function computeSnapshot(
   ]);
   // 투자 평가액으로 카운트되는 연결 목표는 savings 총합에서 제외(이중계상 방지).
   const excludedGoalIds = new Set(linkedGoalValuations(investment.accounts).keys());
-  const savings = await getSavingsTotalAt(userId, excludedGoalIds);
+  const savings = await getSavingsTotalAt(userId, monthEnd, excludedGoalIds);
 
   const cashKrw = roundWon(cash);
   const savingsKrw = roundWon(savings);
@@ -661,10 +689,13 @@ function snapshotFromRow(row: {
   };
 }
 
+// dryRun이면 저장할 값을 계산만 해서 그대로 돌려준다(stored: false). 계산 경로가 실제 저장과
+// 완전히 같아야 미리보기가 의미 있으므로 upsert 직전에서만 갈라진다.
 export async function upsertMonthlyAssetSnapshot(
   userId: string,
   monthKey: Date,
-  sourceStatus = 'manual'
+  sourceStatus = 'manual',
+  dryRun = false
 ): Promise<MonthlyAssetSnapshotData> {
   const prevMonthKey = previousMonth(monthKey);
   const prevYm = ymFromMonthKey(prevMonthKey);
@@ -673,6 +704,7 @@ export async function upsertMonthlyAssetSnapshot(
   const currentInvestment = await getInvestmentAt(userId, kstMonthEndUTC(currentYm.year, currentYm.month));
   const investmentChangeKrw = currentInvestment.totalKrw - prevInvestment.totalKrw;
   const computed = await computeSnapshot(userId, monthKey, investmentChangeKrw, sourceStatus);
+  if (dryRun) return computed;
 
   const row = await prisma.monthlyAssetSnapshot.upsert({
     where: { userId_month: { userId, month: monthKey } },
@@ -715,6 +747,22 @@ export async function upsertMonthlyAssetSnapshot(
   });
 
   return snapshotFromRow(row);
+}
+
+// 월 비교용 단건 조회. 진행 중인 이번 달은 리포트와 같은 규칙으로 실시간 계산하고,
+// 완료된 과거 달은 저장된 행만 쓴다. 저장 안 된 과거 달은 null — 즉석 재계산으로 폴백하면
+// '기록된 사실'이 아니라 오늘 규칙으로 만든 추정치가 되어 조회할 때마다 값이 달라진다.
+export async function getComparableSnapshot(
+  userId: string,
+  monthKey: Date
+): Promise<MonthlyAssetSnapshotData | null> {
+  if (formatMonthKey(monthKey) === formatMonthKey(kstMonthKey(new Date()))) {
+    return computeSnapshot(userId, monthKey);
+  }
+  const row = await prisma.monthlyAssetSnapshot.findUnique({
+    where: { userId_month: { userId, month: monthKey } },
+  });
+  return row ? snapshotFromRow(row) : null;
 }
 
 export async function getMonthlyAssetReport(

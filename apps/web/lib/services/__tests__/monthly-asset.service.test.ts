@@ -100,6 +100,7 @@ describe('getMonthlyAssetReport', () => {
       { id: 'cat-culture', name: '문화', color: '#6366f1', defaultBudget: 150000 },
     ]);
     (prisma.transaction.groupBy as jest.Mock)
+      .mockResolvedValueOnce([]) // computeSnapshot의 저축 역산(monthEnd 이후 이체) 조회
       .mockResolvedValueOnce([
         { categoryId: 'cat-food', _sum: { amount: 400000 } },
         { categoryId: 'cat-traffic', _sum: { amount: 120000 } },
@@ -117,6 +118,26 @@ describe('getMonthlyAssetReport', () => {
       '교통',
       '문화',
     ]);
+  });
+
+  // SavingsGoal에는 월별 이력이 없어 과거 달에 오늘의 currentAmount가 박히던 버그(P0-2).
+  // monthEnd 이후의 저축 이체를 되돌려 그 시점 잔액을 역산한다.
+  it('과거 달 저축액은 그 달 이후 이체를 되돌려 역산한다', async () => {
+    const endMonthKey = kstMonthKey(new Date());
+    const [prevMonth] = buildMonthWindow(endMonthKey, 2);
+    (prisma.monthlyAssetSnapshot.findMany as jest.Mock).mockResolvedValue([]); // 저장 행 없음 → 실시간 계산
+    // 이번 달 계산에는 이후 이체가 없고(미래), 지난 달 계산에는 8,000이 잡힌다
+    (prisma.transaction.groupBy as jest.Mock).mockImplementation(async ({ where }) =>
+      where.savingsGoalId?.not === null && where.date?.gt?.getTime() < Date.now()
+        ? [{ savingsGoalId: 'g1', _sum: { amount: 8000 } }]
+        : []
+    );
+
+    const report = await getMonthlyAssetReport('user-1', endMonthKey, 2);
+
+    expect(report.snapshots[0].month).toBe(formatMonthKey(prevMonth));
+    expect(report.snapshots[0].savingsKrw).toBe(25000); // 33,000 − 8,000
+    expect(report.current.savingsKrw).toBe(33000); // 이번 달은 currentAmount 그대로
   });
 
   it('소비 예산 페이스는 예정 고정비를 해당 결제일에 반영한다', async () => {

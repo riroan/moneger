@@ -9,6 +9,7 @@ import {
   formatAmountInput,
   parseFormattedAmount,
   formatCurrencyDisplay,
+  shortMoney,
 } from '../src/formatters';
 
 describe('formatters', () => {
@@ -69,6 +70,26 @@ describe('formatters', () => {
     it('should round before signing so -0.4 is not "-₩0"', () => {
       expect(formatSignedCurrency(-0.4)).toBe('₩0');
       expect(formatSignedCurrency(1234.6)).toBe('+₩1,235');
+    });
+  });
+
+  describe('shortMoney', () => {
+    // 자릿수 경계가 표기 규칙을 바꾼다. AssetsPage에서 옮겨온 동작을 그대로 고정한다.
+    it('should switch unit at 만 and 억 boundaries', () => {
+      expect(shortMoney(9999)).toBe('9,999');
+      expect(shortMoney(10000)).toBe('1만');
+      expect(shortMoney(99999999)).toBe('10,000만');
+      expect(shortMoney(100000000)).toBe('1.00억');
+    });
+
+    it('should drop one decimal above 10억', () => {
+      expect(shortMoney(999999999)).toBe('10.00억');
+      expect(shortMoney(1000000000)).toBe('10.0억');
+    });
+
+    it('should put the sign in front and keep the magnitude unsigned', () => {
+      expect(shortMoney(-15200000)).toBe('-1,520만');
+      expect(shortMoney(0)).toBe('0');
     });
   });
 
