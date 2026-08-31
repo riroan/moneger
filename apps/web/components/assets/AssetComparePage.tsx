@@ -365,6 +365,8 @@ export default function AssetComparePage({ userId }: { userId: string }) {
 
   const categoryRows = data?.expenseCategories ?? [];
   const categoryDelta = categoryRows.reduce((sum, row) => sum + row.deltaKrw, 0);
+  // 0을 축으로 좌우로 뻗는 막대라 최대 절대값이 반폭(50%)을 차지한다.
+  const maxCategoryDelta = Math.max(1, ...categoryRows.map((row) => Math.abs(row.deltaKrw)));
 
   const specialCount = rows.filter((row) => row.deleted || row.oneSidedOnly).length;
   const bannerText = [
@@ -576,21 +578,42 @@ export default function AssetComparePage({ userId }: { userId: string }) {
             {categoryRows.length === 0 ? (
               <p className="mt-4 text-sm text-text-muted">두 달 모두 카테고리가 지정된 지출이 없어요.</p>
             ) : (
-              <ul className="mt-4 space-y-2">
-                {categoryRows.map((row) => (
-                  <li key={row.key} className="rounded-xl border border-[var(--border)] bg-bg-primary px-3 py-3">
-                    <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-                      <span className="min-w-0 truncate text-sm font-bold text-text-primary">{row.name}</span>
-                      <div className={`shrink-0 tabular-nums text-sm font-bold sm:text-right ${pnlClass(row.deltaKrw)}`}>
-                        {pnlMark(row.deltaKrw)} {formatSignedCurrency(row.deltaKrw)}
-                      </div>
-                    </div>
-                    <div className="mt-1 truncate text-xs tabular-nums text-text-muted">
-                      {shortMoney(row.fromKrw)} → {shortMoney(row.toKrw)}
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              <>
+                <div className="mt-4 flex items-center justify-between text-xs text-text-muted" aria-hidden>
+                  <span>← 덜 씀</span>
+                  <span>더 씀 →</span>
+                </div>
+                <ul className="mt-2 space-y-2">
+                  {categoryRows.map((row) => {
+                    const width = `${(Math.abs(row.deltaKrw) / maxCategoryDelta) * 50}%`;
+                    return (
+                      <li key={row.key} className="rounded-xl border border-[var(--border)] bg-bg-primary px-3 py-3">
+                        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                          <span className="min-w-0 truncate text-sm font-bold text-text-primary">{row.name}</span>
+                          <div
+                            className={`shrink-0 tabular-nums text-sm font-bold sm:text-right ${pnlClass(row.deltaKrw)}`}
+                          >
+                            {pnlMark(row.deltaKrw)} {formatSignedCurrency(row.deltaKrw)}
+                          </div>
+                        </div>
+                        {/* 막대는 금액·부호를 이미 글로 적은 뒤의 보조 표시라 스크린리더에서 뺀다. */}
+                        <div className="relative mt-2 h-2 rounded-full bg-bg-secondary" aria-hidden>
+                          <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-[var(--border)]" />
+                          <div
+                            className={`absolute inset-y-0 rounded-full ${
+                              row.deltaKrw > 0 ? 'bg-accent-coral' : 'bg-accent-blue'
+                            }`}
+                            style={row.deltaKrw >= 0 ? { left: '50%', width } : { right: '50%', width }}
+                          />
+                        </div>
+                        <div className="mt-1.5 truncate text-xs tabular-nums text-text-muted">
+                          {shortMoney(row.fromKrw)} → {shortMoney(row.toKrw)}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
             )}
           </section>
         </div>
