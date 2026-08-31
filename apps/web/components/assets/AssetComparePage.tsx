@@ -146,12 +146,21 @@ function CompareTable({
   fromMonth,
   toMonth,
   itemHeader = '항목',
+  showTotals = true,
 }: {
   rows: CompareTableRow[];
   fromMonth: string;
   toMonth: string;
   itemHeader?: string;
+  showTotals?: boolean;
 }) {
+  // 잔액 섹션의 null은 "그 달 없던 항목"이라 합계에 0으로 들어간다(차액 계산과 같은 규칙).
+  const sum = (pick: (row: CompareTableRow) => number | null) =>
+    rows.reduce((total, row) => total + (pick(row) ?? 0), 0);
+  const fromTotal = sum((row) => row.fromKrw);
+  const toTotal = sum((row) => row.toKrw);
+  const deltaTotal = sum((row) => row.deltaKrw);
+
   return (
     <div className="mt-4 overflow-x-auto">
       <table className="w-full min-w-[440px] table-fixed border-collapse text-sm">
@@ -199,6 +208,20 @@ function CompareTable({
             </tr>
           ))}
         </tbody>
+        {showTotals && (
+          <tfoot>
+            <tr className="border-t-2 border-[var(--border)] text-sm font-bold">
+              <th scope="row" className="py-2.5 pr-3 text-left text-text-secondary">
+                합계
+              </th>
+              <td className="px-2 py-2.5 text-right tabular-nums text-text-primary">{formatCurrency(fromTotal)}</td>
+              <td className="px-2 py-2.5 text-right tabular-nums text-text-primary">{formatCurrency(toTotal)}</td>
+              <td className={`whitespace-nowrap py-2.5 pl-2 text-right tabular-nums ${pnlClass(deltaTotal)}`}>
+                {pnlMark(deltaTotal)} {formatSignedCurrency(deltaTotal)}
+              </td>
+            </tr>
+          </tfoot>
+        )}
       </table>
     </div>
   );
@@ -225,18 +248,10 @@ function CompareGroup({
   toMonth: string;
   separated: boolean;
 }) {
-  const total = rows.reduce((sum, row) => sum + row.deltaKrw, 0);
-
   return (
     <div className={separated ? 'mt-6 border-t border-[var(--border)] pt-6' : ''}>
-      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-        <h3 className="text-sm font-bold text-text-primary sm:text-base">{title}</h3>
-        {rows.length > 0 && (
-          <span className={`shrink-0 tabular-nums text-sm font-bold sm:text-base ${pnlClass(total)}`}>
-            {pnlMark(total)} {formatSignedCurrency(total)}
-          </span>
-        )}
-      </div>
+      {/* 차액 합계는 표 하단 합계 행이 진다. 제목 옆에 또 적으면 같은 숫자가 두 번 보인다. */}
+      <h3 className="text-sm font-bold text-text-primary sm:text-base">{title}</h3>
 
       {hint && (
         <div className="mt-3 flex gap-2 rounded-xl border border-[var(--border)] bg-bg-secondary px-3 py-2.5 text-xs leading-5 text-text-muted">
@@ -386,7 +401,6 @@ export default function AssetComparePage({ userId }: { userId: string }) {
           onSelect={(month) => selectRange(from, month)}
         />
       </div>
-      <p className="mt-2 text-xs text-text-muted">월말 기록이 저장된 달만 선택할 수 있어요</p>
     </div>
   );
 
@@ -659,10 +673,12 @@ export default function AssetComparePage({ userId }: { userId: string }) {
 
           <section className={CARD}>
             {/* 합계는 맨 위 총자산 차액과 같은 값이라 여기 또 적지 않는다. */}
-            <h2 className="text-base font-semibold text-text-primary sm:text-lg">버킷별 증감</h2>
+            <h2 className="text-base font-semibold text-text-primary sm:text-lg">종류별 비교</h2>
+            {/* 합계 = 총자산이라 맨 위 3분할과 같은 숫자다. 여기선 뺀다. */}
             <CompareTable
               rows={bucketTiles}
-              itemHeader="버킷"
+              itemHeader="종류"
+              showTotals={false}
               fromMonth={data.from.month}
               toMonth={data.to.month}
             />
