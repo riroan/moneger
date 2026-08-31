@@ -70,3 +70,7 @@ logs
 *.db
 *.db-journal
 .gstack/
+
+# 로컬 기획·디자인 산출물 (대용량 PDF/HTML 원본). 저장소 밖에서 관리한다.
+/docs/
+/design_handoff_mobile_screens/
