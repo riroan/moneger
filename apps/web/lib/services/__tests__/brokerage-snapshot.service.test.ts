@@ -8,7 +8,13 @@ jest.mock('@/lib/prisma', () => ({
   prisma: {
     brokerageConnection: { findFirst: jest.fn(), update: jest.fn(), findMany: jest.fn() },
     brokerageAccount: { upsert: jest.fn() },
-    brokerageSnapshot: { findUnique: jest.fn(), create: jest.fn(), update: jest.fn(), findMany: jest.fn() },
+    brokerageSnapshot: {
+      findUnique: jest.fn(),
+      findFirst: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      findMany: jest.fn(),
+    },
     brokeragePosition: { deleteMany: jest.fn() },
   },
 }));
@@ -18,7 +24,13 @@ jest.mock('../crypto.service', () => ({ decryptCredentialObject: jest.fn() }));
 const p = prisma as unknown as {
   brokerageConnection: { findFirst: jest.Mock; update: jest.Mock; findMany: jest.Mock };
   brokerageAccount: { upsert: jest.Mock };
-  brokerageSnapshot: { findUnique: jest.Mock; create: jest.Mock; update: jest.Mock; findMany: jest.Mock };
+  brokerageSnapshot: {
+    findUnique: jest.Mock;
+    findFirst: jest.Mock;
+    create: jest.Mock;
+    update: jest.Mock;
+    findMany: jest.Mock;
+  };
   brokeragePosition: { deleteMany: jest.Mock };
 };
 const factoryMock = createBrokerageClient as jest.Mock;
@@ -116,6 +128,34 @@ describe('brokerage-snapshot.service syncConnection', () => {
     expect(p.brokeragePosition.deleteMany).toHaveBeenCalledWith({ where: { snapshotId: 'snap-1' } });
     expect(p.brokerageSnapshot.update).toHaveBeenCalled();
     expect(p.brokerageSnapshot.create).not.toHaveBeenCalled();
+  });
+
+  // 회귀(P0-1): 해외 조회 실패로 국내분만 담긴 partial 스냅샷이 이전 정상값을 덮어쓰면
+  // 자산이 조용히 줄어든 것처럼 기록되고 월말 스냅샷에 굳는다.
+  it('partial 스냅샷: 해외 보유 이력이 있으면 저장하지 않고 ERROR로 남긴다', async () => {
+    const client = mockClient();
+    client.getAccountSnapshot.mockResolvedValue({ ...snapshot, partial: true });
+    factoryMock.mockReturnValue(client);
+    p.brokerageSnapshot.findFirst.mockResolvedValue({ positions: [{ id: 'pos-usd' }] });
+
+    await expect(syncConnection('user-1', 'conn-1')).rejects.toBeInstanceOf(BrokerageError);
+    expect(p.brokerageSnapshot.create).not.toHaveBeenCalled();
+    expect(p.brokerageSnapshot.update).not.toHaveBeenCalled();
+    expect(p.brokerageConnection.update).toHaveBeenLastCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ status: 'ERROR' }) })
+    );
+  });
+
+  it('partial 스냅샷: 해외 보유 이력이 없는 국내 전용 계좌는 그대로 저장한다', async () => {
+    const client = mockClient();
+    client.getAccountSnapshot.mockResolvedValue({ ...snapshot, partial: true });
+    factoryMock.mockReturnValue(client);
+    p.brokerageSnapshot.findFirst.mockResolvedValue({ positions: [] });
+    p.brokerageSnapshot.findUnique.mockResolvedValue(null);
+    p.brokerageSnapshot.create.mockResolvedValue({ id: 'snap-new' });
+
+    await expect(syncConnection('user-1', 'conn-1')).resolves.toEqual({ synced: 1 });
+    expect(p.brokerageSnapshot.create).toHaveBeenCalled();
   });
 
   it('실패: status=ERROR 기록 후 throw', async () => {

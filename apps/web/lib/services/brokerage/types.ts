@@ -46,6 +46,11 @@ export interface NormalizedSnapshot {
   totalEquityKrw: string;
   positionsValueKrw: string;
   positions: NormalizedPosition[];
+  /**
+   * 일부 구간(해외 잔고 등) 조회 실패로 값이 불완전함. 저장 측은 이 스냅샷으로
+   * 이전 정상값을 덮어쓰면 안 된다(자산이 조용히 줄어든 것처럼 월말에 굳는다).
+   */
+  partial?: boolean;
 }
 
 export interface BrokerageClient {

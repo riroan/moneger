@@ -16,7 +16,7 @@ import {
  *  - 환율: 해외주식 체결기준현재잔고 CTRP6504R (output2 frst_bltn_exrt)
  *
  * 해외 응답 필드명은 공식/커뮤니티 문서 기준. 실계좌 첫 동기화로 검증·보정 가능하도록
- * 매핑을 한곳에 모았고, 해외는 best-effort(실패해도 국내 스냅샷은 반환).
+ * 매핑을 한곳에 모았고, 해외는 best-effort(실패해도 국내 스냅샷은 반환하되 partial로 표시).
  */
 
 export interface KISCredentials {
@@ -179,6 +179,7 @@ export class KISClient extends BaseBrokerageClient {
       });
     }
 
+    // 해외분이 빠진 불완전한 값. partial로 표시해 저장 측이 이전 정상값을 덮어쓰지 않게 한다.
     return {
       broker: this.broker,
       externalAccountId: account.externalAccountId,
@@ -188,6 +189,7 @@ export class KISClient extends BaseBrokerageClient {
       totalEquityKrw: dom.totalEquityKrw,
       positionsValueKrw: dom.positionsValueKrw,
       positions: dom.positions,
+      partial: true,
     };
   }
 

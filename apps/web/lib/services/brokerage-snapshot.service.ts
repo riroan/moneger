@@ -4,7 +4,7 @@ import { toKSTDateForDB } from '@/lib/date-utils';
 import { Prisma } from '@prisma/client';
 import { decryptCredentialObject } from './crypto.service';
 import { createBrokerageClient } from './brokerage/factory';
-import { BrokerageError, type Money, type NormalizedPosition } from './brokerage/types';
+import { BrokerageError, type Broker, type Money, type NormalizedPosition } from './brokerage/types';
 
 /**
  * 증권 스냅샷 동기화 + 조회.
@@ -72,6 +72,16 @@ function cashBalancesJson(balances: Money[] | undefined): Prisma.InputJsonValue 
   })) as unknown as Prisma.InputJsonValue;
 }
 
+/** 계좌의 가장 최근 스냅샷에 비원화(해외) 보유가 있었는지. */
+async function hadOverseasHoldings(accountId: string): Promise<boolean> {
+  const latest = await prisma.brokerageSnapshot.findFirst({
+    where: { accountId },
+    orderBy: { date: 'desc' },
+    select: { positions: { where: { currency: { not: 'KRW' } }, select: { id: true }, take: 1 } },
+  });
+  return (latest?.positions.length ?? 0) > 0;
+}
+
 function failureMessage(err: unknown): string {
   // 시크릿 누출 방지: 일반화된 사유만 저장
   if (err instanceof BrokerageError) return `${err.kind}`;
@@ -121,6 +131,16 @@ export async function syncConnection(userId: string, connectionId: string) {
           baseCurrency: acct.baseCurrency,
         },
       });
+
+      // 부분 스냅샷(해외 조회 실패)으로 해외 보유가 확인된 계좌를 덮어쓰면 자산이 조용히
+      // 줄어든 것처럼 기록되고 월말 스냅샷에 굳는다. 저장하지 않고 연결을 ERROR로 남긴다.
+      if (snap.partial && (await hadOverseasHoldings(account.id))) {
+        throw new BrokerageError(
+          'partial snapshot refused (overseas balance unavailable)',
+          'upstream',
+          conn.broker as Broker
+        );
+      }
 
       // 멱등: 같은 (accountId, date)면 기존 스냅샷의 포지션을 교체.
       const existing = await prisma.brokerageSnapshot.findUnique({

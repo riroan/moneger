@@ -194,6 +194,33 @@ describe('KISClient', () => {
     ]);
   });
 
+  // 회귀(P0-1): 해외 조회가 실패하면 국내분만 담긴 스냅샷이 나가는데, 표시가 없으면
+  // 저장 측이 이전 정상값을 덮어써 자산이 조용히 줄어든 것처럼 월말에 굳는다.
+  it('해외 조회 실패 시 스냅샷을 partial로 표시한다', async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonRes(tokenBody))
+      .mockResolvedValueOnce(jsonRes(balanceBody))
+      .mockResolvedValueOnce(jsonRes({ rt_cd: '1' })); // 환율/외화 잔고 조회 실패
+
+    const client = new KISClient(creds);
+    const [acct] = await client.listAccounts();
+    const snap = await client.getAccountSnapshot(acct);
+
+    expect(snap.partial).toBe(true);
+    expect(snap.totalEquityKrw).toBe('1300000'); // 국내분은 그대로
+  });
+
+  it('해외 조회가 성공하면 partial이 아니다', async () => {
+    fetchMock.mockResolvedValueOnce(jsonRes(tokenBody));
+    mockSnapshotResponses();
+
+    const client = new KISClient(creds);
+    const [acct] = await client.listAccounts();
+    const snap = await client.getAccountSnapshot(acct);
+
+    expect(snap.partial).toBeUndefined();
+  });
+
   it('rt_cd가 0이 아니면 throw', async () => {
     fetchMock
       .mockResolvedValueOnce(jsonRes(tokenBody))
