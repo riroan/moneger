@@ -92,7 +92,7 @@ function MonthDropdown({
       </button>
 
       {open && (
-        <div className="absolute left-0 top-full z-20 mt-2 max-h-60 w-max min-w-full overflow-y-auto rounded-[12px] border border-[var(--border)] bg-bg-card shadow-2xl">
+        <div className="absolute left-0 top-full z-20 mt-2 max-h-60 w-full overflow-y-auto rounded-[12px] border border-[var(--border)] bg-bg-card shadow-2xl">
           {options.map((month) => (
             <button
               key={month}
