@@ -253,7 +253,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                         <p className="text-sm sm:text-base font-medium truncate">{expense.description}</p>
                         {expense.category && (
                           <span
-                            className="text-[10px] px-1.5 py-0.5 rounded-full whitespace-nowrap"
+                            className="text-xs px-1.5 py-0.5 rounded-full whitespace-nowrap"
                             style={{
                               backgroundColor: `${expense.category.color || '#666'}20`,
                               color: expense.category.color || '#666',
@@ -265,7 +265,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                         {(() => {
                           if (!expense.isActive) {
                             return (
-                              <span className="text-[10px] text-text-muted bg-bg-card px-1.5 py-0.5 rounded-full whitespace-nowrap">일시정지</span>
+                              <span className="text-xs text-text-muted bg-bg-card px-1.5 py-0.5 rounded-full whitespace-nowrap">일시정지</span>
                             );
                           }
                           if (expense.processedThisMonth) {
@@ -273,8 +273,8 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                               ? new Date(expense.lastProcessedDate).getMonth() + 1
                               : new Date().getMonth() + 1;
                             return (
-                              <span className="text-[10px] font-medium bg-accent-mint/15 text-accent-mint px-1.5 py-0.5 rounded-full whitespace-nowrap inline-flex items-center gap-0.5">
-                                <MdCheckCircle className="text-[11px]" />
+                              <span className="text-xs font-medium bg-accent-mint/15 text-accent-mint px-1.5 py-0.5 rounded-full whitespace-nowrap inline-flex items-center gap-0.5">
+                                <MdCheckCircle className="text-xs" />
                                 {processedMonth}월 처리됨
                               </span>
                             );
@@ -293,8 +293,8 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                               ? 'bg-accent-yellow/15 text-accent-yellow'
                               : 'bg-accent-blue/15 text-accent-blue';
                           return (
-                            <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full whitespace-nowrap inline-flex items-center gap-0.5 ${toneClass}`}>
-                              <MdAccessTime className="text-[11px]" />
+                            <span className={`text-xs font-medium px-1.5 py-0.5 rounded-full whitespace-nowrap inline-flex items-center gap-0.5 ${toneClass}`}>
+                              <MdAccessTime className="text-xs" />
                               {label}
                             </span>
                           );
@@ -388,13 +388,13 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                                 onClick={() => openEditModal(tx)}
                                 className="flex items-center gap-2 py-1.5 px-2 rounded-[8px] hover:bg-bg-card transition-colors cursor-pointer text-left w-full"
                               >
-                                <span className="text-[12px] text-text-muted tabular-nums shrink-0 w-[64px]">
+                                <span className="text-xs text-text-muted tabular-nums shrink-0 w-[64px]">
                                   {formatDateOnly(tx.date)}
                                 </span>
-                                <span className="text-[13px] text-text-secondary tabular-nums flex-1">
+                                <span className="text-sm text-text-secondary tabular-nums flex-1">
                                   {expense.transactionCount - index}회차
                                 </span>
-                                <span className="text-[13px] text-accent-coral tabular-nums whitespace-nowrap shrink-0">
+                                <span className="text-sm text-accent-coral tabular-nums whitespace-nowrap shrink-0">
                                   ₩{formatNumber(tx.amount)}
                                 </span>
                               </button>
@@ -491,7 +491,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                           <div className="font-bold text-text-primary text-sm sm:text-base">
                             ₩{formatNumber(activeExpenses[hoveredIndex].amount)}
                           </div>
-                          <div className="text-[10px] sm:text-xs text-text-muted mt-0.5 max-w-[80px] text-center truncate">
+                          <div className="text-xs text-text-muted mt-0.5 max-w-[80px] text-center truncate">
                             {activeExpenses[hoveredIndex].description}
                           </div>
                         </>
@@ -500,7 +500,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                           <div className="font-bold text-text-primary text-sm sm:text-base">
                             ₩{formatNumber(itemTotal)}
                           </div>
-                          <div className="text-[10px] sm:text-xs text-text-muted mt-0.5">
+                          <div className="text-xs text-text-muted mt-0.5">
                             월 합계
                           </div>
                         </>

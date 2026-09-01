@@ -153,7 +153,7 @@ export default function GroupDropdown({ userId, selectedId, onSelect }: GroupDro
                     key={group.id}
                     type="button"
                     onClick={() => handleSelect(group.id)}
-                    className={`w-full text-left hover:bg-bg-card-hover transition-colors border-b border-[var(--border)] last:border-b-0 cursor-pointer flex items-center gap-3 py-3 px-4 text-[15px] ${
+                    className={`w-full text-left hover:bg-bg-card-hover transition-colors border-b border-[var(--border)] last:border-b-0 cursor-pointer flex items-center gap-3 py-3 px-4 text-base ${
                       selectedId === group.id ? 'bg-bg-card-hover' : 'text-text-primary'
                     }`}
                   >

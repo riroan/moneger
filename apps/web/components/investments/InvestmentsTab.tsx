@@ -479,11 +479,11 @@ function PortfolioHeader({
               <MdAccountBalance className="text-xl" />
             </span>
             <h1 className="text-xl font-bold text-text-primary">증권 자산</h1>
-            <span className="rounded-full bg-bg-secondary px-2.5 py-1 text-[11px] font-medium text-text-secondary">
+            <span className="rounded-full bg-bg-secondary px-2.5 py-1 text-xs font-medium text-text-secondary">
               {summary.connectionCount}개 연결
             </span>
             {summary.errorCount > 0 && (
-              <span className="rounded-full bg-accent-coral/15 px-2.5 py-1 text-[11px] font-medium text-accent-coral">
+              <span className="rounded-full bg-accent-coral/15 px-2.5 py-1 text-xs font-medium text-accent-coral">
                 오류 {summary.errorCount}
               </span>
             )}
@@ -513,7 +513,7 @@ function PortfolioHeader({
           )}
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted">
             <span className="inline-flex items-center gap-1.5">
-              <FaClock className="text-[11px]" />
+              <FaClock className="text-xs" />
               {formatDateTime(summary.latest)}
             </span>
             <span>{summary.positions}개 종목</span>
@@ -551,7 +551,7 @@ function PortfolioHeader({
 function HeaderStat({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0 border-l border-[var(--border)] pl-3">
-      <div className="text-[11px] text-text-muted">{label}</div>
+      <div className="text-xs text-text-muted">{label}</div>
       <div className="mt-1 text-lg font-semibold tabular-nums text-text-primary">{value}</div>
     </div>
   );
@@ -617,9 +617,9 @@ function BrokerSelector({
       <div className="mb-3 flex items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold text-text-primary">증권사</h2>
-          <div className="mt-1 text-[11px] text-text-muted">목록에서 선택해 계좌 상세를 확인하세요</div>
+          <div className="mt-1 text-xs text-text-muted">목록에서 선택해 계좌 상세를 확인하세요</div>
         </div>
-        <span className="rounded-full bg-bg-secondary px-2.5 py-1 text-[11px] font-medium text-text-secondary">
+        <span className="rounded-full bg-bg-secondary px-2.5 py-1 text-xs font-medium text-text-secondary">
           {connections.length}개 연결
         </span>
       </div>
@@ -665,7 +665,7 @@ function BrokerSelector({
                       {brokerName(connection.broker)}
                     </span>
                   </div>
-                  <div className="mt-2 text-[11px] text-text-muted">
+                  <div className="mt-2 text-xs text-text-muted">
                     {connection.accounts.length}개 계좌 · {positions}개 종목
                   </div>
                 </div>
@@ -677,13 +677,13 @@ function BrokerSelector({
                     {formatCurrency(total)}
                   </span>
                   {connPnl != null && (
-                    <div className={`mt-0.5 text-[11px] tabular-nums ${pnlClass(connPnl)}`}>
+                    <div className={`mt-0.5 text-xs tabular-nums ${pnlClass(connPnl)}`}>
                       {pnlMark(connPnl)} {signedCurrency(connPnl)}
                       {connPnlRate != null && ` (${signedPercent(connPnlRate)})`}
                     </div>
                   )}
                 </div>
-                <span className="min-w-0 text-right text-[11px] leading-4 text-text-muted">
+                <span className="min-w-0 text-right text-xs leading-4 text-text-muted">
                   {connectionLatestAsOf(connection)}
                 </span>
               </div>
@@ -797,20 +797,20 @@ function ConnectionCard({
 function ConnectionStatus({ status }: { status: string }) {
   if (status === 'ERROR') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-accent-coral/15 px-2.5 py-1 text-[11px] font-medium text-accent-coral">
+      <span className="inline-flex items-center gap-1 rounded-full bg-accent-coral/15 px-2.5 py-1 text-xs font-medium text-accent-coral">
         연결 오류
       </span>
     );
   }
   if (status === 'DISABLED') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-bg-secondary px-2.5 py-1 text-[11px] font-medium text-text-muted">
+      <span className="inline-flex items-center gap-1 rounded-full bg-bg-secondary px-2.5 py-1 text-xs font-medium text-text-muted">
         비활성
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-accent-mint/15 px-2.5 py-1 text-[11px] font-medium text-accent-mint">
+    <span className="inline-flex items-center gap-1 rounded-full bg-accent-mint/15 px-2.5 py-1 text-xs font-medium text-accent-mint">
       <FaCheckCircle />
       활성
     </span>
@@ -886,37 +886,37 @@ function AccountBlock({
                 aria-label={`${account.nickname?.trim() || account.displayName} 별명 변경`}
                 className="shrink-0 cursor-pointer p-1 text-text-muted transition-colors hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70"
               >
-                <FaPencilAlt className="text-[11px]" />
+                <FaPencilAlt className="text-xs" />
               </button>
             </div>
           )}
           {/* 별명을 붙이면 어느 계좌인지 알 수 없어진다. 계좌번호를 아래에 남긴다. */}
-          <div className="mt-1 text-[11px] text-text-muted">
+          <div className="mt-1 text-xs text-text-muted">
             {account.nickname?.trim() ? `${account.displayName} · ` : ''}
             {formatDateTime(account.asOf)}
           </div>
         </div>
         <div className="grid grid-cols-2 gap-4 text-right sm:min-w-[300px]">
           <div>
-            <div className="text-[11px] text-text-muted">평가액</div>
+            <div className="text-xs text-text-muted">평가액</div>
             <div className="text-base font-semibold tabular-nums text-text-primary">
               {formatCurrency(money(account.totalEquityKrw))}
             </div>
             {account.dayChangeKrw != null && (
-              <div className={`mt-0.5 text-[11px] tabular-nums ${pnlClass(Number(account.dayChangeKrw))}`}>
+              <div className={`mt-0.5 text-xs tabular-nums ${pnlClass(Number(account.dayChangeKrw))}`}>
                 {pnlMark(Number(account.dayChangeKrw))} {signedCurrency(Number(account.dayChangeKrw))} ({percent(account.dayChangeRate)})
               </div>
             )}
           </div>
           <div>
-            <div className="text-[11px] text-text-muted">현금</div>
+            <div className="text-xs text-text-muted">현금</div>
             <div className="text-base tabular-nums text-text-secondary">
               {formatCurrency(money(account.cashKrw))}
             </div>
             {account.cashBalances.length > 0 && (
               <div className="mt-1 flex flex-col items-end gap-0.5">
                 {account.cashBalances.map((cash) => (
-                  <div key={cash.currency} className="text-[11px] tabular-nums text-text-muted">
+                  <div key={cash.currency} className="text-xs tabular-nums text-text-muted">
                     {formatCashBalance(cash)}
                   </div>
                 ))}
@@ -962,7 +962,7 @@ function AccountBlock({
                     <tr key={`${p.symbol}:${p.market ?? ''}`} className="border-t border-[var(--border)]">
                       <td className="py-2.5 pr-3">
                         <div className="truncate font-medium text-text-primary">{p.name}</div>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-text-muted">
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-text-muted">
                           <span>{p.symbol}</span>
                           {p.market && <span>{p.market}</span>}
                           <span className="rounded-full bg-bg-card px-2 py-0.5">{p.currency}</span>
@@ -977,7 +977,7 @@ function AccountBlock({
                           {displayMarketValue(p, displayCurrency)}
                         </div>
                         {displayCurrency === 'KRW' && p.currency !== 'KRW' && (
-                          <div className="mt-0.5 text-[11px] tabular-nums text-text-muted">
+                          <div className="mt-0.5 text-xs tabular-nums text-text-muted">
                             {p.marketValue} {p.currency}
                           </div>
                         )}
@@ -1002,7 +1002,7 @@ function PositionPnl({ pnl, pnlRate, hasValue, displayCurrency }: { pnl: number;
   return (
     <div className="flex flex-col items-end gap-0.5">
       <span>{pnlMark(pnl)} {formatPnlValue(pnl, displayCurrency)}</span>
-      {pnlRate && <span className="text-[11px]">{pnlRate}</span>}
+      {pnlRate && <span className="text-xs">{pnlRate}</span>}
     </div>
   );
 }
@@ -1016,7 +1016,7 @@ function PositionPrice({ position, displayCurrency }: { position: Position; disp
     <div className="flex flex-col items-end gap-0.5">
       <span className="tabular-nums text-text-primary">{price}</span>
       {dc && (
-        <span className={`text-[11px] tabular-nums ${pnlClass(dc.rate)}`}>
+        <span className={`text-xs tabular-nums ${pnlClass(dc.rate)}`}>
           {pnlMark(dc.rate)} {dc.delta} ({signedPercent(dc.rate)})
         </span>
       )}
@@ -1100,7 +1100,7 @@ function PortfolioDonut({ data }: { data: Overview }) {
           </PieChart>
         </ResponsiveContainer>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <div className="text-[10px] text-text-muted">총 평가액</div>
+          <div className="text-xs text-text-muted">총 평가액</div>
           <div className="text-sm font-semibold tabular-nums text-text-primary">
             {formatCurrency(total)}
           </div>
@@ -1182,7 +1182,7 @@ function Breakdown({ title, rows }: { title: string; rows: Array<{ label: string
                   </div>
                   <div className="shrink-0 text-right">
                     <div className="tabular-nums text-text-primary">{displayRatio}</div>
-                    <div className="mt-0.5 tabular-nums text-[11px] text-text-muted">
+                    <div className="mt-0.5 tabular-nums text-xs text-text-muted">
                       {formatCurrency(row.numericValue)}
                     </div>
                   </div>
@@ -1285,7 +1285,7 @@ function AddConnectionForm({
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h2 className="text-base font-semibold text-text-primary">{brokerName(broker)} 연결</h2>
-          <div className="mt-1 inline-flex items-center gap-1.5 text-[11px] text-text-muted">
+          <div className="mt-1 inline-flex items-center gap-1.5 text-xs text-text-muted">
             <FaLock />
             서버 암호화 저장
           </div>

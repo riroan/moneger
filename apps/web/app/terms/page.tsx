@@ -82,7 +82,7 @@ export default function TermsPage() {
         </div>
 
         {/* Intro */}
-        <div className="p-6 bg-white rounded-3xl shadow-lg mb-8 text-[15px] text-slate-600 animate-[fadeInUp_0.6s_ease-out]">
+        <div className="p-6 bg-white rounded-3xl shadow-lg mb-8 text-base text-slate-600 animate-[fadeInUp_0.6s_ease-out]">
           <p>
             본 약관은 MONEGER(이하 &quot;서비스&quot;)의 이용과 관련하여 서비스와 이용자 간의 권리, 의무 및 책임사항을 규정함을 목적으로 합니다.
             서비스 이용을 위해 회원가입을 진행하는 경우 본 약관에 동의한 것으로 봅니다.
@@ -163,7 +163,7 @@ export default function TermsPage() {
             <li>서비스에 악성코드나 바이러스를 유포하는 행위</li>
             <li>기타 서비스의 건전한 운영을 저해하는 행위</li>
           </ul>
-          <div className="p-4 bg-red-50 border border-red-200 rounded-xl my-4 text-[13px] text-red-700">
+          <div className="p-4 bg-red-50 border border-red-200 rounded-xl my-4 text-sm text-red-700">
             위 의무를 위반한 경우, 서비스 이용이 제한되거나 계정이 삭제될 수 있습니다.
           </div>
         </Section>
@@ -190,7 +190,7 @@ export default function TermsPage() {
             <li>탈퇴 요청 시 계정 및 모든 데이터는 즉시 삭제됩니다.</li>
             <li>삭제된 데이터는 복구가 불가능합니다.</li>
           </ul>
-          <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl my-4 text-[13px] text-amber-700">
+          <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl my-4 text-sm text-amber-700">
             탈퇴 전 필요한 데이터는 반드시 백업해주세요. 삭제된 데이터는 복구할 수 없습니다.
           </div>
         </Section>
@@ -206,7 +206,7 @@ export default function TermsPage() {
             <li>이용자 간 또는 이용자와 제3자 간의 분쟁</li>
             <li>이용자의 부주의로 인한 계정 정보 유출 및 데이터 손실</li>
           </ul>
-          <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl my-4 text-[13px] text-amber-700">
+          <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl my-4 text-sm text-amber-700">
             서비스는 금융 자문을 제공하지 않습니다. 서비스에서 제공하는 정보는 참고용이며, 재무적 결정은 이용자 본인의 판단과 책임 하에 이루어져야 합니다.
           </div>
         </Section>

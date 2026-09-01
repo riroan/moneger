@@ -51,10 +51,9 @@ function SummaryCards({
       amount: `₩${formatNumber(totalIncome)}`,
       change: `${incomeCount}건의 수입`,
       positive: true,
-      iconBg: 'bg-[#10B981]',
-      barColor: 'bg-[#10B981]',
-      badgeBg: 'rgba(34, 197, 94, 0.2)',
-      badgeText: '#4ade80',
+      iconBg: 'bg-accent-mint',
+      barColor: 'bg-accent-mint',
+      badgeClass: 'bg-accent-mint/20 text-accent-mint',
     },
     {
       type: 'expense',
@@ -63,10 +62,9 @@ function SummaryCards({
       amount: `₩${formatNumber(totalExpense)}`,
       change: `${expenseCount}건의 지출`,
       positive: false,
-      iconBg: 'bg-[#B91C1C]',
-      barColor: 'bg-[#EF4444]',
-      badgeBg: 'rgba(239, 68, 68, 0.2)',
-      badgeText: '#f87171',
+      iconBg: 'bg-accent-coral',
+      barColor: 'bg-accent-coral',
+      badgeClass: 'bg-accent-coral/20 text-accent-coral',
     },
     {
       type: 'savings',
@@ -75,10 +73,9 @@ function SummaryCards({
       amount: `₩${formatNumber(totalSavings)}`,
       change: `${savingsCount}건의 저축`,
       positive: true,
-      iconBg: 'bg-[#0891B2]',
-      barColor: 'bg-[#06B6D4]',
-      badgeBg: 'rgba(6, 182, 212, 0.2)',
-      badgeText: '#22d3ee',
+      iconBg: 'bg-accent-blue',
+      barColor: 'bg-accent-blue',
+      badgeClass: 'bg-accent-blue/20 text-accent-blue',
     },
     {
       type: 'balance',
@@ -87,10 +84,9 @@ function SummaryCards({
       amount: `${balance >= 0 ? '' : '-'}₩${formatNumber(Math.abs(balance))}`,
       change: `지난달 대비 ${balanceDiff >= 0 ? '+' : '-'}₩${formatNumber(Math.abs(balanceDiff))}`,
       positive: balanceDiff >= 0,
-      iconBg: 'bg-[#7C3AED]',
-      barColor: 'bg-[#8B5CF6]',
-      badgeBg: 'rgba(168, 85, 247, 0.2)',
-      badgeText: '#c084fc',
+      iconBg: 'bg-accent-purple',
+      barColor: 'bg-accent-purple',
+      badgeClass: 'bg-accent-purple/20 text-accent-purple',
     },
   ], [totalIncome, incomeCount, totalExpense, expenseCount, totalSavings, savingsCount, balance, balanceDiff]);
 
@@ -125,11 +121,7 @@ function SummaryCards({
                   <CurrencyDisplay amount={card.amount} />
                 </p>
                 <div
-                  className="inline-flex items-center justify-center rounded-full text-xs font-medium py-1.5 px-3"
-                  style={{
-                    backgroundColor: card.badgeBg,
-                    color: card.badgeText,
-                  }}
+                  className={`inline-flex items-center justify-center rounded-full text-xs font-medium py-1.5 px-3 ${card.badgeClass}`}
                 >
                   {card.change}
                 </div>

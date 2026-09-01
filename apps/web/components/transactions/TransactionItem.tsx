@@ -52,7 +52,7 @@ function TransactionItem({ transaction: tx, onClick }: TransactionItemProps) {
               title="정기 지출"
               aria-label="정기 지출"
             >
-              <MdEventRepeat className="text-[10px]" />
+              <MdEventRepeat className="text-xs" />
             </span>
           )}
         </div>
@@ -60,7 +60,7 @@ function TransactionItem({ transaction: tx, onClick }: TransactionItemProps) {
         <div className="flex-1 min-w-0">
           {/* 상단: 내용 + 금액 */}
           <div className="flex items-center justify-between">
-            <div className="text-sm sm:text-[15px] font-medium truncate flex-1 min-w-0 mr-3">
+            <div className="text-sm sm:text-base font-medium truncate flex-1 min-w-0 mr-3">
               {tx.description || tx.category?.name || '거래'}
             </div>
             <div className={`text-sm sm:text-base font-semibold whitespace-nowrap ${
@@ -70,11 +70,11 @@ function TransactionItem({ transaction: tx, onClick }: TransactionItemProps) {
             </div>
           </div>
           {/* 하단: 시간 + 카테고리 */}
-          <div className="flex items-center justify-between text-xs sm:text-[13px] text-text-muted">
+          <div className="flex items-center justify-between text-xs sm:text-sm text-text-muted">
             <span>{formatDate(tx.date)}</span>
             <span className="inline-flex items-center gap-1">
               {isRecurring && !isSavings && (
-                <span className="text-[10px] font-medium bg-accent-coral/15 text-accent-coral px-1.5 py-0.5 rounded-full">정기</span>
+                <span className="text-xs font-medium bg-accent-coral/15 text-accent-coral px-1.5 py-0.5 rounded-full">정기</span>
               )}
               {isSavings ? '저축' : (tx.category?.name || '미분류')}
             </span>

@@ -253,17 +253,17 @@ function DailyCalendarView({
                     /* PC: 금액 표시 */
                     <div className="flex flex-col items-center gap-px">
                       {hasIncome && (
-                        <div className="text-[11px] font-medium truncate w-full text-center text-emerald-600">
+                        <div className="text-xs font-medium truncate w-full text-center text-emerald-600">
                           +{formatNumber(dayData.income)}
                         </div>
                       )}
                       {hasExpense && (
-                        <div className="text-[11px] font-medium truncate w-full text-center text-red-600">
+                        <div className="text-xs font-medium truncate w-full text-center text-red-600">
                           -{formatNumber(dayData.expense)}
                         </div>
                       )}
                       {hasSavings && (
-                        <div className="text-[11px] font-medium truncate w-full text-center text-cyan-600">
+                        <div className="text-xs font-medium truncate w-full text-center text-cyan-600">
                           ₩{formatNumber(dayData.savings)}
                         </div>
                       )}

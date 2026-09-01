@@ -118,7 +118,7 @@ export default function InvestmentsSummaryCard({ userId }: Props) {
           <MdAccountBalance className="text-lg sm:text-xl text-accent-blue shrink-0" />
           <span className="truncate">증권 자산</span>
           {hasError && (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent-coral/15 px-2 py-0.5 text-[11px] font-medium text-accent-coral">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent-coral/15 px-2 py-0.5 text-xs font-medium text-accent-coral">
               <MdErrorOutline className="text-sm" />
               확인 필요
             </span>

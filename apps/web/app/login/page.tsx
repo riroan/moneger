@@ -253,7 +253,7 @@ export default function LoginPage() {
           <h1 className="text-xl sm:text-3xl font-bold bg-gradient-to-br from-text-primary to-text-secondary bg-clip-text text-transparent mb-1">
             MONEGER
           </h1>
-          <p className="text-text-secondary text-[11px] sm:text-sm">
+          <p className="text-text-secondary text-xs sm:text-sm">
             {isSignup ? '새로운 계정을 만드세요' : '스마트한 가계부 관리'}
           </p>
         </div>
@@ -262,7 +262,7 @@ export default function LoginPage() {
         <form onSubmit={handleSubmit} className="flex flex-col gap-3">
           {/* Email */}
           <div>
-            <label className="block text-[11px] sm:text-sm text-text-secondary font-medium mb-1 pl-0.5">
+            <label className="block text-xs sm:text-sm text-text-secondary font-medium mb-1 pl-0.5">
               이메일
             </label>
             <input
@@ -286,7 +286,7 @@ export default function LoginPage() {
           {/* Name (회원가입 시에만) */}
           {isSignup && (
             <div>
-              <label className="block text-[11px] sm:text-sm text-text-secondary font-medium mb-1 pl-0.5">
+              <label className="block text-xs sm:text-sm text-text-secondary font-medium mb-1 pl-0.5">
                 닉네임
               </label>
               <input
@@ -310,7 +310,7 @@ export default function LoginPage() {
 
           {/* Password */}
           <div>
-            <label className="block text-[11px] sm:text-sm text-text-secondary font-medium mb-1 pl-0.5">
+            <label className="block text-xs sm:text-sm text-text-secondary font-medium mb-1 pl-0.5">
               비밀번호
             </label>
             <div className="relative">
@@ -352,7 +352,7 @@ export default function LoginPage() {
                 {passwordError}
               </p>
             ) : isSignup ? (
-              <p className="text-[10px] sm:text-xs text-text-muted mt-1">
+              <p className="text-xs text-text-muted mt-1">
                 8자 이상, 숫자+영문+특수문자 조합
               </p>
             ) : null}
@@ -361,7 +361,7 @@ export default function LoginPage() {
           {/* Password Confirm (회원가입 시에만) */}
           {isSignup && (
             <div>
-              <label className="block text-[11px] sm:text-sm text-text-secondary font-medium mb-1 pl-0.5">
+              <label className="block text-xs sm:text-sm text-text-secondary font-medium mb-1 pl-0.5">
                 비밀번호 확인
               </label>
               <div className="relative">
@@ -419,7 +419,7 @@ export default function LoginPage() {
                   }}
                   className="mt-0.5 w-4 h-4 accent-accent-mint cursor-pointer"
                 />
-                <span className="text-[11px] sm:text-xs text-text-secondary">
+                <span className="text-xs text-text-secondary">
                   <Link href="/terms" target="_blank" className="text-accent-mint hover:underline">
                     이용약관
                   </Link>
@@ -436,7 +436,7 @@ export default function LoginPage() {
                   }}
                   className="mt-0.5 w-4 h-4 accent-accent-mint cursor-pointer"
                 />
-                <span className="text-[11px] sm:text-xs text-text-secondary">
+                <span className="text-xs text-text-secondary">
                   <Link href="/privacy" target="_blank" className="text-accent-mint hover:underline">
                     개인정보 처리방침
                   </Link>
@@ -493,7 +493,7 @@ export default function LoginPage() {
               setAgreePrivacy(false);
               setAgreementError('');
             }}
-            className="text-[11px] sm:text-sm text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+            className="text-xs sm:text-sm text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
           >
             {isSignup ? '이미 계정이 있으신가요? ' : '계정이 없으신가요? '}
             <span className="text-accent-mint font-medium">

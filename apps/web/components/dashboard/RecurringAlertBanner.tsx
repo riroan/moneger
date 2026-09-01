@@ -69,7 +69,7 @@ function RecurringAlertBanner() {
               );
             })}
             {remaining > 0 && (
-              <p className="text-[10px] text-text-muted mt-0.5">외 {remaining}건</p>
+              <p className="text-xs text-text-muted mt-0.5">외 {remaining}건</p>
             )}
           </div>
         </div>

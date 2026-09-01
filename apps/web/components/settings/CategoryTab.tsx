@@ -62,7 +62,7 @@ export default function CategoryTab({ categories, isLoading, onAddCategory, onEd
                     <div className="flex-1 min-w-0">
                       <div className="text-xs sm:text-sm font-medium truncate">{category.name}</div>
                     </div>
-                    <div className="text-[10px] sm:text-xs text-text-muted">수정 →</div>
+                    <div className="text-xs text-text-muted">수정 →</div>
                   </div>
                 );
               })}
@@ -108,7 +108,7 @@ export default function CategoryTab({ categories, isLoading, onAddCategory, onEd
                     <div className="flex-1 min-w-0">
                       <div className="text-xs sm:text-sm font-medium truncate">{category.name}</div>
                     </div>
-                    <div className="text-[10px] sm:text-xs text-text-muted">수정 →</div>
+                    <div className="text-xs text-text-muted">수정 →</div>
                   </div>
                 );
               })}

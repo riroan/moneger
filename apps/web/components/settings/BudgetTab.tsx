@@ -133,11 +133,11 @@ export default function BudgetTab({
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <div className="text-sm sm:text-base font-medium">기본 소비예산</div>
-                <div className="text-[11px] sm:text-xs text-text-muted mt-0.5">
+                <div className="text-xs text-text-muted mt-0.5">
                   {hasDefaultExpenseBudget ? '모든 월 공통 적용' : '없으면 카테고리 합산 적용'}
                 </div>
               </div>
-              <span className="text-[11px] sm:text-xs text-text-muted shrink-0">설정 →</span>
+              <span className="text-xs text-text-muted shrink-0">설정 →</span>
             </div>
             <div className="border-t border-[var(--border)] mt-3 pt-3 text-right">
               {hasDefaultExpenseBudget ? (
@@ -248,7 +248,7 @@ export default function BudgetTab({
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <div className="text-sm sm:text-base font-medium">월 소비 예산</div>
-                <div className="text-[11px] sm:text-xs text-text-muted mt-0.5">
+                <div className="text-xs text-text-muted mt-0.5">
                   {totalBudget
                     ? '이 달만 덮어쓰기'
                     : hasDefaultExpenseBudget
@@ -258,7 +258,7 @@ export default function BudgetTab({
                         : '예산 없음'}
                 </div>
               </div>
-              <span className="text-[11px] sm:text-xs text-text-muted shrink-0">설정 →</span>
+              <span className="text-xs text-text-muted shrink-0">설정 →</span>
             </div>
             <div className="border-t border-[var(--border)] mt-3 pt-3 text-right">
               {effectiveTotalBudget > 0 ? (
@@ -309,18 +309,18 @@ export default function BudgetTab({
                       <div className="flex-1 min-w-0">
                         <div className="text-sm sm:text-base font-medium truncate">{category.name}</div>
                         {hasDefaultBudget && (
-                          <div className="text-[11px] sm:text-xs text-text-muted mt-0.5">
+                          <div className="text-xs text-text-muted mt-0.5">
                             기본 <span className="mr-px">₩</span>{formatNumber(category.defaultBudget || 0)}
                           </div>
                         )}
                       </div>
-                      <span className="text-[11px] sm:text-xs text-text-muted">설정 →</span>
+                      <span className="text-xs text-text-muted">설정 →</span>
                     </div>
 
                     {/* 하단: 예산 금액 */}
                     <div className="border-t border-[var(--border)] mt-3 pt-3">
                       <div className="flex items-center justify-between gap-3">
-                        <span className="text-[11px] sm:text-xs text-text-muted">
+                        <span className="text-xs text-text-muted">
                           {hasMonthlyBudget ? '월별 설정' : hasDefaultBudget ? '기본 적용' : '예산 없음'}
                         </span>
                         {hasMonthlyBudget ? (

@@ -117,7 +117,7 @@ function CategoryChart({
               <div className="font-bold text-text-primary text-sm sm:text-base">
                 {formatNumber(categories[hoveredIndex].amount)}
               </div>
-              <div className="text-[10px] sm:text-xs text-text-muted mt-0.5">
+              <div className="text-xs text-text-muted mt-0.5">
                 {categories[hoveredIndex].name}
               </div>
             </>
@@ -126,7 +126,7 @@ function CategoryChart({
               <div className="font-bold text-text-primary text-sm sm:text-base">
                 {formatNumber(totalExpense)}
               </div>
-              <div className="text-[10px] sm:text-xs text-text-muted mt-0.5">
+              <div className="text-xs text-text-muted mt-0.5">
                 총 지출
               </div>
             </>
@@ -161,10 +161,10 @@ function CategoryChart({
                   <IconComponent />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="text-sm sm:text-[15px] font-medium truncate mb-0.5">
+                  <div className="text-sm sm:text-base font-medium truncate mb-0.5">
                     {category.name}
                   </div>
-                  <div className="text-xs sm:text-[13px] text-text-muted">{category.count}건</div>
+                  <div className="text-xs sm:text-sm text-text-muted">{category.count}건</div>
                 </div>
                 <div className="text-right">
                   <div className="flex items-center justify-end gap-1.5">
@@ -172,17 +172,17 @@ function CategoryChart({
                       <CurrencyDisplay amount={`₩${formatNumber(category.amount)}`} />
                     </span>
                     {category.prevTotal === undefined ? (
-                      <span className="text-[10px] sm:text-xs font-medium px-1 py-0.5 rounded bg-blue-500/15 text-blue-400">신규</span>
+                      <span className="text-xs font-medium px-1 py-0.5 rounded bg-blue-500/15 text-blue-400">신규</span>
                     ) : category.changePercent !== undefined && category.changePercent >= 3 ? (
-                      <span className="text-[10px] sm:text-xs font-medium px-1 py-0.5 rounded bg-red-500/15 text-red-400">{category.changePercent}% ↗</span>
+                      <span className="text-xs font-medium px-1 py-0.5 rounded bg-red-500/15 text-red-400">{category.changePercent}% ↗</span>
                     ) : category.changePercent !== undefined && category.changePercent <= -3 ? (
-                      <span className="text-[10px] sm:text-xs font-medium px-1 py-0.5 rounded bg-emerald-500/15 text-emerald-400">{Math.abs(category.changePercent)}% ↘</span>
+                      <span className="text-xs font-medium px-1 py-0.5 rounded bg-emerald-500/15 text-emerald-400">{Math.abs(category.changePercent)}% ↘</span>
                     ) : (
-                      <span className="text-[10px] sm:text-xs text-text-muted">→</span>
+                      <span className="text-xs text-text-muted">→</span>
                     )}
                   </div>
                   {category.budget !== undefined && category.budget > 0 && (
-                    <div className="text-[10px] sm:text-xs text-text-muted">
+                    <div className="text-xs text-text-muted">
                       / <span className="mr-px">₩</span>{formatNumber(category.budget)}{' '}
                       <span
                         className="font-medium"

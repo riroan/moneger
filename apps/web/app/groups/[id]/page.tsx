@@ -215,19 +215,19 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
         <div className="grid grid-cols-3 gap-3 mb-4">
           <div className="bg-bg-card border border-[var(--border)] rounded-[16px] p-4">
             <p className="text-xs text-text-muted mb-1">수입</p>
-            <p className="text-lg sm:text-xl font-bold text-[#4ADE80]">
+            <p className="text-lg sm:text-xl font-bold text-accent-mint">
               ₩{formatNumber(group.totalIncome)}
             </p>
           </div>
           <div className="bg-bg-card border border-[var(--border)] rounded-[16px] p-4">
             <p className="text-xs text-text-muted mb-1">지출</p>
-            <p className="text-lg sm:text-xl font-bold text-[#F87171]">
+            <p className="text-lg sm:text-xl font-bold text-accent-coral">
               ₩{formatNumber(group.totalExpense)}
             </p>
           </div>
           <div className="bg-bg-card border border-[var(--border)] rounded-[16px] p-4">
             <p className="text-xs text-text-muted mb-1">합계</p>
-            <p className={`text-lg sm:text-xl font-bold ${group.netAmount >= 0 ? 'text-[#4ADE80]' : 'text-[#F87171]'}`}>
+            <p className={`text-lg sm:text-xl font-bold ${group.netAmount >= 0 ? 'text-accent-mint' : 'text-accent-coral'}`}>
               {group.netAmount >= 0 ? '+' : '-'}₩{formatNumber(Math.abs(group.netAmount))}
             </p>
           </div>

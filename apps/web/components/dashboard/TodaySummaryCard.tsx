@@ -79,7 +79,7 @@ function TodaySummaryCard({ data, isLoading }: TodaySummaryCardProps) {
                 <span className="text-base sm:text-lg font-bold text-accent-mint">
                   <CurrencyDisplay amount={`₩${formatNumber(income.total)}`} />
                 </span>
-                <span className="text-[10px] sm:text-xs text-text-muted ml-1.5">
+                <span className="text-xs text-text-muted ml-1.5">
                   ({income.count}건)
                 </span>
               </>
@@ -101,7 +101,7 @@ function TodaySummaryCard({ data, isLoading }: TodaySummaryCardProps) {
                 <span className="text-base sm:text-lg font-bold text-accent-coral">
                   <CurrencyDisplay amount={`₩${formatNumber(expense.total)}`} />
                 </span>
-                <span className="text-[10px] sm:text-xs text-text-muted ml-1.5">
+                <span className="text-xs text-text-muted ml-1.5">
                   ({expense.count}건)
                 </span>
               </>
@@ -123,7 +123,7 @@ function TodaySummaryCard({ data, isLoading }: TodaySummaryCardProps) {
                 <span className="text-base sm:text-lg font-bold text-accent-blue">
                   <CurrencyDisplay amount={`₩${formatNumber(savings.total)}`} />
                 </span>
-                <span className="text-[10px] sm:text-xs text-text-muted ml-1.5">
+                <span className="text-xs text-text-muted ml-1.5">
                   ({savings.count}건)
                 </span>
               </>
@@ -138,7 +138,7 @@ function TodaySummaryCard({ data, isLoading }: TodaySummaryCardProps) {
       {!hasExpense && !hasIncome && !hasSavings && (
         <div className="text-center text-text-muted text-xs sm:text-sm mt-2">
           오늘 거래 내역이 없습니다<br />
-          <span className="text-[10px] sm:text-xs">+ 버튼으로 내역을 추가해보세요</span>
+          <span className="text-xs">+ 버튼으로 내역을 추가해보세요</span>
         </div>
       )}
     </div>

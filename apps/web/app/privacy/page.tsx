@@ -82,7 +82,7 @@ export default function PrivacyPage() {
         </div>
 
         {/* Intro */}
-        <div className="p-6 bg-white rounded-3xl shadow-lg mb-8 text-[15px] text-slate-600 animate-[fadeInUp_0.6s_ease-out]">
+        <div className="p-6 bg-white rounded-3xl shadow-lg mb-8 text-base text-slate-600 animate-[fadeInUp_0.6s_ease-out]">
           <p>
             MONEGER(이하 &quot;서비스&quot;)는 이용자의 개인정보를 중요시하며, 「개인정보 보호법」을 준수합니다.
             본 개인정보 처리방침을 통해 이용자의 개인정보가 어떻게 수집·이용되고 보호되는지 안내드립니다.
@@ -91,9 +91,9 @@ export default function PrivacyPage() {
 
         {/* Section 1 */}
         <Section num={1} title="수집하는 개인정보">
-          <h3 className="text-[15px] font-semibold text-text-primary mt-5 mb-3">필수 수집 항목</h3>
+          <h3 className="text-base font-semibold text-text-primary mt-5 mb-3">필수 수집 항목</h3>
           <div className="overflow-x-auto my-4">
-            <table className="w-full border-collapse text-[13px]">
+            <table className="w-full border-collapse text-sm">
               <thead>
                 <tr>
                   <th className="p-3 text-left border border-emerald-200 bg-emerald-50 text-emerald-700 font-semibold">
@@ -182,7 +182,7 @@ export default function PrivacyPage() {
             <li>개인정보 전송 시 SSL/TLS 암호화 통신을 적용합니다.</li>
             <li>개인정보에 대한 접근 권한을 최소한의 인원으로 제한합니다.</li>
           </ul>
-          <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl my-4 text-[13px] text-amber-700">
+          <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl my-4 text-sm text-amber-700">
             단, 이용자의 부주의로 인한 개인정보 유출에 대해서는 서비스가 책임을 지지 않습니다.
           </div>
         </Section>
@@ -193,7 +193,7 @@ export default function PrivacyPage() {
             서비스는 로그인 유지 및 사용자 설정 저장을 위해 브라우저 로컬 스토리지를 사용합니다.
           </p>
           <div className="overflow-x-auto my-4">
-            <table className="w-full border-collapse text-[13px]">
+            <table className="w-full border-collapse text-sm">
               <thead>
                 <tr>
                   <th className="p-3 text-left border border-emerald-200 bg-emerald-50 text-emerald-700 font-semibold">

@@ -240,7 +240,7 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
 
         <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-5">
           <p className="text-xs sm:text-sm text-text-secondary mb-1.5">총 수입</p>
-          <p className="text-lg sm:text-2xl font-bold text-[#4ADE80] whitespace-nowrap overflow-hidden">
+          <p className="text-lg sm:text-2xl font-bold text-accent-mint whitespace-nowrap overflow-hidden">
             <span className="mr-0.5">₩</span>{formatNumber(totalIncome)}
           </p>
           <p className="text-xs text-text-muted mt-1">
@@ -250,7 +250,7 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
 
         <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-5">
           <p className="text-xs sm:text-sm text-text-secondary mb-1.5">총 지출</p>
-          <p className="text-lg sm:text-2xl font-bold text-[#F87171] whitespace-nowrap overflow-hidden">
+          <p className="text-lg sm:text-2xl font-bold text-accent-coral whitespace-nowrap overflow-hidden">
             <span className="mr-0.5">₩</span>{formatNumber(totalExpense)}
           </p>
           <p className="text-xs text-text-muted mt-1">
@@ -260,7 +260,7 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
 
         <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-5">
           <p className="text-xs sm:text-sm text-text-secondary mb-1.5">잔액</p>
-          <p className={`text-lg sm:text-2xl font-bold whitespace-nowrap overflow-hidden ${totalIncome - totalExpense >= 0 ? 'text-[#4ADE80]' : 'text-[#F87171]'}`}>
+          <p className={`text-lg sm:text-2xl font-bold whitespace-nowrap overflow-hidden ${totalIncome - totalExpense >= 0 ? 'text-accent-mint' : 'text-accent-coral'}`}>
             {totalIncome - totalExpense >= 0 ? '+' : '-'}<span className="mr-0.5">₩</span>{formatNumber(Math.abs(totalIncome - totalExpense))}
           </p>
           <p className="text-xs text-text-muted mt-1">
@@ -275,7 +275,7 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
         <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2">
-              <MdFolder className="text-lg sm:text-xl text-[#818CF8]" /> 거래 그룹
+              <MdFolder className="text-lg sm:text-xl text-accent-purple" /> 거래 그룹
               <span className="text-xs sm:text-sm text-text-muted font-normal">({groups.length}/{MAX_GROUPS})</span>
             </h2>
             {canAddGroup ? (
@@ -318,7 +318,7 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-semibold text-text-primary truncate">{group.name}</p>
                           <div className="flex items-center gap-2 text-xs text-text-muted mt-0.5">
-                            <span className={group.netAmount >= 0 ? 'text-[#4ADE80]' : 'text-[#F87171]'}>{group.netAmount >= 0 ? '+' : '-'}₩{formatNumber(Math.abs(group.netAmount))}</span>
+                            <span className={group.netAmount >= 0 ? 'text-accent-mint' : 'text-accent-coral'}>{group.netAmount >= 0 ? '+' : '-'}₩{formatNumber(Math.abs(group.netAmount))}</span>
                             <span>·</span>
                             <span>{group.transactionCount}건</span>
                           </div>
@@ -340,16 +340,16 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
                         {/* 요약 */}
                         <div className="grid grid-cols-3 gap-2 mb-3">
                           <div className="bg-bg-secondary rounded-[10px] p-2.5 text-center">
-                            <p className="text-[10px] text-text-muted mb-0.5">수입</p>
-                            <p className="text-xs font-bold text-[#4ADE80]">₩{formatNumber(group.totalIncome)}</p>
+                            <p className="text-xs text-text-muted mb-0.5">수입</p>
+                            <p className="text-xs font-bold text-accent-mint">₩{formatNumber(group.totalIncome)}</p>
                           </div>
                           <div className="bg-bg-secondary rounded-[10px] p-2.5 text-center">
-                            <p className="text-[10px] text-text-muted mb-0.5">지출</p>
-                            <p className="text-xs font-bold text-[#F87171]">₩{formatNumber(group.totalExpense)}</p>
+                            <p className="text-xs text-text-muted mb-0.5">지출</p>
+                            <p className="text-xs font-bold text-accent-coral">₩{formatNumber(group.totalExpense)}</p>
                           </div>
                           <div className="bg-bg-secondary rounded-[10px] p-2.5 text-center">
-                            <p className="text-[10px] text-text-muted mb-0.5">합계</p>
-                            <p className={`text-xs font-bold ${group.netAmount >= 0 ? 'text-[#4ADE80]' : 'text-[#F87171]'}`}>
+                            <p className="text-xs text-text-muted mb-0.5">합계</p>
+                            <p className={`text-xs font-bold ${group.netAmount >= 0 ? 'text-accent-mint' : 'text-accent-coral'}`}>
                               {group.netAmount >= 0 ? '+' : '-'}₩{formatNumber(Math.abs(group.netAmount))}
                             </p>
                           </div>
@@ -382,11 +382,11 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
                           </div>
                           {showDeleteConfirm && selectedGroupId === group.id && (
                             <div className="p-2.5 bg-red-500/10 border border-red-500/30 rounded-lg mb-2">
-                              <p className="text-[10px] text-red-400 mb-2">그룹을 삭제하면 거래의 그룹 연결이 해제됩니다.</p>
+                              <p className="text-xs text-red-400 mb-2">그룹을 삭제하면 거래의 그룹 연결이 해제됩니다.</p>
                               <div className="flex gap-2">
                                 <button
                                   onClick={(e) => { e.stopPropagation(); setShowDeleteConfirm(false); }}
-                                  className="flex-1 py-1.5 rounded-md bg-bg-card text-text-secondary text-[10px] cursor-pointer"
+                                  className="flex-1 py-1.5 rounded-md bg-bg-card text-text-secondary text-xs cursor-pointer"
                                 >
                                   취소
                                 </button>
@@ -396,7 +396,7 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
                                     handleDeleteGroup(group.id);
                                     setShowDeleteConfirm(false);
                                   }}
-                                  className="flex-1 py-1.5 rounded-md bg-red-500 text-white text-[10px] cursor-pointer"
+                                  className="flex-1 py-1.5 rounded-md bg-red-500 text-white text-xs cursor-pointer"
                                 >
                                   삭제
                                 </button>
@@ -518,15 +518,15 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
                   <div className="grid grid-cols-3 gap-3">
                     <div className="bg-bg-secondary rounded-[12px] p-3">
                       <p className="text-xs text-text-muted mb-1">수입</p>
-                      <p className="text-base font-bold text-[#4ADE80]">₩{formatNumber(selectedDetail.totalIncome)}</p>
+                      <p className="text-base font-bold text-accent-mint">₩{formatNumber(selectedDetail.totalIncome)}</p>
                     </div>
                     <div className="bg-bg-secondary rounded-[12px] p-3">
                       <p className="text-xs text-text-muted mb-1">지출</p>
-                      <p className="text-base font-bold text-[#F87171]">₩{formatNumber(selectedDetail.totalExpense)}</p>
+                      <p className="text-base font-bold text-accent-coral">₩{formatNumber(selectedDetail.totalExpense)}</p>
                     </div>
                     <div className="bg-bg-secondary rounded-[12px] p-3">
                       <p className="text-xs text-text-muted mb-1">합계</p>
-                      <p className={`text-base font-bold ${selectedDetail.netAmount >= 0 ? 'text-[#4ADE80]' : 'text-[#F87171]'}`}>
+                      <p className={`text-base font-bold ${selectedDetail.netAmount >= 0 ? 'text-accent-mint' : 'text-accent-coral'}`}>
                         {selectedDetail.netAmount >= 0 ? '+' : '-'}₩{formatNumber(Math.abs(selectedDetail.netAmount))}
                       </p>
                     </div>

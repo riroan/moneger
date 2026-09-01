@@ -1409,7 +1409,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                               <div className="flex items-center gap-2">
                                 <span className="truncate text-sm font-bold text-text-primary">{goal.name}</span>
                                 {goal.isPrimary && (
-                                  <span className="rounded-md bg-accent-mint/15 px-2 py-0.5 text-[10px] font-bold text-accent-mint">
+                                  <span className="rounded-md bg-accent-mint/15 px-2 py-0.5 text-xs font-bold text-accent-mint">
                                     대표
                                   </span>
                                 )}

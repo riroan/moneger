@@ -378,7 +378,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
         >
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2">
-              <MdSavings className="text-lg sm:text-xl text-[#FBBF24]" /> 저축 목표
+              <MdSavings className="text-lg sm:text-xl text-accent-yellow" /> 저축 목표
               <span className="text-xs sm:text-sm text-text-muted font-normal">({savingsGoals.length}/{MAX_GOALS})</span>
             </h2>
             {canAddGoal ? (
@@ -440,7 +440,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                             <span className="text-xs text-amber-400 font-medium shrink-0">대표</span>
                           )}
                           {isLinked && (
-                            <span className="text-[10px] sm:text-xs font-medium rounded-lg px-2 py-0.5 bg-accent-blue/20 text-accent-blue shrink-0">
+                            <span className="text-xs font-medium rounded-lg px-2 py-0.5 bg-accent-blue/20 text-accent-blue shrink-0">
                               연동
                             </span>
                           )}
@@ -454,7 +454,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                       <span className="text-lg sm:text-2xl font-bold text-text-primary tabular-nums leading-tight">
                         <span className="mr-0.5">₩</span>{formatNumber(goal.currentAmount)}
                       </span>
-                      <span className="text-[11px] sm:text-xs text-text-muted tabular-nums">
+                      <span className="text-xs text-text-muted tabular-nums">
                         / <span className="mr-px">₩</span>{formatNumber(goal.targetAmount)}
                         <span className="text-accent-mint font-semibold ml-1">({goal.progressPercent}%)</span>
                       </span>
@@ -497,7 +497,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                           onClick={(e) => handleDepositClick(e, goal)}
                           className="text-xs sm:text-sm text-accent-mint rounded-[8px] hover:opacity-80 transition-colors cursor-pointer flex items-center gap-1 py-1.5 px-3 bg-emerald-400/15 whitespace-nowrap shrink-0"
                         >
-                          <FaPlus className="text-[10px]" /> 저축하기
+                          <FaPlus className="text-xs" /> 저축하기
                         </button>
                         <button
                           onClick={() => handleGoalClick(goal)}
@@ -548,13 +548,13 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                                 onClick={() => openSavingsTransactionModal(deposit)}
                                 className="flex items-center gap-2 py-1.5 px-2 rounded-[8px] hover:bg-bg-card transition-colors cursor-pointer text-left"
                               >
-                                <span className="text-[12px] text-text-muted tabular-nums shrink-0 w-[64px]">
+                                <span className="text-xs text-text-muted tabular-nums shrink-0 w-[64px]">
                                   {formatDateOnly(deposit.date)}
                                 </span>
-                                <span className="text-[13px] text-text-secondary tabular-nums flex-1">
+                                <span className="text-sm text-text-secondary tabular-nums flex-1">
                                   {goal.depositCount - index}회차
                                 </span>
-                                <span className="text-[13px] text-accent-mint tabular-nums whitespace-nowrap shrink-0">
+                                <span className="text-sm text-accent-mint tabular-nums whitespace-nowrap shrink-0">
                                   +₩{formatNumber(deposit.amount)}
                                 </span>
                               </button>

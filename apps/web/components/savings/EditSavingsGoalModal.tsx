@@ -323,7 +323,7 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
                       }`}
                     >
                       <span className="text-sm font-medium truncate w-full">{account.displayName}</span>
-                      <span className="text-[10px] text-text-muted truncate w-full">
+                      <span className="text-xs text-text-muted truncate w-full">
                         {account.broker}
                         {takenByOther ? ' · 다른 목표 연결됨' : ''}
                       </span>
