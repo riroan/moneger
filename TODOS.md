@@ -142,3 +142,24 @@
 3. 없으면 이 TODO 닫음.
 **Depends on:** 투자 이중계상 링크 기능 머지 후.
 **Source:** /plan-eng-review 2026-06-27 (codex outside voice — frozen-month 지적).
+
+---
+
+## 자동 저축 (P2)
+
+**What:** 저축 목표에 "매월 N일 X원 자동 입금"을 설정하면 크론이 매달 입금 거래를 생성.
+**Why:** 매달 손으로 입금 버튼을 누르는 게 유일한 저축 경로다. 고정비는 이미 자동인데 저축만 수동.
+**Pros:** 신규 엔진 0개 — 기존 `RecurringExpense` 크론(`/api/cron/recurring`)에 얹으면 만기일 계산·이월·멱등성·3일 전 알림·PRO 게이트가 전부 재사용된다. 새 파일 없이 4개 파일 수정.
+**Cons:** 실제 은행 이체가 아니라 기록만 생성한다(오픈뱅킹은 별건). 자동저축이 고정비 목록에 섞여 노출되고 `disposableAmount`에서도 빠지는데, 실제로 나가는 돈이니 의도된 동작으로 본다.
+**Implementation:**
+1. `schema.prisma` — `RecurringExpense.savingsGoalId String?` + `SavingsGoal` 관계(`onDelete: SetNull`). 새 모델 안 만듦.
+2. `recurring.service.ts` `processRecurringExpenses` — `savingsGoalId`가 있으면 `createTransaction` 대신 `depositToSavingsGoal` + `updateDailyBalanceInTransaction`을 `$transaction`으로 호출(입금 라우트와 동일 흐름).
+3. `savings.service.ts` `depositToSavingsGoal` — `recurringExpenseId` 옵셔널 인자 추가. **필수**: 없으면 기존 "이번 달 같은 `recurringExpenseId` 거래 존재?" 멱등성 체크가 안 걸려 크론 재실행 시 이중 입금.
+4. `EditSavingsGoalModal` + `PATCH /api/savings/[id]` — 자동저축 금액·날짜 필드 2개, 저장 시 `RecurringExpense` upsert(금액 0/off면 `isActive: false`). 신규 모달 안 만듦.
+5. 목표 삭제 시 연결 고정비 `isActive: false`.
+**Verify:** `recurring.service.test.ts`에 케이스 1개 — 저축 연결 고정비 만기 → 목표 `currentAmount` 증가 + 거래 1건, 크론 재실행 후에도 1건.
+**Effort:** M (CC ~1시간 + 마이그레이션)
+**Priority:** P2
+**Depends on:** 없음
+**미결정:** 설정 위치를 저축 탭(위 4번, 추천)으로 할지 고정비 추가 모달에 "저축 목표" 드롭다운을 붙일지.
+**Open:** 목표 달성 시 자동 중단 여부(기본은 계속 입금). 주/격주 주기, 자동 증액은 범위 밖.
