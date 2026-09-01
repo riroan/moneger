@@ -1,0 +1,22 @@
+#!/bin/sh
+# DESIGN.md의 산문 규칙 중 기계로 확인 가능한 것만 검사한다.
+# 위반이 있으면 위치를 찍고 1로 끝난다. scripts/health.sh가 호출한다.
+cd "$(dirname "$0")/.." || exit 1
+fail=0
+report() { [ -n "$2" ] && { printf '✗ %s\n%s\n' "$1" "$2"; fail=1; }; }
+
+# DESIGN.md:172 — 증감·부호 금액은 formatSignedCurrency(@moneger/shared), 직접 구현 금지.
+# ponytail: 삼항 부호({x >= 0 ? '+' : '-'}₩) 형태는 아직 안 잡는다. 9곳 남아 있고, 정리한 뒤 패턴을 넓힐 것.
+report "DESIGN.md:172 부호 금액은 formatSignedCurrency로 (직접 구현 금지)" \
+  "$(grep -rEn '[+-]₩' components app --include='*.tsx')"
+
+# DESIGN.md:100 — 하드코딩 hex 금지. PlanBadge는 자체 다크 배경 위 골드 그라디언트라 의도된 예외
+# (DESIGN.md 2026-09-01 결정 로그).
+report "DESIGN.md:100 하드코딩 hex 금지 (토큰만 사용)" \
+  "$(grep -rEn '\[#[0-9a-fA-F]{3,8}\]' components app --include='*.tsx' | grep -v 'PlanBadge.tsx')"
+
+# DESIGN.md:42 — 타입 스케일 밖 임의 크기 금지. 아이콘 크기는 타입이 아니라 spacing 스케일을 따르므로 예외.
+report "DESIGN.md:42 타입 스케일 밖 임의 크기 금지 (아이콘은 예외)" \
+  "$(grep -rEn 'text-\[[0-9]+px\]' components app --include='*.tsx' | grep -vE '<(Fa|Md|Io|Bs|Hi|Ri|Tb)[A-Z]')"
+
+exit $fail

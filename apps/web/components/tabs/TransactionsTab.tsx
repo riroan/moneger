@@ -6,6 +6,7 @@ import { useTransactions } from '@/hooks/useTransactions';
 import FilterPanel from '@/components/transactions/FilterPanel';
 import TransactionList from '@/components/transactions/TransactionList';
 import { MdReceipt } from 'react-icons/md';
+import { formatSignedCurrency } from '@moneger/shared';
 import type { TransactionWithCategory } from '@/types';
 
 interface TransactionsTabProps {
@@ -142,7 +143,7 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
               수입
             </p>
             <p className="text-sm sm:text-base font-bold text-accent-mint">
-              +₩{allTransactionsSummary.totalIncome.toLocaleString()}
+              {formatSignedCurrency(allTransactionsSummary.totalIncome)}
             </p>
           </div>
           <div
@@ -152,7 +153,7 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
               지출
             </p>
             <p className="text-sm sm:text-base font-bold text-accent-coral">
-              -₩{allTransactionsSummary.totalExpense.toLocaleString()}
+              {formatSignedCurrency(-allTransactionsSummary.totalExpense)}
             </p>
           </div>
           <div

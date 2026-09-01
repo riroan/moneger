@@ -4,5 +4,31 @@
       "Bash(git commit:*)",
       "Bash(docker-compose ps:*)"
     ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/riroan/moneger/scripts/health.sh",
+            "timeout": 180,
+            "statusMessage": "헬스 스택 검사 중…"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/riroan/moneger/scripts/health.sh",
+            "timeout": 180,
+            "statusMessage": "헬스 스택 검사 중…"
+          }
+        ]
+      }
+    ]
   }
 }

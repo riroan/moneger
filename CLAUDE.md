@@ -34,6 +34,8 @@ In QA mode, flag any code that doesn't match DESIGN.md.
 - typecheck: pnpm --filter web exec tsc --noEmit
 - lint: pnpm --filter web lint
 - test: pnpm --filter web test
+- 게이트: `scripts/health.sh` (typecheck + web/shared 테스트 + `apps/web/scripts/check-design.sh`).
+  Stop·SubagentStop 훅이 자동 실행한다 — 빨간 상태로는 턴도 서브에이전트도 끝나지 않는다.
 
 ## Team (에이전트 팀 운영)
 

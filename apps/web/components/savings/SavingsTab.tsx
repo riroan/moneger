@@ -555,7 +555,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                                   {goal.depositCount - index}회차
                                 </span>
                                 <span className="text-sm text-accent-mint tabular-nums whitespace-nowrap shrink-0">
-                                  +₩{formatNumber(deposit.amount)}
+                                  {signedCurrency(deposit.amount)}
                                 </span>
                               </button>
                             ))}
