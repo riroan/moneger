@@ -47,7 +47,7 @@ describe('LoginPage', () => {
   });
 
   it('이메일과 비밀번호를 입력할 수 있어야 함', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await renderLoginForm();
 
     const emailInput = screen.getByPlaceholderText('example@email.com');
@@ -64,7 +64,7 @@ describe('LoginPage', () => {
   });
 
   it('성공적으로 로그인하면 메인 페이지로 이동해야 함', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await renderLoginForm();
 
     // Mock 성공 응답 (다음 fetch 호출 = 로그인 제출)
@@ -108,7 +108,7 @@ describe('LoginPage', () => {
   });
 
   it('로그인 실패 시 에러 메시지를 표시해야 함', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await renderLoginForm();
 
     // Mock 실패 응답
@@ -142,7 +142,7 @@ describe('LoginPage', () => {
   });
 
   it('회원가입 링크를 클릭하면 회원가입 폼으로 전환되어야 함', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await renderLoginForm();
 
     // 초기에는 로그인 폼
@@ -162,7 +162,7 @@ describe('LoginPage', () => {
   });
 
   it('비밀번호 표시/숨기기 토글이 작동해야 함', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await renderLoginForm();
 
     const passwordInputs = screen.getAllByPlaceholderText('••••••••');
@@ -183,7 +183,7 @@ describe('LoginPage', () => {
   });
 
   it('회원가입 성공 시 로그인 화면으로 전환되어야 함', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await renderLoginForm();
 
     // 회원가입 모드로 전환
@@ -238,7 +238,7 @@ describe('LoginPage', () => {
   });
 
   it('회원가입 시 비밀번호가 일치하지 않으면 에러를 표시해야 함', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await renderLoginForm();
 
     // 회원가입 모드로 전환
@@ -270,7 +270,7 @@ describe('LoginPage', () => {
   });
 
   it('로그인 폼으로 돌아갈 수 있어야 함', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await renderLoginForm();
 
     // 회원가입 모드로 전환
