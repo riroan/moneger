@@ -75,7 +75,9 @@ export default function WishlistTab() {
   if (isLoading) return null;
 
   return (
-    <div className="animate-[fadeIn_0.5s_ease-out]">
+    // min-h-[100dvh]로 항상 뷰포트보다 길게 만든다 — sticky는 컨테이너가 뷰포트보다
+    // 짧으면 붙지 않아서, 항목이 몇 개 없을 때 바가 화면 중간에 떠버린다.
+    <div className="animate-[fadeIn_0.5s_ease-out] flex flex-col min-h-[100dvh]">
       <div className="flex items-center justify-between mb-1">
         <h1 className="text-lg font-semibold">위시리스트</h1>
         <button
@@ -98,6 +100,8 @@ export default function WishlistTab() {
         </p>
       )}
 
+      {/* flex-1이 남은 높이를 먹어 바를 뷰포트 하단으로 밀어낸다 */}
+      <div className="flex-1">
       {items.length === 0 ? (
         <p className="text-sm text-text-muted py-8 text-center">
           사고 싶은 것을 담아두면 여기서 잔액을 미리 계산해봅니다.
@@ -143,6 +147,7 @@ export default function WishlistTab() {
           })}
         </div>
       )}
+      </div>
 
       {/* 하단 스티키 바 — 목록이 길어져도 계산 결과가 화면에 남는다 */}
       <div className="sticky bottom-0 -mx-4 bg-bg-card border-t border-[var(--border)] p-4">
