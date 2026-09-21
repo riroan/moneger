@@ -41,6 +41,7 @@ model User {
   assetAiSummaries      AssetAiSummary[]
   brokerageConnections  BrokerageConnection[]
   sessions              Session[]
+  wishlistItems         WishlistItem[]
 }
 
 // 서버 세션. 원본 토큰은 저장하지 않고 SHA-256 해시만 저장(DB 유출 시에도 세션 재현 불가).
@@ -408,4 +409,28 @@ model BrokeragePosition {
   snapshot BrokerageSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
 
   @@index([snapshotId])
+}
+
+// 위시리스트: 아직 일어나지 않은 지출. 원장(Transaction/DailyBalance)과 연결이 없다 —
+// 잔액·순자산·월 스냅샷 집계에 나타나지 않고, resolve는 목록 상태만 닫는다(회계 사실이 아니다).
+model WishlistItem {
+  id         String              @id @default(cuid())
+  name       String
+  amount     Float // 예상가. resolve 후에도 덮어쓰지 않는다
+  note       String?
+  readyAt    DateTime // 담은 날 KST 자정 + 냉각일수. 생성 시 서버가 계산해 저장
+  resolvedAs WishlistResolution? // null = 아직 열린 항목
+  resolvedAt DateTime?
+  userId     String
+  user       User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+  deletedAt  DateTime?
+
+  @@index([userId, deletedAt, resolvedAs])
+}
+
+enum WishlistResolution {
+  BOUGHT
+  SKIPPED
 }

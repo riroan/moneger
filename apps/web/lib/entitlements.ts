@@ -9,10 +9,11 @@ export type Feature =
   | 'GROUPS' // 그룹
   | 'ASSETS' // 자산 현황
   | 'ANALYTICS' // 소비 분석
+  | 'WISHLIST' // 위시리스트
   | 'BROKERAGE'; // 증권 자산
 
 // PRO 기능: 자산 현황(ASSETS)·증권(BROKERAGE)·AI 자산 분석(AI_SUMMARY)을 제외한 기능.
-const PRO_FEATURES: Feature[] = ['RECURRING', 'SAVINGS', 'GROUPS', 'ANALYTICS'];
+const PRO_FEATURES: Feature[] = ['RECURRING', 'SAVINGS', 'GROUPS', 'ANALYTICS', 'WISHLIST'];
 
 // 모든 기능. ULTIMATE 전용: 자산 현황(ASSETS), 증권 자산(BROKERAGE), AI 자산 분석(AI_SUMMARY).
 const ALL_FEATURES: Feature[] = [...PRO_FEATURES, 'ASSETS', 'BROKERAGE', 'AI_SUMMARY'];
@@ -31,6 +32,7 @@ export const FEATURE_LABELS: Record<Feature, string> = {
   GROUPS: '그룹',
   ASSETS: '자산 현황',
   ANALYTICS: '소비 분석',
+  WISHLIST: '위시리스트',
   BROKERAGE: '증권 자산',
 };
 
@@ -42,6 +44,7 @@ export const FEATURE_MIN_PLAN: Record<Feature, Plan> = {
   GROUPS: 'PRO',
   ASSETS: 'ULTIMATE',
   ANALYTICS: 'PRO',
+  WISHLIST: 'PRO',
   BROKERAGE: 'ULTIMATE',
 };
 
