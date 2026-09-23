@@ -198,6 +198,16 @@ p, span, h1, h2, h3, h4, h5, h6, a, button, input, textarea, label {
   margin-right: 0.15em;
 }
 
+/* 네이티브 날짜 피커(달력 아이콘/드롭다운)를 테마에 맞춘다.
+   color-scheme 없이는 다크 테마에서 달력 아이콘이 어두워 안 보인다. */
+input[type="date"] {
+  color-scheme: dark;
+}
+
+[data-theme="light"] input[type="date"] {
+  color-scheme: light;
+}
+
 /* Remove number input spinner */
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {
