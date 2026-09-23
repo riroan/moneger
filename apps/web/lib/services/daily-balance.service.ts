@@ -15,7 +15,7 @@ type TransactionClient = Prisma.TransactionClient;
 
 // Prisma 클라이언트 인터페이스 (prisma 또는 트랜잭션 클라이언트 공통)
 type DbClient = {
-  dailyBalance: Pick<TransactionClient['dailyBalance'], 'findUnique' | 'upsert'>;
+  dailyBalance: Pick<TransactionClient['dailyBalance'], 'findUnique' | 'upsert' | 'updateMany'>;
   transaction: Pick<TransactionClient['transaction'], 'aggregate'>;
 };
 
@@ -37,9 +37,13 @@ async function computeAndUpsertDailyBalance(
     kstDate.getUTCDate() - 1
   ));
 
-  const [previousBalance, dayIncomeAgg, dayExpenseAgg, daySavingsAgg] = await Promise.all([
+  const [previousBalance, storedBalance, dayIncomeAgg, dayExpenseAgg, daySavingsAgg] = await Promise.all([
     client.dailyBalance.findUnique({
       where: { userId_date: { userId, date: previousDateForDB } },
+      select: { balance: true },
+    }),
+    client.dailyBalance.findUnique({
+      where: { userId_date: { userId, date: dateForDB } },
       select: { balance: true },
     }),
     client.transaction.aggregate({
@@ -67,6 +71,16 @@ async function computeAndUpsertDailyBalance(
     update: { balance, income, expense, savings },
     create: { userId, date: dateForDB, balance, income, expense, savings },
   });
+
+  // 이 날의 잔액이 바뀌면 이후 날짜의 잔액도 전부 같은 폭으로 밀린다.
+  // 과거 날짜로 거래를 넣거나 고칠 때 "현재 잔액"이 옛 값에 머무는 것을 막는다.
+  const delta = balance - (storedBalance?.balance ?? prevBalance);
+  if (delta !== 0) {
+    await client.dailyBalance.updateMany({
+      where: { userId, date: { gt: dateForDB } },
+      data: { balance: { increment: delta } },
+    });
+  }
 
   return { dateForDB, balance, savings };
 }

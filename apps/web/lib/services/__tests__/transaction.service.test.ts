@@ -28,6 +28,7 @@ jest.mock('@/lib/prisma', () => ({
     dailyBalance: {
       findUnique: jest.fn(),
       upsert: jest.fn(),
+      updateMany: jest.fn(),
     },
     $transaction: jest.fn(),
   },
@@ -64,6 +65,7 @@ describe('transaction.service', () => {
           dailyBalance: {
             findUnique: jest.fn().mockResolvedValue(null),
             upsert: jest.fn().mockResolvedValue({}),
+            updateMany: jest.fn().mockResolvedValue({ count: 0 }),
           },
         };
         return callback(tx);
@@ -92,6 +94,7 @@ describe('transaction.service', () => {
           dailyBalance: {
             findUnique: jest.fn().mockResolvedValue(null),
             upsert: jest.fn().mockResolvedValue({}),
+            updateMany: jest.fn().mockResolvedValue({ count: 0 }),
           },
         };
         return callback(tx);
@@ -120,6 +123,7 @@ describe('transaction.service', () => {
           dailyBalance: {
             findUnique: jest.fn().mockResolvedValue(null),
             upsert: jest.fn().mockResolvedValue({}),
+            updateMany: jest.fn().mockResolvedValue({ count: 0 }),
           },
           savingsGoal: {
             update: jest.fn().mockResolvedValue({}),
@@ -189,6 +193,7 @@ describe('transaction.service', () => {
           dailyBalance: {
             findUnique: jest.fn().mockResolvedValue(null),
             upsert: jest.fn().mockResolvedValue({}),
+            updateMany: jest.fn().mockResolvedValue({ count: 0 }),
           },
           savingsGoal: {
             update: jest.fn().mockImplementation(() => {
@@ -223,6 +228,7 @@ describe('transaction.service', () => {
           dailyBalance: {
             findUnique: jest.fn().mockResolvedValue(null),
             upsert: jest.fn().mockResolvedValue({}),
+            updateMany: jest.fn().mockResolvedValue({ count: 0 }),
           },
           savingsGoal: {
             update: jest.fn().mockResolvedValue({}),
@@ -254,6 +260,7 @@ describe('transaction.service', () => {
           dailyBalance: {
             findUnique: jest.fn().mockResolvedValue(null),
             upsert: jest.fn().mockResolvedValue({}),
+            updateMany: jest.fn().mockResolvedValue({ count: 0 }),
           },
           savingsGoal: {
             update: jest.fn().mockImplementation((args) => {

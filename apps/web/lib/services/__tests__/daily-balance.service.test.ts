@@ -18,6 +18,7 @@ jest.mock('@/lib/prisma', () => ({
     dailyBalance: {
       findUnique: jest.fn(),
       upsert: jest.fn(),
+      updateMany: jest.fn(),
       findMany: jest.fn(),
     },
   },
@@ -29,6 +30,38 @@ describe('daily-balance.service', () => {
   });
 
   describe('updateDailyBalance', () => {
+    it('과거 날짜 잔액이 바뀌면 이후 날짜 잔액도 같은 폭으로 밀어야 함', async () => {
+      // 이전날 잔액 400,000 / 이 날 저장된 잔액 400,000 (거래 없던 날)
+      (prisma.dailyBalance.findUnique as jest.Mock)
+        .mockResolvedValueOnce({ balance: 400000 }) // 전날
+        .mockResolvedValueOnce({ balance: 400000 }); // 당일(기존 저장값)
+      (prisma.transaction.aggregate as jest.Mock)
+        .mockResolvedValueOnce({ _sum: { amount: 0 } }) // 수입
+        .mockResolvedValueOnce({ _sum: { amount: 12000 } }) // 뒤늦게 입력한 지출
+        .mockResolvedValueOnce({ _sum: { amount: 0 } }); // 저축
+      (prisma.dailyBalance.upsert as jest.Mock).mockResolvedValue({});
+
+      await updateDailyBalance('user-1', new Date('2024-01-15'));
+
+      expect(prisma.dailyBalance.updateMany).toHaveBeenCalledWith({
+        where: { userId: 'user-1', date: { gt: new Date(Date.UTC(2024, 0, 15)) } },
+        data: { balance: { increment: -12000 } },
+      });
+    });
+
+    it('잔액이 그대로면 이후 날짜를 건드리지 않아야 함', async () => {
+      (prisma.dailyBalance.findUnique as jest.Mock)
+        .mockResolvedValueOnce({ balance: 400000 })
+        .mockResolvedValueOnce({ balance: 400000 });
+      (prisma.transaction.aggregate as jest.Mock)
+        .mockResolvedValue({ _sum: { amount: 0 } });
+      (prisma.dailyBalance.upsert as jest.Mock).mockResolvedValue({});
+
+      await updateDailyBalance('user-1', new Date('2024-01-15'));
+
+      expect(prisma.dailyBalance.updateMany).not.toHaveBeenCalled();
+    });
+
     it('일별 잔액을 업데이트해야 함', async () => {
       // computeAndUpsertDailyBalance: findUnique (prev balance) + 3 aggregates (income, expense, savings)
       (prisma.dailyBalance.findUnique as jest.Mock).mockResolvedValue({ balance: 400000 });
