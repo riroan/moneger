@@ -1730,11 +1730,11 @@ function ExpenseCumulativeChart({ data, hasBudget }: { data: DailyExpense[]; has
               type="linear"
               dataKey="pace"
               name="pace"
-              stroke="#fbbf24"
+              stroke="var(--accent-yellow)"
               strokeWidth={1.8}
               strokeDasharray="5 4"
               dot={false}
-              activeDot={{ r: 4, stroke: '#fbbf24', strokeWidth: 2, fill: 'var(--bg-card)' }}
+              activeDot={{ r: 4, stroke: 'var(--accent-yellow)', strokeWidth: 2, fill: 'var(--bg-card)' }}
             />
           )}
           {trend && (

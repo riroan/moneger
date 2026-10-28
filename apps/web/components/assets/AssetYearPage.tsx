@@ -14,8 +14,8 @@ interface YearSnapshot {
   monthlySavingsKrw: number;
 }
 
-const COLOR_GAIN = '#4ade80';
-const COLOR_LOSS = '#ff6b6b';
+const COLOR_GAIN = 'var(--accent-mint)';
+const COLOR_LOSS = 'var(--accent-coral)';
 
 function shortMoney(value: number): string {
   const abs = Math.abs(value);

@@ -3,27 +3,31 @@
 import React, { useEffect, useState } from 'react';
 import { useToast, ToastType } from '@/contexts/ToastContext';
 
-const toastStyles: Record<ToastType, { bg: string; border: string; icon: string }> = {
+// Tailwind `dark:`는 OS 설정을 따라 앱의 data-theme 토글을 무시하므로 토큰만 쓴다.
+const toastStyles: Record<ToastType, { border: string; icon: string }> = {
   success: {
-    bg: 'bg-green-50 dark:bg-green-900/20',
-    border: 'border-green-500',
-    icon: '✓',
+    border: 'border-l-accent-mint',
+    icon: 'text-accent-mint',
   },
   error: {
-    bg: 'bg-red-50 dark:bg-red-900/20',
-    border: 'border-red-500',
-    icon: '✕',
+    border: 'border-l-accent-coral',
+    icon: 'text-accent-coral',
   },
   warning: {
-    bg: 'bg-yellow-50 dark:bg-yellow-900/20',
-    border: 'border-yellow-500',
-    icon: '⚠',
+    border: 'border-l-accent-yellow',
+    icon: 'text-accent-yellow',
   },
   info: {
-    bg: 'bg-blue-50 dark:bg-blue-900/20',
-    border: 'border-blue-500',
-    icon: 'ℹ',
+    border: 'border-l-accent-blue',
+    icon: 'text-accent-blue',
   },
+};
+
+const toastIcons: Record<ToastType, string> = {
+  success: '✓',
+  error: '✕',
+  warning: '⚠',
+  info: 'ℹ',
 };
 
 interface ToastItemProps {
@@ -62,21 +66,21 @@ function ToastItem({ id, message, type, onRemove }: ToastItemProps) {
   return (
     <div
       className={`
-        flex items-center gap-3 px-4 py-3 rounded-lg border-l-4 shadow-lg
-        ${style.bg} ${style.border}
+        flex items-center gap-3 px-4 py-3 rounded-lg bg-bg-card border border-[var(--border)] border-l-4 shadow-lg
+        ${style.border}
         transform transition-all duration-300 ease-out
         ${isVisible && !isLeaving ? 'translate-x-0 opacity-100' : 'translate-x-full opacity-0'}
       `}
       onTransitionEnd={handleAnimationEnd}
       role="alert"
     >
-      <span className="text-lg">{style.icon}</span>
-      <p className="text-sm text-gray-800 dark:text-gray-200">{message}</p>
+      <span className={`text-lg ${style.icon}`}>{toastIcons[type]}</span>
+      <p className="text-sm text-text-primary">{message}</p>
       <button
         onClick={() => {
           setIsLeaving(true);
         }}
-        className="ml-auto text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+        className="ml-auto text-text-muted hover:text-text-secondary transition-colors"
         aria-label="닫기"
       >
         ✕

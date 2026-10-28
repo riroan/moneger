@@ -14,17 +14,18 @@ import {
 } from 'recharts';
 import { MdBarChart, MdCategory, MdCalendarViewWeek } from 'react-icons/md';
 import type { AnalyticsResult } from '@/lib/services/analytics.service';
+import { formatSignedCurrency } from '@moneger/shared';
 import { formatNumber } from '@/utils/formatters';
 import { useAppStore } from '@/stores';
 import { usePlan } from '@/hooks';
 import AssetTrendCard from '@/components/analytics/AssetTrendCard';
 
-// DESIGN.md accent colors
-const COLOR_MINT   = '#4ade80';
-const COLOR_CORAL  = '#ff6b6b';
-const COLOR_BLUE   = '#60a5fa';
-const COLOR_PURPLE = '#a78bfa';
-const COLOR_YELLOW = '#fbbf24';
+// DESIGN.md accent tokens — CSS 변수라 라이트 모드 재정의를 함께 받는다
+const COLOR_MINT   = 'var(--accent-mint)';
+const COLOR_CORAL  = 'var(--accent-coral)';
+const COLOR_BLUE   = 'var(--accent-blue)';
+const COLOR_PURPLE = 'var(--accent-purple)';
+const COLOR_YELLOW = 'var(--accent-yellow)';
 
 // 카테고리 fallback 색상 팔레트
 const CATEGORY_FALLBACK_COLORS = [
@@ -156,7 +157,7 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
         <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
           <div className="text-xs text-text-muted mb-1">{selectedMonths}개월 누적 순저축</div>
           <div className={`text-base sm:text-lg font-bold whitespace-nowrap overflow-hidden ${totalNet >= 0 ? 'text-accent-mint' : 'text-accent-coral'}`}>
-            {totalNet >= 0 ? '+' : ''}₩{formatNumber(Math.abs(totalNet))}
+            {formatSignedCurrency(totalNet)}
           </div>
           <div className="text-xs text-text-muted mt-1">
             {totalNet >= 0 ? '흑자' : '적자'}
