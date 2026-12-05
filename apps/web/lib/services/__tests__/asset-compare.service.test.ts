@@ -159,6 +159,10 @@ describe('compareMonths 연도 경계', () => {
   const DEC = parseMonthKey('2026-12');
   const MAR = parseMonthKey('2027-03');
 
+  // 두 달 모두 '저장된 과거 달'이어야 한다. 시계를 고정하지 않으면 해당 월에 실시간 계산 경로를 탄다.
+  beforeAll(() => jest.useFakeTimers({ now: new Date('2027-06-15T00:00:00Z') }));
+  afterAll(() => jest.useRealTimers());
+
   beforeEach(() => {
     jest.clearAllMocks();
     (prisma.monthlyAssetSnapshot.findUnique as jest.Mock).mockImplementation(async ({ where }) =>
