@@ -1,0 +1,137 @@
+import { prisma } from '@/lib/prisma';
+import { getYearReview } from '../year-review.service';
+
+jest.mock('@/lib/prisma', () => ({
+  prisma: {
+    transaction: {
+      findMany: jest.fn(),
+      aggregate: jest.fn(),
+      groupBy: jest.fn(),
+    },
+  },
+}));
+
+const food = { name: '식비', color: '#EF4444' };
+const salary = { name: '월급', color: '#10B981' };
+
+function tx(partial: Record<string, unknown>) {
+  return {
+    description: null,
+    categoryId: null,
+    savingsGoalId: null,
+    category: null,
+    savingsGoal: null,
+    ...partial,
+  };
+}
+
+function mockPrev({ income = 0, expense = 0, savings = 0, count = 0, categories = [] as unknown[] } = {}) {
+  (prisma.transaction.aggregate as jest.Mock)
+    .mockResolvedValueOnce({ _sum: { amount: income || null }, _count: income ? count : 0 })
+    .mockResolvedValueOnce({ _sum: { amount: expense || null }, _count: expense ? count : 0 })
+    .mockResolvedValueOnce({ _sum: { amount: savings || null }, _count: savings ? count : 0 });
+  (prisma.transaction.groupBy as jest.Mock).mockResolvedValueOnce(categories);
+}
+
+describe('year-review.service', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  // 2026-12-07 KST 정오
+  const now = new Date('2026-12-07T03:00:00Z');
+
+  it('수입·지출·저축을 분리하고 월은 KST 기준으로 나눈다', async () => {
+    (prisma.transaction.findMany as jest.Mock).mockResolvedValueOnce([
+      tx({ amount: 3000000, type: 'INCOME', date: new Date('2026-01-24T15:30:00Z'), categoryId: 'c-sal', category: salary }),
+      // UTC로는 1월 31일, KST로는 2월 1일
+      tx({ amount: 50000, type: 'EXPENSE', date: new Date('2026-01-31T16:00:00Z'), categoryId: 'c-food', category: food }),
+      tx({ amount: 20000, type: 'EXPENSE', date: new Date('2026-03-10T03:00:00Z') }),
+      tx({
+        amount: 500000,
+        type: 'EXPENSE',
+        date: new Date('2026-03-11T03:00:00Z'),
+        savingsGoalId: 'g1',
+        savingsGoal: { name: '비상금', icon: 'piggy' },
+      }),
+    ]);
+    mockPrev();
+
+    const result = await getYearReview('user-1', 2026, now);
+
+    expect(result.endMonth).toBe(12);
+    expect(result.isCurrentYear).toBe(true);
+    expect(result.totals).toEqual({ income: 3000000, expense: 70000, savings: 500000, net: 2430000 });
+    expect(result.months[0]).toMatchObject({ month: 1, income: 3000000, expense: 0 });
+    expect(result.months[1]).toMatchObject({ month: 2, expense: 50000 });
+    expect(result.months[2]).toMatchObject({ month: 3, expense: 20000, savings: 500000 });
+    expect(result.savingsRate).toBeCloseTo(16.67, 1);
+    expect(result.prevTotals).toBeNull();
+
+    expect(result.expenseCategories.map((c) => [c.name, c.amount, c.prevAmount])).toEqual([
+      ['식비', 50000, null],
+      ['미분류', 20000, null],
+    ]);
+    expect(result.incomeCategories[0]).toMatchObject({ name: '월급', share: 100 });
+    expect(result.savingsGoals).toEqual([{ id: 'g1', name: '비상금', icon: 'piggy', amount: 500000 }]);
+  });
+
+  it('하이라이트: 기록이 있는 달끼리만 비교하고 저축은 가장 큰 지출에서 뺀다', async () => {
+    (prisma.transaction.findMany as jest.Mock).mockResolvedValueOnce([
+      tx({ amount: 100000, type: 'EXPENSE', date: new Date('2026-05-02T03:00:00Z'), description: '병원' }),
+      tx({ amount: 30000, type: 'EXPENSE', date: new Date('2026-05-02T05:00:00Z') }),
+      tx({ amount: 40000, type: 'EXPENSE', date: new Date('2026-07-15T03:00:00Z') }),
+      tx({ amount: 900000, type: 'EXPENSE', date: new Date('2026-07-16T03:00:00Z'), savingsGoalId: 'g1' }),
+    ]);
+    mockPrev();
+
+    const { highlights } = await getYearReview('user-1', 2026, now);
+
+    expect(highlights.peakExpenseMonth).toEqual({ month: 5, amount: 130000 });
+    // 1–4월처럼 기록이 없는 달이 "가장 아낀 달"이 되면 안 된다
+    expect(highlights.lowestExpenseMonth).toEqual({ month: 7, amount: 40000 });
+    expect(highlights.largestExpense).toMatchObject({ amount: 100000, description: '병원' });
+    expect(highlights.transactionCount).toBe(4);
+    expect(highlights.activeDays).toBe(3);
+    // 1/1–12/7 = 341일
+    expect(highlights.avgDailyExpense).toBe(Math.round(170000 / 341));
+  });
+
+  it('올해는 이번 달까지만 집계하고 작년도 같은 월 범위로 비교한다', async () => {
+    const july = new Date('2026-07-10T03:00:00Z');
+    (prisma.transaction.findMany as jest.Mock).mockResolvedValueOnce([
+      tx({ amount: 60000, type: 'EXPENSE', date: new Date('2026-02-01T03:00:00Z'), categoryId: 'c-food', category: food }),
+    ]);
+    mockPrev({ income: 1000, expense: 40000, count: 2, categories: [{ categoryId: 'c-food', _sum: { amount: 40000 } }] });
+
+    const result = await getYearReview('user-1', 2026, july);
+
+    expect(result.endMonth).toBe(7);
+    expect(result.months.filter((m) => m.isFuture).map((m) => m.month)).toEqual([8, 9, 10, 11, 12]);
+
+    const findArgs = (prisma.transaction.findMany as jest.Mock).mock.calls[0][0];
+    expect(findArgs.where.date.lte.toISOString()).toBe('2026-07-31T14:59:59.999Z');
+    const prevArgs = (prisma.transaction.aggregate as jest.Mock).mock.calls[0][0];
+    expect(prevArgs.where.date.gte.toISOString()).toBe('2024-12-31T15:00:00.000Z');
+    expect(prevArgs.where.date.lte.toISOString()).toBe('2025-07-31T14:59:59.999Z');
+
+    expect(result.prevTotals).toEqual({ income: 1000, expense: 40000, savings: 0, net: -39000 });
+    expect(result.expenseCategories[0]).toMatchObject({ amount: 60000, prevAmount: 40000 });
+  });
+
+  it('지난 해는 12월까지 전부, 하루 평균은 그 해 일수로 나눈다', async () => {
+    (prisma.transaction.findMany as jest.Mock).mockResolvedValueOnce([
+      tx({ amount: 365000, type: 'EXPENSE', date: new Date('2025-06-01T03:00:00Z') }),
+    ]);
+    mockPrev();
+
+    const result = await getYearReview('user-1', 2025, now);
+
+    expect(result.isCurrentYear).toBe(false);
+    expect(result.endMonth).toBe(12);
+    expect(result.months.some((m) => m.isFuture)).toBe(false);
+    expect(result.highlights.avgDailyExpense).toBe(1000);
+    // 기록이 한 달뿐이면 "가장 아낀 달"은 의미가 없다
+    expect(result.highlights.lowestExpenseMonth).toBeNull();
+  });
+});

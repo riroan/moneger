@@ -161,6 +161,9 @@ describe('compareMonths 연도 경계', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    // 두 달 모두 지난 달이어야 저장된 스냅샷 경로를 탄다. 시계를 고정하지 않으면 2026-12가
+    // "이번 달"이 되는 순간 실시간 계산 경로로 빠져 mock에 없는 prisma 호출로 깨진다.
+    jest.useFakeTimers().setSystemTime(new Date('2027-06-15T03:00:00Z'));
     (prisma.monthlyAssetSnapshot.findUnique as jest.Mock).mockImplementation(async ({ where }) =>
       storedRow(where.userId_month.month as Date, {
         cash: 1_000_000,
@@ -173,6 +176,10 @@ describe('compareMonths 연도 경계', () => {
     mockFlow({ income: 0, expense: 0, savings: 0 });
     (prisma.assetSnapshot.findMany as jest.Mock).mockResolvedValue([]);
     (prisma.brokerageSnapshot.findMany as jest.Mock).mockResolvedValue([]);
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
   });
 
   it('12월 → 다음 해 3월 비교의 집계 구간은 2027-01-01 ~ 2027-03 말일이다', async () => {

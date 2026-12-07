@@ -1,0 +1,245 @@
+import { prisma } from '@/lib/prisma';
+import { getMonthRangeKST, getKSTDateParts } from '@/lib/date-utils';
+
+export interface YearReviewMonth {
+  month: number;
+  income: number;
+  expense: number;
+  savings: number;
+  net: number;
+  /** 올해 결산에서 아직 오지 않은 달. 0원과 구분하려고 둔다. */
+  isFuture: boolean;
+}
+
+export interface YearReviewCategory {
+  id: string | null;
+  name: string;
+  color: string | null;
+  amount: number;
+  /** 같은 범주(지출/수입) 합계 대비 비율, 0–100 */
+  share: number;
+  /** 작년 같은 기간 금액. 수입 카테고리는 비교하지 않는다. */
+  prevAmount: number | null;
+}
+
+export interface YearReviewTotals {
+  income: number;
+  expense: number;
+  savings: number;
+  net: number;
+}
+
+export interface YearReviewResult {
+  year: number;
+  /** 집계에 포함된 마지막 월. 올해면 이번 달, 지난 해면 12. */
+  endMonth: number;
+  isCurrentYear: boolean;
+  totals: YearReviewTotals;
+  /** 작년 1월–endMonth. 작년 거래가 하나도 없으면 null. */
+  prevTotals: YearReviewTotals | null;
+  /** 저축 ÷ 수입 × 100. 수입이 없으면 null. */
+  savingsRate: number | null;
+  months: YearReviewMonth[];
+  expenseCategories: YearReviewCategory[];
+  incomeCategories: YearReviewCategory[];
+  savingsGoals: { id: string; name: string; icon: string; amount: number }[];
+  highlights: {
+    peakExpenseMonth: { month: number; amount: number } | null;
+    lowestExpenseMonth: { month: number; amount: number } | null;
+    largestExpense: { amount: number; description: string | null; date: string; categoryName: string | null } | null;
+    transactionCount: number;
+    activeDays: number;
+    avgDailyExpense: number;
+  };
+}
+
+const UNCATEGORIZED = '미분류';
+
+function isLeapYear(year: number): boolean {
+  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+}
+
+/** KST 기준 1월 1일부터 오늘까지 지난 일수(오늘 포함). */
+function elapsedDaysKST(year: number, month: number, day: number): number {
+  return Math.round((Date.UTC(year, month - 1, day) - Date.UTC(year, 0, 1)) / 86400000) + 1;
+}
+
+function rankCategories(
+  totals: Map<string | null, { name: string; color: string | null; amount: number }>,
+  prev: Map<string | null, number> | null
+): YearReviewCategory[] {
+  const sum = [...totals.values()].reduce((s, c) => s + c.amount, 0);
+  return [...totals.entries()]
+    .map(([id, c]) => ({
+      id,
+      name: c.name,
+      color: c.color,
+      amount: c.amount,
+      share: sum > 0 ? (c.amount / sum) * 100 : 0,
+      prevAmount: prev ? prev.get(id) ?? 0 : null,
+    }))
+    .sort((a, b) => b.amount - a.amount);
+}
+
+/**
+ * 연말 결산: KST 기준 한 해(올해면 이번 달까지)의 수입·지출·저축을 거래 원장에서 직접 집계한다.
+ *
+ * 수입/지출/저축 구분은 소비 분석(getAnalytics)과 같다 — 저축 목표에 연결된 거래는 지출이 아니라 저축.
+ * 작년 비교는 같은 월 범위(1월–endMonth)끼리 한다. 12월 초에 작년 12월 전체와 비교하면 항상 덜 쓴 것처럼 보인다.
+ */
+export async function getYearReview(userId: string, year: number, now: Date = new Date()): Promise<YearReviewResult> {
+  const today = getKSTDateParts(now);
+  const isCurrentYear = year === today.year;
+  const endMonth = isCurrentYear ? today.month : 12;
+
+  const { startDate } = getMonthRangeKST(year, 1);
+  const { endDate } = getMonthRangeKST(year, endMonth);
+  const { startDate: prevStart } = getMonthRangeKST(year - 1, 1);
+  const { endDate: prevEnd } = getMonthRangeKST(year - 1, endMonth);
+
+  const prevWhere = { userId, deletedAt: null, date: { gte: prevStart, lte: prevEnd } };
+
+  const [transactions, prevIncome, prevExpense, prevSavings, prevCategoryRows] = await Promise.all([
+    prisma.transaction.findMany({
+      where: { userId, deletedAt: null, date: { gte: startDate, lte: endDate } },
+      select: {
+        amount: true,
+        type: true,
+        date: true,
+        description: true,
+        categoryId: true,
+        savingsGoalId: true,
+        category: { select: { name: true, color: true } },
+        savingsGoal: { select: { name: true, icon: true } },
+      },
+    }),
+    prisma.transaction.aggregate({ where: { ...prevWhere, type: 'INCOME' }, _sum: { amount: true }, _count: true }),
+    prisma.transaction.aggregate({
+      where: { ...prevWhere, type: 'EXPENSE', savingsGoalId: null },
+      _sum: { amount: true },
+      _count: true,
+    }),
+    prisma.transaction.aggregate({ where: { ...prevWhere, savingsGoalId: { not: null } }, _sum: { amount: true }, _count: true }),
+    prisma.transaction.groupBy({
+      by: ['categoryId'],
+      where: { ...prevWhere, type: 'EXPENSE', savingsGoalId: null },
+      _sum: { amount: true },
+    }),
+  ]);
+
+  const months: YearReviewMonth[] = Array.from({ length: 12 }, (_, i) => ({
+    month: i + 1,
+    income: 0,
+    expense: 0,
+    savings: 0,
+    net: 0,
+    isFuture: i + 1 > endMonth,
+  }));
+
+  const expenseByCategory = new Map<string | null, { name: string; color: string | null; amount: number }>();
+  const incomeByCategory = new Map<string | null, { name: string; color: string | null; amount: number }>();
+  const savingsByGoal = new Map<string, { id: string; name: string; icon: string; amount: number }>();
+  const activeDays = new Set<string>();
+  let largest: (typeof transactions)[number] | null = null;
+  let transactionCount = 0;
+
+  for (const tx of transactions) {
+    const { month, day } = getKSTDateParts(tx.date);
+    const bucket = months[month - 1];
+    activeDays.add(`${month}-${day}`);
+    transactionCount += 1;
+
+    if (tx.savingsGoalId) {
+      bucket.savings += tx.amount;
+      const goal = savingsByGoal.get(tx.savingsGoalId) ?? {
+        id: tx.savingsGoalId,
+        name: tx.savingsGoal?.name ?? '저축',
+        icon: tx.savingsGoal?.icon ?? '',
+        amount: 0,
+      };
+      goal.amount += tx.amount;
+      savingsByGoal.set(tx.savingsGoalId, goal);
+      continue;
+    }
+
+    const target = tx.type === 'INCOME' ? incomeByCategory : expenseByCategory;
+    const entry = target.get(tx.categoryId) ?? {
+      name: tx.category?.name ?? UNCATEGORIZED,
+      color: tx.category?.color ?? null,
+      amount: 0,
+    };
+    entry.amount += tx.amount;
+    target.set(tx.categoryId, entry);
+
+    if (tx.type === 'INCOME') {
+      bucket.income += tx.amount;
+    } else {
+      bucket.expense += tx.amount;
+      if (!largest || tx.amount > largest.amount) largest = tx;
+    }
+  }
+
+  for (const m of months) m.net = m.income - m.expense - m.savings;
+
+  const totals: YearReviewTotals = months.reduce(
+    (t, m) => ({
+      income: t.income + m.income,
+      expense: t.expense + m.expense,
+      savings: t.savings + m.savings,
+      net: t.net + m.net,
+    }),
+    { income: 0, expense: 0, savings: 0, net: 0 }
+  );
+
+  const hasPrev = prevIncome._count + prevExpense._count + prevSavings._count > 0;
+  const prevTotals: YearReviewTotals | null = hasPrev
+    ? (() => {
+        const income = prevIncome._sum.amount ?? 0;
+        const expense = prevExpense._sum.amount ?? 0;
+        const savings = prevSavings._sum.amount ?? 0;
+        return { income, expense, savings, net: income - expense - savings };
+      })()
+    : null;
+
+  const prevByCategory = hasPrev
+    ? new Map(prevCategoryRows.map((r) => [r.categoryId, r._sum.amount ?? 0] as const))
+    : null;
+
+  // 기록이 있는 달끼리만 비교한다. 거래가 없는 달(가입 전)을 "가장 아낀 달"로 뽑으면 안 된다.
+  const recorded = months.filter((m) => !m.isFuture && (m.income > 0 || m.expense > 0));
+  const peak = recorded.reduce<YearReviewMonth | null>((a, m) => (!a || m.expense > a.expense ? m : a), null);
+  const lowest = recorded.reduce<YearReviewMonth | null>((a, m) => (!a || m.expense < a.expense ? m : a), null);
+
+  const daysInPeriod = isCurrentYear
+    ? elapsedDaysKST(year, today.month, today.day)
+    : isLeapYear(year) ? 366 : 365;
+
+  return {
+    year,
+    endMonth,
+    isCurrentYear,
+    totals,
+    prevTotals,
+    savingsRate: totals.income > 0 ? (totals.savings / totals.income) * 100 : null,
+    months,
+    expenseCategories: rankCategories(expenseByCategory, prevByCategory),
+    incomeCategories: rankCategories(incomeByCategory, null),
+    savingsGoals: [...savingsByGoal.values()].sort((a, b) => b.amount - a.amount),
+    highlights: {
+      peakExpenseMonth: peak && peak.expense > 0 ? { month: peak.month, amount: peak.expense } : null,
+      // 최고와 같은 달이면(기록이 한 달뿐) 비교가 성립하지 않는다.
+      lowestExpenseMonth: lowest && recorded.length > 1 ? { month: lowest.month, amount: lowest.expense } : null,
+      largestExpense: largest
+        ? {
+            amount: largest.amount,
+            description: largest.description,
+            date: largest.date.toISOString(),
+            categoryName: largest.category?.name ?? null,
+          }
+        : null,
+      transactionCount,
+      activeDays: activeDays.size,
+      avgDailyExpense: Math.round(totals.expense / daysInPeriod),
+    },
+  };
+}

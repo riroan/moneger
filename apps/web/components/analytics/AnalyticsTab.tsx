@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
+import { MdEmojiEvents } from 'react-icons/md';
 import { useAuthStore } from '@/stores';
 import AnalyticsChart from '@/components/analytics/AnalyticsChart';
 import type { AnalyticsResult } from '@/lib/services/analytics.service';
@@ -58,13 +60,20 @@ export default function AnalyticsTab() {
             {n}개월
           </button>
         ))}
+        <Link
+          href="/analytics/year"
+          className="ml-auto inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg bg-accent-yellow/15 text-accent-yellow font-medium hover:bg-accent-yellow/25 transition-colors"
+        >
+          <MdEmojiEvents className="text-sm" />
+          연말 결산
+        </Link>
       </div>
 
       {/* 콘텐츠 */}
       {isLoading ? (
         <div className="text-center text-text-muted py-16">로딩 중...</div>
       ) : error ? (
-        <div className="text-center text-red-400 py-16">{error}</div>
+        <div className="text-center text-accent-coral py-16">{error}</div>
       ) : data ? (
         <AnalyticsChart data={data} months={months} userId={userId ?? ''} />
       ) : null}
