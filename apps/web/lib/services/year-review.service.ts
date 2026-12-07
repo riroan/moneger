@@ -208,7 +208,9 @@ export async function getYearReview(userId: string, year: number, now: Date = ne
   // 기록이 있는 달끼리만 비교한다. 거래가 없는 달(가입 전)을 "가장 아낀 달"로 뽑으면 안 된다.
   const recorded = months.filter((m) => !m.isFuture && (m.income > 0 || m.expense > 0));
   const peak = recorded.reduce<YearReviewMonth | null>((a, m) => (!a || m.expense > a.expense ? m : a), null);
-  const lowest = recorded.reduce<YearReviewMonth | null>((a, m) => (!a || m.expense < a.expense ? m : a), null);
+  // 진행 중인 이번 달은 아직 덜 쓴 게 당연하므로 "가장 아낀 달" 후보에서 뺀다. 안 빼면 거의 항상 이번 달이 뽑힌다.
+  const closed = isCurrentYear ? recorded.filter((m) => m.month !== endMonth) : recorded;
+  const lowest = closed.reduce<YearReviewMonth | null>((a, m) => (!a || m.expense < a.expense ? m : a), null);
 
   const daysInPeriod = isCurrentYear
     ? elapsedDaysKST(year, today.month, today.day)
@@ -227,8 +229,8 @@ export async function getYearReview(userId: string, year: number, now: Date = ne
     savingsGoals: [...savingsByGoal.values()].sort((a, b) => b.amount - a.amount),
     highlights: {
       peakExpenseMonth: peak && peak.expense > 0 ? { month: peak.month, amount: peak.expense } : null,
-      // 최고와 같은 달이면(기록이 한 달뿐) 비교가 성립하지 않는다.
-      lowestExpenseMonth: lowest && recorded.length > 1 ? { month: lowest.month, amount: lowest.expense } : null,
+      // 비교할 달이 한 달뿐이면 "가장 아낀"이 성립하지 않는다.
+      lowestExpenseMonth: lowest && closed.length > 1 ? { month: lowest.month, amount: lowest.expense } : null,
       largestExpense: largest
         ? {
             amount: largest.amount,

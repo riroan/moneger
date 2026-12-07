@@ -97,6 +97,33 @@ describe('year-review.service', () => {
     expect(highlights.avgDailyExpense).toBe(Math.round(170000 / 341));
   });
 
+  it('진행 중인 이번 달은 가장 아낀 달 후보에서 뺀다', async () => {
+    (prisma.transaction.findMany as jest.Mock).mockResolvedValueOnce([
+      tx({ amount: 300000, type: 'EXPENSE', date: new Date('2026-10-05T03:00:00Z') }),
+      tx({ amount: 200000, type: 'EXPENSE', date: new Date('2026-11-05T03:00:00Z') }),
+      // 12월은 7일째라 적게 쓴 게 당연하다
+      tx({ amount: 10000, type: 'EXPENSE', date: new Date('2026-12-03T03:00:00Z') }),
+    ]);
+    mockPrev();
+
+    const { highlights } = await getYearReview('user-1', 2026, now);
+
+    expect(highlights.lowestExpenseMonth).toEqual({ month: 11, amount: 200000 });
+    expect(highlights.peakExpenseMonth).toEqual({ month: 10, amount: 300000 });
+  });
+
+  it('이번 달을 빼면 비교할 달이 하나뿐일 때는 가장 아낀 달을 보이지 않는다', async () => {
+    (prisma.transaction.findMany as jest.Mock).mockResolvedValueOnce([
+      tx({ amount: 300000, type: 'EXPENSE', date: new Date('2026-11-05T03:00:00Z') }),
+      tx({ amount: 10000, type: 'EXPENSE', date: new Date('2026-12-03T03:00:00Z') }),
+    ]);
+    mockPrev();
+
+    const { highlights } = await getYearReview('user-1', 2026, now);
+
+    expect(highlights.lowestExpenseMonth).toBeNull();
+  });
+
   it('올해는 이번 달까지만 집계하고 작년도 같은 월 범위로 비교한다', async () => {
     const july = new Date('2026-07-10T03:00:00Z');
     (prisma.transaction.findMany as jest.Mock).mockResolvedValueOnce([

@@ -113,13 +113,17 @@ function CategoryList({ categories, showYoY }: { categories: YearReviewCategory[
   );
 }
 
+// 카드 안에 박스를 또 두지 않는다(DESIGN.md 2026-08-20) — 구분선으로 나눈 라벨/값 행.
+// sm 이상 2열에서는 첫 줄 두 칸 모두 위 구분선을 뗀다.
 function Highlight({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="min-w-0 rounded-lg bg-bg-secondary p-3">
-      <div className="text-xs text-text-muted">{label}</div>
-      <div className="mt-1 truncate text-base font-bold tabular-nums text-text-primary">{value}</div>
-      {sub && <div className="mt-0.5 truncate text-xs text-text-secondary">{sub}</div>}
-    </div>
+    <li className="flex min-w-0 items-start justify-between gap-3 border-t border-[var(--border)] py-2.5 first:border-t-0 sm:[&:nth-child(2)]:border-t-0">
+      <span className="shrink-0 text-sm text-text-secondary">{label}</span>
+      <span className="min-w-0 text-right">
+        <span className="block text-sm font-semibold tabular-nums text-text-primary">{value}</span>
+        {sub && <span className="block truncate text-xs text-text-muted">{sub}</span>}
+      </span>
+    </li>
   );
 }
 
@@ -345,7 +349,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
               <MdInsights className="text-lg text-accent-purple sm:text-xl" />
               한 해 돌아보기
             </h2>
-            <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <ul className="mt-2 sm:grid sm:grid-cols-2 sm:gap-x-8">
               <Highlight
                 label="가장 많이 쓴 달"
                 value={data.highlights.peakExpenseMonth ? `${data.highlights.peakExpenseMonth.month}월` : '-'}
@@ -374,7 +378,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
                 value={formatCurrency(data.highlights.avgDailyExpense)}
                 sub={`${data.highlights.activeDays}일 기록 · ${data.highlights.transactionCount.toLocaleString('ko-KR')}건`}
               />
-            </div>
+            </ul>
           </section>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
