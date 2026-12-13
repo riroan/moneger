@@ -119,7 +119,12 @@ export default function MainLayout({ children, requiredFeature }: MainLayoutProp
 
       <FAB
         onClick={openTransactionModal}
-        visible={pathname !== '/savings' && pathname !== '/groups' && pathname !== '/assets'}
+        visible={
+          pathname !== '/savings' &&
+          pathname !== '/groups' &&
+          pathname !== '/assets' &&
+          pathname !== '/wishlist'
+        }
       />
 
       <TransactionModal

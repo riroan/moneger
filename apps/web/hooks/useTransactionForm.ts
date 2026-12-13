@@ -1,8 +1,15 @@
 'use client';
 
 import { useState, useCallback } from 'react';
+import { getKSTDateParts } from '@moneger/shared';
 import type { TransactionWithCategory } from '@/types';
 import { AMOUNT_LIMITS } from '@/lib/constants';
+
+/** Date를 <input type="date">가 쓰는 KST 기준 YYYY-MM-DD로 변환 */
+function toDateInputValue(date: Date): string {
+  const { year, month, day } = getKSTDateParts(date);
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
 
 export interface TransactionFormState {
   type: 'INCOME' | 'EXPENSE';
@@ -10,6 +17,7 @@ export interface TransactionFormState {
   description: string;
   selectedCategory: string;
   selectedGroup: string;
+  date: string;
 }
 
 export interface TransactionFormErrors {
@@ -24,6 +32,8 @@ export interface TransactionFormData {
   description: string;
   categoryId: string;
   groupId: string;
+  /** 초기값(추가: 오늘 / 수정: 기존 거래일)에서 바뀐 경우에만 보낸다 */
+  date?: string;
 }
 
 interface UseTransactionFormOptions {
@@ -34,6 +44,9 @@ interface UseTransactionFormOptions {
 export function useTransactionForm(options: UseTransactionFormOptions = {}) {
   const { initialTransaction, mode = 'add' } = options;
   const isEdit = mode === 'edit' && !!initialTransaction;
+  const initialDate = toDateInputValue(
+    isEdit ? new Date(initialTransaction.date) : new Date()
+  );
 
   // Form state (lazy-initialized from initialTransaction in edit mode)
   const [type, setType] = useState<'INCOME' | 'EXPENSE'>(() =>
@@ -51,6 +64,7 @@ export function useTransactionForm(options: UseTransactionFormOptions = {}) {
   const [selectedGroup, setSelectedGroup] = useState(() =>
     isEdit ? initialTransaction.groupId || '' : ''
   );
+  const [date, setDate] = useState(initialDate);
 
   // Error state
   const [amountError, setAmountError] = useState('');
@@ -136,8 +150,9 @@ export function useTransactionForm(options: UseTransactionFormOptions = {}) {
       description: description.trim(),
       categoryId: selectedCategory,
       groupId: selectedGroup,
+      date: date === initialDate ? undefined : date,
     };
-  }, [type, amount, description, selectedCategory, selectedGroup]);
+  }, [type, amount, description, selectedCategory, selectedGroup, date, initialDate]);
 
   const reset = useCallback(() => {
     setType('EXPENSE');
@@ -145,6 +160,7 @@ export function useTransactionForm(options: UseTransactionFormOptions = {}) {
     setDescription('');
     setSelectedCategory('');
     setSelectedGroup('');
+    setDate(toDateInputValue(new Date()));
     setAmountError('');
     setDescriptionError('');
     setCategoryError('');
@@ -158,6 +174,7 @@ export function useTransactionForm(options: UseTransactionFormOptions = {}) {
       description,
       selectedCategory,
       selectedGroup,
+      date,
     },
     // Errors
     errors: {
@@ -172,6 +189,7 @@ export function useTransactionForm(options: UseTransactionFormOptions = {}) {
       setDescription: handleDescriptionChange,
       setCategory: handleCategoryChange,
       setGroup: handleGroupChange,
+      setDate,
     },
     // Actions
     validate,

@@ -26,6 +26,13 @@ export const RECURRING_EXPENSE_LIMITS = {
   MAX_COUNT: 20,
 } as const;
 
+// 위시리스트 (클라이언트 입력 검증에도 쓰인다)
+export const WISHLIST_LIMITS = {
+  MAX_COUNT: 30,
+  NAME_MAX: 60,
+  NOTE_MAX: 200,
+} as const;
+
 // 카테고리
 export const CATEGORY_LIMITS = {
   MAX_PER_TYPE: 30,

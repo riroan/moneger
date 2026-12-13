@@ -229,6 +229,67 @@ describe('useTransactionForm', () => {
     });
   });
 
+  describe('date', () => {
+    const kstToday = () =>
+      new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+    const pastTransaction: TransactionWithCategory = {
+      id: '1',
+      type: 'EXPENSE',
+      amount: 12000,
+      description: '점심',
+      date: '2026-09-21T03:00:00.000Z', // KST 2026-09-21 12:00
+      categoryId: 'cat-1',
+      savingsGoalId: null,
+      category: { id: 'cat-1', name: '식비', icon: 'food', color: '#ff6b6b', type: 'EXPENSE' },
+    };
+
+    it('should default to today (KST) in add mode and omit unchanged date', () => {
+      const { result } = renderHook(() => useTransactionForm());
+
+      expect(result.current.formState.date).toBe(kstToday());
+      expect(result.current.getFormData().date).toBeUndefined();
+    });
+
+    it('should send a backdated date in add mode', () => {
+      const { result } = renderHook(() => useTransactionForm());
+
+      act(() => {
+        result.current.setters.setDate('2026-09-21');
+      });
+
+      expect(result.current.getFormData().date).toBe('2026-09-21');
+    });
+
+    it('should initialize from the transaction date (KST) in edit mode', () => {
+      const { result } = renderHook(() =>
+        useTransactionForm({ initialTransaction: pastTransaction, mode: 'edit' })
+      );
+
+      expect(result.current.formState.date).toBe('2026-09-21');
+      expect(result.current.getFormData().date).toBeUndefined();
+
+      act(() => {
+        result.current.setters.setDate('2026-09-23');
+      });
+
+      expect(result.current.getFormData().date).toBe('2026-09-23');
+    });
+
+    it('should reset date back to today', () => {
+      const { result } = renderHook(() => useTransactionForm());
+
+      act(() => {
+        result.current.setters.setDate('2026-09-21');
+      });
+      act(() => {
+        result.current.reset();
+      });
+
+      expect(result.current.formState.date).toBe(kstToday());
+    });
+  });
+
   describe('reset', () => {
     it('should reset all form state', () => {
       const { result } = renderHook(() => useTransactionForm());

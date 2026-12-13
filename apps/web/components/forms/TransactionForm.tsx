@@ -100,6 +100,19 @@ export default function TransactionForm({
         </div>
       )}
 
+      {/* Date Input */}
+      <div>
+        <label className="block text-sm text-text-secondary font-medium mb-2">
+          날짜
+        </label>
+        <input
+          type="date"
+          value={formState.date}
+          onChange={(e) => setters.setDate(e.target.value)}
+          className="w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] text-base text-text-primary focus:outline-none focus:border-accent-mint transition-colors py-3.5 px-4"
+        />
+      </div>
+
       {/* Description Input */}
       <div>
         <label className="block text-sm text-text-secondary font-medium mb-2">
