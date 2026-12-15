@@ -4,6 +4,8 @@ import { useTransactionForm, type TransactionFormData } from '@/hooks/useTransac
 import AmountInput from './AmountInput';
 import CategoryDropdown from './CategoryDropdown';
 import GroupDropdown from './GroupDropdown';
+import QuickPicks from './QuickPicks';
+import type { QuickPick } from '@/lib/services/quick-pick.service';
 import type { Category, TransactionWithCategory } from '@/types';
 
 interface TransactionFormProps {
@@ -44,6 +46,15 @@ export default function TransactionForm({
     }
   };
 
+  // 유형을 먼저 바꾼다 — setType이 카테고리를 비우므로, 카테고리는 그 뒤에 채워야 남는다.
+  const handlePick = (pick: QuickPick) => {
+    setters.setType(pick.type);
+    setters.setDescription(pick.description);
+    setters.setAmount(String(Math.round(pick.amount)));
+    setters.setCategory(pick.categoryId);
+    setters.setGroup(pick.groupId ?? '');
+  };
+
   const handleCancel = () => {
     reset();
     onCancel();
@@ -51,6 +62,18 @@ export default function TransactionForm({
 
   return (
     <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
+      {mode === 'add' && (
+        <QuickPicks
+          onPick={handlePick}
+          current={{
+            type: formState.type,
+            description: formState.description,
+            categoryId: formState.selectedCategory,
+            amount: formState.amount ? parseInt(formState.amount.replace(/,/g, '')) : null,
+          }}
+        />
+      )}
+
       {/* Transaction Type Toggle */}
       {mode === 'add' ? (
         <div className="flex gap-3">
