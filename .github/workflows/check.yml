@@ -1,0 +1,39 @@
+# moneger CI: typecheck · 테스트 · 디자인 검사 (scripts/health.sh 와 같은 게이트).
+# main push 와 PR 에서 실행한다. 이미지 빌드는 release-image.yml 이 태그로 한다.
+
+name: check
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4 # 버전은 package.json 의 packageManager
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm i --frozen-lockfile
+
+      - name: Prisma client
+        run: pnpm --filter web exec prisma generate
+
+      - name: Typecheck · Test · Design
+        run: scripts/health.sh
