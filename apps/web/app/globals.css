@@ -185,6 +185,12 @@ p, span, h1, h2, h3, h4, h5, h6, a, button, input, textarea, label {
   to { opacity: 1; }
 }
 
+/* 바텀시트 진입 (ModalOverlay 모바일) */
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
 /* Currency Symbol Styling */
 .font-mono {
   font-variant-numeric: tabular-nums;
