@@ -1,0 +1,17 @@
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** @db.Date 값('2027-01-31' 또는 ISO)을 'YYYY-MM-DD'로. */
+export function dateOnly(value: string | Date): string {
+  return (typeof value === 'string' ? value : value.toISOString()).slice(0, 10);
+}
+
+/**
+ * 만기까지 남은 일수 (KST 오늘 기준). 0 = 오늘 만기, 음수 = 만기 경과.
+ * 만기일은 날짜만 저장되므로 KST 날짜끼리 UTC 자정으로 비교하면 정확히 일수다.
+ */
+export function daysUntilMaturity(maturityDate: string | Date, now = new Date()): number {
+  const todayKst = new Date(now.getTime() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  return Math.round(
+    (Date.parse(`${dateOnly(maturityDate)}T00:00:00Z`) - Date.parse(`${todayKst}T00:00:00Z`)) / DAY_MS
+  );
+}

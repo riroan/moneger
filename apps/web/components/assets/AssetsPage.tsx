@@ -35,6 +35,7 @@ interface Snapshot {
   investmentKrw: number;
   savingsKrw: number;
   otherKrw: number;
+  liabilityKrw: number;
   cashRatio: number;
   investmentRatio: number;
   savingsRatio: number;
@@ -980,6 +981,12 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           <div className="mt-5 tabular-nums text-4xl font-bold leading-none tracking-tight text-text-primary sm:text-5xl">
             {money(current.totalAssetKrw)}
           </div>
+          {current.liabilityKrw > 0 && (
+            <div className="mt-3 tabular-nums text-sm font-semibold text-text-muted">
+              부채 {formatSignedCurrency(-current.liabilityKrw)} · 순자산{' '}
+              {money(current.totalAssetKrw - current.liabilityKrw)}
+            </div>
+          )}
           <div className="mt-5 flex flex-wrap items-center gap-3">
             {current.totalMomDelta != null ? (
               <>

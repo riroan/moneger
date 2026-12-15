@@ -1,0 +1,164 @@
+import { prisma } from '@/lib/prisma';
+
+export const MAX_LOANS = 20;
+export const LOAN_NAME_MAX_LEN = 30;
+export const LOAN_NOTE_MAX_LEN = 100;
+export const LOAN_RATE_MAX = 100;
+
+// 'YYYY-MM-DD' → @db.Date용 UTC 자정. 형식이 틀리거나 없는 날짜(2026-02-30)는 거부한다.
+export function parseDateOnly(value: unknown, field: string): Date {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw new Error(`${field} must be YYYY-MM-DD`);
+  }
+  const d = new Date(`${value}T00:00:00.000Z`);
+  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== value) {
+    throw new Error(`${field} must be a valid date`);
+  }
+  return d;
+}
+
+function assertRate(rate: number) {
+  if (!Number.isFinite(rate) || rate < 0 || rate > LOAN_RATE_MAX) {
+    throw new Error(`interestRate must be between 0 and ${LOAN_RATE_MAX}`);
+  }
+}
+
+function assertBalance(balance: number) {
+  if (!Number.isFinite(balance) || balance < 0) throw new Error('balance must be non-negative');
+}
+
+export interface LoanInput {
+  name: string;
+  balance: number;
+  interestRate: number;
+  startDate: string;
+  maturityDate: string;
+  note?: string | null;
+}
+
+export async function listLoans(userId: string) {
+  return prisma.loan.findMany({
+    where: { userId, deletedAt: null },
+    orderBy: [{ maturityDate: 'asc' }, { createdAt: 'asc' }],
+    include: { extensions: { orderBy: { createdAt: 'desc' } } },
+  });
+}
+
+export async function createLoan(userId: string, data: LoanInput) {
+  const name = data.name.trim();
+  if (!name) throw new Error('name is required');
+  if (name.length > LOAN_NAME_MAX_LEN) throw new Error(`name must be ${LOAN_NAME_MAX_LEN} chars or fewer`);
+  if (data.note && data.note.length > LOAN_NOTE_MAX_LEN) {
+    throw new Error(`note must be ${LOAN_NOTE_MAX_LEN} chars or fewer`);
+  }
+  assertBalance(data.balance);
+  assertRate(data.interestRate);
+  const startDate = parseDateOnly(data.startDate, 'startDate');
+  const maturityDate = parseDateOnly(data.maturityDate, 'maturityDate');
+  if (maturityDate.getTime() <= startDate.getTime()) {
+    throw new Error('maturityDate must be after startDate');
+  }
+
+  const count = await prisma.loan.count({ where: { userId, deletedAt: null } });
+  if (count >= MAX_LOANS) throw new Error(`maximum ${MAX_LOANS} loans reached`);
+
+  return prisma.loan.create({
+    data: {
+      userId,
+      name,
+      balance: data.balance,
+      interestRate: data.interestRate,
+      startDate,
+      maturityDate,
+      note: data.note?.trim() || null,
+    },
+  });
+}
+
+// 이름·잔액·금리·메모 수정. 만기 변경은 연장(extendLoan)으로만 한다 — 이력이 남아야 하므로.
+export async function updateLoan(
+  id: string,
+  userId: string,
+  data: { name?: string; balance?: number; interestRate?: number; note?: string | null }
+) {
+  const existing = await prisma.loan.findFirst({ where: { id, userId, deletedAt: null } });
+  if (!existing) throw new Error('not found');
+
+  const updates: { name?: string; balance?: number; interestRate?: number; note?: string | null } = {};
+  if (data.name !== undefined) {
+    const name = data.name.trim();
+    if (!name) throw new Error('name is required');
+    if (name.length > LOAN_NAME_MAX_LEN) throw new Error(`name must be ${LOAN_NAME_MAX_LEN} chars or fewer`);
+    updates.name = name;
+  }
+  if (data.balance !== undefined) {
+    assertBalance(data.balance);
+    updates.balance = data.balance;
+  }
+  if (data.interestRate !== undefined) {
+    assertRate(data.interestRate);
+    updates.interestRate = data.interestRate;
+  }
+  if (data.note !== undefined) {
+    if (data.note && data.note.length > LOAN_NOTE_MAX_LEN) {
+      throw new Error(`note must be ${LOAN_NOTE_MAX_LEN} chars or fewer`);
+    }
+    updates.note = data.note?.trim() || null;
+  }
+
+  return prisma.loan.update({ where: { id }, data: updates });
+}
+
+export async function deleteLoan(id: string, userId: string): Promise<boolean> {
+  const { count } = await prisma.loan.updateMany({
+    where: { id, userId, deletedAt: null },
+    data: { deletedAt: new Date() },
+  });
+  return count > 0;
+}
+
+// 만기 연장: 새 만기는 현재 만기보다 늦어야 한다. 이력 기록과 대출 갱신은 한 트랜잭션.
+// newRate를 생략하면 금리는 그대로(이력에는 같은 값이 남는다).
+export async function extendLoan(
+  id: string,
+  userId: string,
+  data: { newMaturityDate: string; newRate?: number }
+) {
+  const existing = await prisma.loan.findFirst({ where: { id, userId, deletedAt: null } });
+  if (!existing) throw new Error('not found');
+
+  const next = parseDateOnly(data.newMaturityDate, 'maturityDate');
+  if (next.getTime() <= existing.maturityDate.getTime()) {
+    throw new Error('new maturity date must be after the current one');
+  }
+  const newRate = data.newRate ?? existing.interestRate;
+  assertRate(newRate);
+
+  const [, loan] = await prisma.$transaction([
+    prisma.loanExtension.create({
+      data: {
+        loanId: id,
+        previousMaturityDate: existing.maturityDate,
+        newMaturityDate: next,
+        previousRate: existing.interestRate,
+        newRate,
+      },
+    }),
+    prisma.loan.update({
+      where: { id },
+      data: { maturityDate: next, interestRate: newRate, extensionCount: { increment: 1 } },
+      include: { extensions: { orderBy: { createdAt: 'desc' } } },
+    }),
+  ]);
+  return loan;
+}
+
+// monthEnd 시점까지 시작된 대출의 잔액 합. 잔액 이력은 따로 두지 않으므로 과거 달도 현재 잔액을 쓴다
+// (일시상환이면 맞고, 중도 상환했다면 월말 크론이 저장한 liabilityKrw가 그 달의 기록이 된다).
+export async function getLoanBalanceAt(userId: string, monthEnd: Date): Promise<number> {
+  const result = await prisma.loan.aggregate({
+    where: { userId, deletedAt: null, startDate: { lte: monthEnd } },
+    _sum: { balance: true },
+  });
+  return result._sum.balance ?? 0;
+}

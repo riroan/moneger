@@ -11,6 +11,7 @@ jest.mock('@/lib/prisma', () => ({
     },
     savingsGoal: { findMany: jest.fn() },
     assetSnapshot: { aggregate: jest.fn() },
+    loan: { aggregate: jest.fn() },
     brokerageSnapshot: { findMany: jest.fn() },
     category: { findMany: jest.fn() },
     budget: { findMany: jest.fn() },
@@ -48,6 +49,7 @@ describe('getMonthlyAssetReport', () => {
     (prisma.transaction.findMany as jest.Mock).mockResolvedValue([]);
     (prisma.transaction.groupBy as jest.Mock).mockResolvedValue([]);
     (prisma.assetSnapshot.aggregate as jest.Mock).mockResolvedValue({ _sum: { amount: 0 } });
+    (prisma.loan.aggregate as jest.Mock).mockResolvedValue({ _sum: { balance: 0 } });
     (prisma.brokerageSnapshot.findMany as jest.Mock).mockResolvedValue([]);
     (prisma.category.findMany as jest.Mock).mockResolvedValue([]);
     (prisma.budget.findMany as jest.Mock).mockResolvedValue([]);
@@ -73,6 +75,19 @@ describe('getMonthlyAssetReport', () => {
     expect(report.current.savingsKrw).toBe(33000);
     expect(report.current.stored).toBe(false);
     void prevMonth;
+  });
+
+  it('대출 잔액은 기타 자산·총자산에 섞이지 않고 liabilityKrw로 따로 집계된다', async () => {
+    (prisma.assetSnapshot.aggregate as jest.Mock).mockResolvedValue({ _sum: { amount: 500000 } });
+    (prisma.loan.aggregate as jest.Mock).mockResolvedValue({ _sum: { balance: 300000 } });
+    (prisma.monthlyAssetSnapshot.findMany as jest.Mock).mockResolvedValue([]);
+
+    const report = await getMonthlyAssetReport('user-1', kstMonthKey(new Date()), 1);
+
+    expect(report.current.otherKrw).toBe(500000);
+    expect(report.current.liabilityKrw).toBe(300000);
+    // 총자산 = 현금 0 + 저축 33000 + 기타 500000 (대출은 차감하지 않는다)
+    expect(report.current.totalAssetKrw).toBe(533000);
   });
 
   it('완료된 과거 달은 저장된 스냅샷 값을 그대로 freeze 한다', async () => {
@@ -190,6 +205,7 @@ describe('investment dedup (savingsGoal ↔ brokerage link)', () => {
     (prisma.transaction.findMany as jest.Mock).mockResolvedValue([]);
     (prisma.transaction.groupBy as jest.Mock).mockResolvedValue([]);
     (prisma.assetSnapshot.aggregate as jest.Mock).mockResolvedValue({ _sum: { amount: 0 } });
+    (prisma.loan.aggregate as jest.Mock).mockResolvedValue({ _sum: { balance: 0 } });
     (prisma.category.findMany as jest.Mock).mockResolvedValue([]);
     (prisma.budget.findMany as jest.Mock).mockResolvedValue([]);
     (prisma.user.findUnique as jest.Mock).mockResolvedValue({ defaultExpenseBudget: null });

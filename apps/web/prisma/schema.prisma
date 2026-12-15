@@ -42,6 +42,7 @@ model User {
   brokerageConnections  BrokerageConnection[]
   sessions              Session[]
   wishlistItems         WishlistItem[]
+  loans                 Loan[]
 }
 
 // 서버 세션. 원본 토큰은 저장하지 않고 SHA-256 해시만 저장(DB 유출 시에도 세션 재현 불가).
@@ -262,6 +263,7 @@ model MonthlyAssetSnapshot {
   investmentKrw       Float
   savingsKrw          Float
   otherKrw            Float    @default(0)
+  liabilityKrw        Float    @default(0)
   cashRatio           Float
   investmentRatio     Float
   savingsRatio        Float
@@ -433,4 +435,38 @@ model WishlistItem {
 enum WishlistResolution {
   BOUGHT
   SKIPPED
+}
+
+// 대출(전세대출 등). 잔액은 사용자가 직접 갱신한다. 순자산 = 총자산 − Σ 잔액.
+model Loan {
+  id             String          @id @default(cuid())
+  name           String
+  balance        Float // 현재 잔액(원). 일시상환이면 만기까지 원금 그대로
+  interestRate   Float // 연 금리(%)
+  startDate      DateTime        @db.Date
+  maturityDate   DateTime        @db.Date
+  extensionCount Int             @default(0)
+  note           String?
+  userId         String
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  extensions     LoanExtension[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  deletedAt      DateTime?
+
+  @@index([userId, deletedAt, maturityDate])
+}
+
+// 만기 연장 이력. 연장 시점의 만기·금리 변경을 남긴다.
+model LoanExtension {
+  id                   String   @id @default(cuid())
+  loanId               String
+  loan                 Loan     @relation(fields: [loanId], references: [id], onDelete: Cascade)
+  previousMaturityDate DateTime @db.Date
+  newMaturityDate      DateTime @db.Date
+  previousRate         Float
+  newRate              Float
+  createdAt            DateTime @default(now())
+
+  @@index([loanId])
 }

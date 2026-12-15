@@ -123,7 +123,8 @@ export default function MainLayout({ children, requiredFeature }: MainLayoutProp
           pathname !== '/savings' &&
           pathname !== '/groups' &&
           pathname !== '/assets' &&
-          pathname !== '/wishlist'
+          pathname !== '/wishlist' &&
+          pathname !== '/loans'
         }
       />
 

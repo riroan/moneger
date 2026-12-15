@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { getKSTDateParts, getMonthRangeKST } from '@/lib/date-utils';
 import { accountName } from '@/lib/utils/account-name';
 import { calculateEffectiveMonthlyBudget } from './budget-calculation';
+import { getLoanBalanceAt } from './loan.service';
 import {
   buildMonthWindow,
   formatMonthKey,
@@ -23,6 +24,8 @@ export interface MonthlyAssetSnapshotData {
   investmentKrw: number;
   savingsKrw: number;
   otherKrw: number;
+  // 대출 잔액 합(Loan). totalAssetKrw에는 포함되지 않는다(순자산 = totalAssetKrw − liabilityKrw).
+  liabilityKrw: number;
   cashRatio: number;
   investmentRatio: number;
   savingsRatio: number;
@@ -615,9 +618,10 @@ async function computeSnapshot(
 ): Promise<MonthlyAssetSnapshotData> {
   const { year, month } = ymFromMonthKey(monthKey);
   const monthEnd = kstMonthEndUTC(year, month);
-  const [cash, other, investment, flow] = await Promise.all([
+  const [cash, other, liability, investment, flow] = await Promise.all([
     getCashAt(userId, monthEnd),
     getOtherAssetsAt(userId, monthKey),
+    getLoanBalanceAt(userId, monthEnd),
     getInvestmentAt(userId, monthEnd),
     getMonthlyFlow(userId, monthKey),
   ]);
@@ -628,6 +632,7 @@ async function computeSnapshot(
   const cashKrw = roundWon(cash);
   const savingsKrw = roundWon(savings);
   const otherKrw = roundWon(other);
+  const liabilityKrw = roundWon(liability);
   const investmentKrw = roundWon(investment.totalKrw);
   const totalAssetKrw = cashKrw + investmentKrw + savingsKrw + otherKrw;
 
@@ -638,6 +643,7 @@ async function computeSnapshot(
     investmentKrw,
     savingsKrw,
     otherKrw,
+    liabilityKrw,
     cashRatio: ratio(cashKrw, totalAssetKrw),
     investmentRatio: ratio(investmentKrw, totalAssetKrw),
     savingsRatio: ratio(savingsKrw, totalAssetKrw),
@@ -659,6 +665,7 @@ function snapshotFromRow(row: {
   investmentKrw: number;
   savingsKrw: number;
   otherKrw: number;
+  liabilityKrw: number;
   cashRatio: number;
   investmentRatio: number;
   savingsRatio: number;
@@ -677,6 +684,7 @@ function snapshotFromRow(row: {
     investmentKrw: roundWon(row.investmentKrw),
     savingsKrw: roundWon(row.savingsKrw),
     otherKrw: roundWon(row.otherKrw),
+    liabilityKrw: roundWon(row.liabilityKrw),
     cashRatio: row.cashRatio,
     investmentRatio: row.investmentRatio,
     savingsRatio: row.savingsRatio,
@@ -716,6 +724,7 @@ export async function upsertMonthlyAssetSnapshot(
       investmentKrw: computed.investmentKrw,
       savingsKrw: computed.savingsKrw,
       otherKrw: computed.otherKrw,
+      liabilityKrw: computed.liabilityKrw,
       cashRatio: computed.cashRatio,
       investmentRatio: computed.investmentRatio,
       savingsRatio: computed.savingsRatio,
@@ -735,6 +744,7 @@ export async function upsertMonthlyAssetSnapshot(
       investmentKrw: computed.investmentKrw,
       savingsKrw: computed.savingsKrw,
       otherKrw: computed.otherKrw,
+      liabilityKrw: computed.liabilityKrw,
       cashRatio: computed.cashRatio,
       investmentRatio: computed.investmentRatio,
       savingsRatio: computed.savingsRatio,

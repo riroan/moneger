@@ -5,7 +5,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import Image from 'next/image';
 import { formatYearMonth } from '@/utils/formatters';
 import { useTheme } from '@/contexts/ThemeContext';
-import { MdAccountBalanceWallet, MdSettings, MdLogout, MdDarkMode, MdLightMode, MdBarChart, MdCompareArrows, MdEmojiEvents, MdChecklist } from 'react-icons/md';
+import { MdAccountBalanceWallet, MdSettings, MdLogout, MdDarkMode, MdLightMode, MdBarChart, MdCompareArrows, MdEmojiEvents, MdChecklist, MdOutlineAccountBalance } from 'react-icons/md';
 import type { Plan } from '@prisma/client';
 import { PlanBadge } from '@/components/common';
 import type { Feature } from '@/lib/entitlements';
@@ -311,6 +311,17 @@ export default function Header({
                     }}
                   >
                     <span className="flex items-center gap-2"><MdEmojiEvents className="text-lg" /> 연말 결산</span>
+                  </button>
+                )}
+                {features?.includes('ASSETS') && (
+                  <button
+                    className="w-full text-left text-text-primary hover:bg-bg-card-hover transition-colors cursor-pointer py-2.5 px-3.5 text-sm"
+                    onClick={() => {
+                      setIsProfileMenuOpen(false);
+                      router.push('/loans');
+                    }}
+                  >
+                    <span className="flex items-center gap-2"><MdOutlineAccountBalance className="text-lg" /> 대출</span>
                   </button>
                 )}
                 {features?.includes('WISHLIST') && (
