@@ -1,24 +1,21 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
-import ThemeSwitch from '@/components/layout/ThemeSwitch';
 import { useToast } from '@/contexts/ToastContext';
-import { useOutsideClick, useBodyScrollLock, usePlan } from '@/hooks';
+import { useBodyScrollLock, usePlan } from '@/hooks';
 import { useAuthStore } from '@/stores/useAuthStore';
 import type { Category, Budget } from '@/types';
 import { CATEGORY_LIMITS } from '@/lib/constants';
 import {
   MdAccountBalanceWallet,
-  MdBarChart,
   MdCategory,
-  MdLogout,
   MdPerson,
-  MdSettings,
 } from 'react-icons/md';
 import Footer from '@/components/layout/Footer';
+import ProfileMenu from '@/components/layout/ProfileMenu';
 import { AccountTab, CategoryTab, BudgetTab } from '@/components/settings';
 import type { CategoryFormData } from '@/components/settings';
 
@@ -33,7 +30,7 @@ export default function SettingsPage() {
   const router = useRouter();
   const { showToast } = useToast();
   const { userId, userName, userEmail, isLoading, fetchSession, logout } = useAuthStore();
-  const { features } = usePlan(userId);
+  const { plan, features } = usePlan(userId);
   const [activeTab, setActiveTab] = useState<SettingTab>('account');
 
   // 카테고리 관리
@@ -50,9 +47,6 @@ export default function SettingsPage() {
   const [isDeleteAccountModalOpen, setIsDeleteAccountModalOpen] = useState(false);
 
   // 프로필 메뉴 상태
-  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
-  const closeProfileMenu = useCallback(() => setIsProfileMenuOpen(false), []);
-  const profileMenuRef = useOutsideClick<HTMLDivElement>(closeProfileMenu, isProfileMenuOpen);
 
   // 예산 관리 상태
   const [budgetDate, setBudgetDate] = useState(() => {
@@ -451,69 +445,13 @@ export default function SettingsPage() {
                 MONEGER
               </span>
             </div>
-            <div ref={profileMenuRef} className="relative">
-              <button aria-label="프로필 메뉴" aria-haspopup="menu" aria-expanded={isProfileMenuOpen}
-                onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
-                className="tap-target w-9 h-9 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-gradient-to-br from-accent-purple to-accent-coral flex items-center justify-center font-semibold text-sm sm:text-base cursor-pointer transition-transform hover:scale-105"
-              >
-                {userName ? userName.charAt(0) : (userEmail ? userEmail.charAt(0) : '?')}
-              </button>
-
-              {/* Profile Menu Dropdown */}
-              {isProfileMenuOpen && (
-                <div
-                  className="absolute top-full right-0 bg-bg-card border border-[var(--border)] rounded-[12px] overflow-hidden select-none z-[300] mt-2 min-w-[180px] shadow-[0_8px_32px_rgba(0,0,0,0.3)]"
-                >
-                  <div className="border-b border-[var(--border)] py-3 px-3.5">
-                    <div className="font-semibold text-text-primary text-sm">{userName || '사용자'}</div>
-                    <div className="text-text-secondary text-xs mt-0.5">{userEmail}</div>
-                  </div>
-                  <div className="py-1.5">
-                    <ThemeSwitch />
-                    {features.includes('ASSETS') && (
-                      <button
-                        className="w-full text-left text-text-primary hover:bg-bg-card-hover transition-colors cursor-pointer py-2.5 px-3.5 text-sm"
-                        onClick={() => {
-                          setIsProfileMenuOpen(false);
-                          router.push('/assets');
-                        }}
-                      >
-                        <span className="flex items-center gap-2"><MdAccountBalanceWallet className="text-lg" /> 자산 현황</span>
-                      </button>
-                    )}
-                    {features.includes('ANALYTICS') && (
-                      <button
-                        className="w-full text-left text-text-primary hover:bg-bg-card-hover transition-colors cursor-pointer py-2.5 px-3.5 text-sm"
-                        onClick={() => {
-                          setIsProfileMenuOpen(false);
-                          router.push('/analytics');
-                        }}
-                      >
-                        <span className="flex items-center gap-2"><MdBarChart className="text-lg" /> 소비 분석</span>
-                      </button>
-                    )}
-                    <button
-                      className="w-full text-left text-text-primary hover:bg-bg-card-hover transition-colors cursor-pointer py-2.5 px-3.5 text-sm"
-                      onClick={() => {
-                        setIsProfileMenuOpen(false);
-                        router.push('/settings');
-                      }}
-                    >
-                      <span className="flex items-center gap-2"><MdSettings className="text-lg" /> 설정</span>
-                    </button>
-                    <button
-                      className="w-full text-left text-text-primary hover:bg-bg-card-hover transition-colors cursor-pointer py-2.5 px-3.5 text-sm"
-                      onClick={() => {
-                        setIsProfileMenuOpen(false);
-                        handleLogout();
-                      }}
-                    >
-                      <span className="flex items-center gap-2"><MdLogout className="text-lg" /> 로그아웃</span>
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
+            <ProfileMenu
+              userName={userName}
+              userEmail={userEmail}
+              plan={plan}
+              features={features}
+              onLogout={handleLogout}
+            />
           </div>
         </header>
 
