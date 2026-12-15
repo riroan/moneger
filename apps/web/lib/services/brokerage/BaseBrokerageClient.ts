@@ -101,8 +101,10 @@ export abstract class BaseBrokerageClient implements BrokerageClient {
           throw new BrokerageError('rate limited', 'rate_limit', this.broker);
         }
         if (res.status >= 500) {
-          // 5xx는 재시도 대상
-          throw new BrokerageError(`upstream ${res.status}`, 'upstream', this.broker);
+          // 5xx는 재시도 대상. 원인 구분용으로 증권사 에러 코드(msg_cd/msg1)만 붙인다 — 본문 전체는 넣지 않음
+          const body = (await res.json().catch(() => null)) as { msg_cd?: string; msg1?: string } | null;
+          const detail = [body?.msg_cd, body?.msg1].filter(Boolean).join(' ');
+          throw new BrokerageError(`upstream ${res.status}${detail ? ` ${detail}` : ''}`, 'upstream', this.broker);
         }
         if (res.status === 401 || res.status === 403) {
           throw new BrokerageError('unauthorized', 'auth', this.broker);

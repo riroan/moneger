@@ -230,6 +230,19 @@ describe('KISClient', () => {
     await expect(client.getAccountSnapshot(acct)).rejects.toBeInstanceOf(BrokerageError);
   });
 
+  // KIS는 토큰 만료 등도 HTTP 500으로 준다. 코드가 없으면 장애/인증 문제를 구분할 수 없다.
+  it('5xx 에러 메시지에 KIS msg_cd/msg1을 포함한다', async () => {
+    const errBody = { rt_cd: '1', msg_cd: 'EGW00123', msg1: '기간이 만료된 token 입니다.' };
+    fetchMock
+      .mockResolvedValueOnce(jsonRes(tokenBody))
+      .mockResolvedValue(jsonRes(errBody, 500));
+    const client = new KISClient(creds);
+    const [acct] = await client.listAccounts();
+    await expect(client.getAccountSnapshot(acct)).rejects.toThrow(
+      'upstream 500 EGW00123 기간이 만료된 token 입니다.'
+    );
+  });
+
   it('토큰 발급 401이면 auth 에러로 정규화', async () => {
     fetchMock.mockResolvedValueOnce(jsonRes({ error: 'unauthorized' }, 401));
     const client = new KISClient(creds);
