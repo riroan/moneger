@@ -116,10 +116,10 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
           <form onSubmit={handleChangePassword}>
             <div className="flex flex-col gap-4">
               <div>
-                <label className="block text-sm text-text-muted mb-2">
+                <label htmlFor="account-tab-1" className="block text-sm text-text-muted mb-2">
                   현재 비밀번호
                 </label>
-                <input
+                <input id="account-tab-1"
                   type="password"
                   value={currentPassword}
                   onChange={(e) => {
@@ -132,10 +132,10 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
                 />
               </div>
               <div>
-                <label className="block text-sm text-text-muted mb-2">
+                <label htmlFor="account-tab-2" className="block text-sm text-text-muted mb-2">
                   새 비밀번호
                 </label>
-                <input
+                <input id="account-tab-2"
                   type="password"
                   value={newPassword}
                   onChange={(e) => {
@@ -148,10 +148,10 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
                 />
               </div>
               <div>
-                <label className="block text-sm text-text-muted mb-2">
+                <label htmlFor="account-tab-3" className="block text-sm text-text-muted mb-2">
                   새 비밀번호 확인
                 </label>
-                <input
+                <input id="account-tab-3"
                   type="password"
                   value={confirmPassword}
                   onChange={(e) => {

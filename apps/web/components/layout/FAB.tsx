@@ -11,7 +11,7 @@ function FAB({ onClick, visible = true }: FABProps) {
   if (!visible) return null;
 
   return (
-    <button
+    <button aria-label="내역 추가"
       onClick={onClick}
       style={{
         bottom: 'max(1rem, env(safe-area-inset-bottom))',

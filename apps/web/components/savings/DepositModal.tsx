@@ -84,7 +84,7 @@ export default function DepositModal({ isOpen, goal, onClose, onDeposit }: Depos
           <h2 className="text-xl sm:text-2xl font-bold text-text-primary">
             저축하기
           </h2>
-          <button
+          <button aria-label="닫기"
             type="button"
             onClick={onClose}
             className="text-text-secondary hover:text-text-primary transition-colors text-2xl w-8 h-8 flex items-center justify-center cursor-pointer"
@@ -125,10 +125,10 @@ export default function DepositModal({ isOpen, goal, onClose, onDeposit }: Depos
 
         {/* 저축 금액 입력 */}
         <div className="mb-4">
-          <label className="block text-sm font-medium text-text-secondary mb-2">
+          <label htmlFor="deposit-modal-1" className="block text-sm font-medium text-text-secondary mb-2">
             저축 금액
           </label>
-          <CurrencyInput
+          <CurrencyInput id="deposit-modal-1"
             value={amount}
             onChange={(value) => {
               setAmount(value);

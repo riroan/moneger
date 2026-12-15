@@ -162,7 +162,7 @@ export default function BudgetTab({
         </h2>
 
         <div ref={budgetDatePickerRef} className="flex items-center justify-center bg-bg-card border border-[var(--border)] rounded-xl relative select-none py-2 px-3 mb-3 gap-2">
-          <button
+          <button aria-label="이전 달"
             onClick={handleBudgetPreviousMonth}
             disabled={isBudgetPreviousMonthDisabled()}
             className="text-text-secondary hover:text-text-primary transition-colors text-sm sm:text-lg cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
@@ -175,7 +175,7 @@ export default function BudgetTab({
           >
             {formatYearMonth(budgetDate)}
           </span>
-          <button
+          <button aria-label="다음 달"
             onClick={handleBudgetNextMonth}
             disabled={isBudgetNextMonthDisabled()}
             className="text-text-secondary hover:text-text-primary transition-colors text-sm sm:text-lg cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"

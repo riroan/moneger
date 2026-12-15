@@ -114,7 +114,7 @@ export default function CategoryFormModal({
           <h2 className="text-2xl font-bold text-text-primary">
             {mode === 'add' ? '카테고리 추가' : '카테고리 수정'}
           </h2>
-          <button
+          <button aria-label="닫기"
             type="button"
             onClick={handleClose}
             className="text-text-secondary hover:text-text-primary transition-colors text-2xl w-8 h-8 flex items-center justify-center cursor-pointer"
@@ -148,10 +148,10 @@ export default function CategoryFormModal({
 
           {/* Name Input */}
           <div className="mb-5">
-            <label className="block text-sm font-medium text-text-secondary mb-2">
+            <label htmlFor="category-form-modal-1" className="block text-sm font-medium text-text-secondary mb-2">
               카테고리 이름
             </label>
-            <input
+            <input id="category-form-modal-1"
               type="text"
               value={categoryName}
               onChange={(e) => {
@@ -170,10 +170,10 @@ export default function CategoryFormModal({
 
           {/* Icon Selection */}
           <div className="mb-5">
-            <label className="block text-sm font-medium text-text-secondary mb-2">
+            <p id="category-form-modal-group-1" className="block text-sm font-medium text-text-secondary mb-2">
               아이콘
-            </label>
-            <div className="grid grid-cols-6 sm:grid-cols-8 gap-2">
+            </p>
+            <div role="group" aria-labelledby="category-form-modal-group-1" className="grid grid-cols-6 sm:grid-cols-8 gap-2">
               {ICON_LIST.map((iconId) => {
                 const IconComponent = ICON_MAP[iconId];
                 return (
@@ -196,10 +196,10 @@ export default function CategoryFormModal({
 
           {/* Color Selection */}
           <div className={categoryType === 'EXPENSE' ? 'mb-5' : 'mb-6'}>
-            <label className="block text-sm font-medium text-text-secondary mb-2">
+            <p id="category-form-modal-group-2" className="block text-sm font-medium text-text-secondary mb-2">
               색상
-            </label>
-            <div className="grid grid-cols-6 gap-2">
+            </p>
+            <div role="group" aria-labelledby="category-form-modal-group-2" className="grid grid-cols-6 gap-2">
               {COLOR_LIST.map((color) => (
                 <button
                   key={color.value}
@@ -220,10 +220,10 @@ export default function CategoryFormModal({
           {/* Default Budget (Expense only) */}
           {categoryType === 'EXPENSE' && (
             <div className="mb-6">
-              <label className="block text-sm font-medium text-text-secondary mb-2">
+              <label htmlFor="category-form-modal-2" className="block text-sm font-medium text-text-secondary mb-2">
                 기본 예산 (선택)
               </label>
-              <CurrencyInput
+              <CurrencyInput id="category-form-modal-2"
                 value={categoryDefaultBudget}
                 onChange={setCategoryDefaultBudget}
                 className="text-base focus:border-accent-blue"

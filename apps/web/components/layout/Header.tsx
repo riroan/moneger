@@ -4,8 +4,8 @@ import { useRef, useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Image from 'next/image';
 import { formatYearMonth } from '@/utils/formatters';
-import { useTheme } from '@/contexts/ThemeContext';
-import { MdAccountBalanceWallet, MdSettings, MdLogout, MdDarkMode, MdLightMode, MdBarChart, MdCompareArrows, MdEmojiEvents, MdChecklist, MdOutlineAccountBalance } from 'react-icons/md';
+import ThemeSwitch from './ThemeSwitch';
+import { MdAccountBalanceWallet, MdSettings, MdLogout, MdBarChart, MdCompareArrows, MdEmojiEvents, MdChecklist, MdOutlineAccountBalance } from 'react-icons/md';
 import type { Plan } from '@prisma/client';
 import { PlanBadge } from '@/components/common';
 import type { Feature } from '@/lib/entitlements';
@@ -39,7 +39,6 @@ export default function Header({
 }: HeaderProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const { theme, toggleTheme } = useTheme();
   const datePickerRef = useRef<HTMLDivElement>(null);
   const profileMenuRef = useRef<HTMLDivElement>(null);
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
@@ -136,7 +135,7 @@ export default function Header({
 
         {showDatePicker && (
           <div ref={datePickerRef} className="flex items-center bg-bg-card border border-[var(--border)] rounded-xl relative select-none py-2 px-3 gap-2">
-            <button
+            <button aria-label="이전 달"
               onClick={onPreviousMonth}
               disabled={isPreviousMonthDisabled()}
               className="text-text-secondary hover:text-text-primary transition-colors text-sm sm:text-lg cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
@@ -149,7 +148,7 @@ export default function Header({
             >
               {formatYearMonth(currentDate)}
             </span>
-            <button
+            <button aria-label="다음 달"
               onClick={onNextMonth}
               disabled={isNextMonthDisabled()}
               className="text-text-secondary hover:text-text-primary transition-colors text-sm sm:text-lg cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
@@ -249,26 +248,7 @@ export default function Header({
                 <div className="text-text-secondary text-xs mt-0.5">{userEmail}</div>
               </div>
               <div className="py-1.5">
-                <div
-                  className="flex items-center justify-between text-text-primary py-2.5 px-3.5 text-sm"
-                >
-                  <span className="flex items-center gap-2">
-                    {theme === 'dark' ? <MdDarkMode className="text-lg" /> : <MdLightMode className="text-lg" />}
-                    {theme === 'dark' ? '다크 모드' : '라이트 모드'}
-                  </span>
-                  <button
-                    onClick={toggleTheme}
-                    className={`relative w-11 h-6 rounded-full transition-colors cursor-pointer ${
-                      theme === 'dark' ? 'bg-accent-purple' : 'bg-accent-mint'
-                    }`}
-                  >
-                    <span
-                      className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${
-                        theme === 'dark' ? 'left-0.5' : 'translate-x-5 left-0.5'
-                      }`}
-                    />
-                  </button>
-                </div>
+                <ThemeSwitch />
                 {features?.includes('ASSETS') && (
                   <button
                     className="w-full text-left text-text-primary hover:bg-bg-card-hover transition-colors cursor-pointer py-2.5 px-3.5 text-sm"

@@ -285,8 +285,8 @@ export default function FilterPanel({
 
         {/* 검색 */}
         <div className="mb-4">
-          <label className="block text-sm text-text-muted mb-2">검색</label>
-          <input
+          <label htmlFor="filter-panel-1" className="block text-sm text-text-muted mb-2">검색</label>
+          <input id="filter-panel-1"
             type="text"
             value={searchKeyword}
             onChange={(e) => setSearchKeyword(e.target.value)}
@@ -298,7 +298,7 @@ export default function FilterPanel({
         {/* 기간 필터 */}
         <div className="mb-4">
           <div className="flex items-center justify-between mb-2">
-            <label className="text-sm text-text-muted">기간</label>
+            <p id="filter-panel-group-1" className="text-sm text-text-muted">기간</p>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
@@ -310,12 +310,12 @@ export default function FilterPanel({
             </label>
           </div>
           {isDateFilterEnabled && dateRange && (
-            <div className="bg-bg-secondary rounded-[10px] p-3">
+            <div role="group" aria-labelledby="filter-panel-group-1" className="bg-bg-secondary rounded-[10px] p-3">
               <div className="flex flex-col gap-3">
                 {/* 시작 날짜 */}
                 <div>
-                  <label className="block text-xs text-text-muted mb-1.5">시작</label>
-                  <div className="flex gap-2">
+                  <p id="filter-panel-group-2" className="block text-xs text-text-muted mb-1.5">시작</p>
+                  <div role="group" aria-labelledby="filter-panel-group-2" className="flex gap-2">
                     <CustomSelect
                       value={dateRange.startYear}
                       options={yearOptions}
@@ -347,8 +347,8 @@ export default function FilterPanel({
                 </div>
                 {/* 종료 날짜 */}
                 <div>
-                  <label className="block text-xs text-text-muted mb-1.5">종료</label>
-                  <div className="flex gap-2">
+                  <p id="filter-panel-group-3" className="block text-xs text-text-muted mb-1.5">종료</p>
+                  <div role="group" aria-labelledby="filter-panel-group-3" className="flex gap-2">
                     <CustomSelect
                       value={dateRange.endYear}
                       options={yearOptions.filter(opt => opt.value >= dateRange.startYear)}
@@ -376,7 +376,7 @@ export default function FilterPanel({
         {/* 금액 범위 필터 */}
         <div className="mb-4">
           <div className="flex items-center justify-between mb-2">
-            <label className="text-sm text-text-muted">금액 범위</label>
+            <p id="filter-panel-group-4" className="text-sm text-text-muted">금액 범위</p>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
@@ -388,13 +388,13 @@ export default function FilterPanel({
             </label>
           </div>
           {isAmountFilterEnabled && amountRange && (
-            <div className="bg-bg-secondary rounded-[10px] p-3">
+            <div role="group" aria-labelledby="filter-panel-group-4" className="bg-bg-secondary rounded-[10px] p-3">
               <div className="flex flex-col gap-3">
                 <div>
-                  <label className="block text-xs text-text-muted mb-1.5">최소 금액</label>
+                  <label htmlFor="filter-panel-2" className="block text-xs text-text-muted mb-1.5">최소 금액</label>
                   <div className="relative">
                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-sm">₩</span>
-                    <input
+                    <input id="filter-panel-2"
                       type="text"
                       inputMode="numeric"
                       value={minAmountInput}
@@ -405,10 +405,10 @@ export default function FilterPanel({
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs text-text-muted mb-1.5">최대 금액</label>
+                  <label htmlFor="filter-panel-3" className="block text-xs text-text-muted mb-1.5">최대 금액</label>
                   <div className="relative">
                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-sm">₩</span>
-                    <input
+                    <input id="filter-panel-3"
                       type="text"
                       inputMode="numeric"
                       value={maxAmountInput}
@@ -425,8 +425,8 @@ export default function FilterPanel({
 
         {/* 거래 유형 */}
         <div className="mb-4">
-          <label className="block text-sm text-text-muted mb-2">거래 유형</label>
-          <div className="grid grid-cols-2 gap-2">
+          <p id="filter-panel-group-5" className="block text-sm text-text-muted mb-2">거래 유형</p>
+          <div role="group" aria-labelledby="filter-panel-group-5" className="grid grid-cols-2 gap-2">
             {[
               { value: 'ALL', label: '전체', activeClass: 'bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary' },
               { value: 'INCOME', label: '수입', activeClass: 'bg-accent-mint text-bg-primary' },
@@ -450,10 +450,10 @@ export default function FilterPanel({
 
         {/* 정기 지출 */}
         <div className="mb-4">
-          <label className="text-sm text-text-muted mb-2 flex items-center gap-1.5">
+          <p id="filter-panel-group-6" className="text-sm text-text-muted mb-2 flex items-center gap-1.5">
             <MdEventRepeat className="text-sm text-accent-coral" /> 정기 지출
-          </label>
-          <div className="grid grid-cols-3 gap-2">
+          </p>
+          <div role="group" aria-labelledby="filter-panel-group-6" className="grid grid-cols-3 gap-2">
             {[
               { value: 'all' as const, label: '전체' },
               { value: 'only' as const, label: '정기만' },
@@ -476,8 +476,8 @@ export default function FilterPanel({
 
         {/* 정렬 */}
         <div className="mb-4">
-          <label className="block text-sm text-text-muted mb-2">정렬</label>
-          <div className="grid grid-cols-2 gap-2">
+          <p id="filter-panel-group-7" className="block text-sm text-text-muted mb-2">정렬</p>
+          <div role="group" aria-labelledby="filter-panel-group-7" className="grid grid-cols-2 gap-2">
             {[
               { value: 'recent', label: '최근 순' },
               { value: 'oldest', label: '오래된 순' },
@@ -502,10 +502,10 @@ export default function FilterPanel({
         {/* 카테고리 - 저축 필터일 때는 숨김 */}
         {filterType !== 'SAVINGS' && (
         <div className="mb-4">
-          <label className="block text-sm text-text-muted mb-2">
+          <p id="filter-panel-group-8" className="block text-sm text-text-muted mb-2">
             카테고리 {filterCategories.length > 0 && <span className="text-accent-mint">({filterCategories.length})</span>}
-          </label>
-          <div className="flex flex-col gap-2">
+          </p>
+          <div role="group" aria-labelledby="filter-panel-group-8" className="flex flex-col gap-2">
             {/* 수입 카테고리 */}
             {(filterType === 'ALL' || filterType === 'INCOME') && (
               <div className="bg-bg-secondary rounded-[10px] overflow-hidden">

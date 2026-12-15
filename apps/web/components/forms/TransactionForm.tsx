@@ -125,10 +125,10 @@ export default function TransactionForm({
 
       {/* Date Input */}
       <div>
-        <label className="block text-sm text-text-secondary font-medium mb-2">
+        <label htmlFor="transaction-form-1" className="block text-sm text-text-secondary font-medium mb-2">
           날짜
         </label>
-        <input
+        <input id="transaction-form-1"
           type="date"
           value={formState.date}
           onChange={(e) => setters.setDate(e.target.value)}
@@ -138,10 +138,10 @@ export default function TransactionForm({
 
       {/* Description Input */}
       <div>
-        <label className="block text-sm text-text-secondary font-medium mb-2">
+        <label htmlFor="transaction-form-2" className="block text-sm text-text-secondary font-medium mb-2">
           내용
         </label>
-        <input
+        <input id="transaction-form-2"
           type="text"
           placeholder="예: 점심 식사, 월급 등"
           value={formState.description}

@@ -19,12 +19,12 @@ export default function AmountInput({
 
   return (
     <div>
-      <label className="block text-sm text-text-secondary font-medium mb-2">
+      <label htmlFor="amount-input-1" className="block text-sm text-text-secondary font-medium mb-2">
         금액
       </label>
       <div className="relative">
         <span className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted text-base">₩</span>
-        <input
+        <input id="amount-input-1"
           type="text"
           inputMode="numeric"
           placeholder={placeholder}

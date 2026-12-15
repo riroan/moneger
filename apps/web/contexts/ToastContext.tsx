@@ -16,6 +16,17 @@ interface ToastContextType {
   removeToast: (id: string) => void;
 }
 
+/**
+ * 토스트 노출 시간(KRDS 토스트): 정보형 2–3초, 주의·경고형 3–4초.
+ * 오류는 읽고 대응할 시간이 더 필요하다.
+ */
+export function toastDurationMs(type: ToastType): number {
+  return type === 'error' || type === 'warning' ? 4000 : 2500;
+}
+
+/** 퇴장 애니메이션(300ms)이 끝나기 전에 지우지 않도록 두는 여유 */
+const REMOVE_GRACE_MS = 600;
+
 const ToastContext = createContext<ToastContextType | undefined>(undefined);
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -31,10 +42,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
     setToasts((prev) => [...prev, newToast]);
 
-    // 3초 후 자동 제거
+    // 보통은 ToastItem이 퇴장 애니메이션 끝에 지운다. 탭이 백그라운드라 transitionend가 안 오는 경우의 안전장치.
     setTimeout(() => {
       removeToast(id);
-    }, 3000);
+    }, toastDurationMs(type) + REMOVE_GRACE_MS);
   }, [removeToast]);
 
   return (

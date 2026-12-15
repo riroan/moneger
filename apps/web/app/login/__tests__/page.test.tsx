@@ -167,7 +167,8 @@ describe('LoginPage', () => {
 
     const passwordInputs = screen.getAllByPlaceholderText('••••••••');
     const passwordInput = passwordInputs[0] as HTMLInputElement;
-    const toggleButtons = screen.getAllByLabelText(/비밀번호/);
+    // 레이블 '비밀번호'가 입력칸에 연결돼 있어 getAllByLabelText는 입력칸도 잡는다 — 버튼만 고른다
+    const toggleButtons = screen.getAllByRole('button', { name: /비밀번호 (보기|숨기기)/ });
     const toggleButton = toggleButtons[0]; // 첫 번째 토글 버튼
 
     // 초기 상태: password type

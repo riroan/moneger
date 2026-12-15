@@ -262,10 +262,10 @@ export default function LoginPage() {
         <form onSubmit={handleSubmit} className="flex flex-col gap-3">
           {/* Email */}
           <div>
-            <label className="block text-xs sm:text-sm text-text-secondary font-medium mb-1 pl-0.5">
+            <label htmlFor="login-page-1" className="block text-xs sm:text-sm text-text-secondary font-medium mb-1 pl-0.5">
               이메일
             </label>
-            <input
+            <input id="login-page-1"
               type="email"
               value={email}
               onChange={handleEmailChange}
@@ -286,10 +286,10 @@ export default function LoginPage() {
           {/* Name (회원가입 시에만) */}
           {isSignup && (
             <div>
-              <label className="block text-xs sm:text-sm text-text-secondary font-medium mb-1 pl-0.5">
+              <label htmlFor="login-page-2" className="block text-xs sm:text-sm text-text-secondary font-medium mb-1 pl-0.5">
                 닉네임
               </label>
-              <input
+              <input id="login-page-2"
                 type="text"
                 value={name}
                 onChange={handleNameChange}
@@ -310,11 +310,11 @@ export default function LoginPage() {
 
           {/* Password */}
           <div>
-            <label className="block text-xs sm:text-sm text-text-secondary font-medium mb-1 pl-0.5">
+            <label htmlFor="login-page-3" className="block text-xs sm:text-sm text-text-secondary font-medium mb-1 pl-0.5">
               비밀번호
             </label>
             <div className="relative">
-              <input
+              <input id="login-page-3"
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={handlePasswordChange}
@@ -361,11 +361,11 @@ export default function LoginPage() {
           {/* Password Confirm (회원가입 시에만) */}
           {isSignup && (
             <div>
-              <label className="block text-xs sm:text-sm text-text-secondary font-medium mb-1 pl-0.5">
+              <label htmlFor="login-page-4" className="block text-xs sm:text-sm text-text-secondary font-medium mb-1 pl-0.5">
                 비밀번호 확인
               </label>
               <div className="relative">
-                <input
+                <input id="login-page-4"
                   type={showPasswordConfirm ? 'text' : 'password'}
                   value={passwordConfirm}
                   onChange={handlePasswordConfirmChange}

@@ -159,7 +159,7 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
           <h2 className="text-xl sm:text-2xl font-bold text-text-primary">
             저축 목표 추가
           </h2>
-          <button
+          <button aria-label="닫기"
             type="button"
             onClick={handleClose}
             className="text-text-secondary hover:text-text-primary transition-colors text-2xl w-8 h-8 flex items-center justify-center cursor-pointer"
@@ -170,10 +170,10 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
 
         {/* 목표 이름 */}
         <div className="mb-5">
-          <label className="block text-sm font-medium text-text-secondary mb-2">
+          <label htmlFor="add-savings-goal-modal-1" className="block text-sm font-medium text-text-secondary mb-2">
             목표 이름
           </label>
-          <input
+          <input id="add-savings-goal-modal-1"
             type="text"
             value={name}
             onChange={(e) => {
@@ -191,10 +191,10 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
 
         {/* 아이콘 선택 */}
         <div className="mb-5">
-          <label className="block text-sm font-medium text-text-secondary mb-2">
+          <p id="add-savings-goal-modal-group-1" className="block text-sm font-medium text-text-secondary mb-2">
             아이콘
-          </label>
-          <div className="grid grid-cols-4 gap-2">
+          </p>
+          <div role="group" aria-labelledby="add-savings-goal-modal-group-1" className="grid grid-cols-4 gap-2">
             {GOAL_ICONS.map((item) => {
               const IconComponent = item.icon;
               const isSelected = selectedIcon === item.id;
@@ -218,10 +218,10 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
 
         {/* 목표 금액 */}
         <div className="mb-5">
-          <label className="block text-sm font-medium text-text-secondary mb-2">
+          <label htmlFor="add-savings-goal-modal-2" className="block text-sm font-medium text-text-secondary mb-2">
             목표 금액
           </label>
-          <CurrencyInput
+          <CurrencyInput id="add-savings-goal-modal-2"
             value={targetAmount}
             onChange={(value) => {
               setTargetAmount(value);
@@ -234,10 +234,10 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
 
         {/* 현재 저축액 */}
         <div className="mb-5">
-          <label className="block text-sm font-medium text-text-secondary mb-2">
+          <label htmlFor="add-savings-goal-modal-3" className="block text-sm font-medium text-text-secondary mb-2">
             현재 저축액 (선택)
           </label>
-          <CurrencyInput
+          <CurrencyInput id="add-savings-goal-modal-3"
             value={currentAmount}
             onChange={setCurrentAmount}
           />
@@ -245,10 +245,10 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
 
         {/* 시작 날짜 */}
         <div className="mb-5">
-          <label className="block text-sm font-medium text-text-secondary mb-2">
+          <p id="add-savings-goal-modal-group-2" className="block text-sm font-medium text-text-secondary mb-2">
             시작 날짜
-          </label>
-          <div className="flex gap-3">
+          </p>
+          <div role="group" aria-labelledby="add-savings-goal-modal-group-2" className="flex gap-3">
             {/* 시작 연도 선택 */}
             <div ref={startYearRef} className="flex-1 relative">
               <button
@@ -367,10 +367,10 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
 
         {/* 목표 날짜 */}
         <div className="mb-6">
-          <label className="block text-sm font-medium text-text-secondary mb-2">
+          <p id="add-savings-goal-modal-group-3" className="block text-sm font-medium text-text-secondary mb-2">
             목표 날짜
-          </label>
-          <div className="flex gap-3">
+          </p>
+          <div role="group" aria-labelledby="add-savings-goal-modal-group-3" className="flex gap-3">
             {/* 연도 선택 */}
             <div ref={yearRef} className="flex-1 relative">
               <button

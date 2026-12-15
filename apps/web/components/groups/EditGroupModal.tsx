@@ -70,7 +70,7 @@ export default function EditGroupModal({ isOpen, onClose, onEdit, group }: EditG
       <div className="relative bg-bg-card border border-[var(--border)] rounded-[20px] w-full max-w-md p-6 animate-[fadeInUp_0.3s_ease-out]">
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-lg font-semibold text-text-primary">그룹 수정</h2>
-          <button onClick={onClose} className="text-text-muted hover:text-text-secondary cursor-pointer">
+          <button aria-label="닫기" onClick={onClose} className="text-text-muted hover:text-text-secondary cursor-pointer">
             <FaTimes />
           </button>
         </div>
@@ -78,8 +78,8 @@ export default function EditGroupModal({ isOpen, onClose, onEdit, group }: EditG
         <div className="flex flex-col gap-4">
           {/* 이름 */}
           <div>
-            <label className="text-xs text-text-secondary mb-1.5 block">그룹 이름 *</label>
-            <input
+            <label htmlFor="edit-group-modal-1" className="text-xs text-text-secondary mb-1.5 block">그룹 이름 *</label>
+            <input id="edit-group-modal-1"
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -90,8 +90,8 @@ export default function EditGroupModal({ isOpen, onClose, onEdit, group }: EditG
 
           {/* 설명 */}
           <div>
-            <label className="text-xs text-text-secondary mb-1.5 block">설명 (선택)</label>
-            <input
+            <label htmlFor="edit-group-modal-2" className="text-xs text-text-secondary mb-1.5 block">설명 (선택)</label>
+            <input id="edit-group-modal-2"
               type="text"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -102,8 +102,8 @@ export default function EditGroupModal({ isOpen, onClose, onEdit, group }: EditG
 
           {/* 아이콘 */}
           <div>
-            <label className="text-xs text-text-secondary mb-1.5 block">아이콘</label>
-            <div className="flex flex-wrap gap-2 justify-center">
+            <p id="edit-group-modal-group-1" className="text-xs text-text-secondary mb-1.5 block">아이콘</p>
+            <div role="group" aria-labelledby="edit-group-modal-group-1" className="flex flex-wrap gap-2 justify-center">
               {ICON_OPTIONS.map((opt) => {
                 const Icon = opt.icon;
                 return (
@@ -126,8 +126,8 @@ export default function EditGroupModal({ isOpen, onClose, onEdit, group }: EditG
 
           {/* 색상 */}
           <div>
-            <label className="text-xs text-text-secondary mb-1.5 block">색상</label>
-            <div className="flex flex-wrap gap-2 justify-center">
+            <p id="edit-group-modal-group-2" className="text-xs text-text-secondary mb-1.5 block">색상</p>
+            <div role="group" aria-labelledby="edit-group-modal-group-2" className="flex flex-wrap gap-2 justify-center">
               {COLOR_OPTIONS.map((color) => (
                 <button
                   key={color}

@@ -81,8 +81,8 @@ export default function WishlistFormModal({ item, onClose, onSaved }: WishlistFo
         </div>
 
         <div className="mb-5">
-          <label className="block text-sm font-medium text-text-secondary mb-2">이름</label>
-          <input
+          <label htmlFor="wishlist-form-modal-1" className="block text-sm font-medium text-text-secondary mb-2">이름</label>
+          <input id="wishlist-form-modal-1"
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -94,13 +94,13 @@ export default function WishlistFormModal({ item, onClose, onSaved }: WishlistFo
         </div>
 
         <div className="mb-5">
-          <label className="block text-sm font-medium text-text-secondary mb-2">예상 금액</label>
-          <CurrencyInput value={amount} onChange={setAmount} />
+          <label htmlFor="wishlist-form-modal-2" className="block text-sm font-medium text-text-secondary mb-2">예상 금액</label>
+          <CurrencyInput id="wishlist-form-modal-2" value={amount} onChange={setAmount} />
         </div>
 
         <div className="mb-6">
-          <label className="block text-sm font-medium text-text-secondary mb-2">메모 (선택)</label>
-          <input
+          <label htmlFor="wishlist-form-modal-3" className="block text-sm font-medium text-text-secondary mb-2">메모 (선택)</label>
+          <input id="wishlist-form-modal-3"
             type="text"
             value={note}
             onChange={(e) => setNote(e.target.value)}

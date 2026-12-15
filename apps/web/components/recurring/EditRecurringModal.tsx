@@ -158,7 +158,7 @@ export default function EditRecurringModal({ isOpen, userId, expense, onClose, o
           <h2 className="text-xl sm:text-2xl font-bold text-text-primary">
             정기 지출 수정
           </h2>
-          <button
+          <button aria-label="닫기"
             type="button"
             onClick={handleClose}
             className="text-text-secondary hover:text-text-primary transition-colors text-2xl w-8 h-8 flex items-center justify-center cursor-pointer"
@@ -169,10 +169,10 @@ export default function EditRecurringModal({ isOpen, userId, expense, onClose, o
 
         {/* 설명 */}
         <div className="mb-5">
-          <label className="block text-sm font-medium text-text-secondary mb-2">
+          <label htmlFor="edit-recurring-modal-1" className="block text-sm font-medium text-text-secondary mb-2">
             설명
           </label>
-          <input
+          <input id="edit-recurring-modal-1"
             type="text"
             value={description}
             onChange={(e) => {
@@ -189,10 +189,10 @@ export default function EditRecurringModal({ isOpen, userId, expense, onClose, o
 
         {/* 금액 */}
         <div className="mb-5">
-          <label className="block text-sm font-medium text-text-secondary mb-2">
+          <label htmlFor="edit-recurring-modal-2" className="block text-sm font-medium text-text-secondary mb-2">
             금액
           </label>
-          <CurrencyInput
+          <CurrencyInput id="edit-recurring-modal-2"
             value={amount}
             onChange={(value) => {
               setAmount(value);
@@ -210,10 +210,10 @@ export default function EditRecurringModal({ isOpen, userId, expense, onClose, o
 
         {/* 지출일 */}
         <div className="mb-5">
-          <label className="block text-sm font-medium text-text-secondary mb-2">
+          <p id="edit-recurring-modal-group-1" className="block text-sm font-medium text-text-secondary mb-2">
             지출일
-          </label>
-          <div ref={dayRef} className="relative">
+          </p>
+          <div role="group" aria-labelledby="edit-recurring-modal-group-1" ref={dayRef} className="relative">
             <button
               ref={dayButtonRef}
               type="button"

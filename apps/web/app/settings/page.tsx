@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
-import { useTheme } from '@/contexts/ThemeContext';
+import ThemeSwitch from '@/components/layout/ThemeSwitch';
 import { useToast } from '@/contexts/ToastContext';
 import { useOutsideClick, useBodyScrollLock, usePlan } from '@/hooks';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -14,8 +14,6 @@ import {
   MdAccountBalanceWallet,
   MdBarChart,
   MdCategory,
-  MdDarkMode,
-  MdLightMode,
   MdLogout,
   MdPerson,
   MdSettings,
@@ -33,7 +31,6 @@ type SettingTab = 'account' | 'category' | 'budget';
 
 export default function SettingsPage() {
   const router = useRouter();
-  const { theme, toggleTheme } = useTheme();
   const { showToast } = useToast();
   const { userId, userName, userEmail, isLoading, fetchSession, logout } = useAuthStore();
   const { features } = usePlan(userId);
@@ -472,26 +469,7 @@ export default function SettingsPage() {
                     <div className="text-text-secondary text-xs mt-0.5">{userEmail}</div>
                   </div>
                   <div className="py-1.5">
-                    <div
-                      className="flex items-center justify-between text-text-primary py-2.5 px-3.5 text-sm"
-                    >
-                      <span className="flex items-center gap-2">
-                      {theme === 'dark' ? <MdDarkMode className="text-lg" /> : <MdLightMode className="text-lg" />}
-                      {theme === 'dark' ? '다크 모드' : '라이트 모드'}
-                    </span>
-                      <button
-                        onClick={toggleTheme}
-                        className={`relative w-11 h-6 rounded-full transition-colors cursor-pointer ${
-                          theme === 'dark' ? 'bg-accent-purple' : 'bg-accent-mint'
-                        }`}
-                      >
-                        <span
-                          className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${
-                            theme === 'dark' ? 'left-0.5' : 'translate-x-5 left-0.5'
-                          }`}
-                        />
-                      </button>
-                    </div>
+                    <ThemeSwitch />
                     {features.includes('ASSETS') && (
                       <button
                         className="w-full text-left text-text-primary hover:bg-bg-card-hover transition-colors cursor-pointer py-2.5 px-3.5 text-sm"

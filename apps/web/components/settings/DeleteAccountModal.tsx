@@ -76,7 +76,7 @@ export default function DeleteAccountModal({ isOpen, userId, onClose }: DeleteAc
       >
         <div className="flex justify-between items-center mb-3">
           <h2 className="text-2xl font-bold text-accent-coral">계정 삭제</h2>
-          <button
+          <button aria-label="닫기"
             type="button"
             onClick={handleClose}
             className="text-text-secondary hover:text-text-primary transition-colors text-2xl w-8 h-8 flex items-center justify-center cursor-pointer"
@@ -90,10 +90,10 @@ export default function DeleteAccountModal({ isOpen, userId, onClose }: DeleteAc
         </p>
 
         <div className="mb-5">
-          <label className="block text-sm text-text-muted mb-2">
+          <label htmlFor="delete-account-modal-1" className="block text-sm text-text-muted mb-2">
             비밀번호 확인
           </label>
-          <input
+          <input id="delete-account-modal-1"
             type="password"
             value={deletePassword}
             onChange={(e) => {

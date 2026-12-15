@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { useToast, ToastType } from '@/contexts/ToastContext';
+import { useToast, ToastType, toastDurationMs } from '@/contexts/ToastContext';
 
 // Tailwind `dark:`는 OS 설정을 따라 앱의 data-theme 토글을 무시하므로 토큰만 쓴다.
 const toastStyles: Record<ToastType, { border: string; icon: string }> = {
@@ -46,16 +46,16 @@ function ToastItem({ id, message, type, onRemove }: ToastItemProps) {
     // 마운트 후 애니메이션 시작
     const showTimer = setTimeout(() => setIsVisible(true), 10);
 
-    // 2.5초 후 사라지는 애니메이션 시작
+    // 유형별 노출 시간 뒤 사라지는 애니메이션 시작 (정보 2.5초, 오류·경고 4초)
     const hideTimer = setTimeout(() => {
       setIsLeaving(true);
-    }, 2500);
+    }, toastDurationMs(type));
 
     return () => {
       clearTimeout(showTimer);
       clearTimeout(hideTimer);
     };
-  }, []);
+  }, [type]);
 
   const handleAnimationEnd = () => {
     if (isLeaving) {
@@ -69,19 +69,20 @@ function ToastItem({ id, message, type, onRemove }: ToastItemProps) {
         flex items-center gap-3 px-4 py-3 rounded-lg bg-bg-card border border-[var(--border)] border-l-4 shadow-lg
         ${style.border}
         transform transition-all duration-300 ease-out
-        ${isVisible && !isLeaving ? 'translate-x-0 opacity-100' : 'translate-x-full opacity-0'}
+        ${isVisible && !isLeaving ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}
       `}
       onTransitionEnd={handleAnimationEnd}
-      role="alert"
+      // 오류만 즉시 끼어들어 읽는다. 저장 완료 같은 정보는 하던 안내를 끊지 않게 polite.
+      role={type === 'error' ? 'alert' : 'status'}
     >
-      <span className={`text-lg ${style.icon}`}>{toastIcons[type]}</span>
+      <span className={`text-lg ${style.icon}`} aria-hidden>{toastIcons[type]}</span>
       <p className="text-sm text-text-primary">{message}</p>
       <button
         onClick={() => {
           setIsLeaving(true);
         }}
-        className="ml-auto text-text-muted hover:text-text-secondary transition-colors"
-        aria-label="닫기"
+        className="-my-2 -mr-2 ml-auto inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center text-text-muted transition-colors hover:text-text-secondary"
+        aria-label="알림 닫기"
       >
         ✕
       </button>
@@ -95,13 +96,9 @@ export function ToastContainer() {
   if (toasts.length === 0) return null;
 
   return (
-    <div
-      style={{
-        top: 'max(1rem, calc(env(safe-area-inset-top) + 0.5rem))',
-        right: 'max(1rem, env(safe-area-inset-right))',
-      }}
-      className="fixed z-50 flex flex-col gap-2 max-w-sm"
-    >
+    // KRDS 토스트: 화면 중앙 하단, FAB와 겹치지 않게. 모바일은 FAB(하단 1rem + 56px) 위로 올린다.
+    // 모달(z-200) 위에 떠야 모달 안에서 난 오류도 보인다.
+    <div className="fixed bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] left-1/2 z-[300] flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 flex-col gap-2 sm:bottom-8">
       {toasts.map((toast) => (
         <ToastItem
           key={toast.id}

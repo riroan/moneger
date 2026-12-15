@@ -89,8 +89,8 @@ export default function LoanFormModal({ loan, onClose, onSaved }: LoanFormModalP
         </div>
 
         <div className="mb-5">
-          <label className="block text-sm font-medium text-text-secondary mb-2">이름</label>
-          <input
+          <label htmlFor="loan-form-modal-1" className="block text-sm font-medium text-text-secondary mb-2">이름</label>
+          <input id="loan-form-modal-1"
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -102,13 +102,13 @@ export default function LoanFormModal({ loan, onClose, onSaved }: LoanFormModalP
         </div>
 
         <div className="mb-5">
-          <label className="block text-sm font-medium text-text-secondary mb-2">대출 잔액</label>
-          <CurrencyInput value={balance} onChange={setBalance} />
+          <label htmlFor="loan-form-modal-2" className="block text-sm font-medium text-text-secondary mb-2">대출 잔액</label>
+          <CurrencyInput id="loan-form-modal-2" value={balance} onChange={setBalance} />
         </div>
 
         <div className="mb-5">
-          <label className="block text-sm font-medium text-text-secondary mb-2">연 금리 (%)</label>
-          <input
+          <label htmlFor="loan-form-modal-3" className="block text-sm font-medium text-text-secondary mb-2">연 금리 (%)</label>
+          <input id="loan-form-modal-3"
             type="number"
             inputMode="decimal"
             step="0.01"
@@ -127,19 +127,19 @@ export default function LoanFormModal({ loan, onClose, onSaved }: LoanFormModalP
         ) : (
           <div className="grid grid-cols-2 gap-3 mb-5">
             <div>
-              <label className="block text-sm font-medium text-text-secondary mb-2">시작일</label>
-              <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={INPUT} />
+              <label htmlFor="loan-form-modal-4" className="block text-sm font-medium text-text-secondary mb-2">시작일</label>
+              <input id="loan-form-modal-4" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={INPUT} />
             </div>
             <div>
-              <label className="block text-sm font-medium text-text-secondary mb-2">만기일</label>
-              <input type="date" value={maturityDate} onChange={(e) => setMaturityDate(e.target.value)} className={INPUT} />
+              <label htmlFor="loan-form-modal-5" className="block text-sm font-medium text-text-secondary mb-2">만기일</label>
+              <input id="loan-form-modal-5" type="date" value={maturityDate} onChange={(e) => setMaturityDate(e.target.value)} className={INPUT} />
             </div>
           </div>
         )}
 
         <div className="mb-6">
-          <label className="block text-sm font-medium text-text-secondary mb-2">메모 (선택)</label>
-          <input
+          <label htmlFor="loan-form-modal-6" className="block text-sm font-medium text-text-secondary mb-2">메모 (선택)</label>
+          <input id="loan-form-modal-6"
             type="text"
             value={note}
             onChange={(e) => setNote(e.target.value)}

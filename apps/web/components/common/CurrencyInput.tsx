@@ -12,6 +12,8 @@ interface CurrencyInputProps {
   disabled?: boolean;
   autoFocus?: boolean;
   className?: string;
+  /** 바깥 <label htmlFor>와 연결할 id */
+  id?: string;
 }
 
 export default function CurrencyInput({
@@ -23,6 +25,7 @@ export default function CurrencyInput({
   disabled = false,
   autoFocus = false,
   className = '',
+  id,
 }: CurrencyInputProps) {
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const numericValue = e.target.value.replace(/[^0-9]/g, '');
@@ -39,6 +42,7 @@ export default function CurrencyInput({
         ₩
       </span>
       <input
+        id={id}
         type="text"
         inputMode="numeric"
         value={displayValue}

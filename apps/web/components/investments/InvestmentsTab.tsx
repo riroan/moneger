@@ -738,7 +738,7 @@ function ConnectionCard({
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <button
+          <button aria-label={`표시 통화 전환, 현재 ${displayCurrency === 'KRW' ? '원화' : '달러'}`}
             type="button"
             onClick={onToggleCurrency}
             className="inline-flex min-h-9 items-center justify-center gap-1 rounded-lg border border-[var(--border)] bg-bg-secondary px-3 py-2 text-xs font-medium tabular-nums text-text-secondary transition-colors hover:bg-bg-card-hover hover:text-text-primary focus:outline-none cursor-pointer"

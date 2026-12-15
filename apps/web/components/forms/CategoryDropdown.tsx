@@ -40,7 +40,7 @@ export default function CategoryDropdown({
 
   return (
     <div ref={dropdownRef}>
-      <label className="block text-sm text-text-secondary font-medium mb-2">
+      <label htmlFor="category-dropdown-1" className="block text-sm text-text-secondary font-medium mb-2">
         카테고리
       </label>
       <div className="relative">
@@ -60,7 +60,7 @@ export default function CategoryDropdown({
               </span>
             );
           })()}
-          <input
+          <input id="category-dropdown-1"
             type="text"
             placeholder={selectedCategory ? '' : '카테고리 검색 또는 선택'}
             value={isOpen ? search : (selectedCategory?.name || '')}
@@ -68,7 +68,7 @@ export default function CategoryDropdown({
             onFocus={open}
             className="flex-1 bg-transparent outline-none text-base text-text-primary placeholder:text-text-muted"
           />
-          <button
+          <button aria-label="카테고리 목록 열기" aria-expanded={isOpen}
             type="button"
             onClick={toggle}
             className="ml-2 text-text-secondary hover:text-text-primary transition-colors"

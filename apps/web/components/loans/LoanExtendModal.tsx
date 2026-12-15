@@ -78,8 +78,8 @@ export default function LoanExtendModal({ loan, onClose, onSaved }: LoanExtendMo
         </p>
 
         <div className="mb-5">
-          <label className="block text-sm font-medium text-text-secondary mb-2">새 만기일</label>
-          <input
+          <label htmlFor="loan-extend-modal-1" className="block text-sm font-medium text-text-secondary mb-2">새 만기일</label>
+          <input id="loan-extend-modal-1"
             type="date"
             value={maturityDate}
             min={current}
@@ -90,10 +90,10 @@ export default function LoanExtendModal({ loan, onClose, onSaved }: LoanExtendMo
         </div>
 
         <div className="mb-6">
-          <label className="block text-sm font-medium text-text-secondary mb-2">
+          <label htmlFor="loan-extend-modal-2" className="block text-sm font-medium text-text-secondary mb-2">
             연 금리 (%) — 연장하며 바뀌었다면 수정
           </label>
-          <input
+          <input id="loan-extend-modal-2"
             type="number"
             inputMode="decimal"
             step="0.01"

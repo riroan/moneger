@@ -93,7 +93,7 @@ export default function BudgetEditModal({
       >
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-xl sm:text-2xl font-bold text-text-primary">{title}</h2>
-          <button
+          <button aria-label="닫기"
             type="button"
             onClick={onClose}
             className="text-text-secondary hover:text-text-primary transition-colors text-2xl w-8 h-8 flex items-center justify-center cursor-pointer"
@@ -134,10 +134,10 @@ export default function BudgetEditModal({
 
         {/* 예산 입력 */}
         <div className="mb-4">
-          <label className="block text-sm font-medium text-text-secondary mb-2">
+          <label htmlFor="budget-edit-modal-1" className="block text-sm font-medium text-text-secondary mb-2">
             {inputLabel}
           </label>
-          <CurrencyInput
+          <CurrencyInput id="budget-edit-modal-1"
             value={budgetAmount}
             onChange={setBudgetAmount}
             autoFocus

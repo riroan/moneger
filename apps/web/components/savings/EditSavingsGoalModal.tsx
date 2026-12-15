@@ -204,7 +204,7 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
           <h2 className="text-xl sm:text-2xl font-bold text-text-primary">
             저축 목표 수정
           </h2>
-          <button
+          <button aria-label="닫기"
             type="button"
             onClick={handleClose}
             className="text-text-secondary hover:text-text-primary transition-colors text-2xl w-8 h-8 flex items-center justify-center cursor-pointer"
@@ -215,10 +215,10 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
 
         {/* 목표 이름 */}
         <div className="mb-5">
-          <label className="block text-sm font-medium text-text-secondary mb-2">
+          <label htmlFor="edit-savings-goal-modal-1" className="block text-sm font-medium text-text-secondary mb-2">
             목표 이름
           </label>
-          <input
+          <input id="edit-savings-goal-modal-1"
             type="text"
             value={name}
             onChange={(e) => {
@@ -235,10 +235,10 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
 
         {/* 아이콘 선택 */}
         <div className="mb-5">
-          <label className="block text-sm font-medium text-text-secondary mb-2">
+          <p id="edit-savings-goal-modal-group-1" className="block text-sm font-medium text-text-secondary mb-2">
             아이콘
-          </label>
-          <div className="grid grid-cols-4 gap-2">
+          </p>
+          <div role="group" aria-labelledby="edit-savings-goal-modal-group-1" className="grid grid-cols-4 gap-2">
             {GOAL_ICONS.map((item) => {
               const IconComponent = item.icon;
               const isSelected = selectedIcon === item.id;
@@ -262,10 +262,10 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
 
         {/* 목표 금액 */}
         <div className="mb-5">
-          <label className="block text-sm font-medium text-text-secondary mb-2">
+          <label htmlFor="edit-savings-goal-modal-2" className="block text-sm font-medium text-text-secondary mb-2">
             목표 금액
           </label>
-          <CurrencyInput
+          <CurrencyInput id="edit-savings-goal-modal-2"
             value={targetAmount}
             onChange={(value) => {
               setTargetAmount(value);
@@ -278,10 +278,10 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
 
         {/* 현재 저축액 (읽기 전용) */}
         <div className="mb-5">
-          <label className="block text-sm font-medium text-text-secondary mb-2">
+          <label htmlFor="edit-savings-goal-modal-3" className="block text-sm font-medium text-text-secondary mb-2">
             현재 저축액
           </label>
-          <CurrencyInput
+          <CurrencyInput id="edit-savings-goal-modal-3"
             value={currentAmount}
             onChange={() => {}}
             disabled
@@ -294,9 +294,9 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
 
         {/* 증권 계좌 연결 (원금 vs 평가액) */}
         <div className="mb-5">
-          <label className="block text-sm font-medium text-text-secondary mb-2">
+          <p id="edit-savings-goal-modal-group-2" className="block text-sm font-medium text-text-secondary mb-2">
             증권 계좌 연결
-          </label>
+          </p>
           {brokerageAccounts.length === 0 ? (
             <div className="rounded-[12px] border border-[var(--border)] bg-bg-secondary p-4 text-sm text-text-muted">
               연결된 증권 계좌가 없어요.
@@ -340,10 +340,10 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
 
         {/* 목표 날짜 */}
         <div className="mb-6">
-          <label className="block text-sm font-medium text-text-secondary mb-2">
+          <p id="edit-savings-goal-modal-group-3" className="block text-sm font-medium text-text-secondary mb-2">
             목표 날짜
-          </label>
-          <div className="flex gap-3">
+          </p>
+          <div role="group" aria-labelledby="edit-savings-goal-modal-group-3" className="flex gap-3">
             {/* 연도 선택 */}
             <div ref={yearRef} className="flex-1 relative">
               <button

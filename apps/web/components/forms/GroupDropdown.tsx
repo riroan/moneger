@@ -60,9 +60,9 @@ export default function GroupDropdown({ userId, selectedId, onSelect }: GroupDro
   if (groups.length === 0) {
     return (
       <div>
-        <label className="block text-sm text-text-secondary font-medium mb-2">
+        <p id="group-dropdown-group-1" className="block text-sm text-text-secondary font-medium mb-2">
           그룹 <span className="text-text-muted font-normal">(선택)</span>
-        </label>
+        </p>
         <div className="w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] py-3.5 px-4">
           <span className="text-sm text-text-muted">/groups 에서 그룹을 먼저 만들어주세요</span>
         </div>
@@ -90,7 +90,7 @@ export default function GroupDropdown({ userId, selectedId, onSelect }: GroupDro
 
   return (
     <div ref={dropdownRef}>
-      <label className="block text-sm text-text-secondary font-medium mb-2">
+      <label htmlFor="group-dropdown-1" className="block text-sm text-text-secondary font-medium mb-2">
         그룹 <span className="text-text-muted font-normal">(선택)</span>
       </label>
       <div className="relative">
@@ -105,7 +105,7 @@ export default function GroupDropdown({ userId, selectedId, onSelect }: GroupDro
               </span>
             );
           })()}
-          <input
+          <input id="group-dropdown-1"
             type="text"
             placeholder={selectedGroup ? '' : '그룹 검색 또는 선택'}
             value={isOpen ? search : (selectedGroup?.name || '')}
@@ -114,7 +114,7 @@ export default function GroupDropdown({ userId, selectedId, onSelect }: GroupDro
             className="flex-1 bg-transparent outline-none text-base text-text-primary placeholder:text-text-muted"
           />
           {selectedGroup && !isOpen && (
-            <button
+            <button aria-label="그룹 선택 해제"
               type="button"
               onClick={handleClear}
               className="ml-1 text-text-muted hover:text-text-secondary transition-colors cursor-pointer"
