@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { MdBarChart, MdEmojiEvents, MdInsights, MdCategory, MdPayments, MdSavings } from 'react-icons/md';
-import { formatCurrency, formatSignedCurrency, shortMoney } from '@moneger/shared';
+import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { useAppStore } from '@/stores';
 import { getGoalIcon } from '@/components/savings/constants';
 import type { YearReviewCategory, YearReviewResult } from '@/lib/services/year-review.service';
@@ -127,6 +127,15 @@ function Highlight({ label, value, sub }: { label: string; value: string; sub?: 
   );
 }
 
+/** 차트 축 눈금: `1600만` / `1.2억`. shortMoney의 천 단위 쉼표(`1,600만`)는 좁은 축 폭을 넘겨 앞자리가 잘린다. */
+function axisMoney(value: number): string {
+  const abs = Math.abs(value);
+  const sign = value < 0 ? '-' : '';
+  if (abs >= 100000000) return `${sign}${Number((abs / 100000000).toFixed(1))}억`;
+  if (abs >= 10000) return `${sign}${Math.round(abs / 10000)}만`;
+  return `${sign}${Math.round(abs)}`;
+}
+
 function formatShortDate(iso: string): string {
   // 서버가 UTC로 준다. 표시만 KST로.
   const kst = new Date(new Date(iso).getTime() + 9 * 60 * 60 * 1000);
@@ -182,15 +191,16 @@ export default function YearReviewPage({ userId }: { userId: string }) {
 
   return (
     <div className="space-y-4 animate-[fadeIn_0.5s_ease-out]">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
+      {/* 모바일은 두 줄: 제목 / 이동 컨트롤. 한 줄에 몰면 글자가 큰 기기에서 제목이 잘린다 */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
           <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-bg-card text-accent-yellow">
             <MdEmojiEvents className="text-2xl" />
           </span>
-          <h1 className="min-w-0 truncate text-xl font-bold tracking-tight text-text-primary sm:text-3xl">연말 결산</h1>
+          <h1 className="whitespace-nowrap text-xl font-bold tracking-tight text-text-primary sm:text-3xl">연말 결산</h1>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex items-center gap-2">
           <Link
             href="/analytics"
             className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-bg-card px-3 text-sm text-text-secondary transition-colors hover:bg-bg-card-hover hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70"
@@ -199,7 +209,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
             <span className="hidden sm:inline">소비 분석</span>
             <span className="sr-only sm:hidden">소비 분석</span>
           </Link>
-          <div className="flex items-center rounded-xl border border-[var(--border)] bg-bg-card px-1">
+          <div className="flex flex-1 items-center justify-between rounded-xl border border-[var(--border)] bg-bg-card px-1 sm:flex-none">
             <button className={NAV_BTN} aria-label="이전 해" onClick={() => setYear((y) => y - 1)}>
               ◀
             </button>
@@ -262,17 +272,17 @@ export default function YearReviewPage({ userId }: { userId: string }) {
               </div>
             </div>
 
-            <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-[var(--border)] pt-4">
+            <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-[var(--border)] pt-4 sm:grid-cols-3">
               <div className="min-w-0">
                 <dt className="text-xs text-text-muted">저축</dt>
-                <dd className="mt-0.5 truncate text-sm font-semibold tabular-nums text-accent-blue sm:text-base">
+                <dd className="mt-0.5 text-sm font-semibold tabular-nums text-accent-blue sm:text-base">
                   {formatCurrency(data.totals.savings)}
                 </dd>
               </div>
               <div className="min-w-0">
                 <dt className="text-xs text-text-muted">남은 돈</dt>
                 <dd
-                  className={`mt-0.5 truncate text-sm font-semibold tabular-nums sm:text-base ${
+                  className={`mt-0.5 text-sm font-semibold tabular-nums sm:text-base ${
                     data.totals.net >= 0 ? 'text-accent-mint' : 'text-accent-coral'
                   }`}
                 >
@@ -306,11 +316,11 @@ export default function YearReviewPage({ userId }: { userId: string }) {
                     tickLine={false}
                   />
                   <YAxis
-                    tickFormatter={shortMoney}
+                    tickFormatter={axisMoney}
                     tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
                     axisLine={false}
                     tickLine={false}
-                    width={isMobile ? 44 : 56}
+                    width={isMobile ? 52 : 60}
                   />
                   <Tooltip
                     cursor={{ fill: 'var(--bg-card-hover)' }}
