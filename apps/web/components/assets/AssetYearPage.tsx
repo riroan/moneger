@@ -255,6 +255,8 @@ export default function AssetYearPage({ userId }: { userId: string }) {
                       color: 'var(--text-primary)',
                       fontSize: '12px',
                     }}
+                    // Bar에 fill이 없고 Cell로만 색을 주면 항목 색이 비어 Recharts 기본 #000이 된다 → 다크 모드에서 묻힘
+                    itemStyle={{ color: 'var(--text-primary)' }}
                     formatter={(value) => [formatSignedCurrency(Number(value ?? 0)), '증감']}
                   />
                   <ReferenceLine y={0} stroke="var(--border)" />
