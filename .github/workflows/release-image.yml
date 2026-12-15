@@ -21,7 +21,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # 클러스터 노드가 arm64 + amd64 혼합 → 두 아키텍처 모두 빌드 (arm64 는 QEMU)
+      # moneger 는 arm64 노드에서만 돈다 (amd64 노드는 workload taint 로 크론잡 전용) → arm64 만 빌드.
+      # x86 러너에서 arm64 를 빌드하려면 QEMU 가 필요하다.
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
 
@@ -40,7 +41,7 @@ jobs:
         with:
           context: .
           file: apps/web/Dockerfile
-          platforms: linux/arm64,linux/amd64
+          platforms: linux/arm64
           push: true
           tags: ${{ env.IMAGE }}:${{ github.ref_name }}
           cache-from: type=gha
