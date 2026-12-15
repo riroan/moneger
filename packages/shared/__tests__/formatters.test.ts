@@ -102,13 +102,14 @@ describe('formatters', () => {
   });
 
   describe('formatDate', () => {
+    // 오프셋 없는 문자열은 실행 머신의 타임존으로 해석돼 UTC 러너(CI)에서 9시간 어긋난다 → +09:00 명시
     it('should format date string to YYYY.M.D HH:mm', () => {
-      const result = formatDate('2024-01-15T09:30:00');
+      const result = formatDate('2024-01-15T09:30:00+09:00');
       expect(result).toBe('2024.1.15 09:30');
     });
 
     it('should handle different dates', () => {
-      const result = formatDate('2024-12-25T14:05:00');
+      const result = formatDate('2024-12-25T14:05:00+09:00');
       expect(result).toBe('2024.12.25 14:05');
     });
   });
