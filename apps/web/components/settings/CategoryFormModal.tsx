@@ -123,7 +123,7 @@ export default function CategoryFormModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto min-h-0 flex flex-col px-8 pb-8">
+        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto overflow-x-hidden min-h-0 flex flex-col px-8 pb-8">
           {/* Type Display */}
           <div className="flex rounded-[14px] bg-bg-secondary p-1.5 mb-5">
             <div

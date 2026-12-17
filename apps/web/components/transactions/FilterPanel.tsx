@@ -91,7 +91,7 @@ function CustomSelect({ value, options, onChange, placeholder }: CustomSelectPro
       </button>
       {isOpen && (
         <div
-          className="absolute top-full left-0 right-0 mt-1 bg-bg-card border border-[var(--border)] rounded-[8px] overflow-y-auto z-20 shadow-lg max-h-40"
+          className="absolute top-full left-0 right-0 mt-1 bg-bg-card border border-[var(--border)] rounded-[8px] overflow-y-auto overflow-x-hidden z-20 shadow-lg max-h-40"
         >
           {options.map((option) => (
             <button

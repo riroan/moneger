@@ -198,7 +198,7 @@ export default function AddRecurringModal({ isOpen, userId, onClose, onSave }: A
             </button>
             {isDayOpen && (
               <div
-                className="fixed bg-bg-card border border-[var(--border)] rounded-[12px] overflow-y-auto z-[300] shadow-[0_8px_24px_rgba(0,0,0,0.3)] max-h-[200px]"
+                className="fixed bg-bg-card border border-[var(--border)] rounded-[12px] overflow-y-auto overflow-x-hidden z-[300] shadow-[0_8px_24px_rgba(0,0,0,0.3)] max-h-[200px]"
                 style={{ top: dayDropdownPos.top, left: dayDropdownPos.left, width: dayDropdownPos.width }}
               >
                 {days.map((d) => (

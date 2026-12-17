@@ -23,4 +23,9 @@ report "DESIGN.md:42 타입 스케일 밖 임의 크기 금지 (아이콘은 예
 report "DESIGN.md:42 차트 글자 12px 미만 금지 (recharts fontSize)" \
   "$(grep -rEn 'fontSize: ?([0-9]|1[01])\b' components app --include='*.tsx')"
 
+# 세로 스크롤 컨테이너는 가로를 막는다. overflow-y:auto면 overflow-x도 auto가 돼, iOS Safari에서 1px만
+# 넘쳐도(날짜 입력 등) 시트·모달·드롭다운이 옆으로 밀린다(2026-12 내역 입력 시트 사례).
+report "세로 스크롤 컨테이너에 overflow-x-hidden 필요 (iOS 가로 밀림)" \
+  "$(grep -rnE 'className=.*overflow-(y-)?auto' components app --include='*.tsx' | grep -v 'overflow-x-')"
+
 exit $fail

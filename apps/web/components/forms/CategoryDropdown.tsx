@@ -88,7 +88,7 @@ export default function CategoryDropdown({
 
         {isOpen && (
           <div
-            className="absolute top-full left-0 right-0 mt-2 bg-bg-card border border-[var(--border)] rounded-[12px] overflow-y-auto z-10 shadow-2xl max-h-60"
+            className="absolute top-full left-0 right-0 mt-2 bg-bg-card border border-[var(--border)] rounded-[12px] overflow-y-auto overflow-x-hidden z-10 shadow-2xl max-h-60"
           >
             {filteredCategories.length > 0 ? (
               filteredCategories.map((category) => {

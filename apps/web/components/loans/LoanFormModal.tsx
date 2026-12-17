@@ -73,7 +73,7 @@ export default function LoanFormModal({ loan, onClose, onSaved }: LoanFormModalP
       aria-label={loan ? '대출 수정' : '대출 추가'}
     >
       <div
-        className="bg-bg-card border border-[var(--border)] rounded-[24px] w-full max-w-md max-h-[90vh] overflow-y-auto animate-[fadeInUp_0.3s_ease-out] p-6 m-5"
+        className="bg-bg-card border border-[var(--border)] rounded-[24px] w-full max-w-md max-h-[90vh] overflow-y-auto overflow-x-hidden animate-[fadeInUp_0.3s_ease-out] p-6 m-5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-6">

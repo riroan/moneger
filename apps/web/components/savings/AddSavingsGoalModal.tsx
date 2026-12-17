@@ -152,7 +152,7 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
       onClick={handleClose}
     >
       <div
-        className="bg-bg-card border border-[var(--border)] rounded-[24px] w-full max-w-md animate-[fadeInUp_0.3s_ease-out] max-h-[90vh] overflow-y-auto p-8 m-5"
+        className="bg-bg-card border border-[var(--border)] rounded-[24px] w-full max-w-md animate-[fadeInUp_0.3s_ease-out] max-h-[90vh] overflow-y-auto overflow-x-hidden p-8 m-5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-6">
@@ -278,7 +278,7 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
               </button>
               {isStartYearOpen && (
                 <div
-                  className="fixed bg-bg-card border border-[var(--border)] rounded-[12px] overflow-y-auto z-[300] shadow-[0_8px_24px_rgba(0,0,0,0.3)] max-h-[200px]"
+                  className="fixed bg-bg-card border border-[var(--border)] rounded-[12px] overflow-y-auto overflow-x-hidden z-[300] shadow-[0_8px_24px_rgba(0,0,0,0.3)] max-h-[200px]"
                   style={{
                     top: startYearDropdownPos.top,
                     left: startYearDropdownPos.left,
@@ -337,7 +337,7 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
               </button>
               {isStartMonthOpen && (
                 <div
-                  className="fixed bg-bg-card border border-[var(--border)] rounded-[12px] overflow-y-auto z-[300] shadow-[0_8px_24px_rgba(0,0,0,0.3)] max-h-[200px]"
+                  className="fixed bg-bg-card border border-[var(--border)] rounded-[12px] overflow-y-auto overflow-x-hidden z-[300] shadow-[0_8px_24px_rgba(0,0,0,0.3)] max-h-[200px]"
                   style={{
                     top: startMonthDropdownPos.top,
                     left: startMonthDropdownPos.left,
@@ -400,7 +400,7 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
               </button>
               {isYearOpen && (
                 <div
-                  className="fixed bg-bg-card border border-[var(--border)] rounded-[12px] overflow-y-auto z-[300] shadow-[0_8px_24px_rgba(0,0,0,0.3)] max-h-[200px]"
+                  className="fixed bg-bg-card border border-[var(--border)] rounded-[12px] overflow-y-auto overflow-x-hidden z-[300] shadow-[0_8px_24px_rgba(0,0,0,0.3)] max-h-[200px]"
                   style={{
                     top: yearDropdownPos.top,
                     left: yearDropdownPos.left,
@@ -455,7 +455,7 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
               </button>
               {isMonthOpen && (
                 <div
-                  className="fixed bg-bg-card border border-[var(--border)] rounded-[12px] overflow-y-auto z-[300] shadow-[0_8px_24px_rgba(0,0,0,0.3)] max-h-[200px]"
+                  className="fixed bg-bg-card border border-[var(--border)] rounded-[12px] overflow-y-auto overflow-x-hidden z-[300] shadow-[0_8px_24px_rgba(0,0,0,0.3)] max-h-[200px]"
                   style={{
                     top: monthDropdownPos.top,
                     left: monthDropdownPos.left,

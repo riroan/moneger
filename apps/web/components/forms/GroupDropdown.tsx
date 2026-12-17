@@ -144,7 +144,7 @@ export default function GroupDropdown({ userId, selectedId, onSelect }: GroupDro
         </div>
 
         {isOpen && (
-          <div className="absolute top-full left-0 right-0 mt-2 bg-bg-card border border-[var(--border)] rounded-[12px] overflow-y-auto z-10 shadow-2xl max-h-60">
+          <div className="absolute top-full left-0 right-0 mt-2 bg-bg-card border border-[var(--border)] rounded-[12px] overflow-y-auto overflow-x-hidden z-10 shadow-2xl max-h-60">
             {filteredGroups.length > 0 ? (
               filteredGroups.map((group) => {
                 const IconComponent = GROUP_ICON_MAP[group.icon || 'folder'] || MdFolder;
