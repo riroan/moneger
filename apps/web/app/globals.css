@@ -185,6 +185,20 @@ p, span, h1, h2, h3, h4, h5, h6, a, button, input, textarea, label {
   to { opacity: 1; }
 }
 
+/* iOS Safari: <input type="date">는 width:100%여도 고유 최소 폭 아래로 줄지 않아 부모를 넘친다.
+   바텀시트처럼 overflow-y:auto인 컨테이너에선 그 넘침이 가로 스크롤이 된다.
+   iOS에서만 적용(다른 브라우저의 달력 아이콘·기본 모양은 유지). */
+@supports (-webkit-touch-callout: none) {
+  input[type='date'] {
+    min-width: 0;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  input[type='date']::-webkit-date-and-time-value {
+    text-align: left;
+  }
+}
+
 /* 바텀시트 진입 (ModalOverlay 모바일) */
 @keyframes slideUp {
   from { transform: translateY(100%); }

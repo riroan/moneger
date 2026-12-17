@@ -26,9 +26,10 @@ export default function ModalOverlay({
       aria-label={title}
     >
       {/* 모바일은 아래에서 올라오는 바텀시트(전체 폭), sm 이상은 가운데 모달.
-          좁은 화면에서 가운데 모달은 좌우 여백 때문에 입력 칸이 홀쭉해진다. */}
+          좁은 화면에서 가운데 모달은 좌우 여백 때문에 입력 칸이 홀쭉해진다.
+          overflow-y-auto는 overflow-x도 auto로 만들어, 1px만 넘쳐도 시트가 가로로 밀린다 → x는 숨김. */}
       <div
-        className="w-full max-w-[520px] max-h-[92dvh] overflow-y-auto bg-bg-card border border-b-0 border-[var(--border)] rounded-t-[24px] px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl animate-[slideUp_0.25s_ease-out] sm:w-[90%] sm:border-b sm:rounded-[24px] sm:p-8 sm:animate-[fadeIn_0.3s_ease-out]"
+        className="w-full max-w-[520px] max-h-[92dvh] overflow-y-auto overflow-x-hidden bg-bg-card border border-b-0 border-[var(--border)] rounded-t-[24px] px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl animate-[slideUp_0.25s_ease-out] sm:w-[90%] sm:border-b sm:rounded-[24px] sm:p-8 sm:animate-[fadeIn_0.3s_ease-out]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* 시트 손잡이: 아래에서 올라온 화면이라는 신호 (모바일만) */}
