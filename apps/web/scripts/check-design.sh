@@ -19,4 +19,8 @@ report "DESIGN.md:100 하드코딩 hex 금지 (토큰만 사용)" \
 report "DESIGN.md:42 타입 스케일 밖 임의 크기 금지 (아이콘은 예외)" \
   "$(grep -rEn 'text-\[[0-9]+px\]' components app --include='*.tsx' | grep -vE '<(Fa|Md|Io|Bs|Hi|Ri|Tb)[A-Z]')"
 
+# DESIGN.md:42 — 차트 눈금도 12px 최솟값. recharts는 tick={{ fontSize: 11 }}처럼 숫자로 받아 위 클래스 검사에 안 걸린다.
+report "DESIGN.md:42 차트 글자 12px 미만 금지 (recharts fontSize)" \
+  "$(grep -rEn 'fontSize: ?([0-9]|1[01])\b' components app --include='*.tsx')"
+
 exit $fail

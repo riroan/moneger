@@ -53,14 +53,15 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
       aria-label={item.name}
     >
       <div
-        className="w-full sm:max-w-[420px] bg-bg-card border border-[var(--border)] rounded-t-[24px] sm:rounded-[24px] animate-[fadeInUp_0.3s_ease-out] p-4 sm:p-6"
+        className="relative w-full sm:max-w-[420px] bg-bg-card border border-b-0 border-[var(--border)] rounded-t-[24px] sm:border-b sm:rounded-[24px] animate-[fadeInUp_0.3s_ease-out] px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-6"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-baseline justify-between gap-3 mb-4">
-          <span className="text-base font-medium truncate">{item.name}</span>
-          <span className="text-sm text-text-secondary tabular-nums shrink-0">
-            {formatCurrency(item.amount)}
-          </span>
+        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-text-muted/40 sm:hidden" aria-hidden="true" />
+
+        {/* 상세 화면이라 이름을 자르지 않고 줄바꿈한다(목록에서 잘린 이름을 여기서 확인). 오른쪽은 닫기 버튼 자리 */}
+        <div className="mb-4 pr-10">
+          <h2 className="text-base font-medium break-keep [overflow-wrap:anywhere]">{item.name}</h2>
+          <p className="mt-1 text-sm text-text-secondary tabular-nums">{formatCurrency(item.amount)}</p>
         </div>
 
         {item.note && <p className="text-xs text-text-muted mb-4">{item.note}</p>}
@@ -106,6 +107,16 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
             삭제
           </button>
         </div>
+
+        {/* KRDS: 바텀시트에 닫기 버튼 필수, 마크업은 마지막(본문을 먼저 읽게) — 위치만 우상단 */}
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="닫기"
+          className="absolute right-2 top-4 inline-flex h-11 w-11 items-center justify-center text-2xl text-text-secondary transition-colors hover:text-text-primary cursor-pointer sm:top-5"
+        >
+          ×
+        </button>
       </div>
     </div>
   );

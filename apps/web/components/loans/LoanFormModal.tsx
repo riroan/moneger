@@ -125,7 +125,8 @@ export default function LoanFormModal({ loan, onClose, onSaved }: LoanFormModalP
             만기는 {dateOnly(loan.maturityDate)}입니다. 바꾸려면 &lsquo;연장&rsquo;을 사용하세요.
           </p>
         ) : (
-          <div className="grid grid-cols-2 gap-3 mb-5">
+          // 날짜 입력은 폭이 좁으면 값과 달력 아이콘이 겹친다 — 모바일은 한 줄에 하나
+          <div className="grid grid-cols-1 gap-3 mb-5 sm:grid-cols-2">
             <div>
               <label htmlFor="loan-form-modal-4" className="block text-sm font-medium text-text-secondary mb-2">시작일</label>
               <input id="loan-form-modal-4" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={INPUT} />

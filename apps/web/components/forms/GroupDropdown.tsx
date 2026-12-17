@@ -122,7 +122,7 @@ export default function GroupDropdown({ userId, selectedId, onSelect }: GroupDro
               <MdClose className="text-base" />
             </button>
           )}
-          <button
+          <button aria-label="그룹 목록 열기" aria-expanded={isOpen}
             type="button"
             onClick={() => {
               setIsOpen(!isOpen);

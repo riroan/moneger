@@ -122,15 +122,16 @@ export default function AssetYearPage({ userId }: { userId: string }) {
 
   return (
     <div className="space-y-6 animate-[fadeIn_0.4s_ease-out]">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
+      {/* 모바일은 두 줄: 제목 / 이동 컨트롤. 한 줄에 몰면 좁은 화면(확대 보기 375px)에서 제목이 '자산 …'으로 잘린다 */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
           <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-bg-card text-text-secondary">
             <MdCalendarMonth className="text-2xl" />
           </span>
-          <h1 className="min-w-0 truncate text-xl font-bold tracking-tight text-text-primary sm:text-3xl">자산 현황</h1>
+          <h1 className="whitespace-nowrap text-xl font-bold tracking-tight text-text-primary sm:text-3xl">자산 현황</h1>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex items-center gap-2">
           <Link
             href="/assets"
             className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-bg-card px-3 text-sm text-text-secondary transition-colors hover:bg-bg-card-hover hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70"
@@ -139,7 +140,7 @@ export default function AssetYearPage({ userId }: { userId: string }) {
             <span className="hidden sm:inline">월간 보기</span>
             <span className="sr-only sm:hidden">월간 보기</span>
           </Link>
-          <div className="flex items-center rounded-xl border border-[var(--border)] bg-bg-card px-1">
+          <div className="flex flex-1 items-center justify-between rounded-xl border border-[var(--border)] bg-bg-card px-1 sm:flex-none">
             <button className={NAV_BTN} aria-label="이전 해" onClick={() => setYear((y) => y - 1)}>
               ◀
             </button>

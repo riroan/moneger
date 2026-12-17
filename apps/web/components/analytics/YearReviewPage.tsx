@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { MdBarChart, MdEmojiEvents, MdInsights, MdCategory, MdPayments, MdSavings } from 'react-icons/md';
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { MdBarChart, MdEmojiEvents, MdInsights, MdCategory, MdPayments, MdSavings, MdShowChart } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { useAppStore } from '@/stores';
 import { getGoalIcon } from '@/components/savings/constants';
@@ -301,12 +301,13 @@ export default function YearReviewPage({ userId }: { userId: string }) {
           {/* ② 월별 흐름 */}
           <section className={CARD}>
             <h2 className={HEADING}>
-              <MdBarChart className="text-lg text-accent-blue sm:text-xl" />
+              <MdShowChart className="text-lg text-accent-blue sm:text-xl" />
               월별 흐름
             </h2>
             <div className="mt-4 h-[200px] min-w-0 sm:h-[260px]">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
+                {/* 12개월 × 3계열을 막대로 그리면 모바일에서 막대가 실선처럼 가늘어진다 → 곡선 3개로 흐름을 본다 */}
+                <LineChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                   <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
                   <XAxis
                     dataKey="label"
@@ -323,7 +324,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
                     width={isMobile ? 52 : 60}
                   />
                   <Tooltip
-                    cursor={{ fill: 'var(--bg-card-hover)' }}
+                    cursor={{ stroke: 'var(--border)' }}
                     contentStyle={{
                       backgroundColor: 'var(--bg-card)',
                       border: '1px solid var(--border)',
@@ -333,10 +334,23 @@ export default function YearReviewPage({ userId }: { userId: string }) {
                     }}
                     formatter={(value, name) => [formatCurrency(Number(value ?? 0)), String(name)]}
                   />
-                  <Bar dataKey="수입" fill={COLOR_INCOME} radius={[3, 3, 0, 0]} maxBarSize={16} />
-                  <Bar dataKey="지출" fill={COLOR_EXPENSE} radius={[3, 3, 0, 0]} maxBarSize={16} />
-                  <Bar dataKey="저축" fill={COLOR_SAVINGS} radius={[3, 3, 0, 0]} maxBarSize={16} />
-                </BarChart>
+                  {/* 아직 오지 않은 달은 null이라 선이 거기서 끊긴다(connectNulls 기본 false) — 0으로 떨어지지 않게 */}
+                  {[
+                    ['수입', COLOR_INCOME],
+                    ['지출', COLOR_EXPENSE],
+                    ['저축', COLOR_SAVINGS],
+                  ].map(([key, color]) => (
+                    <Line
+                      key={key}
+                      type="monotone"
+                      dataKey={key}
+                      stroke={color}
+                      strokeWidth={2}
+                      dot={{ r: 2.5, fill: color, strokeWidth: 0 }}
+                      activeDot={{ r: 4, stroke: color, strokeWidth: 2, fill: 'var(--bg-card)' }}
+                    />
+                  ))}
+                </LineChart>
               </ResponsiveContainer>
             </div>
             <div className="mt-3 flex items-center justify-center gap-4 text-xs text-text-muted">
@@ -346,7 +360,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
                 ['저축', COLOR_SAVINGS],
               ].map(([label, color]) => (
                 <span key={label} className="flex items-center gap-1">
-                  <span className="inline-block h-3 w-3 rounded-sm" style={{ backgroundColor: color }} />
+                  <span className="inline-block h-0.5 w-4 rounded-full" style={{ backgroundColor: color }} />
                   {label}
                 </span>
               ))}

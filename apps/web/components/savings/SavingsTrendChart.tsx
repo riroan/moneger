@@ -97,14 +97,14 @@ export default function SavingsTrendChart({ userId }: SavingsTrendChartProps) {
           <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.3} />
           <XAxis
             dataKey="label"
-            tick={{ fontSize: 11, fill: 'var(--text-muted)' }}
+            tick={{ fontSize: 12, fill: 'var(--text-muted)' }}
             axisLine={{ stroke: 'var(--border)' }}
             tickLine={false}
           />
           <YAxis
             yAxisId="left"
             width={44}
-            tick={{ fontSize: 11, fill: 'var(--text-muted)' }}
+            tick={{ fontSize: 12, fill: 'var(--text-muted)' }}
             axisLine={false}
             tickLine={false}
             tickFormatter={formatAmount}
@@ -113,7 +113,7 @@ export default function SavingsTrendChart({ userId }: SavingsTrendChartProps) {
             yAxisId="right"
             orientation="right"
             width={44}
-            tick={{ fontSize: 11, fill: 'var(--text-muted)' }}
+            tick={{ fontSize: 12, fill: 'var(--text-muted)' }}
             axisLine={false}
             tickLine={false}
             tickFormatter={formatAmount}

@@ -301,7 +301,9 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                         })()}
                       </div>
                       <p className="text-xs text-text-muted mt-0.5">
-                        매월 {expense.dayOfMonth}일 · <span className="whitespace-nowrap">다음 {new Date(expense.nextDueDate).toLocaleDateString('ko-KR')}</span>
+                        {/* 구분점이 줄 끝에 홀로 남지 않게 '·'를 뒤 묶음에 붙인다 */}
+                        <span className="whitespace-nowrap">매월 {expense.dayOfMonth}일</span>{' '}
+                        <span className="whitespace-nowrap">· 다음 {new Date(expense.nextDueDate).toLocaleDateString('ko-KR')}</span>
                       </p>
                     </div>
                     <div className="flex items-center gap-0.5 shrink-0">
@@ -581,8 +583,10 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                       key={expense.id}
                       className="flex items-center justify-between bg-bg-secondary rounded-[12px] p-3"
                     >
-                      <div className="flex items-center gap-3">
-                        <div className={`min-w-[44px] text-center text-xs font-medium rounded-[8px] py-1.5 px-2 ${
+                      {/* min-w-0이 없으면 긴 이름의 truncate가 안 먹고 행이 카드 밖으로 밀려
+                          페이지 폭 자체가 늘어난다(모바일에서 페이지 전체가 축소돼 보임). */}
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className={`min-w-[44px] shrink-0 whitespace-nowrap text-center text-xs font-medium rounded-[8px] py-1.5 px-2 ${
                           expense.daysLeft <= 0
                             ? 'bg-accent-coral/15 text-accent-coral'
                             : expense.daysLeft <= 3
@@ -593,7 +597,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                         </div>
                         <p className="text-sm font-medium truncate">{expense.description}</p>
                       </div>
-                      <p className="text-sm font-semibold text-accent-coral whitespace-nowrap ml-2">
+                      <p className="text-sm font-semibold text-accent-coral whitespace-nowrap ml-2 shrink-0 tabular-nums">
                         ₩{formatNumber(expense.amount)}
                       </p>
                     </div>

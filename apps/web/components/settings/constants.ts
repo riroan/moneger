@@ -54,6 +54,14 @@ export const ICON_MAP: Record<string, IconType> = {
   pet: MdPets,
 };
 
+// 아이콘 선택 버튼의 접근 가능한 이름(스크린리더). 아이콘만 있는 버튼이라 이름이 없으면 '버튼'으로만 읽힌다.
+export const ICON_LABELS: Record<string, string> = {
+  star: '별', box: '상자', restaurant: '식당', car: '자동차', home: '집', work: '일',
+  game: '게임', movie: '영화', cart: '장바구니', money: '돈', card: '카드', hospital: '병원',
+  book: '책', flight: '비행기', gift: '선물', cafe: '카페', food: '음식', person: '사람',
+  heart: '하트', bag: '쇼핑백', payment: '결제', music: '음악', fitness: '운동', pet: '반려동물',
+};
+
 // 아이콘 ID 목록 (DB에 저장되는 값)
 export const ICON_LIST = Object.keys(ICON_MAP);
 

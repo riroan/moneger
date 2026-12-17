@@ -156,12 +156,13 @@ export default function Header({
               ▶
             </button>
 
+            {/* 모바일은 날짜 버튼이 화면 오른쪽 끝에 있어 가운데 정렬하면 팝업이 오른쪽으로 잘린다 → 오른쪽 끝 정렬 */}
             {isDatePickerOpen && (
             <div
-              className="absolute top-full left-1/2 -translate-x-1/2 bg-bg-card border border-[var(--border)] rounded-[16px] z-50 select-none w-[min(320px,calc(100vw-2rem))] p-5 mt-0.5 shadow-2xl"
+              className="absolute top-full right-0 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 bg-bg-card border border-[var(--border)] rounded-[16px] z-50 select-none w-[min(320px,calc(100vw-2rem))] p-5 mt-0.5 shadow-2xl"
             >
               <div className="flex items-center justify-between mb-4">
-                <button
+                <button aria-label="이전 해"
                   onClick={() => setPickerYear(prev => prev - 1)}
                   disabled={isPastYear(pickerYear - 1)}
                   className="text-text-secondary hover:text-text-primary transition-colors text-lg cursor-pointer w-8 h-8 flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed"
@@ -171,7 +172,7 @@ export default function Header({
                 <div className="text-text-primary font-semibold text-base">
                   {pickerYear}년
                 </div>
-                <button
+                <button aria-label="다음 해"
                   onClick={() => setPickerYear(prev => prev + 1)}
                   disabled={pickerYear >= new Date().getFullYear()}
                   className="text-text-secondary hover:text-text-primary transition-colors text-lg cursor-pointer w-8 h-8 flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed"
@@ -228,7 +229,7 @@ export default function Header({
               boxShadow: '0 0 8px 1px rgba(180,140,30,0.25)',
             } : undefined}
           >
-            <button
+            <button aria-label="프로필 메뉴" aria-haspopup="menu" aria-expanded={isProfileMenuOpen}
               onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
               className="w-9 h-9 sm:w-11 sm:h-11 rounded-[6px] sm:rounded-[10px] bg-gradient-to-br from-accent-purple to-accent-coral flex items-center justify-center font-semibold text-sm sm:text-base cursor-pointer transition-transform hover:scale-105"
             >

@@ -360,7 +360,7 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
                           <div className="flex items-center justify-between mb-2">
                             <p className="text-xs font-semibold text-text-secondary">거래 내역 ({group.transactionCount}건)</p>
                             <div className="flex gap-2">
-                              <button
+                              <button aria-label="그룹 수정"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   setIsEditModalOpen(true);
@@ -369,7 +369,7 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
                               >
                                 <MdEdit className="text-sm" />
                               </button>
-                              <button
+                              <button aria-label="그룹 삭제"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   setShowDeleteConfirm(true);
@@ -473,13 +473,13 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
                       )}
                     </div>
                     <div className="flex gap-2">
-                      <button
+                      <button aria-label="그룹 수정"
                         onClick={() => setIsEditModalOpen(true)}
                         className="w-9 h-9 rounded-xl bg-bg-secondary flex items-center justify-center cursor-pointer hover:bg-bg-card-hover transition-colors"
                       >
                         <MdEdit className="text-lg text-text-secondary" />
                       </button>
-                      <button
+                      <button aria-label="그룹 삭제"
                         onClick={() => setShowDeleteConfirm(true)}
                         className="w-9 h-9 rounded-xl bg-bg-secondary flex items-center justify-center cursor-pointer hover:bg-red-500/20 transition-colors"
                       >

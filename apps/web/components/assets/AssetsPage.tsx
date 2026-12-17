@@ -859,15 +859,16 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
   const maxExpenseCategoryAmount = Math.max(1, ...expenseCategories.map((category) => category.amount));
   return (
     <div className="space-y-6 animate-[fadeIn_0.4s_ease-out]">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
+      {/* 모바일은 두 줄: 제목 / 이동 컨트롤. 한 줄에 몰면 좁은 화면(확대 보기 375px)에서 제목이 '자산 …'으로 잘린다 */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
           <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-bg-card text-text-secondary">
             <MdAccountBalanceWallet className="text-2xl" />
           </span>
-          <h1 className="min-w-0 truncate text-xl font-bold tracking-tight text-text-primary sm:text-3xl">자산 현황</h1>
+          <h1 className="whitespace-nowrap text-xl font-bold tracking-tight text-text-primary sm:text-3xl">자산 현황</h1>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex items-center gap-2">
           <Link
             href="/assets/year"
             className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-bg-card px-3 text-sm text-text-secondary transition-colors hover:bg-bg-card-hover hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70"
@@ -876,7 +877,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
             <span className="hidden sm:inline">연간 보기</span>
             <span className="sr-only sm:hidden">연간 보기</span>
           </Link>
-          <div className="flex items-center bg-bg-card border border-[var(--border)] rounded-xl relative select-none py-2 px-2 gap-1 sm:px-3 sm:gap-2">
+          <div className="flex flex-1 items-center justify-between bg-bg-card border border-[var(--border)] rounded-xl relative select-none py-2 px-3 gap-1 sm:flex-none sm:justify-start sm:gap-2">
             <button
               className="text-text-secondary hover:text-text-primary transition-colors text-sm sm:text-lg cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
               aria-label="이전 달"

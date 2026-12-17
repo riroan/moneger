@@ -199,7 +199,7 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
               const IconComponent = item.icon;
               const isSelected = selectedIcon === item.id;
               return (
-                <button
+                <button aria-label={item.label} aria-pressed={isSelected}
                   key={item.id}
                   type="button"
                   onClick={() => setSelectedIcon(item.id)}

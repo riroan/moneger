@@ -188,7 +188,7 @@ export default function BudgetTab({
               className="absolute top-full left-1/2 -translate-x-1/2 bg-bg-card border border-[var(--border)] rounded-[16px] z-50 select-none w-[min(320px,calc(100vw-2rem))] p-5 mt-0.5 shadow-2xl"
             >
               <div className="flex items-center justify-between mb-4">
-                <button
+                <button aria-label="이전 해"
                   onClick={() => setBudgetPickerYear(prev => prev - 1)}
                   disabled={isBudgetPastYear(budgetPickerYear - 1)}
                   className="text-text-secondary hover:text-text-primary transition-colors text-lg cursor-pointer w-8 h-8 flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed"
@@ -198,7 +198,7 @@ export default function BudgetTab({
                 <div className="text-text-primary font-semibold text-base">
                   {budgetPickerYear}년
                 </div>
-                <button
+                <button aria-label="다음 해"
                   onClick={() => setBudgetPickerYear(prev => prev + 1)}
                   disabled={budgetPickerYear >= new Date().getFullYear()}
                   className="text-text-secondary hover:text-text-primary transition-colors text-lg cursor-pointer w-8 h-8 flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed"

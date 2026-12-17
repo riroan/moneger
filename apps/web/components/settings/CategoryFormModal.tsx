@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { ICON_LIST, ICON_MAP, COLOR_LIST } from './constants';
+import { ICON_LIST, ICON_MAP, ICON_LABELS, COLOR_LIST } from './constants';
 import { CurrencyInput } from '@/components/common';
 import { useEscapeKey } from '@/hooks';
 import type { Category } from '@/types';
@@ -177,7 +177,7 @@ export default function CategoryFormModal({
               {ICON_LIST.map((iconId) => {
                 const IconComponent = ICON_MAP[iconId];
                 return (
-                  <button
+                  <button aria-label={ICON_LABELS[iconId] ?? iconId} aria-pressed={categoryIcon === iconId}
                     key={iconId}
                     type="button"
                     onClick={() => setCategoryIcon(iconId)}

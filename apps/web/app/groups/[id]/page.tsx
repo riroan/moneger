@@ -151,7 +151,7 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
       <div className="animate-[fadeIn_0.5s_ease-out]">
         {/* 헤더 */}
         <div className="flex items-center gap-3 mb-4">
-          <button
+          <button aria-label="그룹 목록으로"
             onClick={() => router.push('/groups')}
             className="w-9 h-9 rounded-xl bg-bg-card border border-[var(--border)] flex items-center justify-center cursor-pointer hover:bg-bg-card-hover transition-colors"
           >
@@ -173,13 +173,13 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
           </div>
 
           <div className="flex gap-2">
-            <button
+            <button aria-label="그룹 수정"
               onClick={() => setIsEditModalOpen(true)}
               className="w-9 h-9 rounded-xl bg-bg-card border border-[var(--border)] flex items-center justify-center cursor-pointer hover:bg-bg-card-hover transition-colors"
             >
               <MdEdit className="text-lg text-text-secondary" />
             </button>
-            <button
+            <button aria-label="그룹 삭제"
               onClick={() => setShowDeleteConfirm(true)}
               className="w-9 h-9 rounded-xl bg-bg-card border border-[var(--border)] flex items-center justify-center cursor-pointer hover:bg-red-500/20 transition-colors"
             >

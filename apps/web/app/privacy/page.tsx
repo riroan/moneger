@@ -42,7 +42,7 @@ export default function PrivacyPage() {
 
           <div className="flex items-center gap-2 sm:gap-3">
             {userId ? (
-              <button
+              <button aria-label="홈으로"
                 onClick={() => router.push('/')}
                 className="w-9 h-9 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-gradient-to-br from-accent-purple to-accent-coral flex items-center justify-center font-semibold text-sm sm:text-base cursor-pointer transition-transform hover:scale-105"
               >
@@ -50,7 +50,7 @@ export default function PrivacyPage() {
               </button>
             ) : (
               <>
-                <button
+                <button role="switch" aria-checked={theme === 'dark'} aria-label="다크 모드"
                   onClick={toggleTheme}
                   className="w-9 h-9 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-bg-card border border-[var(--border)] flex items-center justify-center cursor-pointer transition-all hover:bg-bg-card-hover"
                 >

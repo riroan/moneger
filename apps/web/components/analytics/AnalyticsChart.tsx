@@ -51,9 +51,11 @@ function formatXAxisLabel(label: string, isMobile: boolean) {
   return `${yy}-${mm}`;
 }
 
+// 차트 축 눈금. 1억 이상은 억 단위로 — '12000만'처럼 길어지면 모바일 축 폭(56px)을 넘어 앞자리('-')가 잘린다.
 function formatKRW(value: number) {
   const abs = Math.abs(value);
   const sign = value < 0 ? '-' : '';
+  if (abs >= 100000000) return `${sign}${Number((abs / 100000000).toFixed(1))}억`;
   if (abs >= 10000) return `${sign}${Math.round(abs / 10000)}만`;
   return `${sign}${formatNumber(abs)}`;
 }
@@ -175,7 +177,7 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
           <ComposedChart data={barData} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
             <XAxis dataKey="label" tickFormatter={(label) => formatXAxisLabel(label, isMobile)} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
-            <YAxis yAxisId="amount" tickFormatter={formatKRW} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} width={isMobile ? 48 : 60} />
+            <YAxis yAxisId="amount" tickFormatter={formatKRW} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} width={isMobile ? 56 : 60} />
             <Tooltip
               formatter={(value, name) => [`₩${formatNumber(Number(value) || 0)}`, String(name)]}
               contentStyle={tooltipStyle}
@@ -210,7 +212,7 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
           <ComposedChart data={dowPattern} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
             <XAxis dataKey="day" tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
-            <YAxis tickFormatter={formatKRW} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} width={isMobile ? 48 : 60} />
+            <YAxis tickFormatter={formatKRW} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} width={isMobile ? 56 : 60} />
             <Tooltip
               // eslint-disable-next-line @typescript-eslint/no-explicit-any
               formatter={((v: any, n: string) => [`₩${formatNumber(Number(v) || 0)}`, n]) as any}
@@ -244,7 +246,7 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
             <ComposedChart data={categoryTrends.data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
               <XAxis dataKey="label" tickFormatter={(label) => formatXAxisLabel(label, isMobile)} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} padding={{ left: 24, right: 24 }} />
-              <YAxis tickFormatter={formatKRW} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} width={isMobile ? 48 : 60} />
+              <YAxis tickFormatter={formatKRW} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} width={isMobile ? 56 : 60} />
               <Tooltip
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 formatter={((v: any, n: string) => [`₩${formatNumber(Number(v) || 0)}`, n]) as any}
