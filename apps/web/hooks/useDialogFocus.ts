@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, type RefObject } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -9,19 +9,35 @@ const FOCUSABLE =
  * 대화상자 초점 관리(KRDS 모달 접근성).
  * - 열리면 대화상자 자체로 초점을 옮긴다. 첫 입력칸이 아니라 컨테이너인 이유: 모바일에서 키보드가 바로 올라오지 않게.
  * - trapActive 동안 Tab/Shift+Tab이 대화상자 안에서만 돈다(위에 확인 모달이 떠 있으면 false로 넘겨 양보).
- * - 닫히면(언마운트) 열기 전 초점(보통 FAB·목록 항목)으로 돌려놓는다.
+ * - 닫히면(open=false 또는 언마운트) 열기 전 초점(보통 FAB·목록 항목)으로 돌려놓는다.
+ * open: 닫혀 있어도 마운트돼 있는 모달(isOpen으로 null을 렌더)은 열림 상태를 넘긴다.
+ * 안쪽 입력칸에 autoFocus가 있으면 그 초점은 그대로 둔다.
  */
-export function useDialogFocus(ref: RefObject<HTMLElement | null>, trapActive = true) {
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    ref.current?.focus({ preventScroll: true });
-    return () => {
-      previous?.focus?.({ preventScroll: true });
-    };
-  }, [ref]);
+export function useDialogFocus(ref: RefObject<HTMLElement | null>, trapActive = true, open = true) {
+  // 열기 전 초점은 렌더 중에 잡는다 — effect 시점엔 autoFocus가 이미 안쪽 입력칸으로 초점을 옮겨 놓았다
+  const activeNow = () => (typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null));
+  const [opener, setOpener] = useState<HTMLElement | null>(() => (open ? activeNow() : null));
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) setOpener(activeNow());
+  }
 
   useEffect(() => {
-    if (!trapActive) return;
+    if (!open) return;
+    // 패널이 이번 렌더에 막 생겼을 수 있어 다음 프레임에 옮긴다
+    const raf = requestAnimationFrame(() => {
+      const node = ref.current;
+      if (node && !node.contains(document.activeElement)) node.focus({ preventScroll: true });
+    });
+    return () => {
+      cancelAnimationFrame(raf);
+      opener?.focus?.({ preventScroll: true });
+    };
+  }, [ref, open, opener]);
+
+  useEffect(() => {
+    if (!open || !trapActive) return;
     const onKeyDown = (e: KeyboardEvent) => {
       const node = ref.current;
       if (e.key !== 'Tab' || !node) return;
@@ -40,5 +56,5 @@ export function useDialogFocus(ref: RefObject<HTMLElement | null>, trapActive = 
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [ref, trapActive]);
+  }, [ref, trapActive, open]);
 }

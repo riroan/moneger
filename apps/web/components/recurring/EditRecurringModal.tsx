@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { formatNumber } from '@/utils/formatters';
 import { MdKeyboardArrowDown } from 'react-icons/md';
 import { CurrencyInput } from '@/components/common';
-import { useOutsideClickWithRef, useEscapeKey } from '@/hooks';
+import { useOutsideClickWithRef, useEscapeKey, useBottomSheet } from '@/hooks';
 import CategoryDropdown from '@/components/forms/CategoryDropdown';
 import type { Category } from '@/types';
 
@@ -143,6 +143,8 @@ export default function EditRecurringModal({ isOpen, userId, expense, onClose, o
     }
   };
 
+  const sheetRef = useBottomSheet(handleClose, { trapActive: !isDeleteConfirmOpen, open: isOpen });
+
   if (!isOpen || !expense) return null;
 
   return (
@@ -151,6 +153,10 @@ export default function EditRecurringModal({ isOpen, userId, expense, onClose, o
       onClick={handleClose}
     >
       <div
+        ref={sheetRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
         className="bg-bg-card border border-[var(--border)] sheet rounded-t-[24px] sm:rounded-[24px] border-b-0 sm:border-b w-full max-w-md animate-[slideUp_0.25s_ease-out] sm:animate-[fadeInUp_0.3s_ease-out] max-h-[92dvh] sm:max-h-[90vh] overflow-visible px-5 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-8 sm:m-5"
         onClick={(e) => e.stopPropagation()}
       >

@@ -4,7 +4,7 @@ import { useState, useRef, useCallback } from 'react';
 import { MdKeyboardArrowDown } from 'react-icons/md';
 import { SAVINGS_GOAL } from '@/lib/constants';
 import { CurrencyInput } from '@/components/common';
-import { useOutsideClickWithRef, useEscapeKey } from '@/hooks';
+import { useOutsideClickWithRef, useEscapeKey, useBottomSheet } from '@/hooks';
 import { GOAL_ICONS } from './constants';
 
 interface AddSavingsGoalModalProps {
@@ -144,6 +144,8 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
     onClose();
   };
 
+  const sheetRef = useBottomSheet(handleClose, { open: isOpen });
+
   if (!isOpen) return null;
 
   return (
@@ -152,6 +154,10 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
       onClick={handleClose}
     >
       <div
+        ref={sheetRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
         className="bg-bg-card border border-[var(--border)] sheet rounded-t-[24px] sm:rounded-[24px] border-b-0 sm:border-b w-full max-w-md animate-[slideUp_0.25s_ease-out] sm:animate-[fadeInUp_0.3s_ease-out] max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto overflow-x-hidden px-5 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-8 sm:m-5"
         onClick={(e) => e.stopPropagation()}
       >

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { formatNumber, formatDate } from '@/utils/formatters';
 import { MdSavings } from 'react-icons/md';
-import { useEscapeKey } from '@/hooks';
+import { useEscapeKey, useBottomSheet } from '@/hooks';
 import type { TransactionWithCategory } from '@/types';
 
 interface EditSavingsTransactionModalProps {
@@ -46,6 +46,7 @@ function EditSavingsTransactionModalContent({
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   useEscapeKey(!isDeleteConfirmOpen, onClose);
   useEscapeKey(isDeleteConfirmOpen, () => setIsDeleteConfirmOpen(false));
+  const sheetRef = useBottomSheet(onClose, { trapActive: !isDeleteConfirmOpen });
 
   const handleDelete = () => {
     setIsDeleteConfirmOpen(true);
@@ -62,6 +63,10 @@ function EditSavingsTransactionModalContent({
       onClick={onClose}
     >
       <div
+        ref={sheetRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
         className="bg-bg-card border border-[var(--border)] sheet rounded-t-[24px] sm:rounded-[24px] border-b-0 sm:border-b w-full max-w-md animate-[slideUp_0.25s_ease-out] sm:animate-[fadeInUp_0.3s_ease-out] px-5 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-8 sm:m-5"
         onClick={(e) => e.stopPropagation()}
       >

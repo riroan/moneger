@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { formatNumber } from '@/utils/formatters';
 import { getIconComponent } from './constants';
 import { CurrencyInput } from '@/components/common';
-import { useEscapeKey } from '@/hooks';
+import { useEscapeKey, useBottomSheet } from '@/hooks';
 import type { Category } from '@/types';
 import { FaCreditCard } from 'react-icons/fa';
 
@@ -74,6 +74,8 @@ export default function BudgetEditModal({
     }
   };
 
+  const sheetRef = useBottomSheet(onClose, { open: isOpen });
+
   if (!isOpen || (mode === 'category' && !category)) return null;
 
   const hasDefaultBudget = mode === 'category' && category?.defaultBudget != null && category.defaultBudget > 0;
@@ -88,6 +90,10 @@ export default function BudgetEditModal({
       onClick={onClose}
     >
       <div
+        ref={sheetRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
         className="bg-bg-card border border-[var(--border)] sheet rounded-t-[24px] sm:rounded-[24px] border-b-0 sm:border-b w-full max-w-sm animate-[slideUp_0.25s_ease-out] sm:animate-[fadeInUp_0.3s_ease-out] px-5 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-8 sm:m-5"
         onClick={(e) => e.stopPropagation()}
       >

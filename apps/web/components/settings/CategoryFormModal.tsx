@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { ICON_LIST, ICON_MAP, ICON_LABELS, COLOR_LIST } from './constants';
 import { CurrencyInput } from '@/components/common';
-import { useEscapeKey } from '@/hooks';
+import { useEscapeKey, useBottomSheet } from '@/hooks';
 import type { Category } from '@/types';
 
 interface CategoryFormModalProps {
@@ -99,6 +99,8 @@ export default function CategoryFormModal({
     onClose();
   };
 
+  const sheetRef = useBottomSheet(handleClose, { open: isOpen });
+
   if (!isOpen) return null;
 
   return (
@@ -107,6 +109,10 @@ export default function CategoryFormModal({
       onClick={handleClose}
     >
       <div
+        ref={sheetRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
         className="bg-bg-card border border-[var(--border)] sheet rounded-t-[24px] sm:rounded-[24px] border-b-0 sm:border-b w-full max-w-md max-h-[92dvh] sm:max-h-[90vh] flex flex-col animate-[slideUp_0.25s_ease-out] sm:animate-[fadeInUp_0.3s_ease-out] sm:m-5 pt-5 sm:pt-0"
         onClick={(e) => e.stopPropagation()}
       >

@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { formatNumber } from '@/utils/formatters';
 import { CurrencyInput } from '@/components/common';
-import { useEscapeKey } from '@/hooks';
+import { useEscapeKey, useBottomSheet } from '@/hooks';
 import { getGoalIcon } from './constants';
 
 interface SavingsGoal {
@@ -64,6 +64,8 @@ export default function DepositModal({ isOpen, goal, onClose, onDeposit }: Depos
     setAmountError('');
   };
 
+  const sheetRef = useBottomSheet(onClose, { open: isOpen });
+
   if (!isOpen || !goal) return null;
 
   const IconComponent = getGoalIcon(goal.icon);
@@ -77,6 +79,10 @@ export default function DepositModal({ isOpen, goal, onClose, onDeposit }: Depos
       onClick={onClose}
     >
       <div
+        ref={sheetRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
         className="bg-bg-card border border-[var(--border)] sheet rounded-t-[24px] sm:rounded-[24px] border-b-0 sm:border-b w-full max-w-md animate-[slideUp_0.25s_ease-out] sm:animate-[fadeInUp_0.3s_ease-out] max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto overflow-x-hidden px-5 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-8 sm:m-5"
         onClick={(e) => e.stopPropagation()}
       >

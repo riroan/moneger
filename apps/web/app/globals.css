@@ -224,6 +224,10 @@ p, span, h1, h2, h3, h4, h5, h6, a, button, input, textarea, label {
 
 /* 입력 모달의 모바일 바텀시트 손잡이. ModalOverlay는 손잡이 요소를 직접 그리고, 나머지 입력 모달은 패널에
    .sheet만 붙이면 같은 모양이 된다(sm 이상은 가운데 모달이라 숨김). */
+/* 열릴 때 패널 자체로 초점을 옮기므로(useBottomSheet) 패널 테두리 초점선은 그리지 않는다 — 안쪽 컨트롤은 그대로 */
+.sheet:focus {
+  outline: none;
+}
 @media (max-width: 639px) {
   .sheet::before {
     content: '';

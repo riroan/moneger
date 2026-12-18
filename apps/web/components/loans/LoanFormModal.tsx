@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { CurrencyInput } from '@/components/common';
-import { useEscapeKey } from '@/hooks';
+import { useEscapeKey, useBottomSheet } from '@/hooks';
 import { dateOnly } from '@/lib/utils/loan';
 import type { Loan } from './types';
 
@@ -64,6 +64,8 @@ export default function LoanFormModal({ loan, onClose, onSaved }: LoanFormModalP
     }
   };
 
+  const sheetRef = useBottomSheet(onClose);
+
   return (
     <div
       className="fixed inset-0 z-[200] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center animate-[fadeIn_0.2s_ease-out]"
@@ -73,6 +75,8 @@ export default function LoanFormModal({ loan, onClose, onSaved }: LoanFormModalP
       aria-label={loan ? '대출 수정' : '대출 추가'}
     >
       <div
+        ref={sheetRef}
+        tabIndex={-1}
         className="bg-bg-card border border-[var(--border)] sheet rounded-t-[24px] sm:rounded-[24px] border-b-0 sm:border-b w-full max-w-md max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto overflow-x-hidden animate-[slideUp_0.25s_ease-out] sm:animate-[fadeInUp_0.3s_ease-out] px-5 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 sm:m-5"
         onClick={(e) => e.stopPropagation()}
       >

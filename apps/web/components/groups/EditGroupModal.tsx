@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { FaTimes } from 'react-icons/fa';
 import { MdFolder, MdFlight, MdHome, MdCelebration, MdWork, MdSchool, MdShoppingBag, MdFavorite } from 'react-icons/md';
-import { useEscapeKey } from '@/hooks';
+import { useEscapeKey, useBottomSheet } from '@/hooks';
 
 const ICON_OPTIONS = [
   { key: 'folder', icon: MdFolder, label: '기본' },
@@ -48,6 +48,8 @@ export default function EditGroupModal({ isOpen, onClose, onEdit, group }: EditG
 
   useEscapeKey(isOpen, onClose);
 
+  const sheetRef = useBottomSheet(onClose, { open: isOpen });
+
   if (!isOpen) return null;
 
   const handleSubmit = () => {
@@ -67,7 +69,7 @@ export default function EditGroupModal({ isOpen, onClose, onEdit, group }: EditG
   return (
     <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center sm:p-4">
       <div className="absolute inset-0 bg-black/60" onClick={onClose} />
-      <div className="relative bg-bg-card border border-[var(--border)] sheet rounded-t-[24px] sm:rounded-[24px] border-b-0 sm:border-b w-full max-w-md px-5 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 animate-[slideUp_0.25s_ease-out] sm:animate-[fadeInUp_0.3s_ease-out]">
+      <div ref={sheetRef} tabIndex={-1} role="dialog" aria-modal="true" className="relative bg-bg-card border border-[var(--border)] sheet rounded-t-[24px] sm:rounded-[24px] border-b-0 sm:border-b w-full max-w-md px-5 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 animate-[slideUp_0.25s_ease-out] sm:animate-[fadeInUp_0.3s_ease-out]">
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-lg font-semibold text-text-primary">그룹 수정</h2>
           <button aria-label="닫기" onClick={onClose} className="text-text-muted hover:text-text-secondary cursor-pointer">
