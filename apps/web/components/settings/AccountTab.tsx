@@ -231,7 +231,7 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
           </p>
           <button
             onClick={onDeleteAccountOpen}
-            className="w-full sm:w-auto bg-accent-coral text-white rounded-[10px] font-medium text-sm sm:text-base hover:shadow-lg transition-all cursor-pointer py-3 px-6"
+            className="w-full sm:w-auto border border-accent-coral text-accent-coral rounded-[10px] font-medium text-sm sm:text-base hover:bg-accent-coral/10 transition-colors min-h-11 cursor-pointer py-3 px-6"
           >
             계정 삭제
           </button>
