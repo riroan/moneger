@@ -454,7 +454,7 @@ export default function SettingsPage() {
             <div ref={profileMenuRef} className="relative">
               <button aria-label="프로필 메뉴" aria-haspopup="menu" aria-expanded={isProfileMenuOpen}
                 onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
-                className="w-9 h-9 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-gradient-to-br from-accent-purple to-accent-coral flex items-center justify-center font-semibold text-sm sm:text-base cursor-pointer transition-transform hover:scale-105"
+                className="tap-target w-9 h-9 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-gradient-to-br from-accent-purple to-accent-coral flex items-center justify-center font-semibold text-sm sm:text-base cursor-pointer transition-transform hover:scale-105"
               >
                 {userName ? userName.charAt(0) : (userEmail ? userEmail.charAt(0) : '?')}
               </button>
@@ -524,7 +524,7 @@ export default function SettingsPage() {
             <nav className="flex gap-2 bg-bg-card border border-[var(--border)] rounded-[12px] p-1">
               <button
                 onClick={() => setActiveTab('account')}
-                className={`flex-1 rounded-[8px] font-medium text-sm transition-all cursor-pointer p-2.5 ${
+                className={`flex-1 min-h-11 rounded-[8px] font-medium text-sm transition-all cursor-pointer p-2.5 ${
                   activeTab === 'account'
                     ? 'bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary'
                     : 'text-text-secondary hover:text-text-primary'
@@ -534,7 +534,7 @@ export default function SettingsPage() {
               </button>
               <button
                 onClick={() => setActiveTab('category')}
-                className={`flex-1 rounded-[8px] font-medium text-sm transition-all cursor-pointer p-2.5 ${
+                className={`flex-1 min-h-11 rounded-[8px] font-medium text-sm transition-all cursor-pointer p-2.5 ${
                   activeTab === 'category'
                     ? 'bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary'
                     : 'text-text-secondary hover:text-text-primary'
@@ -544,7 +544,7 @@ export default function SettingsPage() {
               </button>
               <button
                 onClick={() => setActiveTab('budget')}
-                className={`flex-1 rounded-[8px] font-medium text-sm transition-all cursor-pointer p-2.5 ${
+                className={`flex-1 min-h-11 rounded-[8px] font-medium text-sm transition-all cursor-pointer p-2.5 ${
                   activeTab === 'budget'
                     ? 'bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary'
                     : 'text-text-secondary hover:text-text-primary'

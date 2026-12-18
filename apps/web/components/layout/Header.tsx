@@ -138,7 +138,7 @@ export default function Header({
             <button aria-label="이전 달"
               onClick={onPreviousMonth}
               disabled={isPreviousMonthDisabled()}
-              className="text-text-secondary hover:text-text-primary transition-colors text-sm sm:text-lg cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+              className="tap-target text-text-secondary hover:text-text-primary transition-colors text-sm sm:text-lg cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
             >
               ◀
             </button>
@@ -151,7 +151,7 @@ export default function Header({
             <button aria-label="다음 달"
               onClick={onNextMonth}
               disabled={isNextMonthDisabled()}
-              className="text-text-secondary hover:text-text-primary transition-colors text-sm sm:text-lg cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+              className="tap-target text-text-secondary hover:text-text-primary transition-colors text-sm sm:text-lg cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
             >
               ▶
             </button>
@@ -232,7 +232,7 @@ export default function Header({
           >
             <button aria-label="프로필 메뉴" aria-haspopup="menu" aria-expanded={isProfileMenuOpen}
               onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
-              className="w-9 h-9 sm:w-11 sm:h-11 rounded-[6px] sm:rounded-[10px] bg-gradient-to-br from-accent-purple to-accent-coral flex items-center justify-center font-semibold text-sm sm:text-base cursor-pointer transition-transform hover:scale-105"
+              className="tap-target w-9 h-9 sm:w-11 sm:h-11 rounded-[6px] sm:rounded-[10px] bg-gradient-to-br from-accent-purple to-accent-coral flex items-center justify-center font-semibold text-sm sm:text-base cursor-pointer transition-transform hover:scale-105"
             >
               {userName ? userName.charAt(0) : (userEmail ? userEmail.charAt(0) : '?')}
             </button>

@@ -146,8 +146,10 @@ bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4
 
 ### Muted action buttons
 ```
-text-xs text-text-muted hover:text-text-secondary bg-bg-secondary hover:bg-bg-card-hover rounded-lg transition-colors py-1.5 px-2.5
+text-sm text-text-muted hover:text-text-secondary bg-bg-secondary hover:bg-bg-card-hover rounded-lg transition-colors min-h-11 px-3.5
 ```
+- **터치 영역 44px 이상**(KRDS·WCAG 2.5.5). 이전 패턴(`text-xs py-1.5`, 약 28px)은 손가락으로 누르기 어려웠다.
+- 보이는 크기를 키울 수 없는 글자 버튼·작은 화살표는 `tap-target`(globals.css) — 겉모습은 그대로, 누르는 영역만 44×44.
 
 ### Section headings
 ```
@@ -203,3 +205,4 @@ bg-accent-blue/20 text-accent-blue font-medium rounded-lg px-2.5 py-1
 | 2026-09-01 | 타입 스케일을 확정값으로 고정 | 스케일이 `13–14px` 같은 **범위**로 적혀 있어 고를 때 도움이 안 됐고, `xs: 10px`가 결정 로그의 "최솟값 12px"과 모순이었다. Refactoring UI 스케일(12/14/16/18/20/24/30/36)로 고정하고 코드의 스케일 밖 101곳(8·10·11·13·15px)을 교정. |
 | 2026-09-01 | `font-light`(300) 제거 | UI에 400 미만 두께를 쓰지 않는다(약화는 색이나 크기로 한다). FAB 한 곳뿐이라 `next/font` weight 300 로드도 같이 뺐다 — 폰트 파일 하나 절약. |
 | 2026-09-01 | raw hex 20곳 토큰 회수 | 2026-08-20에 한 번 고쳤던 것이 회귀했다. `SummaryCards`가 카드당 색 채널 4개(iconBg/barColor/badgeBg/badgeText)를 raw로 들고 있어 인라인 style을 className으로 바꿔 토큰이 먹게 했다. 저축 카드는 cyan → `accent-blue`로 시맨틱 교정. `PlanBadge`는 제외 — 자체 다크 배경 위 골드 그라디언트라 테마에 안 따르는 게 의도다. |
+| 2026-12-19 | 터치 영역 44px 기준 | 모바일 점검에서 '전체보기·추가'(16px), 월 이동 화살표(14px), 고정비·저축 아이콘 버튼(28px), 기간 선택(24px)이 손가락으로 누르기 어려웠다. 공간이 있으면 실제 크기를 44px로, 없으면 `tap-target`으로 누르는 영역만 넓힌다. Muted action 패턴도 44px로 갱신. |

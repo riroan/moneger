@@ -153,7 +153,7 @@ export default function WishlistTab() {
               setIsFormOpen(true);
             }}
             aria-label="위시리스트에 담기"
-            className="text-xs sm:text-sm text-text-muted hover:text-text-secondary transition-colors cursor-pointer flex items-center gap-1"
+            className="tap-target text-xs sm:text-sm text-text-muted hover:text-text-secondary transition-colors cursor-pointer flex items-center gap-1"
           >
             <FaPlus className="text-xs" /> 담기
           </button>
@@ -178,17 +178,20 @@ export default function WishlistTab() {
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <input
-                      type="checkbox"
-                      checked={isSelected}
-                      onChange={() => toggleSelected(item.id)}
-                      aria-label={`${item.name} 선택`}
-                      className="w-5 h-5 rounded accent-accent-blue cursor-pointer shrink-0"
-                    />
+                    {/* 체크박스(20px)는 label로 감싸 누르는 영역을 44px로 넓힌다 — 보이는 크기는 그대로 */}
+                    <label className="-m-3 flex shrink-0 cursor-pointer items-center justify-center p-3">
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => toggleSelected(item.id)}
+                        aria-label={`${item.name} 선택`}
+                        className="w-5 h-5 rounded accent-accent-blue cursor-pointer shrink-0"
+                      />
+                    </label>
                     <button
                       type="button"
                       onClick={() => setSheetItem(item)}
-                      className="flex-1 min-w-0 flex items-center gap-3 text-left cursor-pointer"
+                      className="flex-1 min-w-0 min-h-11 flex items-center gap-3 text-left cursor-pointer"
                     >
                       <span className="flex-1 min-w-0 flex items-center gap-2 flex-wrap">
                         <span className="text-sm sm:text-base font-medium truncate min-w-0">

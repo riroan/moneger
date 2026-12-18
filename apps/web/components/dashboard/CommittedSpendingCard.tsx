@@ -76,7 +76,7 @@ function CommittedSpendingCard({ onManage }: CommittedSpendingCardProps) {
           {onManage && (
             <button
               onClick={onManage}
-              className="text-xs sm:text-sm text-text-muted hover:text-text-secondary transition-colors cursor-pointer"
+              className="tap-target text-xs sm:text-sm text-text-muted hover:text-text-secondary transition-colors cursor-pointer"
             >
               전체보기 →
             </button>
@@ -108,7 +108,7 @@ function CommittedSpendingCard({ onManage }: CommittedSpendingCardProps) {
         {onManage && (
           <button
             onClick={onManage}
-            className="text-xs sm:text-sm text-text-muted hover:text-text-secondary transition-colors cursor-pointer"
+            className="tap-target text-xs sm:text-sm text-text-muted hover:text-text-secondary transition-colors cursor-pointer"
           >
             전체보기 →
           </button>

@@ -267,7 +267,8 @@ export default function FilterPanel({
         {/* 모바일 필터 토글 */}
         <button
           onClick={() => setIsFilterOpen(!isFilterOpen)}
-          className={`lg:hidden w-full flex items-center justify-between cursor-pointer ${isFilterOpen ? 'mb-4' : ''}`}
+          className={`lg:hidden w-full min-h-11 -my-1.5 flex items-center justify-between cursor-pointer ${isFilterOpen ? 'mb-2.5' : ''}`}
+          aria-expanded={isFilterOpen}
         >
           <span className="text-base font-semibold flex items-center gap-2">
             <MdSearch className="text-lg" /> 필터 {hasActiveFilters && <span className="text-accent-mint text-sm font-normal">(적용됨)</span>}

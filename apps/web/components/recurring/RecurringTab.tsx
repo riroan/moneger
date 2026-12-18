@@ -220,7 +220,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
             </h2>
             <button
               onClick={() => setIsAddModalOpen(true)}
-              className="text-xs sm:text-sm text-text-muted hover:text-text-secondary transition-colors cursor-pointer flex items-center gap-1"
+              className="tap-target text-xs sm:text-sm text-text-muted hover:text-text-secondary transition-colors cursor-pointer flex items-center gap-1"
             >
               <FaPlus className="text-xs" /> 추가
             </button>
@@ -237,10 +237,10 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                     !expense.isActive ? 'opacity-50' : ''
                   }`}
                 >
-                  {/* 상단: 토글 + 이름/메타 + 편집/삭제 */}
+                  {/* 상단: (아이콘) + 이름/메타 + 금액. 모바일은 반복 장식인 아이콘 타일을 숨겨 이름 칸을 넓힌다 */}
                   <div className="flex items-start gap-3">
                     <div
-                      className={`w-11 h-11 rounded-[10px] flex items-center justify-center text-lg shrink-0 ${
+                      className={`hidden sm:flex w-11 h-11 rounded-[10px] items-center justify-center text-lg shrink-0 ${
                         expense.isActive
                           ? 'bg-accent-coral/15 text-accent-coral'
                           : 'bg-gray-400/15 text-gray-400'
@@ -306,35 +306,12 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                         <span className="whitespace-nowrap">· 다음 {new Date(expense.nextDueDate).toLocaleDateString('ko-KR')}</span>
                       </p>
                     </div>
-                    <div className="flex items-center gap-0.5 shrink-0">
-                      <button
-                        onClick={() => handleToggleActive(expense)}
-                        className="p-1.5 rounded-[8px] text-text-muted hover:text-text-secondary transition-colors cursor-pointer"
-                        title={expense.isActive ? '일시정지' : '재개'}
-                      >
-                        {expense.isActive ? <MdPause className="text-base" /> : <MdPlayArrow className="text-base" />}
-                      </button>
-                      <button
-                        onClick={() => {
-                          setSelectedExpense(expense);
-                          setIsEditModalOpen(true);
-                        }}
-                        className="p-1.5 rounded-[8px] text-text-muted hover:text-text-secondary transition-colors cursor-pointer"
-                        title="편집"
-                      >
-                        <MdEdit className="text-base" />
-                      </button>
-                      <button
-                        onClick={() => setDeleteTargetExpense(expense)}
-                        className="p-1.5 rounded-[8px] text-text-muted hover:text-accent-coral transition-colors cursor-pointer"
-                        title="삭제"
-                      >
-                        <MdDelete className="text-base" />
-                      </button>
-                    </div>
+                    <p className="shrink-0 whitespace-nowrap text-lg sm:text-2xl font-bold text-accent-coral tabular-nums">
+                      <span className="mr-0.5">₩</span>{formatNumber(expense.amount)}
+                    </p>
                   </div>
 
-                  {/* 하단: 이력(선택) + 금액 */}
+                  {/* 하단: 이력(선택) + 일시정지/편집/삭제(44px 터치 영역) */}
                   <div className="flex items-center gap-2 mt-3 pt-3 border-t border-[var(--border)]">
                     {expense.history.length > 0 && (
                       <button
@@ -344,9 +321,35 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                         <MdHistory className="text-sm" /> 이력
                       </button>
                     )}
-                    <p className="text-xl sm:text-2xl font-bold text-accent-coral tabular-nums ml-auto">
-                      <span className="mr-0.5">₩</span>{formatNumber(expense.amount)}
-                    </p>
+                    <div className="ml-auto flex items-center gap-1">
+                      <button
+                        onClick={() => handleToggleActive(expense)}
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] text-text-muted hover:bg-bg-card hover:text-text-secondary transition-colors cursor-pointer"
+                        title={expense.isActive ? '일시정지' : '재개'}
+                        aria-label={expense.isActive ? '일시정지' : '재개'}
+                      >
+                        {expense.isActive ? <MdPause className="text-lg" /> : <MdPlayArrow className="text-lg" />}
+                      </button>
+                      <button
+                        onClick={() => {
+                          setSelectedExpense(expense);
+                          setIsEditModalOpen(true);
+                        }}
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] text-text-muted hover:bg-bg-card hover:text-text-secondary transition-colors cursor-pointer"
+                        title="편집"
+                        aria-label="편집"
+                      >
+                        <MdEdit className="text-lg" />
+                      </button>
+                      <button
+                        onClick={() => setDeleteTargetExpense(expense)}
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] text-text-muted hover:bg-bg-card hover:text-accent-coral transition-colors cursor-pointer"
+                        title="삭제"
+                        aria-label="삭제"
+                      >
+                        <MdDelete className="text-lg" />
+                      </button>
+                    </div>
                   </div>
 
                   {/* 금액 변경 이력 (확장) */}

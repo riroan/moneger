@@ -3,13 +3,14 @@
 import { memo, useMemo } from 'react';
 import { formatNumber } from '@/utils/formatters';
 import { CurrencyDisplay } from '@/components/transactions/TransactionItem';
+import { formatSignedCurrency } from '@moneger/shared';
 import { FaMoneyBillWave, FaCreditCard, FaWallet, FaChartLine } from 'react-icons/fa';
 
 // 아이콘 컴포넌트를 밖에서 정의하여 재생성 방지
-const IncomeIcon = <FaMoneyBillWave className="text-white text-xl sm:text-2xl" />;
-const ExpenseIcon = <FaCreditCard className="text-white text-xl sm:text-2xl" />;
-const SavingsIcon = <FaChartLine className="text-white text-xl sm:text-2xl" />;
-const BalanceIcon = <FaWallet className="text-white text-xl sm:text-2xl" />;
+const IncomeIcon = <FaMoneyBillWave className="text-white text-base sm:text-2xl" />;
+const ExpenseIcon = <FaCreditCard className="text-white text-base sm:text-2xl" />;
+const SavingsIcon = <FaChartLine className="text-white text-base sm:text-2xl" />;
+const BalanceIcon = <FaWallet className="text-white text-base sm:text-2xl" />;
 
 interface SummaryCardsProps {
   totalIncome: number;
@@ -82,7 +83,12 @@ function SummaryCards({
       icon: BalanceIcon,
       label: '잔액',
       amount: `${balance >= 0 ? '' : '-'}₩${formatNumber(Math.abs(balance))}`,
-      change: `지난달 대비 ${balanceDiff >= 0 ? '+' : '-'}₩${formatNumber(Math.abs(balanceDiff))}`,
+      // 금액은 한 덩어리로: 좁은 카드에서 '+'와 '₩635,300'이 두 줄로 갈라지지 않게
+      change: (
+        <>
+          지난달 대비 <span className="whitespace-nowrap">{formatSignedCurrency(balanceDiff)}</span>
+        </>
+      ),
       positive: balanceDiff >= 0,
       iconBg: 'bg-accent-purple',
       barColor: 'bg-accent-purple',
@@ -92,7 +98,8 @@ function SummaryCards({
 
   return (
     <div
-      className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6"
+      // 모바일 2×2: 한 줄에 카드 하나씩 쌓으면 요약 4장이 첫 화면을 거의 다 차지했다
+      className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6"
     >
       {cards.map((card, i) => {
         const handleClick = card.type === 'income' ? onIncomeClick : card.type === 'expense' ? onExpenseClick : card.type === 'balance' ? onBalanceClick : card.type === 'savings' ? onSavingsClick : undefined;
@@ -101,27 +108,29 @@ function SummaryCards({
           <div
             key={card.type}
             onClick={handleClick}
-            className={`bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] relative overflow-hidden transition-all hover:translate-y-[-4px] hover:shadow-[0_20px_40px_rgba(0,0,0,0.3)] animate-[fadeInUp_0.6s_ease-out_backwards] cursor-pointer pt-6 px-4 pb-5`}
+            className={`bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] relative overflow-hidden transition-all hover:translate-y-[-4px] hover:shadow-[0_20px_40px_rgba(0,0,0,0.3)] animate-[fadeInUp_0.6s_ease-out_backwards] cursor-pointer p-3 pb-4 sm:pt-6 sm:px-4 sm:pb-5`}
             style={{ animationDelay: `${(i + 1) * 100}ms` }}
           >
-            <div className="flex items-center gap-4">
+            {/* 모바일: 그리드 [아이콘 라벨] / 금액 / 뱃지 — 내용 래퍼를 contents로 풀어 라벨이 아이콘 옆에 온다.
+                sm 이상: 아이콘 | 오른쪽 정렬 내용(기존). 라벨은 한 번만 렌더(스크린리더 중복 방지). */}
+            <div className="grid grid-cols-[auto_1fr] items-center gap-2 sm:flex sm:flex-row sm:gap-4">
               {/* 아이콘 */}
               <div
-                className={`w-12 h-12 sm:w-14 sm:h-14 rounded-[10px] sm:rounded-[12px] flex items-center justify-center text-xl sm:text-2xl flex-shrink-0 ${card.iconBg}`}
+                className={`w-8 h-8 sm:w-14 sm:h-14 rounded-lg sm:rounded-[12px] flex items-center justify-center text-base sm:text-2xl flex-shrink-0 ${card.iconBg}`}
               >
                 {card.icon}
               </div>
 
               {/* 내용 */}
-              <div className="flex-1 text-right">
-                <p className="text-text-secondary text-sm mb-1">
+              <div className="contents sm:block sm:min-w-0 sm:flex-1 sm:text-right">
+                <p className="text-text-secondary text-sm sm:mb-1">
                   {card.label}
                 </p>
-                <p className="text-text-primary text-xl font-bold tracking-tight mb-1">
+                <p className="col-span-2 text-text-primary text-base min-[360px]:text-lg sm:text-xl font-bold tracking-tight tabular-nums whitespace-nowrap sm:mb-1">
                   <CurrencyDisplay amount={card.amount} />
                 </p>
                 <div
-                  className={`inline-flex items-center justify-center rounded-full text-xs font-medium py-1.5 px-3 ${card.badgeClass}`}
+                  className={`col-span-2 justify-self-start inline-block rounded-lg sm:rounded-full text-xs font-medium py-1 px-2 sm:py-1.5 sm:px-3 ${card.badgeClass}`}
                 >
                   {card.change}
                 </div>

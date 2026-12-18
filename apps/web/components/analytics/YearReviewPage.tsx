@@ -104,7 +104,7 @@ function CategoryList({ categories, showYoY }: { categories: YearReviewCategory[
       {categories.length > CATEGORY_PREVIEW && (
         <button
           onClick={() => setExpanded((v) => !v)}
-          className="mt-2 w-full text-xs text-text-muted hover:text-text-secondary bg-bg-secondary hover:bg-bg-card-hover rounded-lg transition-colors py-1.5 px-2.5 cursor-pointer"
+          className="mt-2 w-full text-sm text-text-muted hover:text-text-secondary bg-bg-secondary hover:bg-bg-card-hover rounded-lg transition-colors min-h-11 px-3.5 cursor-pointer"
         >
           {expanded ? '접기' : `${categories.length - CATEGORY_PREVIEW}개 더 보기`}
         </button>

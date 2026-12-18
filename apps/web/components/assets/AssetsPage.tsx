@@ -879,7 +879,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           </Link>
           <div className="flex flex-1 items-center justify-between bg-bg-card border border-[var(--border)] rounded-xl relative select-none py-2 px-3 gap-1 sm:flex-none sm:justify-start sm:gap-2">
             <button
-              className="text-text-secondary hover:text-text-primary transition-colors text-sm sm:text-lg cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+              className="tap-target text-text-secondary hover:text-text-primary transition-colors text-sm sm:text-lg cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
               aria-label="이전 달"
               onClick={() => setMonth((value) => moveMonth(value, -1))}
             >
@@ -889,7 +889,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
               {fullMonthLabel(month)}
             </span>
             <button
-              className="text-text-secondary hover:text-text-primary transition-colors text-sm sm:text-lg cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+              className="tap-target text-text-secondary hover:text-text-primary transition-colors text-sm sm:text-lg cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
               aria-label="다음 달"
               disabled={month >= currentMonthKey()}
               onClick={() => setMonth((value) => moveMonth(value, 1))}

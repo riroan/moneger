@@ -281,7 +281,7 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
             {canAddGroup ? (
               <button
                 onClick={() => setIsAddModalOpen(true)}
-                className="text-xs sm:text-sm text-text-muted hover:text-text-secondary transition-colors cursor-pointer flex items-center gap-1"
+                className="tap-target text-xs sm:text-sm text-text-muted hover:text-text-secondary transition-colors cursor-pointer flex items-center gap-1"
               >
                 <FaPlus className="text-xs" /> 추가
               </button>

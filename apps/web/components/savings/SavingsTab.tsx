@@ -384,7 +384,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
             {canAddGoal ? (
               <button
                 onClick={() => setIsAddModalOpen(true)}
-                className="text-xs sm:text-sm text-text-muted hover:text-text-secondary transition-colors cursor-pointer flex items-center gap-1"
+                className="tap-target text-xs sm:text-sm text-text-muted hover:text-text-secondary transition-colors cursor-pointer flex items-center gap-1"
               >
                 <FaPlus className="text-xs" /> 목표 추가
               </button>
@@ -495,20 +495,20 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                       <div className="flex items-center justify-end gap-1">
                         <button
                           onClick={(e) => handleDepositClick(e, goal)}
-                          className="text-xs sm:text-sm text-accent-mint rounded-[8px] hover:opacity-80 transition-colors cursor-pointer flex items-center gap-1 py-1.5 px-3 bg-emerald-400/15 whitespace-nowrap shrink-0"
+                          className="min-h-11 text-sm text-accent-mint rounded-[10px] hover:opacity-80 transition-colors cursor-pointer flex items-center gap-1 px-3.5 bg-accent-mint/15 whitespace-nowrap shrink-0"
                         >
                           <FaPlus className="text-xs" /> 저축하기
                         </button>
                         <button
                           onClick={() => handleGoalClick(goal)}
-                          className="p-1.5 rounded-[8px] text-text-muted hover:text-text-secondary transition-colors cursor-pointer"
+                          className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] text-text-muted hover:bg-bg-card hover:text-text-secondary transition-colors cursor-pointer"
                           title="편집"
                         >
                           <MdEdit className="text-base" />
                         </button>
                         <button
                           onClick={() => setDeleteTargetGoal(goal)}
-                          className="p-1.5 rounded-[8px] text-text-muted hover:text-accent-coral transition-colors cursor-pointer"
+                          className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] text-text-muted hover:bg-bg-card hover:text-accent-coral transition-colors cursor-pointer"
                           title="삭제"
                         >
                           <MdDelete className="text-base" />
@@ -530,7 +530,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                         상단 구분선으로 액션 영역과 분리. */}
                     <button
                       onClick={() => toggleExpand(goal.id)}
-                      className="mt-3 w-full flex items-center justify-center gap-1 text-xs text-text-muted hover:text-text-secondary transition-colors cursor-pointer border-t border-[var(--border)] pt-3 pb-1"
+                      className="mt-3 w-full min-h-11 flex items-center justify-center gap-1 text-sm text-text-muted hover:text-text-secondary transition-colors cursor-pointer border-t border-[var(--border)] pt-3 pb-1"
                       aria-expanded={expanded}
                     >
                       입금 내역

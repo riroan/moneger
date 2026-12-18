@@ -113,7 +113,7 @@ export default function LoansTab() {
               setIsFormOpen(true);
             }}
             aria-label="대출 추가"
-            className="text-xs sm:text-sm text-text-muted hover:text-text-secondary transition-colors cursor-pointer flex items-center gap-1"
+            className="tap-target text-xs sm:text-sm text-text-muted hover:text-text-secondary transition-colors cursor-pointer flex items-center gap-1"
           >
             <FaPlus className="text-xs" /> 추가
           </button>
@@ -172,7 +172,7 @@ export default function LoansTab() {
                     <button
                       type="button"
                       onClick={() => setExtendLoan(loan)}
-                      className="text-xs text-text-muted hover:text-text-secondary bg-bg-card hover:bg-bg-card-hover rounded-lg transition-colors py-1.5 px-2.5 cursor-pointer"
+                      className="text-sm text-text-muted hover:text-text-secondary bg-bg-card hover:bg-bg-card-hover rounded-lg transition-colors min-h-11 px-3.5 cursor-pointer"
                     >
                       연장
                     </button>
@@ -182,7 +182,7 @@ export default function LoansTab() {
                         setFormLoan(loan);
                         setIsFormOpen(true);
                       }}
-                      className="text-xs text-text-muted hover:text-text-secondary bg-bg-card hover:bg-bg-card-hover rounded-lg transition-colors py-1.5 px-2.5 cursor-pointer"
+                      className="text-sm text-text-muted hover:text-text-secondary bg-bg-card hover:bg-bg-card-hover rounded-lg transition-colors min-h-11 px-3.5 cursor-pointer"
                     >
                       수정
                     </button>
@@ -191,7 +191,7 @@ export default function LoansTab() {
                         <button
                           type="button"
                           onClick={() => handleDelete(loan.id)}
-                          className="text-xs text-accent-coral bg-accent-coral/15 rounded-lg transition-colors py-1.5 px-2.5 cursor-pointer"
+                          className="text-sm text-accent-coral bg-accent-coral/15 rounded-lg transition-colors min-h-11 px-3.5 cursor-pointer"
                         >
                           정말 삭제
                         </button>
@@ -207,7 +207,7 @@ export default function LoansTab() {
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(loan.id)}
-                        className="text-xs text-text-muted hover:text-accent-coral transition-colors py-1.5 px-1.5 cursor-pointer"
+                        className="min-h-11 text-sm text-text-muted hover:text-accent-coral transition-colors px-3 cursor-pointer"
                       >
                         삭제
                       </button>

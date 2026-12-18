@@ -230,7 +230,7 @@ export default function DashboardTab({
               </h2>
               <button
                 onClick={onViewAllTransactions}
-                className="text-xs sm:text-sm text-text-muted hover:text-text-secondary transition-colors cursor-pointer"
+                className="tap-target text-xs sm:text-sm text-text-muted hover:text-text-secondary transition-colors cursor-pointer"
               >
                 전체보기 →
               </button>

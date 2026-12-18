@@ -75,7 +75,7 @@ function RecurringAlertBanner() {
         </div>
         <button
           onClick={() => setDismissed(true)}
-          className="text-text-muted hover:text-text-secondary transition-colors ml-2 p-1 cursor-pointer"
+          className="tap-target text-text-muted hover:text-text-secondary transition-colors ml-2 p-1 cursor-pointer"
           aria-label="알림 닫기"
         >
           <MdClose className="text-base" />

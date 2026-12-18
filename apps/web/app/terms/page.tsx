@@ -44,7 +44,7 @@ export default function TermsPage() {
             {userId ? (
               <button aria-label="홈으로"
                 onClick={() => router.push('/')}
-                className="w-9 h-9 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-gradient-to-br from-accent-purple to-accent-coral flex items-center justify-center font-semibold text-sm sm:text-base cursor-pointer transition-transform hover:scale-105"
+                className="tap-target w-9 h-9 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-gradient-to-br from-accent-purple to-accent-coral flex items-center justify-center font-semibold text-sm sm:text-base cursor-pointer transition-transform hover:scale-105"
               >
                 {userName ? userName.charAt(0) : (userEmail ? userEmail.charAt(0) : '?')}
               </button>
@@ -52,7 +52,7 @@ export default function TermsPage() {
               <>
                 <button role="switch" aria-checked={theme === 'dark'} aria-label="다크 모드"
                   onClick={toggleTheme}
-                  className="w-9 h-9 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-bg-card border border-[var(--border)] flex items-center justify-center cursor-pointer transition-all hover:bg-bg-card-hover"
+                  className="tap-target w-9 h-9 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-bg-card border border-[var(--border)] flex items-center justify-center cursor-pointer transition-all hover:bg-bg-card-hover"
                 >
                   {theme === 'dark' ? (
                     <MdDarkMode className="text-lg sm:text-xl text-text-secondary" />
