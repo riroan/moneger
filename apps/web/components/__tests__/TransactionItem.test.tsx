@@ -107,4 +107,24 @@ describe('TransactionItem', () => {
     // Check that plus sign exists
     expect(screen.getByText('+')).toBeInTheDocument();
   });
+
+  it('onClick이 있으면 키보드(Enter·Space)로도 연다', () => {
+    const handleClick = jest.fn();
+    render(<TransactionItem transaction={mockExpenseTransaction} onClick={handleClick} />);
+    const row = screen.getByRole('button');
+    fireEvent.keyDown(row, { key: 'Enter' });
+    fireEvent.keyDown(row, { key: ' ' });
+    expect(handleClick).toHaveBeenCalledTimes(2);
+  });
+
+  it('onClick이 없으면 버튼 역할을 주지 않는다', () => {
+    render(<TransactionItem transaction={mockExpenseTransaction} />);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('timeOnly면 날짜 없이 시각만', () => {
+    render(<TransactionItem transaction={mockExpenseTransaction} timeOnly />);
+    expect(screen.queryByText(/2024\./)).not.toBeInTheDocument();
+    expect(screen.getByText(/^\d{2}:\d{2}$/)).toBeInTheDocument();
+  });
 });

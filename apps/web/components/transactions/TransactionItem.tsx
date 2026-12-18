@@ -9,6 +9,8 @@ import type { TransactionWithCategory } from '@/types';
 interface TransactionItemProps {
   transaction: TransactionWithCategory;
   onClick?: () => void;
+  /** 날짜별 머리글 아래에선 시각만 보여 준다 */
+  timeOnly?: boolean;
 }
 
 /**
@@ -28,7 +30,7 @@ const CurrencyDisplay = memo(({ amount }: { amount: string }) => {
 
 CurrencyDisplay.displayName = 'CurrencyDisplay';
 
-function TransactionItem({ transaction: tx, onClick }: TransactionItemProps) {
+function TransactionItem({ transaction: tx, onClick, timeOnly = false }: TransactionItemProps) {
   const isSavings = !!tx.savingsGoalId;
   const isRecurring = !!tx.recurringExpenseId;
 
@@ -36,8 +38,19 @@ function TransactionItem({ transaction: tx, onClick }: TransactionItemProps) {
 
   return (
     <div
-      className="rounded-[12px] sm:rounded-[14px] transition-colors cursor-pointer hover:opacity-80 p-3 bg-bg-card-hover"
+      className="rounded-[12px] sm:rounded-[14px] transition-colors cursor-pointer hover:opacity-80 active:opacity-70 p-3 bg-bg-card-hover focus-visible:outline-2 focus-visible:outline-accent-blue"
       onClick={onClick}
+      // 눌러서 수정하는 행이라 키보드로도 열 수 있게(KRDS: 클릭 가능한 요소는 초점·Enter/Space)
+      {...(onClick && {
+        role: 'button',
+        tabIndex: 0,
+        onKeyDown: (e: React.KeyboardEvent) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onClick();
+          }
+        },
+      })}
     >
       <div className="flex items-center">
         {/* 아이콘 */}
@@ -71,7 +84,7 @@ function TransactionItem({ transaction: tx, onClick }: TransactionItemProps) {
           </div>
           {/* 하단: 시간 + 카테고리 */}
           <div className="flex items-center justify-between text-xs sm:text-sm text-text-muted">
-            <span>{formatDate(tx.date)}</span>
+            <span className="tabular-nums">{timeOnly ? formatDate(tx.date).split(' ')[1] : formatDate(tx.date)}</span>
             <span className="inline-flex items-center gap-1">
               {isRecurring && !isSavings && (
                 <span className="text-xs font-medium bg-accent-coral/15 text-accent-coral px-1.5 py-0.5 rounded-full">정기</span>

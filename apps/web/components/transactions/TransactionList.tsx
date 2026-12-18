@@ -2,6 +2,7 @@
 
 import { forwardRef, useMemo } from 'react';
 import TransactionItem from './TransactionItem';
+import { formatNumber } from '@/utils/formatters';
 import type { TransactionWithCategory } from '@/types';
 
 interface TransactionListProps {
@@ -23,6 +24,22 @@ const formatDateHeader = (dateString: string) => {
   const dayOfWeek = DAY_NAMES[date.getDay()];
   return `${month}월 ${day}일 (${dayOfWeek})`;
 };
+
+/** 날짜 머리글 오른쪽의 그날 합계 — 수입·지출(저축 포함)이 있을 때만 */
+function DayTotals({ transactions }: { transactions: TransactionWithCategory[] }) {
+  let income = 0;
+  let expense = 0;
+  for (const tx of transactions) {
+    if (tx.type === 'INCOME') income += tx.amount;
+    else expense += tx.amount;
+  }
+  return (
+    <span className="flex gap-2 tabular-nums whitespace-nowrap text-text-muted">
+      {income > 0 && <span className="text-accent-mint">+{formatNumber(income)}</span>}
+      {expense > 0 && <span>-{formatNumber(expense)}</span>}
+    </span>
+  );
+}
 
 const TransactionList = forwardRef<HTMLDivElement, TransactionListProps>(
   ({ transactions, isLoading, hasMore = false, emptyMessage = '거래 내역이 없습니다', onTransactionClick, showDateHeaders = false }, ref) => {
@@ -74,8 +91,9 @@ const TransactionList = forwardRef<HTMLDivElement, TransactionListProps>(
         <div className="flex flex-col gap-4">
           {groupedTransactions.map((group) => (
             <div key={group.date}>
-              <div className="text-xs text-text-muted mb-2 ml-1">
-                {formatDateHeader(group.date)}
+              <div className="flex items-baseline justify-between gap-3 mb-2 px-1 text-xs">
+                <h3 className="font-semibold text-text-secondary">{formatDateHeader(group.date)}</h3>
+                <DayTotals transactions={group.transactions} />
               </div>
               <div className="flex flex-col gap-2">
                 {group.transactions.map((tx) => (
@@ -83,6 +101,7 @@ const TransactionList = forwardRef<HTMLDivElement, TransactionListProps>(
                     key={tx.id}
                     transaction={tx}
                     onClick={() => onTransactionClick(tx)}
+                    timeOnly
                   />
                 ))}
               </div>

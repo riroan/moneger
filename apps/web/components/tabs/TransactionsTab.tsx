@@ -193,6 +193,8 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
               : '거래 내역이 없습니다'
           }
           onTransactionClick={onTransactionClick}
+          // 날짜순일 때만 날짜별로 묶는다(금액순이면 날짜가 섞여 머리글이 의미 없음)
+          showDateHeaders={sortOrder === 'recent' || sortOrder === 'oldest'}
         />
       </div>
     </div>
