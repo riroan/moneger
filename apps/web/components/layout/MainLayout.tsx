@@ -49,6 +49,8 @@ export default function MainLayout({ children, requiredFeature }: MainLayoutProp
 
   // Category store
   const categories = useCategoryStore((state) => state.categories);
+  const isCategoriesLoading = useCategoryStore((state) => state.isLoading);
+  const fetchCategories = useCategoryStore((state) => state.fetchCategories);
 
   // Hooks
   const { refreshData } = useDashboardData();
@@ -62,6 +64,14 @@ export default function MainLayout({ children, requiredFeature }: MainLayoutProp
     useTransactionHandlers({
       onSuccess: refreshData,
     });
+
+  // 카테고리는 대시보드 bootstrap에서만 채워진다. 다른 페이지로 바로 들어오면(PWA 재실행·딥링크)
+  // 비어 있어 내역 추가가 불가능했다(카테고리 필수) → 추가·수정 시트를 열 때 비어 있으면 불러온다.
+  useEffect(() => {
+    if (!userId || categories.length > 0 || isCategoriesLoading) return;
+    if (!isTransactionModalOpen && !isEditModalOpen) return;
+    fetchCategories(userId);
+  }, [userId, categories.length, isCategoriesLoading, isTransactionModalOpen, isEditModalOpen, fetchCategories]);
 
   // Initialize auth on mount
   useEffect(() => {

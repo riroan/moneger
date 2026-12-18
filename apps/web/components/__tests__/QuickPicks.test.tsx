@@ -108,6 +108,19 @@ describe('QuickPicks (거래 추가 폼의 최근 기록)', () => {
     expect(onSubmit.mock.calls[0][0]).toMatchObject({ type: 'INCOME', categoryId: 'c-sal', groupId: '' });
   });
 
+  it('저장이 실패하면(onSubmit이 false) 입력한 내용을 지우지 않는다', async () => {
+    mockFetch(picks);
+    const onSubmit = renderForm();
+    onSubmit.mockResolvedValue(false);
+
+    fireEvent.click(await screen.findByRole('button', { name: /도시락/ }));
+    fireEvent.click(screen.getByRole('button', { name: '추가' }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(screen.getByDisplayValue('도시락')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('6,500')).toBeInTheDocument();
+  });
+
   it('후보가 없으면 영역을 그리지 않는다', async () => {
     mockFetch([]);
     renderForm();

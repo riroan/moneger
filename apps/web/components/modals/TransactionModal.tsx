@@ -8,7 +8,8 @@ import type { TransactionFormData } from '@/hooks/useTransactionForm';
 interface TransactionModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (data: TransactionFormData) => Promise<void>;
+  /** false를 돌려주면 저장 실패 — 추가 폼은 입력을 지우지 않는다 */
+  onSubmit: (data: TransactionFormData) => Promise<boolean | void>;
   categories: Category[];
   userId: string;
   isSubmitting: boolean;

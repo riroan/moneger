@@ -25,8 +25,9 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
     notifyTransactionChange,
   } = useModalStore();
 
-  const handleSubmitTransaction = useCallback(async (data: TransactionFormData) => {
-    if (!userId) return;
+  // 성공 여부를 돌려준다 — 폼은 false일 때 입력을 지우지 않는다(실패했는데 다시 다 쳐야 하던 문제).
+  const handleSubmitTransaction = useCallback(async (data: TransactionFormData): Promise<boolean> => {
+    if (!userId) return false;
 
     setSubmitting(true);
     try {
@@ -45,15 +46,17 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
       notifyTransactionChange();
       if (onSuccess) await onSuccess();
       if (onAllTransactionsRefresh) onAllTransactionsRefresh();
+      return true;
     } catch (error) {
       showToast(error instanceof Error ? error.message : '거래 추가에 실패했습니다', 'error');
+      return false;
     } finally {
       setSubmitting(false);
     }
   }, [userId, setSubmitting, closeTransactionModal, notifyTransactionChange, onSuccess, onAllTransactionsRefresh, showToast]);
 
-  const handleEditTransaction = useCallback(async (data: TransactionFormData) => {
-    if (!userId || !editingTransaction) return;
+  const handleEditTransaction = useCallback(async (data: TransactionFormData): Promise<boolean> => {
+    if (!userId || !editingTransaction) return false;
 
     setSubmitting(true);
     try {
@@ -72,8 +75,10 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
       notifyTransactionChange();
       if (onSuccess) await onSuccess();
       if (onAllTransactionsRefresh) onAllTransactionsRefresh();
+      return true;
     } catch (error) {
       showToast(error instanceof Error ? error.message : '거래 수정에 실패했습니다', 'error');
+      return false;
     } finally {
       setSubmitting(false);
     }
