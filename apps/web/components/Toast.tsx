@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { useToast, ToastType, toastDurationMs } from '@/contexts/ToastContext';
+import { useToast, ToastType, toastDurationMs, type ToastAction } from '@/contexts/ToastContext';
 
 // Tailwind `dark:`는 OS 설정을 따라 앱의 data-theme 토글을 무시하므로 토큰만 쓴다.
 const toastStyles: Record<ToastType, { border: string; icon: string }> = {
@@ -34,10 +34,11 @@ interface ToastItemProps {
   id: string;
   message: string;
   type: ToastType;
+  action?: ToastAction;
   onRemove: (id: string) => void;
 }
 
-function ToastItem({ id, message, type, onRemove }: ToastItemProps) {
+function ToastItem({ id, message, type, action, onRemove }: ToastItemProps) {
   const [isVisible, setIsVisible] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
   const style = toastStyles[type];
@@ -49,13 +50,13 @@ function ToastItem({ id, message, type, onRemove }: ToastItemProps) {
     // 유형별 노출 시간 뒤 사라지는 애니메이션 시작 (정보 2.5초, 오류·경고 4초)
     const hideTimer = setTimeout(() => {
       setIsLeaving(true);
-    }, toastDurationMs(type));
+    }, toastDurationMs(type, !!action));
 
     return () => {
       clearTimeout(showTimer);
       clearTimeout(hideTimer);
     };
-  }, [type]);
+  }, [type, action]);
 
   const handleAnimationEnd = () => {
     if (isLeaving) {
@@ -77,11 +78,23 @@ function ToastItem({ id, message, type, onRemove }: ToastItemProps) {
     >
       <span className={`text-lg ${style.icon}`} aria-hidden>{toastIcons[type]}</span>
       <p className="text-sm text-text-primary">{message}</p>
+      {action && (
+        <button
+          type="button"
+          onClick={() => {
+            action.onClick();
+            setIsLeaving(true);
+          }}
+          className="ml-auto min-h-11 shrink-0 cursor-pointer px-2 text-sm font-semibold text-accent-blue hover:underline"
+        >
+          {action.label}
+        </button>
+      )}
       <button
         onClick={() => {
           setIsLeaving(true);
         }}
-        className="-my-2 -mr-2 ml-auto inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center text-text-muted transition-colors hover:text-text-secondary"
+        className={`-my-2 -mr-2 ${action ? '' : 'ml-auto'} inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center text-text-muted transition-colors hover:text-text-secondary`}
         aria-label="알림 닫기"
       >
         ✕
@@ -105,6 +118,7 @@ export function ToastContainer() {
           id={toast.id}
           message={toast.message}
           type={toast.type}
+          action={toast.action}
           onRemove={removeToast}
         />
       ))}

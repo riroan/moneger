@@ -103,6 +103,26 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
       notifyTransactionChange();
       if (onSuccess) await onSuccess();
       if (onAllTransactionsRefresh) onAllTransactionsRefresh();
+
+      // 실수 삭제 되돌리기(KRDS 스낵바) — 서버는 삭제 후 10분 안에만 복구를 받는다
+      const deletedId = editingTransaction.id;
+      showToast('내역을 삭제했어요', 'info', {
+        action: {
+          label: '되돌리기',
+          onClick: async () => {
+            try {
+              const res = await fetch(`/api/transactions/${deletedId}/restore`, { method: 'POST' });
+              if (!res.ok) throw new Error((await res.json()).error);
+              notifyTransactionChange();
+              if (onSuccess) await onSuccess();
+              if (onAllTransactionsRefresh) onAllTransactionsRefresh();
+              showToast('삭제를 되돌렸어요', 'success');
+            } catch (e) {
+              showToast(e instanceof Error && e.message ? e.message : '되돌리지 못했습니다', 'error');
+            }
+          },
+        },
+      });
     } catch (error) {
       showToast(error instanceof Error ? error.message : '거래 삭제에 실패했습니다', 'error');
     } finally {

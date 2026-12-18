@@ -165,6 +165,38 @@ export async function deleteTransaction(
   });
 }
 
+/** 삭제 직후 '되돌리기'를 허용하는 시간. 휴지통이 아니라 실수 취소용이다. */
+export const RESTORE_WINDOW_MS = 10 * 60 * 1000;
+
+/**
+ * 방금 삭제한 거래 되돌리기 — deleteTransaction의 역순(삭제 표시 해제 · 일별 잔액 재계산 · 저축 목표 금액 복구).
+ * RESTORE_WINDOW_MS 안에 삭제된 본인 거래만 대상. 없으면 null.
+ */
+export async function restoreTransaction(id: string, userId: string, now: Date = new Date()) {
+  const deleted = await prisma.transaction.findFirst({
+    where: { id, userId, deletedAt: { not: null, gte: new Date(now.getTime() - RESTORE_WINDOW_MS) } },
+    select: { id: true, date: true, amount: true, savingsGoalId: true },
+  });
+  if (!deleted) return null;
+
+  return prisma.$transaction(async (tx) => {
+    const restored = await tx.transaction.update({
+      where: { id },
+      data: { deletedAt: null },
+    });
+
+    await updateDailyBalanceInTransaction(tx, userId, deleted.date);
+
+    if (deleted.savingsGoalId) {
+      await tx.savingsGoal.update({
+        where: { id: deleted.savingsGoalId },
+        data: { currentAmount: { increment: deleted.amount } },
+      });
+    }
+    return restored;
+  });
+}
+
 /**
  * 거래 조회 (존재 확인용)
  */

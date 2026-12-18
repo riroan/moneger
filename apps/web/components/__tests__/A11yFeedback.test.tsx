@@ -23,9 +23,13 @@ describe('ThemeSwitch (KRDS 토글 스위치)', () => {
   });
 });
 
-function Trigger({ message, type }: { message: string; type: ToastType }) {
+function Trigger({ message, type, onAction }: { message: string; type: ToastType; onAction?: () => void }) {
   const { showToast } = useToast();
-  return <button onClick={() => showToast(message, type)}>show</button>;
+  return (
+    <button onClick={() => showToast(message, type, onAction ? { action: { label: '되돌리기', onClick: onAction } } : undefined)}>
+      show
+    </button>
+  );
 }
 
 function renderToast(type: ToastType) {
@@ -68,5 +72,20 @@ describe('Toast (KRDS 토스트)', () => {
   it('닫기 버튼에 이름이 있다', () => {
     renderToast('info');
     expect(screen.getByRole('button', { name: '알림 닫기' })).toBeInTheDocument();
+  });
+
+  it('행동 버튼(되돌리기)이 있으면 누를 수 있고, 읽고 누를 시간만큼 더 오래 남는다', () => {
+    const onAction = jest.fn();
+    render(
+      <ToastProvider>
+        <Trigger message="내역을 삭제했어요" type="info" onAction={onAction} />
+        <ToastContainer />
+      </ToastProvider>
+    );
+    fireEvent.click(screen.getByText('show'));
+
+    act(() => jest.advanceTimersByTime(4000));
+    fireEvent.click(screen.getByRole('button', { name: '되돌리기' }));
+    expect(onAction).toHaveBeenCalledTimes(1);
   });
 });
