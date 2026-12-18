@@ -984,8 +984,8 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           </div>
           {current.liabilityKrw > 0 && (
             <div className="mt-3 tabular-nums text-sm font-semibold text-text-muted">
-              부채 {formatSignedCurrency(-current.liabilityKrw)} · 순자산{' '}
-              {money(current.totalAssetKrw - current.liabilityKrw)}
+              <span className="whitespace-nowrap">부채 {formatSignedCurrency(-current.liabilityKrw)}</span> ·{' '}
+              <span className="whitespace-nowrap">순자산 {money(current.totalAssetKrw - current.liabilityKrw)}</span>
             </div>
           )}
           <div className="mt-5 flex flex-wrap items-center gap-3">

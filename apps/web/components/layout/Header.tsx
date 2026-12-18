@@ -105,7 +105,7 @@ export default function Header({
 
   return (
     <header
-      className="flex justify-between items-center animate-[fadeInDown_0.6s_ease-out] mb-6"
+      className="relative flex justify-between items-center animate-[fadeInDown_0.6s_ease-out] mb-6"
     >
       <div
         onClick={() => {
@@ -134,7 +134,7 @@ export default function Header({
         {plan && <span className="hidden sm:block"><PlanBadge plan={plan} /></span>}
 
         {showDatePicker && (
-          <div ref={datePickerRef} className="flex items-center bg-bg-card border border-[var(--border)] rounded-xl relative select-none py-2 px-3 gap-2">
+          <div ref={datePickerRef} className="flex items-center bg-bg-card border border-[var(--border)] rounded-xl sm:relative select-none py-2 px-3 gap-2">
             <button aria-label="이전 달"
               onClick={onPreviousMonth}
               disabled={isPreviousMonthDisabled()}
@@ -156,10 +156,11 @@ export default function Header({
               ▶
             </button>
 
-            {/* 모바일은 날짜 버튼이 화면 오른쪽 끝에 있어 가운데 정렬하면 팝업이 오른쪽으로 잘린다 → 오른쪽 끝 정렬 */}
+            {/* 모바일은 날짜 버튼 기준으로 정렬하면 화면 밖으로 나간다(가운데: 오른쪽, 오른쪽 끝: '더 큰 텍스트' 320px에서 왼쪽).
+                모바일에선 날짜 묶음을 static으로 두어 헤더 전체 폭(relative)에 맞춰 오른쪽 정렬한다. */}
             {isDatePickerOpen && (
             <div
-              className="absolute top-full right-0 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 bg-bg-card border border-[var(--border)] rounded-[16px] z-50 select-none w-[min(320px,calc(100vw-2rem))] p-5 mt-0.5 shadow-2xl"
+              className="absolute top-full right-0 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 bg-bg-card border border-[var(--border)] rounded-[16px] z-50 select-none w-[min(320px,calc(100vw-2rem))] p-5 mt-2 sm:mt-0.5 shadow-2xl"
             >
               <div className="flex items-center justify-between mb-4">
                 <button aria-label="이전 해"

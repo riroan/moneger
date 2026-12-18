@@ -29,6 +29,12 @@ const CARD = 'min-w-0 rounded-[16px] border border-[var(--border)] bg-bg-card p-
 const NAV_BTN =
   'inline-flex h-11 w-11 items-center justify-center rounded-xl text-text-secondary transition-colors hover:bg-bg-card-hover hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70 disabled:cursor-not-allowed disabled:opacity-30 cursor-pointer';
 
+/** 표의 좁은 칸용 부호 축약 금액: +1,206만 / -296만 / 0 */
+function signedShort(value: number): string {
+  if (value === 0) return '0';
+  return `${value > 0 ? '+' : '-'}${shortMoney(Math.abs(value))}`;
+}
+
 function monthNumber(month: string): number {
   return Number(month.split('-')[1]);
 }
@@ -286,26 +292,26 @@ export default function AssetYearPage({ userId }: { userId: string }) {
             <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div className="rounded-xl bg-bg-secondary/60 p-3">
                 <dt className="text-xs text-text-muted">수입 합계</dt>
-                <dd className="mt-1 text-base font-semibold tabular-nums text-accent-mint sm:text-lg">
+                <dd className="mt-1 whitespace-nowrap text-sm font-semibold tabular-nums text-accent-mint min-[360px]:text-base sm:text-lg">
                   {formatCurrency(stats.income)}
                 </dd>
               </div>
               <div className="rounded-xl bg-bg-secondary/60 p-3">
                 <dt className="text-xs text-text-muted">지출 합계</dt>
-                <dd className="mt-1 text-base font-semibold tabular-nums text-accent-coral sm:text-lg">
+                <dd className="mt-1 whitespace-nowrap text-sm font-semibold tabular-nums text-accent-coral min-[360px]:text-base sm:text-lg">
                   {formatCurrency(stats.expense)}
                 </dd>
               </div>
               <div className="rounded-xl bg-bg-secondary/60 p-3">
                 <dt className="text-xs text-text-muted">저축 합계</dt>
-                <dd className="mt-1 text-base font-semibold tabular-nums text-accent-blue sm:text-lg">
+                <dd className="mt-1 whitespace-nowrap text-sm font-semibold tabular-nums text-accent-blue min-[360px]:text-base sm:text-lg">
                   {formatCurrency(stats.savings)}
                 </dd>
               </div>
               <div className="rounded-xl bg-bg-secondary/60 p-3">
                 <dt className="text-xs text-text-muted">수입 − 지출</dt>
                 <dd
-                  className={`mt-1 text-base font-semibold tabular-nums sm:text-lg ${
+                  className={`mt-1 whitespace-nowrap text-sm font-semibold tabular-nums min-[360px]:text-base sm:text-lg ${
                     stats.income - stats.expense >= 0 ? 'text-accent-mint' : 'text-accent-coral'
                   }`}
                 >
@@ -318,7 +324,7 @@ export default function AssetYearPage({ userId }: { userId: string }) {
           <section className={CARD}>
             <h2 className="mb-4 text-base font-semibold text-text-primary sm:text-lg">월별 자산</h2>
             <div className="-mx-1 overflow-x-auto">
-              <table className="w-full min-w-[280px] text-sm">
+              <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-[var(--border)] text-xs text-text-muted">
                     <th scope="col" className="py-2 pl-1 text-left font-medium">월</th>
@@ -344,7 +350,15 @@ export default function AssetYearPage({ userId }: { userId: string }) {
                               : 'text-accent-coral'
                         }`}
                       >
-                        {row.momDelta === null ? '—' : formatSignedCurrency(row.momDelta)}
+                        {row.momDelta === null ? (
+                          '—'
+                        ) : (
+                          <>
+                            {/* '더 큰 텍스트'(320px)에선 전체 금액이 카드 폭을 넘어 셋째 열이 잘린다 → 모바일은 축약 */}
+                            <span className="sm:hidden">{signedShort(row.momDelta)}</span>
+                            <span className="hidden sm:inline">{formatSignedCurrency(row.momDelta)}</span>
+                          </>
+                        )}
                       </td>
                     </tr>
                   ))}

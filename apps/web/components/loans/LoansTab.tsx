@@ -145,7 +145,9 @@ export default function LoansTab() {
                         )}
                       </div>
                       <p className="text-xs text-text-muted tabular-nums mt-1">
-                        연 {loan.interestRate}% · {dateOnly(loan.startDate)} → {dateOnly(loan.maturityDate)}
+                        연 {loan.interestRate}% ·{' '}
+                        <span className="whitespace-nowrap">{dateOnly(loan.startDate)}</span> →{' '}
+                        <span className="whitespace-nowrap">{dateOnly(loan.maturityDate)}</span>
                       </p>
                       {loan.note && <p className="text-xs text-text-muted mt-0.5">{loan.note}</p>}
                     </div>

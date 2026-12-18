@@ -97,6 +97,13 @@ html, body {
   max-width: 100vw;
 }
 
+/* 한국어 줄바꿈: 기본값은 음절 사이 어디서나 끊어 '연결하세/요', '삭제됩/니다'처럼 단어가 쪼개진다.
+   좁은 화면('더 큰 텍스트' 320px)에서 특히 잦다. 띄어쓰기 단위로만 끊고, 한 단어가 줄보다 길 때만 쪼갠다. */
+body {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
 /* iOS PWA / notch & Dynamic Island safe areas.
    With viewport-fit=cover + black-translucent, content can overlap the
    Dynamic Island unless we pad by env(safe-area-inset-*). */

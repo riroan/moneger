@@ -230,7 +230,7 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
         <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-5">
           <p className="text-xs sm:text-sm text-text-secondary mb-1.5">그룹 수</p>
-          <p className="text-lg sm:text-2xl font-bold text-text-primary whitespace-nowrap overflow-hidden">
+          <p className="text-base min-[360px]:text-lg sm:text-2xl font-bold tabular-nums text-text-primary whitespace-nowrap overflow-hidden">
             {groups.length}<span className="text-sm sm:text-base text-text-muted font-normal">개</span>
           </p>
           <p className="text-xs text-text-muted mt-1">
@@ -240,7 +240,7 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
 
         <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-5">
           <p className="text-xs sm:text-sm text-text-secondary mb-1.5">총 수입</p>
-          <p className="text-lg sm:text-2xl font-bold text-accent-mint whitespace-nowrap overflow-hidden">
+          <p className="text-base min-[360px]:text-lg sm:text-2xl font-bold tabular-nums text-accent-mint whitespace-nowrap overflow-hidden">
             <span className="mr-0.5">₩</span>{formatNumber(totalIncome)}
           </p>
           <p className="text-xs text-text-muted mt-1">
@@ -250,7 +250,7 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
 
         <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-5">
           <p className="text-xs sm:text-sm text-text-secondary mb-1.5">총 지출</p>
-          <p className="text-lg sm:text-2xl font-bold text-accent-coral whitespace-nowrap overflow-hidden">
+          <p className="text-base min-[360px]:text-lg sm:text-2xl font-bold tabular-nums text-accent-coral whitespace-nowrap overflow-hidden">
             <span className="mr-0.5">₩</span>{formatNumber(totalExpense)}
           </p>
           <p className="text-xs text-text-muted mt-1">
@@ -260,7 +260,7 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
 
         <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-5">
           <p className="text-xs sm:text-sm text-text-secondary mb-1.5">잔액</p>
-          <p className={`text-lg sm:text-2xl font-bold whitespace-nowrap overflow-hidden ${totalIncome - totalExpense >= 0 ? 'text-accent-mint' : 'text-accent-coral'}`}>
+          <p className={`text-base min-[360px]:text-lg sm:text-2xl font-bold tabular-nums whitespace-nowrap overflow-hidden ${totalIncome - totalExpense >= 0 ? 'text-accent-mint' : 'text-accent-coral'}`}>
             {totalIncome - totalExpense >= 0 ? '+' : '-'}<span className="mr-0.5">₩</span>{formatNumber(Math.abs(totalIncome - totalExpense))}
           </p>
           <p className="text-xs text-text-muted mt-1">
