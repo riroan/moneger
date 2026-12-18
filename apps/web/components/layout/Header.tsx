@@ -107,7 +107,9 @@ export default function Header({
     <header
       className="relative flex justify-between items-center animate-[fadeInDown_0.6s_ease-out] mb-6"
     >
-      <div
+      <button
+        type="button"
+        aria-label={pathname === '/' ? 'MONEGER 홈 새로고침' : 'MONEGER 홈으로'}
         onClick={() => {
           if (pathname === '/') {
             window.location.reload();
@@ -115,11 +117,11 @@ export default function Header({
             router.push('/');
           }
         }}
-        className="flex items-center gap-2 sm:gap-3 cursor-pointer"
+        className="flex items-center gap-2 sm:gap-3 cursor-pointer rounded-[14px]"
       >
         <Image
           src="/logo.svg"
-          alt="MONEGER"
+          alt=""
           width={48}
           height={48}
           loading="eager"
@@ -128,7 +130,7 @@ export default function Header({
         <span className="hidden sm:block text-xl sm:text-2xl font-bold bg-gradient-to-br from-text-primary to-text-secondary bg-clip-text text-transparent tracking-tight">
           MONEGER
         </span>
-      </div>
+      </button>
 
       <div className="flex items-center gap-2 sm:gap-4">
         {plan && <span className="hidden sm:block"><PlanBadge plan={plan} /></span>}
