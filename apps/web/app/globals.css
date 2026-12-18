@@ -222,6 +222,23 @@ p, span, h1, h2, h3, h4, h5, h6, a, button, input, textarea, label {
   }
 }
 
+/* 입력 모달의 모바일 바텀시트 손잡이. ModalOverlay는 손잡이 요소를 직접 그리고, 나머지 입력 모달은 패널에
+   .sheet만 붙이면 같은 모양이 된다(sm 이상은 가운데 모달이라 숨김). */
+@media (max-width: 639px) {
+  .sheet::before {
+    content: '';
+    display: block;
+    flex-shrink: 0;
+    width: 2.5rem;
+    height: 0.25rem;
+    margin: -0.5rem auto 0.75rem;
+    border-radius: 9999px;
+    /* color-mix()를 쓰면 빌드(Lightning CSS)에서 이 규칙이 통째로 빠졌다 — 토큰 + opacity로 */
+    background: var(--text-muted);
+    opacity: 0.4;
+  }
+}
+
 /* 바텀시트 진입 (ModalOverlay 모바일) */
 @keyframes slideUp {
   from { transform: translateY(100%); }

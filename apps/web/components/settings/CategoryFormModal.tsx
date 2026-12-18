@@ -103,14 +103,14 @@ export default function CategoryFormModal({
 
   return (
     <div
-      className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-[200] animate-[fadeIn_0.2s_ease-out]"
+      className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center z-[200] animate-[fadeIn_0.2s_ease-out]"
       onClick={handleClose}
     >
       <div
-        className="bg-bg-card border border-[var(--border)] rounded-[24px] w-full max-w-md max-h-[90vh] flex flex-col animate-[fadeInUp_0.3s_ease-out] m-5"
+        className="bg-bg-card border border-[var(--border)] sheet rounded-t-[24px] sm:rounded-[24px] border-b-0 sm:border-b w-full max-w-md max-h-[92dvh] sm:max-h-[90vh] flex flex-col animate-[slideUp_0.25s_ease-out] sm:animate-[fadeInUp_0.3s_ease-out] sm:m-5 pt-5 sm:pt-0"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex justify-between items-center flex-shrink-0 pt-8 px-8 mb-6">
+        <div className="flex justify-between items-center flex-shrink-0 pt-0 px-5 mb-4 sm:pt-8 sm:px-8 sm:mb-6">
           <h2 className="text-2xl font-bold text-text-primary">
             {mode === 'add' ? '카테고리 추가' : '카테고리 수정'}
           </h2>
@@ -123,7 +123,7 @@ export default function CategoryFormModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto overflow-x-hidden min-h-0 flex flex-col px-8 pb-8">
+        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto overflow-x-hidden min-h-0 flex flex-col px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:px-8 sm:pb-8">
           {/* Type Display */}
           <div className="flex rounded-[14px] bg-bg-secondary p-1.5 mb-5">
             <div
