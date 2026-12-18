@@ -15,3 +15,16 @@ export function daysUntilMaturity(maturityDate: string | Date, now = new Date())
     (Date.parse(`${dateOnly(maturityDate)}T00:00:00Z`) - Date.parse(`${todayKst}T00:00:00Z`)) / DAY_MS
   );
 }
+
+/**
+ * 남은 기간을 읽기 쉬운 말로. 100일 미만은 'D-n', 그 이상은 'n년 m개월'(1년 미만은 'm개월').
+ * 'D-9948'처럼 큰 일수는 감이 오지 않아서.
+ */
+export function formatRemaining(days: number): string {
+  if (days < 100) return `D-${days}`;
+  const months = Math.floor(days / 30.4375);
+  const y = Math.floor(months / 12);
+  const m = months % 12;
+  if (y === 0) return `${m}개월 남음`;
+  return m === 0 ? `${y}년 남음` : `${y}년 ${m}개월 남음`;
+}

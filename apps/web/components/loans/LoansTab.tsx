@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import { FaPlus } from 'react-icons/fa';
 import { MdOutlineAccountBalance } from 'react-icons/md';
 import { formatCurrency } from '@moneger/shared';
-import { dateOnly, daysUntilMaturity } from '@/lib/utils/loan';
+import { dateOnly, daysUntilMaturity, formatRemaining } from '@/lib/utils/loan';
 import type { Loan } from './types';
 
 const LoanFormModal = dynamic(() => import('./LoanFormModal'), { ssr: false });
@@ -18,7 +18,7 @@ function maturityBadge(days: number): { text: string; className: string } {
   if (days < 0) return { text: `만기 ${-days}일 경과`, className: 'bg-accent-coral/15 text-accent-coral' };
   if (days === 0) return { text: '오늘 만기', className: 'bg-accent-coral/15 text-accent-coral' };
   return {
-    text: `D-${days}`,
+    text: formatRemaining(days),
     className: days <= DUE_SOON_DAYS ? 'bg-accent-coral/15 text-accent-coral' : 'bg-accent-blue/15 text-accent-blue',
   };
 }
