@@ -10,6 +10,17 @@ import type { Plan } from '@prisma/client';
 import { PlanBadge } from '@/components/common';
 import type { Feature } from '@/lib/entitlements';
 
+const PAGE_TITLES: Record<string, string> = {
+  '/': '홈',
+  '/transactions': '전체 내역',
+  '/analytics': '분석',
+  '/groups': '그룹',
+  '/loans': '대출',
+  '/recurring': '고정비',
+  '/savings': '저축',
+  '/wishlist': '위시리스트',
+};
+
 interface HeaderProps {
   userName: string;
   userEmail: string;
@@ -103,10 +114,14 @@ export default function Header({
     return year < oldestDate.year;
   };
 
+  // 자기 h1이 없는 화면의 제목(화면 읽기용). 자산·투자·설정·연말 결산은 본문에 h1이 있다
+  const pageTitle = PAGE_TITLES[pathname ?? ''];
+
   return (
     <header
       className="relative flex justify-between items-center animate-[fadeInDown_0.6s_ease-out] mb-6"
     >
+      {pageTitle && <h1 className="sr-only">{pageTitle}</h1>}
       <button
         type="button"
         aria-label={pathname === '/' ? 'MONEGER 홈 새로고침' : 'MONEGER 홈으로'}
