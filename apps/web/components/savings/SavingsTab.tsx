@@ -319,14 +319,14 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
     <div className="animate-[fadeIn_0.5s_ease-out]">
       {/* 저축 요약 카드 */}
       <div
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-4"
+        className="grid grid-cols-2 lg:grid-cols-3 gap-3 mb-4"
       >
         {/* 총 저축액 */}
         <div
-          className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-5"
+          className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4 sm:p-5"
         >
           <p className="text-xs sm:text-sm text-text-secondary mb-1.5">총 저축액</p>
-          <p className="text-2xl sm:text-3xl font-bold text-text-primary">
+          <p className="text-base min-[360px]:text-xl sm:text-3xl font-bold tabular-nums whitespace-nowrap text-text-primary">
             <span className="mr-0.5">₩</span>{formatNumber(totalSavings)}
           </p>
           <p className="text-xs text-text-muted mt-1">
@@ -336,15 +336,16 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
 
         {/* 이번 달 저축 현황 */}
         <div
-          className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-5"
+          // 모바일: '₩257,143 더 필요'가 가장 길어 아래 전체 폭으로(총 저축액 | 달성률이 위 2열)
+          className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4 sm:p-5 col-span-2 order-last sm:order-none sm:col-span-1"
         >
           <p className="text-xs sm:text-sm text-text-secondary mb-1.5">이번 달 저축</p>
           {totalMonthlyRemaining === 0 ? (
-            <p className="text-2xl sm:text-3xl font-bold text-accent-mint">
+            <p className="text-base min-[360px]:text-xl sm:text-3xl font-bold tabular-nums whitespace-nowrap text-accent-mint">
               목표 달성!
             </p>
           ) : (
-            <p className="text-2xl sm:text-3xl font-bold text-text-primary">
+            <p className="text-base min-[360px]:text-xl sm:text-3xl font-bold tabular-nums whitespace-nowrap text-text-primary">
               ₩{formatNumber(totalMonthlyRemaining)}
               <span className="text-base sm:text-lg text-text-muted font-normal"> 더 필요</span>
             </p>
@@ -356,10 +357,10 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
 
         {/* 전체 달성률 */}
         <div
-          className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] sm:col-span-2 lg:col-span-1 p-5"
+          className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] col-span-1 sm:col-span-2 lg:col-span-1 p-4 sm:p-5"
         >
           <p className="text-xs sm:text-sm text-text-secondary mb-1.5">전체 달성률</p>
-          <p className="text-2xl sm:text-3xl font-bold text-accent-blue">
+          <p className="text-base min-[360px]:text-xl sm:text-3xl font-bold tabular-nums whitespace-nowrap text-accent-blue">
             {totalTarget > 0 ? Math.round((totalSavings / totalTarget) * 100) : 0}%
           </p>
           <div className="w-full h-2 bg-bg-secondary rounded-full overflow-hidden mt-2">

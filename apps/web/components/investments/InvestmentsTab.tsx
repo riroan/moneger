@@ -1312,8 +1312,9 @@ function AddConnectionForm({
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {broker === 'KIS' ? (
           <>
-            <Field label="appkey" value={appKey} onChange={setAppKey} autoComplete="off" />
-            <Field label="appsecret" value={appSecret} onChange={setAppSecret} type="password" autoComplete="off" />
+            {/* 사용자가 증권사 발급 화면과 맞춰 볼 수 있게 원래 이름을 괄호로 남긴다 */}
+            <Field label="앱 키 (App Key)" value={appKey} onChange={setAppKey} autoComplete="off" />
+            <Field label="앱 시크릿 (App Secret)" value={appSecret} onChange={setAppSecret} type="password" autoComplete="off" />
             <Field label="계좌번호" value={accountNo} onChange={setAccountNo} placeholder="12345678-01" autoComplete="off" />
             <label className="flex min-h-[46px] items-center gap-2 rounded-lg border border-[var(--border)] bg-bg-secondary px-3 text-sm text-text-secondary">
               <input
@@ -1327,9 +1328,9 @@ function AddConnectionForm({
           </>
         ) : (
           <>
-            <Field label="client_id" value={clientId} onChange={setClientId} autoComplete="off" />
-            <Field label="client_secret" value={clientSecret} onChange={setClientSecret} type="password" autoComplete="off" />
-            <Field label="accountSeq" value={accountSeq} onChange={setAccountSeq} placeholder="선택" autoComplete="off" />
+            <Field label="클라이언트 ID (client_id)" value={clientId} onChange={setClientId} autoComplete="off" />
+            <Field label="클라이언트 시크릿 (client_secret)" value={clientSecret} onChange={setClientSecret} type="password" autoComplete="off" />
+            <Field label="계좌 순번 (accountSeq, 선택)" value={accountSeq} onChange={setAccountSeq} placeholder="비워 두면 전체 계좌" autoComplete="off" />
           </>
         )}
         <Field label="별칭" value={label} onChange={setLabel} placeholder="선택" />

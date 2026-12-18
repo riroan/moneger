@@ -158,11 +158,12 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
   return (
     <div className="animate-[fadeIn_0.5s_ease-out]">
       {/* 상단 요약 카드 3개 */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-4">
+      {/* 모바일 2열(월 고정비 | 남은 고정비) + 처리 현황은 아래 전체 폭 — 3장을 한 줄씩 쌓으면 첫 화면을 다 차지했다 */}
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 mb-4">
         {/* 월 고정비 */}
-        <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-5">
+        <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4 sm:p-5">
           <p className="text-xs sm:text-sm text-text-secondary mb-1.5">월 고정비</p>
-          <p className="text-2xl sm:text-3xl font-bold text-accent-coral">
+          <p className="text-lg min-[360px]:text-xl sm:text-3xl font-bold tabular-nums whitespace-nowrap text-accent-coral">
             <span className="mr-0.5">₩</span>{formatNumber(totalMonthly)}
           </p>
           <p className="text-xs text-text-muted mt-1">
@@ -171,9 +172,9 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
         </div>
 
         {/* 이번 달 처리 현황 */}
-        <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-5">
+        <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4 sm:p-5 col-span-2 order-last sm:order-none sm:col-span-1">
           <p className="text-xs sm:text-sm text-text-secondary mb-1.5">이번 달 처리 현황</p>
-          <p className="text-2xl sm:text-3xl font-bold text-accent-blue">
+          <p className="text-lg min-[360px]:text-xl sm:text-3xl font-bold tabular-nums whitespace-nowrap text-accent-blue">
             {processedThisMonth}<span className="text-base sm:text-lg font-normal text-text-muted">건 처리됨</span>
           </p>
           <p className="text-xs text-text-muted mt-1">
@@ -192,14 +193,14 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
         </div>
 
         {/* 남은 고정비 */}
-        <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] sm:col-span-2 lg:col-span-1 p-5">
+        <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] sm:col-span-2 lg:col-span-1 p-4 sm:p-5">
           <p className="text-xs sm:text-sm text-text-secondary mb-1.5">남은 고정비</p>
           {(summary?.remainingTotal ?? 0) === 0 ? (
-            <p className="text-2xl sm:text-3xl font-bold text-accent-mint">
+            <p className="text-lg min-[360px]:text-xl sm:text-3xl font-bold tabular-nums whitespace-nowrap text-accent-mint">
               모두 처리!
             </p>
           ) : (
-            <p className="text-2xl sm:text-3xl font-bold text-text-primary">
+            <p className="text-lg min-[360px]:text-xl sm:text-3xl font-bold tabular-nums whitespace-nowrap text-text-primary">
               <span className="mr-0.5">₩</span>{formatNumber(summary?.remainingTotal ?? 0)}
             </p>
           )}

@@ -75,19 +75,19 @@ export default function LoansTab() {
   return (
     <div className="animate-[fadeIn_0.5s_ease-out]">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
-        <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-5">
+        <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4 sm:p-5">
           <p className="text-xs sm:text-sm text-text-secondary mb-1.5">총 대출 잔액</p>
-          <p className="text-2xl sm:text-3xl font-bold text-text-primary tabular-nums">
+          <p className="text-xl sm:text-3xl font-bold text-text-primary tabular-nums">
             {formatCurrency(totalBalance)}
           </p>
           <p className="text-xs text-text-muted mt-1">대출 {loans.length}건 · 순자산 계산에서 차감됩니다</p>
         </div>
 
-        <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-5">
+        <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4 sm:p-5">
           <p className="text-xs sm:text-sm text-text-secondary mb-1.5">가장 가까운 만기</p>
           {nearest ? (
             <>
-              <p className="text-2xl sm:text-3xl font-bold text-text-primary tabular-nums">
+              <p className="text-xl sm:text-3xl font-bold text-text-primary tabular-nums">
                 {maturityBadge(daysUntilMaturity(nearest.maturityDate)).text}
               </p>
               <p className="text-xs text-text-muted tabular-nums mt-1">

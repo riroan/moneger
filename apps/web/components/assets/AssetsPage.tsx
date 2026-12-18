@@ -345,22 +345,24 @@ function linearRegression(points: { x: number; y: number }[]): { slope: number; 
   return { slope, intercept };
 }
 
+/**
+ * 구성비 표시용. 비율은 양수 항목 합계 기준으로 다시 계산한다 — 현금(가계부 잔액)이 마이너스면
+ * 스냅샷 비율(총자산 기준)이 '현금 -142%, 기타 135%'처럼 100%를 넘어 막대도 읽을 수 없었다.
+ * 마이너스 항목은 비율 0 + negative 표시(막대에서 빠지고 범례에 '제외'). 음수가 없으면 결과는 이전과 같다.
+ */
 function composition(snapshot: Snapshot) {
-  return [
-    { key: 'cash', label: '현금', value: snapshot.cashKrw, ratio: snapshot.cashRatio, color: COLORS.cash },
-    { key: 'investment', label: '투자', value: snapshot.investmentKrw, ratio: snapshot.investmentRatio, color: COLORS.investment },
-    { key: 'savings', label: '저축', value: snapshot.savingsKrw, ratio: snapshot.savingsRatio, color: COLORS.savings },
-    { key: 'other', label: '기타', value: snapshot.otherKrw, ratio: snapshot.otherRatio, color: COLORS.other },
+  const items = [
+    { key: 'cash', label: '현금', value: snapshot.cashKrw, color: COLORS.cash },
+    { key: 'investment', label: '투자', value: snapshot.investmentKrw, color: COLORS.investment },
+    { key: 'savings', label: '저축', value: snapshot.savingsKrw, color: COLORS.savings },
+    { key: 'other', label: '기타', value: snapshot.otherKrw, color: COLORS.other },
   ].filter((item) => item.value > 0 || item.key !== 'other');
-}
-
-type AssetBucket = 'cash' | 'investment' | 'savings' | 'other';
-
-function assetRatio(snapshot: Snapshot, key: AssetBucket): number {
-  if (key === 'cash') return snapshot.cashRatio;
-  if (key === 'investment') return snapshot.investmentRatio;
-  if (key === 'savings') return snapshot.savingsRatio;
-  return snapshot.otherRatio;
+  const positiveTotal = items.reduce((sum, item) => sum + Math.max(0, item.value), 0);
+  return items.map((item) => ({
+    ...item,
+    ratio: item.value > 0 && positiveTotal > 0 ? (item.value / positiveTotal) * 100 : 0,
+    negative: item.value < 0,
+  }));
 }
 
 function changeClass(value: number | null | undefined) {
@@ -1032,12 +1034,19 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
               <div key={item.key} className="min-w-0">
                 <div className="flex items-center gap-2 text-sm font-semibold text-text-secondary">
                   <span className="h-3 w-3 rounded-[4px]" style={{ backgroundColor: item.color }} />
-                  {item.label} {item.ratio.toFixed(0)}%
+                  {item.label} {item.negative ? '제외' : `${item.ratio.toFixed(0)}%`}
                 </div>
-                <div className="mt-1 truncate text-xs tabular-nums text-text-muted">{money(item.value)}</div>
+                <div className={`mt-1 truncate text-xs tabular-nums ${item.negative ? 'text-accent-coral' : 'text-text-muted'}`}>
+                  {money(item.value)}
+                </div>
               </div>
             ))}
           </div>
+          {comp.some((item) => item.negative) && (
+            <p className="mt-4 text-xs text-text-muted">
+              마이너스인 항목은 비율 계산에서 뺐어요. 현금은 가계부에 기록한 수입·지출로 계산돼, 앱을 쓰기 전 잔액이 없으면 마이너스가 될 수 있어요.
+            </p>
+          )}
         </section>
       </div>
 
@@ -1162,7 +1171,11 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
 
           <div className="mt-5 grid gap-3">
             {comp.map((item) => {
-              const delta = previousSnapshot ? item.ratio - assetRatio(previousSnapshot, item.key as AssetBucket) : null;
+              // 전월도 같은 방식(양수 합계 기준)으로 계산해야 증감이 맞는다
+              const prevRatio = previousSnapshot
+                ? composition(previousSnapshot).find((prev) => prev.key === item.key)?.ratio ?? 0
+                : null;
+              const delta = prevRatio === null || item.negative ? null : item.ratio - prevRatio;
               return (
                 <div key={item.key} className="rounded-xl bg-bg-secondary/60 px-3 py-3">
                   <div className="flex items-center gap-2 text-sm font-bold text-text-secondary">
@@ -1170,7 +1183,9 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                     {item.label}
                   </div>
                   <div className="mt-2 flex items-end justify-between gap-2">
-                    <span className="tabular-nums text-lg font-bold text-text-primary">{item.ratio.toFixed(0)}%</span>
+                    <span className="tabular-nums text-lg font-bold text-text-primary">
+                      {item.negative ? '제외' : `${item.ratio.toFixed(0)}%`}
+                    </span>
                     <span className={`tabular-nums text-xs font-bold ${changeClass(delta)}`}>
                       {percentagePoint(delta)}
                     </span>

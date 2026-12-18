@@ -73,6 +73,13 @@ export default function MainLayout({ children, requiredFeature }: MainLayoutProp
     fetchCategories(userId);
   }, [userId, categories.length, isCategoriesLoading, isTransactionModalOpen, isEditModalOpen, fetchCategories]);
 
+  const showFab =
+    pathname !== '/savings' &&
+    pathname !== '/groups' &&
+    pathname !== '/assets' &&
+    pathname !== '/wishlist' &&
+    pathname !== '/loans';
+
   // Initialize auth on mount
   useEffect(() => {
     fetchSession();
@@ -124,19 +131,10 @@ export default function MainLayout({ children, requiredFeature }: MainLayoutProp
         {isLocked && requiredFeature && <LockedFeature feature={requiredFeature} />}
         {showChildren && children}
 
-        <Footer />
+        <Footer clearFab={showFab} />
       </div>
 
-      <FAB
-        onClick={openTransactionModal}
-        visible={
-          pathname !== '/savings' &&
-          pathname !== '/groups' &&
-          pathname !== '/assets' &&
-          pathname !== '/wishlist' &&
-          pathname !== '/loans'
-        }
-      />
+      <FAB onClick={openTransactionModal} visible={showFab} />
 
       <TransactionModal
         isOpen={isTransactionModalOpen}

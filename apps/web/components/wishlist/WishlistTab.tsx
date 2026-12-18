@@ -81,12 +81,12 @@ export default function WishlistTab() {
       {/* 상단 요약 카드 */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-4">
         {/* 구매 후 예상 잔액 */}
-        <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-5">
+        <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4 sm:p-5">
           <p className="text-xs sm:text-sm text-text-secondary mb-1.5">구매 후 예상 잔액</p>
           {baseline?.hasDailyBalance ? (
             <>
               <p
-                className={`text-2xl sm:text-3xl font-bold tabular-nums ${
+                className={`text-xl sm:text-3xl font-bold tabular-nums ${
                   projected >= 0 ? 'text-accent-mint' : 'text-accent-coral'
                 }`}
               >
@@ -103,13 +103,13 @@ export default function WishlistTab() {
         </div>
 
         {/* 선택 합계 */}
-        <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-5">
+        <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4 sm:p-5">
           <p className="text-xs sm:text-sm text-text-secondary mb-1.5">
             선택 {selectedItems.length}건 합계
           </p>
           {/* 0건은 지출이 아니라 "아직 안 골랐다"는 중립 상태라 coral을 쓰지 않는다 */}
           <p
-            className={`text-2xl sm:text-3xl font-bold tabular-nums ${
+            className={`text-xl sm:text-3xl font-bold tabular-nums ${
               selectedTotal > 0 ? 'text-accent-coral' : 'text-text-muted'
             }`}
           >
@@ -125,9 +125,9 @@ export default function WishlistTab() {
 
         {/* 담아뒀다 안 산 금액 */}
         {stats && stats.buyRate !== null && (
-          <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-5">
+          <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4 sm:p-5">
             <p className="text-xs sm:text-sm text-text-secondary mb-1.5">담아뒀다 안 산 금액</p>
-            <p className="text-2xl sm:text-3xl font-bold text-accent-mint tabular-nums">
+            <p className="text-xl sm:text-3xl font-bold text-accent-mint tabular-nums">
               {formatCurrency(stats.skippedTotal)}
             </p>
             <p className="text-xs text-text-muted tabular-nums mt-1">
