@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
-import { useAppStore, useTransactionStore, useCategoryStore, useAuthStore } from '@/stores';
+import { useAppStore, useTransactionStore, useCategoryStore, useAuthStore, useModalStore } from '@/stores';
 import { useFilterHandlers } from '@/hooks/useFilterHandlers';
 import { usePlan } from '@/hooks';
 import SummaryCards from '@/components/dashboard/SummaryCards';
@@ -55,6 +55,7 @@ export default function DashboardTab({
   const isMobile = useAppStore((state) => state.isMobile);
   const currentDate = useAppStore((state) => state.currentDate);
   const userId = useAuthStore((state) => state.userId);
+  const openTransactionModal = useModalStore((state) => state.openTransactionModal);
   const { features } = usePlan(userId);
 
   // 개별 selector로 불필요한 리렌더 방지
@@ -152,7 +153,7 @@ export default function DashboardTab({
       <div className="grid grid-cols-1 lg:grid-cols-[330px_1fr_380px] gap-4">
         {/* 왼쪽: 요약 카드 */}
         <div className="flex flex-col order-1 gap-4">
-          <TodaySummaryCard data={todaySummary} isLoading={isLoadingTodaySummary} />
+          <TodaySummaryCard data={todaySummary} isLoading={isLoadingTodaySummary} onAdd={openTransactionModal} />
 
           {features.includes('RECURRING') && <CommittedSpendingCard onManage={onViewRecurring} />}
 

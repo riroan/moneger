@@ -29,11 +29,13 @@ interface TodaySummary {
 interface TodaySummaryCardProps {
   data: TodaySummary | null;
   isLoading: boolean;
+  /** 오늘 기록이 없을 때 빈 상태에서 바로 입력 시트를 연다 */
+  onAdd?: () => void;
 }
 
 const DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
 
-function TodaySummaryCard({ data, isLoading }: TodaySummaryCardProps) {
+function TodaySummaryCard({ data, isLoading, onAdd }: TodaySummaryCardProps) {
   if (isLoading) {
     return (
       <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-pulse p-4">
@@ -137,8 +139,21 @@ function TodaySummaryCard({ data, isLoading }: TodaySummaryCardProps) {
       {/* 거래 없음 메시지 */}
       {!hasExpense && !hasIncome && !hasSavings && (
         <div className="text-center text-text-muted text-xs sm:text-sm mt-2">
-          오늘 거래 내역이 없습니다<br />
-          <span className="text-xs">+ 버튼으로 내역을 추가해보세요</span>
+          오늘 거래 내역이 없습니다
+          {onAdd ? (
+            <button
+              type="button"
+              onClick={onAdd}
+              className="mt-2 flex w-full min-h-11 cursor-pointer items-center justify-center rounded-[10px] border border-dashed border-[var(--border)] text-sm font-medium text-text-secondary transition-colors hover:bg-bg-card-hover"
+            >
+              + 오늘 내역 추가
+            </button>
+          ) : (
+            <>
+              <br />
+              <span className="text-xs">+ 버튼으로 내역을 추가해보세요</span>
+            </>
+          )}
         </div>
       )}
     </div>

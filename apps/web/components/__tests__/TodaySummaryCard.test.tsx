@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import TodaySummaryCard from '../dashboard/TodaySummaryCard';
 
 describe('TodaySummaryCard', () => {
@@ -100,6 +100,19 @@ describe('TodaySummaryCard', () => {
     render(<TodaySummaryCard data={emptyData} isLoading={false} />);
 
     expect(screen.getByText('오늘 거래 내역이 없습니다')).toBeInTheDocument();
+  });
+
+  it('빈 상태에서 onAdd가 있으면 바로 추가 버튼', () => {
+    const onAdd = jest.fn();
+    const emptyData = {
+      ...mockData,
+      expense: { total: 0, count: 0 },
+      income: { total: 0, count: 0 },
+      savings: { total: 0, count: 0 },
+    };
+    render(<TodaySummaryCard data={emptyData} isLoading={false} onAdd={onAdd} />);
+    fireEvent.click(screen.getByRole('button', { name: '+ 오늘 내역 추가' }));
+    expect(onAdd).toHaveBeenCalled();
   });
 
   it('should display correct day of week', () => {

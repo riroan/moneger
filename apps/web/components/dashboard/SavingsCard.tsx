@@ -93,7 +93,18 @@ function SavingsCard({
           </div>
         </>
       ) : (
-        <p className="text-sm text-text-muted">대표 저축 목표를 설정해주세요</p>
+        <>
+          <p className="text-sm text-text-muted">대표 저축 목표를 설정해주세요</p>
+          {onViewAll && (
+            <button
+              type="button"
+              onClick={onViewAll}
+              className="mt-3 flex w-full min-h-11 cursor-pointer items-center justify-center rounded-[10px] border border-dashed border-[var(--border)] text-sm font-medium text-text-secondary transition-colors hover:bg-bg-card-hover"
+            >
+              목표 정하러 가기
+            </button>
+          )}
+        </>
       )}
     </div>
   );
