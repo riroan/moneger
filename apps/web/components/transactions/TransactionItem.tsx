@@ -5,6 +5,7 @@ import { formatNumber, formatDate, formatCurrencyDisplay } from '@/utils/formatt
 import { getIconComponent } from '@/components/settings/constants';
 import { MdSavings, MdEventRepeat } from 'react-icons/md';
 import type { TransactionWithCategory } from '@/types';
+import { pressable } from '@/lib/utils/pressable';
 
 interface TransactionItemProps {
   transaction: TransactionWithCategory;
@@ -39,18 +40,8 @@ function TransactionItem({ transaction: tx, onClick, timeOnly = false }: Transac
   return (
     <div
       className="rounded-[12px] sm:rounded-[14px] transition-colors cursor-pointer hover:opacity-80 active:opacity-70 p-3 bg-bg-card-hover focus-visible:outline-2 focus-visible:outline-accent-blue"
-      onClick={onClick}
-      // 눌러서 수정하는 행이라 키보드로도 열 수 있게(KRDS: 클릭 가능한 요소는 초점·Enter/Space)
-      {...(onClick && {
-        role: 'button',
-        tabIndex: 0,
-        onKeyDown: (e: React.KeyboardEvent) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            onClick();
-          }
-        },
-      })}
+      // 눌러서 수정하는 행이라 키보드로도 열 수 있게
+      {...(onClick && pressable(onClick))}
     >
       <div className="flex items-center">
         {/* 아이콘 */}

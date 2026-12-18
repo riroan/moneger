@@ -6,6 +6,7 @@ import { useOutsideClick } from '@/hooks';
 import type { Category, Budget } from '@/types';
 import { FaCreditCard } from 'react-icons/fa';
 import { getIconComponent } from './constants';
+import { pressable } from '@/lib/utils/pressable';
 
 interface BudgetTabProps {
   categories: Category[];
@@ -127,7 +128,7 @@ export default function BudgetTab({
         ) : (
           <button
             type="button"
-            className="w-full bg-bg-secondary rounded-[12px] sm:rounded-[14px] cursor-pointer transition-all hover:bg-bg-card-hover p-4 text-left"
+            className="w-full bg-bg-secondary rounded-[12px] sm:rounded-[14px] cursor-pointer transition-all hover:bg-bg-card-hover focus-visible:outline-2 focus-visible:outline-accent-blue p-4 text-left"
             onClick={onOpenDefaultBudgetModal}
           >
             <div className="flex items-center justify-between gap-3">
@@ -242,7 +243,7 @@ export default function BudgetTab({
         ) : (
           <button
             type="button"
-            className="w-full bg-bg-secondary rounded-[12px] sm:rounded-[14px] cursor-pointer transition-all hover:bg-bg-card-hover p-4 text-left"
+            className="w-full bg-bg-secondary rounded-[12px] sm:rounded-[14px] cursor-pointer transition-all hover:bg-bg-card-hover focus-visible:outline-2 focus-visible:outline-accent-blue p-4 text-left"
             onClick={onOpenTotalBudgetModal}
           >
             <div className="flex items-center justify-between gap-3">
@@ -295,8 +296,8 @@ export default function BudgetTab({
                 return (
                   <div
                     key={category.id}
-                    className="bg-bg-secondary rounded-[12px] sm:rounded-[14px] cursor-pointer transition-all hover:bg-bg-card-hover p-4"
-                    onClick={() => onOpenBudgetModal(category)}
+                    className="bg-bg-secondary rounded-[12px] sm:rounded-[14px] cursor-pointer transition-all hover:bg-bg-card-hover focus-visible:outline-2 focus-visible:outline-accent-blue p-4"
+                    {...pressable(() => onOpenBudgetModal(category))}
                   >
                     {/* 상단: 아이콘, 카테고리명, 기본예산, 설정 버튼 */}
                     <div className="flex items-center">

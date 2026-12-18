@@ -4,6 +4,7 @@ import type { Category } from '@/types';
 import { FaMoneyBillWave, FaCreditCard } from 'react-icons/fa';
 import { getIconComponent } from './constants';
 import { CATEGORY_LIMITS } from '@/lib/constants';
+import { pressable } from '@/lib/utils/pressable';
 
 interface CategoryTabProps {
   categories: Category[];
@@ -50,8 +51,8 @@ export default function CategoryTab({ categories, isLoading, onAddCategory, onEd
                 return (
                   <div
                     key={category.id}
-                    className="flex items-center bg-bg-secondary rounded-[8px] sm:rounded-[10px] cursor-pointer transition-all hover:bg-bg-card-hover p-2.5"
-                    onClick={() => onEditCategory(category)}
+                    className="flex items-center bg-bg-secondary rounded-[8px] sm:rounded-[10px] cursor-pointer transition-all hover:bg-bg-card-hover focus-visible:outline-2 focus-visible:outline-accent-blue p-2.5"
+                    {...pressable(() => onEditCategory(category))}
                   >
                     <div
                       className="w-8 h-8 sm:w-9 sm:h-9 rounded-[6px] sm:rounded-[8px] flex items-center justify-center text-sm sm:text-base mr-2.5"
@@ -96,8 +97,8 @@ export default function CategoryTab({ categories, isLoading, onAddCategory, onEd
                 return (
                   <div
                     key={category.id}
-                    className="flex items-center bg-bg-secondary rounded-[8px] sm:rounded-[10px] cursor-pointer transition-all hover:bg-bg-card-hover p-2.5"
-                    onClick={() => onEditCategory(category)}
+                    className="flex items-center bg-bg-secondary rounded-[8px] sm:rounded-[10px] cursor-pointer transition-all hover:bg-bg-card-hover focus-visible:outline-2 focus-visible:outline-accent-blue p-2.5"
+                    {...pressable(() => onEditCategory(category))}
                   >
                     <div
                       className="w-8 h-8 sm:w-9 sm:h-9 rounded-[6px] sm:rounded-[8px] flex items-center justify-center text-sm sm:text-base mr-2.5"
