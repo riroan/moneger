@@ -204,7 +204,7 @@ export default function WishlistTab() {
                               : 'bg-accent-mint/15 text-accent-mint'
                           }`}
                         >
-                          {remainingDays > 0 ? `D-${remainingDays}` : '지금 살 수 있음'}
+                          {remainingDays > 0 ? `${remainingDays}일 더 고민` : '지금 살 수 있음'}
                         </span>
                       </span>
                       <span className="text-sm sm:text-base font-medium tabular-nums shrink-0">
