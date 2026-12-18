@@ -11,6 +11,11 @@ function toDateInputValue(date: Date): string {
   return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
+/** 오늘(KST)에서 offsetDays만큼 옮긴 날의 YYYY-MM-DD (어제 = -1) */
+export function kstDateInputValue(offsetDays = 0, now: Date = new Date()): string {
+  return toDateInputValue(new Date(now.getTime() + offsetDays * 86_400_000));
+}
+
 export interface TransactionFormState {
   type: 'INCOME' | 'EXPENSE';
   amount: string;

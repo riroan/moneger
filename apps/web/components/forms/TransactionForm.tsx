@@ -1,6 +1,6 @@
 'use client';
 
-import { useTransactionForm, type TransactionFormData } from '@/hooks/useTransactionForm';
+import { useTransactionForm, kstDateInputValue, type TransactionFormData } from '@/hooks/useTransactionForm';
 import AmountInput from './AmountInput';
 import CategoryDropdown from './CategoryDropdown';
 import GroupDropdown from './GroupDropdown';
@@ -124,11 +124,37 @@ export default function TransactionForm({
         </div>
       )}
 
-      {/* Date Input */}
+      {/* Date Input — 대부분 오늘·어제 기록이라 달력을 열지 않고 고르는 버튼을 붙인다 */}
       <div>
-        <label htmlFor="transaction-form-1" className="block text-sm text-text-secondary font-medium mb-2">
-          날짜
-        </label>
+        <div className="flex items-center justify-between mb-2">
+          <label htmlFor="transaction-form-1" className="block text-sm text-text-secondary font-medium">
+            날짜
+          </label>
+          <div className="flex gap-1.5">
+            {[
+              { label: '오늘', offset: 0 },
+              { label: '어제', offset: -1 },
+            ].map((d) => {
+              const value = kstDateInputValue(d.offset);
+              const active = formState.date === value;
+              return (
+                <button
+                  key={d.label}
+                  type="button"
+                  onClick={() => setters.setDate(value)}
+                  aria-pressed={active}
+                  className={`tap-target cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                    active
+                      ? 'border-accent-blue bg-accent-blue/20 text-text-primary'
+                      : 'border-[var(--border)] bg-bg-secondary text-text-secondary hover:bg-bg-card-hover'
+                  }`}
+                >
+                  {d.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
         <input id="transaction-form-1"
           type="date"
           value={formState.date}
@@ -165,6 +191,7 @@ export default function TransactionForm({
         value={formState.amount}
         onChange={setters.setAmount}
         error={errors.amountError}
+        quickAdd
       />
 
       {/* Category Dropdown */}

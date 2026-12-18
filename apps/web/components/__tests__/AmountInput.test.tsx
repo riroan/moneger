@@ -70,4 +70,23 @@ describe('AmountInput', () => {
     const input = screen.getByRole('textbox');
     expect(input).toHaveAttribute('inputMode', 'numeric');
   });
+
+  it('quickAdd 버튼은 현재 금액에 더한다', () => {
+    const handleChange = jest.fn();
+    render(<AmountInput value="12,000" onChange={handleChange} quickAdd />);
+    fireEvent.click(screen.getByRole('button', { name: '1만원 더하기' }));
+    expect(handleChange).toHaveBeenCalledWith('22000');
+  });
+
+  it('quickAdd 버튼은 빈 칸이면 그 금액으로 채운다', () => {
+    const handleChange = jest.fn();
+    render(<AmountInput value="" onChange={handleChange} quickAdd />);
+    fireEvent.click(screen.getByRole('button', { name: '1천원 더하기' }));
+    expect(handleChange).toHaveBeenCalledWith('1000');
+  });
+
+  it('quickAdd 없으면 버튼을 그리지 않는다', () => {
+    render(<AmountInput value="" onChange={jest.fn()} />);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
 });
