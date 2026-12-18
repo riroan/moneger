@@ -16,15 +16,13 @@ env:
 
 jobs:
   build-and-push:
-    runs-on: ubuntu-latest
+    # moneger 는 arm64 노드에서만 돈다 (amd64 노드는 workload taint 로 크론잡 전용) → arm64 만 빌드.
+    # ARM 빌드 서버에서 바로 빌드한다 (x86 서버에서 흉내 내기(QEMU)로 빌드하면 느리고 가끔 멈춘다)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      # moneger 는 arm64 노드에서만 돈다 (amd64 노드는 workload taint 로 크론잡 전용) → arm64 만 빌드.
-      # x86 러너에서 arm64 를 빌드하려면 QEMU 가 필요하다.
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
