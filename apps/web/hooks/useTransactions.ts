@@ -27,6 +27,14 @@ interface UseTransactionsProps {
   recurringFilter?: 'all' | 'only' | 'none';
 }
 
+export interface TransactionTotals {
+  count: number;
+  totalIncome: number;
+  totalExpense: number;
+  totalSavings: number;
+  balance: number;
+}
+
 export function useTransactions({
   userId,
   filterType,
@@ -42,6 +50,8 @@ export function useTransactions({
   const [isLoading, setIsLoading] = useState(false);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(true);
+  /** 필터 전체의 건수·합계 — 첫 페이지 요청 때 서버가 같이 준다 */
+  const [totals, setTotals] = useState<TransactionTotals | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
 
   const fetchTransactions = useCallback(async (cursor?: string | null, reset?: boolean) => {
@@ -59,6 +69,8 @@ export function useTransactions({
 
       if (cursor && !reset) {
         params.append('cursor', cursor);
+      } else {
+        params.append('withTotals', 'true');
       }
 
       if (filterType === 'SAVINGS') {
@@ -101,6 +113,7 @@ export function useTransactions({
       const data = await response.json();
 
       if (data.success) {
+        if (data.totals) setTotals(data.totals);
         if (reset) {
           setAllTransactions(data.data);
         } else {
@@ -171,6 +184,7 @@ export function useTransactions({
 
   return {
     transactions: allTransactions,
+    totals,
     isLoading,
     hasMore,
     loadMore,

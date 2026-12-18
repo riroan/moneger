@@ -41,6 +41,7 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
 
   const {
     transactions: allTransactions,
+    totals: serverTotals,
     isLoading: isLoadingAllTransactions,
     hasMore: hasMoreTransactions,
     loadMore: loadMoreTransactions,
@@ -81,8 +82,8 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
     }
   }, [transactionVersion, refreshAllTransactions]);
 
-  // Summary calculation
-  const allTransactionsSummary = useMemo(() => {
+  // 요약: 서버가 준 필터 전체 합계(불러온 20건만 더하면 스크롤할수록 숫자가 바뀐다). 없으면 불러온 목록으로
+  const loadedSummary = useMemo(() => {
     const income = allTransactions
       .filter((tx) => tx.type === 'INCOME')
       .reduce((sum, tx) => sum + tx.amount, 0);
@@ -102,6 +103,8 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
       balance: income - expense - savings,
     };
   }, [allTransactions]);
+  const allTransactionsSummary = serverTotals ?? loadedSummary;
+  const totalCount = serverTotals?.count ?? allTransactions.length;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] animate-[fadeIn_0.5s_ease-out] gap-4">
@@ -129,8 +132,8 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
       <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
         <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2 mb-4">
           <MdReceipt className="text-lg sm:text-xl text-accent-purple" /> 전체 내역
-          {allTransactions.length > 0 && (
-            <span className="text-sm text-text-muted font-normal">({allTransactions.length}건)</span>
+          {totalCount > 0 && (
+            <span className="text-sm text-text-muted font-normal">({totalCount.toLocaleString()}건)</span>
           )}
         </h2>
 

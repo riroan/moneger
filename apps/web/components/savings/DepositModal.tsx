@@ -93,7 +93,7 @@ export default function DepositModal({ isOpen, goal, onClose, onDeposit }: Depos
           <button aria-label="닫기"
             type="button"
             onClick={onClose}
-            className="text-text-secondary hover:text-text-primary transition-colors text-2xl w-8 h-8 flex items-center justify-center cursor-pointer"
+            className="tap-target text-text-secondary hover:text-text-primary transition-colors text-2xl w-8 h-8 flex items-center justify-center cursor-pointer"
           >
             ×
           </button>
@@ -153,7 +153,7 @@ export default function DepositModal({ isOpen, goal, onClose, onDeposit }: Depos
                 key={quickAmount}
                 type="button"
                 onClick={() => handleQuickAmount(quickAmount)}
-                className="bg-bg-secondary text-text-secondary rounded-[8px] text-xs hover:bg-bg-card-hover transition-colors cursor-pointer py-2 px-3"
+                className="bg-bg-secondary text-text-secondary rounded-[8px] text-xs hover:bg-bg-card-hover transition-colors cursor-pointer min-h-11 py-2 px-3"
               >
                 +{formatNumber(quickAmount)}
               </button>
@@ -165,7 +165,7 @@ export default function DepositModal({ isOpen, goal, onClose, onDeposit }: Depos
                   setAmount(remainingAmount.toString());
                   setAmountError('');
                 }}
-                className="bg-accent-mint/20 text-accent-mint rounded-[8px] text-xs hover:bg-accent-mint/30 transition-colors cursor-pointer py-2 px-3"
+                className="bg-accent-mint/20 text-accent-mint rounded-[8px] text-xs hover:bg-accent-mint/30 transition-colors cursor-pointer min-h-11 py-2 px-3"
               >
                 전액 ({formatNumber(remainingAmount)})
               </button>

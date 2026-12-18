@@ -166,7 +166,7 @@ export default function BudgetTab({
           <button aria-label="이전 달"
             onClick={handleBudgetPreviousMonth}
             disabled={isBudgetPreviousMonthDisabled()}
-            className="text-text-secondary hover:text-text-primary transition-colors text-sm sm:text-lg cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+            className="tap-target text-text-secondary hover:text-text-primary transition-colors text-sm sm:text-lg cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
           >
             ◀
           </button>
@@ -179,7 +179,7 @@ export default function BudgetTab({
           <button aria-label="다음 달"
             onClick={handleBudgetNextMonth}
             disabled={isBudgetNextMonthDisabled()}
-            className="text-text-secondary hover:text-text-primary transition-colors text-sm sm:text-lg cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+            className="tap-target text-text-secondary hover:text-text-primary transition-colors text-sm sm:text-lg cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
           >
             ▶
           </button>

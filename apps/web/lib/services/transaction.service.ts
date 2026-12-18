@@ -309,6 +309,32 @@ export async function getTransactions(input: GetTransactionsInput) {
 }
 
 /**
+ * 필터에 걸리는 거래 전체의 건수·합계 (목록은 20건씩 불러오므로 화면에서 더하면 불러온 만큼만 잡힌다).
+ * 저축 = 저축 목표에 넣은 지출 또는 '저축' 카테고리 지출, 지출 = 나머지 지출 — 목록 화면의 기존 구분과 같다.
+ */
+export async function getTransactionTotals(input: GetTransactionsInput) {
+  const where = buildTransactionWhere(input);
+  const savingsWhere: Prisma.TransactionWhereInput = {
+    OR: [{ savingsGoalId: { not: null } }, { category: { name: '저축' } }],
+  };
+  const [income, allExpense, savings] = await Promise.all([
+    prisma.transaction.aggregate({ where: { AND: [where, { type: 'INCOME' }] }, _sum: { amount: true }, _count: true }),
+    prisma.transaction.aggregate({ where: { AND: [where, { type: 'EXPENSE' }] }, _sum: { amount: true }, _count: true }),
+    prisma.transaction.aggregate({ where: { AND: [where, { type: 'EXPENSE' }, savingsWhere] }, _sum: { amount: true } }),
+  ]);
+  const totalIncome = income._sum.amount ?? 0;
+  const totalSavings = savings._sum.amount ?? 0;
+  const totalExpense = (allExpense._sum.amount ?? 0) - totalSavings;
+  return {
+    count: income._count + allExpense._count,
+    totalIncome,
+    totalExpense,
+    totalSavings,
+    balance: totalIncome - totalExpense - totalSavings,
+  };
+}
+
+/**
  * 최근 거래 조회
  */
 export async function getRecentTransactions(userId: string, limit = 5) {

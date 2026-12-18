@@ -49,7 +49,7 @@ export default function DeleteConfirmModal({
           </h2>
           <p className="text-sm text-text-secondary text-center">
             이 내역을 정말 삭제하시겠습니까?<br />
-            삭제된 내역은 복구할 수 없습니다.
+            삭제 직후 알림의 &apos;되돌리기&apos;로 되살릴 수 있어요.
           </p>
         </div>
 

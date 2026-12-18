@@ -1,3 +1,4 @@
+import { NextResponse } from 'next/server';
 import { TransactionType } from '@prisma/client';
 import {
   successResponseWithMessage,
@@ -10,6 +11,7 @@ import { authenticatedHandler } from '@/lib/auth-handler';
 import {
   createTransaction,
   getTransactions,
+  getTransactionTotals,
   validateCategory,
 } from '@/lib/services/transaction.service';
 
@@ -17,7 +19,7 @@ import {
 export const GET = authenticatedHandler('fetch transactions', async (request, { userId }) => {
   const searchParams = request.nextUrl.searchParams;
 
-  const result = await getTransactions({
+  const input = {
     userId,
     year: searchParams.get('year') ? parseInt(searchParams.get('year')!) : undefined,
     month: searchParams.get('month') ? parseInt(searchParams.get('month')!) : undefined,
@@ -38,9 +40,22 @@ export const GET = authenticatedHandler('fetch transactions', async (request, { 
     recurringExpenseId: searchParams.get('recurringExpenseId') || undefined,
     groupId: searchParams.get('groupId') || undefined,
     recurring: (searchParams.get('recurring') as 'all' | 'only' | 'none' | null) || undefined,
-  });
+  };
+  // 첫 페이지 요청에 withTotals=true면 필터 전체의 건수·합계를 같이 준다(전체 내역 화면 요약용)
+  const [result, totals] = await Promise.all([
+    getTransactions(input),
+    searchParams.get('withTotals') === 'true' ? getTransactionTotals(input) : Promise.resolve(undefined),
+  ]);
 
-  return paginatedResponse(result.data, result.count, result.nextCursor, result.hasMore);
+  if (!totals) return paginatedResponse(result.data, result.count, result.nextCursor, result.hasMore);
+  return NextResponse.json({
+    success: true,
+    data: result.data,
+    count: result.count,
+    nextCursor: result.nextCursor,
+    hasMore: result.hasMore,
+    totals,
+  });
 });
 
 // POST /api/transactions - 거래 생성

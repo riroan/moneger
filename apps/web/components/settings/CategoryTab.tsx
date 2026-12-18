@@ -36,7 +36,7 @@ export default function CategoryTab({ categories, isLoading, onAddCategory, onEd
             </h2>
             <button
               onClick={() => onAddCategory('INCOME')}
-              className="bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary rounded-[8px] sm:rounded-[10px] font-medium text-xs sm:text-sm hover:shadow-lg transition-all cursor-pointer py-2 px-4"
+              className="tap-target bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary rounded-[8px] sm:rounded-[10px] font-medium text-xs sm:text-sm hover:shadow-lg transition-all cursor-pointer py-2 px-4"
             >
               + 추가
             </button>

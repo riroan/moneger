@@ -144,7 +144,10 @@ export default function GroupDropdown({ userId, selectedId, onSelect }: GroupDro
         </div>
 
         {isOpen && (
-          <div className="absolute top-full left-0 right-0 mt-2 bg-bg-card border border-[var(--border)] rounded-[12px] overflow-y-auto overflow-x-hidden z-10 shadow-2xl max-h-60">
+          <div id="group-dropdown-list"
+            // 열리면 목록이 보이게 시트를 스크롤 — 하단 고정 버튼 뒤로 숨지 않도록 아래 여유(scroll-mb)
+            ref={(el) => el?.scrollIntoView({ block: 'nearest' })}
+            className="absolute top-full left-0 right-0 mt-2 bg-bg-card border border-[var(--border)] rounded-[12px] overflow-y-auto overflow-x-hidden z-20 scroll-mb-28 shadow-2xl max-h-60">
             {filteredGroups.length > 0 ? (
               filteredGroups.map((group) => {
                 const IconComponent = GROUP_ICON_MAP[group.icon || 'folder'] || MdFolder;

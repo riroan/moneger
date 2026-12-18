@@ -167,7 +167,7 @@ export default function EditRecurringModal({ isOpen, userId, expense, onClose, o
           <button aria-label="닫기"
             type="button"
             onClick={handleClose}
-            className="text-text-secondary hover:text-text-primary transition-colors text-2xl w-8 h-8 flex items-center justify-center cursor-pointer"
+            className="tap-target text-text-secondary hover:text-text-primary transition-colors text-2xl w-8 h-8 flex items-center justify-center cursor-pointer"
           >
             ×
           </button>

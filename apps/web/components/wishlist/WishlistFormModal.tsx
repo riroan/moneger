@@ -78,7 +78,7 @@ export default function WishlistFormModal({ item, onClose, onSaved }: WishlistFo
             type="button"
             onClick={onClose}
             aria-label="닫기"
-            className="text-text-secondary hover:text-text-primary transition-colors text-2xl w-8 h-8 flex items-center justify-center cursor-pointer"
+            className="tap-target text-text-secondary hover:text-text-primary transition-colors text-2xl w-8 h-8 flex items-center justify-center cursor-pointer"
           >
             ×
           </button>

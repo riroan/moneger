@@ -102,7 +102,7 @@ export default function BudgetEditModal({
           <button aria-label="닫기"
             type="button"
             onClick={onClose}
-            className="text-text-secondary hover:text-text-primary transition-colors text-2xl w-8 h-8 flex items-center justify-center cursor-pointer"
+            className="tap-target text-text-secondary hover:text-text-primary transition-colors text-2xl w-8 h-8 flex items-center justify-center cursor-pointer"
           >
             ×
           </button>

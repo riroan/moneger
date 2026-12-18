@@ -62,6 +62,10 @@ export default function CategoryDropdown({
           })()}
           <input id="category-dropdown-1"
             type="text"
+            role="combobox"
+            aria-expanded={isOpen}
+            aria-controls="category-dropdown-list"
+            aria-autocomplete="list"
             placeholder={selectedCategory ? '' : '카테고리 검색 또는 선택'}
             value={isOpen ? search : (selectedCategory?.name || '')}
             onChange={(e) => setSearch(e.target.value)}
@@ -88,7 +92,10 @@ export default function CategoryDropdown({
 
         {isOpen && (
           <div
-            className="absolute top-full left-0 right-0 mt-2 bg-bg-card border border-[var(--border)] rounded-[12px] overflow-y-auto overflow-x-hidden z-10 shadow-2xl max-h-60"
+            id="category-dropdown-list"
+            // 열리면 목록이 보이게 시트를 스크롤 — 하단 고정 버튼 뒤로 숨지 않도록 아래 여유(scroll-mb)
+            ref={(el) => el?.scrollIntoView({ block: 'nearest' })}
+            className="absolute top-full left-0 right-0 mt-2 bg-bg-card border border-[var(--border)] rounded-[12px] overflow-y-auto overflow-x-hidden z-20 scroll-mb-28 shadow-2xl max-h-60"
           >
             {filteredCategories.length > 0 ? (
               filteredCategories.map((category) => {

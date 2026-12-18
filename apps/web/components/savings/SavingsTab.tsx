@@ -422,6 +422,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                         onClick={(e) => handleTogglePrimary(e, goal.id, goal.isPrimary)}
                         className="w-11 h-11 rounded-[10px] flex items-center justify-center text-lg relative cursor-pointer transition-all hover:scale-105 bg-amber-400/15 text-amber-400 shrink-0"
                         title={goal.isPrimary ? '대표 목표 해제' : '대표 목표로 설정'}
+                        aria-label={`${goal.name} — ${goal.isPrimary ? '대표 목표 해제' : '대표 목표로 설정'}`}
                       >
                         <IconComponent />
                         <div className={`absolute -top-1 -right-1 w-4 h-4 rounded-full flex items-center justify-center transition-all ${
@@ -504,6 +505,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                           onClick={() => handleGoalClick(goal)}
                           className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] text-text-muted hover:bg-bg-card hover:text-text-secondary transition-colors cursor-pointer"
                           title="편집"
+                          aria-label={`${goal.name} 편집`}
                         >
                           <MdEdit className="text-base" />
                         </button>
@@ -511,6 +513,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                           onClick={() => setDeleteTargetGoal(goal)}
                           className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] text-text-muted hover:bg-bg-card hover:text-accent-coral transition-colors cursor-pointer"
                           title="삭제"
+                          aria-label={`${goal.name} 삭제`}
                         >
                           <MdDelete className="text-base" />
                         </button>
