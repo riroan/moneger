@@ -36,7 +36,7 @@ export async function hashPassword(password: string): Promise<string> {
 /**
  * 사용자 객체에서 비밀번호 제외
  */
-export function excludePassword<T extends { password: string }>(user: T): Omit<T, 'password'> {
+export function excludePassword<T extends { password: string | null }>(user: T): Omit<T, 'password'> {
   const { password: _, ...userWithoutPassword } = user;
   return userWithoutPassword;
 }

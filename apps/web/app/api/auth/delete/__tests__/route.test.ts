@@ -76,6 +76,8 @@ describe('DELETE /api/auth/delete', () => {
   });
 
   it('password가 없으면 400 에러를 반환해야 함', async () => {
+    (authService.findUserById as jest.Mock).mockResolvedValue({ id: 'user-1', password: 'hashed' });
+
     const request = new NextRequest('http://localhost:3000/api/auth/delete', {
       method: 'DELETE',
       body: JSON.stringify({}),
@@ -138,5 +140,20 @@ describe('DELETE /api/auth/delete', () => {
 
     expect(response.status).toBe(500);
     expect(data.error).toBe('Failed to delete account');
+  });
+
+  it('Google로만 가입한 계정(비밀번호 없음)은 비밀번호 없이 삭제된다', async () => {
+    (authService.findUserById as jest.Mock).mockResolvedValue({ ...mockUser, password: null });
+
+    const request = new NextRequest('http://localhost:3000/api/auth/delete', {
+      method: 'DELETE',
+      body: JSON.stringify({}),
+    });
+
+    const response = await DELETE(request);
+
+    expect(response.status).toBe(200);
+    expect(authService.verifyPassword).not.toHaveBeenCalled();
+    expect(prisma.user.update).toHaveBeenCalled();
   });
 });

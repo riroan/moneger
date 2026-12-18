@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { FcGoogle } from 'react-icons/fc';
+import { useAuthStore } from '@/stores/useAuthStore';
 import { usePlan } from '@/hooks';
 import { PlanBadge } from '@/components/common';
 
@@ -13,6 +15,11 @@ interface AccountTabProps {
 
 export default function AccountTab({ userName, userEmail, userId, onDeleteAccountOpen }: AccountTabProps) {
   const { plan, isLoading: isLoadingPlan } = usePlan(userId);
+  const { hasPassword, googleLinked, fetchSession } = useAuthStore();
+  // Google 연결 결과: /api/auth/google/callback 이 /settings?google=linked|taken 으로 보낸다
+  const [googleResult] = useState(() =>
+    typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('google')
+  );
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -27,7 +34,7 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
 
     if (!userId) return;
 
-    if (!currentPassword || !newPassword || !confirmPassword) {
+    if ((hasPassword && !currentPassword) || !newPassword || !confirmPassword) {
       setPasswordError('모든 필드를 입력해주세요');
       return;
     }
@@ -62,7 +69,8 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
         throw new Error(data.error || '비밀번호 변경에 실패했습니다');
       }
 
-      setPasswordSuccess('비밀번호가 변경되었습니다');
+      setPasswordSuccess(hasPassword ? '비밀번호가 변경되었습니다' : '비밀번호를 만들었습니다');
+      if (!hasPassword) fetchSession();
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
@@ -112,9 +120,15 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
 
         {/* 비밀번호 변경 */}
         <div className="bg-bg-card border border-[var(--border)] rounded-[14px] sm:rounded-[16px] p-4">
-          <h2 className="text-base sm:text-lg font-semibold mb-4">비밀번호 변경</h2>
+          <h2 className="text-base sm:text-lg font-semibold mb-4">{hasPassword ? '비밀번호 변경' : '비밀번호 만들기'}</h2>
+          {!hasPassword && (
+            <p className="text-xs sm:text-sm text-text-secondary -mt-2 mb-4">
+              Google로 가입한 계정입니다. 비밀번호를 만들면 이메일로도 로그인할 수 있습니다 (모바일 앱 등).
+            </p>
+          )}
           <form onSubmit={handleChangePassword}>
             <div className="flex flex-col gap-4">
+              {hasPassword && (
               <div>
                 <label htmlFor="account-tab-1" className="block text-sm text-text-muted mb-2">
                   현재 비밀번호
@@ -131,6 +145,7 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
                   placeholder="현재 비밀번호 입력"
                 />
               </div>
+              )}
               <div>
                 <label htmlFor="account-tab-2" className="block text-sm text-text-muted mb-2">
                   새 비밀번호
@@ -175,11 +190,37 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
                   disabled={isChangingPassword}
                   className="w-full sm:w-auto bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary rounded-[10px] font-medium text-sm sm:text-base hover:shadow-lg transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed py-3 px-6"
                 >
-                  {isChangingPassword ? '변경 중...' : '비밀번호 변경'}
+                  {isChangingPassword ? '변경 중...' : hasPassword ? '비밀번호 변경' : '비밀번호 만들기'}
                 </button>
               </div>
             </div>
           </form>
+        </div>
+
+        {/* Google 계정 */}
+        <div className="bg-bg-card border border-[var(--border)] rounded-[14px] sm:rounded-[16px] p-4">
+          <h2 className="text-base sm:text-lg font-semibold mb-1.5">Google 계정</h2>
+          {googleLinked ? (
+            <p className="text-xs sm:text-sm text-text-secondary">
+              연결됨 — Google로 계속하기로 로그인할 수 있습니다.
+            </p>
+          ) : (
+            <>
+              <p className="text-xs sm:text-sm text-text-secondary mb-4">
+                연결하면 비밀번호 없이 Google로 로그인할 수 있습니다.
+              </p>
+              <a
+                href="/api/auth/google?mode=link"
+                className="inline-flex items-center justify-center gap-2 w-full sm:w-auto bg-bg-secondary border border-[var(--border)] hover:bg-bg-card-hover text-text-primary rounded-[10px] font-medium text-sm sm:text-base transition-colors py-3 px-6"
+              >
+                <FcGoogle className="text-lg" />
+                Google 계정 연결
+              </a>
+            </>
+          )}
+          {googleResult === 'taken' && (
+            <p className="text-accent-coral text-sm mt-3">이 Google 계정은 이미 다른 계정에 연결되어 있습니다</p>
+          )}
         </div>
 
         {/* 계정 삭제 */}

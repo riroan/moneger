@@ -4,7 +4,16 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
+import { FcGoogle } from 'react-icons/fc';
 import { useAuthStore } from '@/stores/useAuthStore';
+
+// Google 로그인에서 돌아올 때 /login?error=... 로 오는 이유
+const GOOGLE_ERRORS: Record<string, string> = {
+  google_email_exists:
+    '이 이메일로 가입된 계정이 있습니다. 비밀번호로 로그인한 뒤 설정 > 계정에서 Google 계정을 연결하세요',
+  google_failed: 'Google 로그인에 실패했습니다. 다시 시도해주세요',
+  google_state: 'Google 로그인이 만료되었습니다. 다시 시도해주세요',
+};
 
 export default function LoginPage() {
   const router = useRouter();
@@ -13,6 +22,9 @@ export default function LoginPage() {
 
   // 로그인 상태면 메인 페이지로 리다이렉트
   useEffect(() => {
+    const googleError = new URLSearchParams(window.location.search).get('error');
+    if (googleError) setError(GOOGLE_ERRORS[googleError] ?? GOOGLE_ERRORS.google_failed);
+
     fetchSession().then((ok) => {
       if (ok) {
         router.replace('/');
@@ -474,6 +486,25 @@ export default function LoginPage() {
             {isLoading ? '처리 중...' : isSignup ? '회원가입' : '로그인'}
           </button>
         </form>
+
+        {/* Google — 없는 계정이면 바로 가입 */}
+        <div className="flex items-center gap-3 my-4 text-xs text-text-muted">
+          <div className="flex-1 border-t border-[var(--border)]" />
+          또는
+          <div className="flex-1 border-t border-[var(--border)]" />
+        </div>
+        <a
+          href="/api/auth/google"
+          className="flex items-center justify-center gap-2 w-full bg-bg-secondary border border-[var(--border)] hover:bg-bg-card-hover text-text-primary font-semibold text-sm rounded-[8px] sm:rounded-[12px] transition-colors p-2.5"
+        >
+          <FcGoogle className="text-lg" />
+          Google로 계속하기
+        </a>
+        <p className="text-xs text-text-muted text-center mt-2">
+          처음이면 Google 계정으로 가입되며,{' '}
+          <Link href="/terms" className="underline">이용약관</Link>과{' '}
+          <Link href="/privacy" className="underline">개인정보처리방침</Link>에 동의하는 것으로 봅니다.
+        </p>
 
         {/* Toggle */}
         <div className="text-center mt-4">

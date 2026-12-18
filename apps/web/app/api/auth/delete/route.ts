@@ -9,17 +9,16 @@ export const DELETE = authenticatedHandler('delete account', async (request, { u
   const body = await request.json();
   const { password } = body;
 
-  if (!password) {
-    return errorResponse('비밀번호를 입력해주세요', 400);
-  }
-
   const user = await findUserById(userId);
   if (!user) {
     return errorResponse('사용자를 찾을 수 없습니다', 404);
   }
 
-  const isPasswordValid = await verifyPassword(password, user.password);
-  if (!isPasswordValid) {
+  // Google로만 가입한 계정은 비밀번호가 없어 로그인 세션만으로 삭제
+  if (user.password && !password) {
+    return errorResponse('비밀번호를 입력해주세요', 400);
+  }
+  if (user.password && !(password && (await verifyPassword(password, user.password)))) {
     return errorResponse('비밀번호가 일치하지 않습니다', 401);
   }
 

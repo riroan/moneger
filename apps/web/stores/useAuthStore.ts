@@ -4,6 +4,9 @@ interface AuthState {
   userId: string | null;
   userName: string;
   userEmail: string;
+  // Google로만 가입한 계정은 비밀번호가 없다
+  hasPassword: boolean;
+  googleLinked: boolean;
   isLoading: boolean;
 }
 
@@ -19,6 +22,8 @@ export const useAuthStore = create<AuthStore>((set) => ({
   userId: null,
   userName: '',
   userEmail: '',
+  hasPassword: true,
+  googleLinked: false,
   isLoading: true,
 
   setAuth: (auth) => set((state) => ({ ...state, ...auth })),
@@ -35,6 +40,8 @@ export const useAuthStore = create<AuthStore>((set) => ({
         userId: data.user.id,
         userName: data.user.name || '',
         userEmail: data.user.email,
+        hasPassword: data.user.hasPassword,
+        googleLinked: data.user.googleLinked,
         isLoading: false,
       });
       return true;

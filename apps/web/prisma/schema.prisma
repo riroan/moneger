@@ -17,7 +17,10 @@ model User {
   id                   String    @id @default(cuid())
   email                String    @unique
   name                 String?
-  password             String
+  // Google로만 가입한 계정은 비밀번호가 없다 (설정에서 나중에 만들 수 있음)
+  password             String?
+  // Google 계정 고유 ID(sub). 이메일은 바뀔 수 있어 이걸로 같은 사람인지 본다
+  googleSub            String?   @unique
   defaultExpenseBudget Float?
   // 요금제 구분(결제 본체는 아직 없음). FREE 기본, PRO는 DB에서 직접 부여.
   // planExpiresAt가 지나면 entitlements에서 FREE로 취급(만료). 결제 도입 시 이 필드만 세팅하면 됨.

@@ -15,5 +15,7 @@ export const GET = apiHandler('get current user', async (request: NextRequest) =
     return errorResponse('User not found', 404);
   }
 
-  return successResponse({ user: excludePassword(user) });
+  return successResponse({
+    user: { ...excludePassword(user), hasPassword: !!user.password, googleLinked: !!user.googleSub },
+  });
 });

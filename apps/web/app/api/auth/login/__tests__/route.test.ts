@@ -151,4 +151,18 @@ describe('POST /api/auth/login', () => {
     expect(response.status).toBe(500);
     expect(data.error).toBe('Failed to login');
   });
+
+  it('Google로만 가입한 계정(비밀번호 없음)은 비밀번호 로그인이 안 된다', async () => {
+    (authService.findUserByEmail as jest.Mock).mockResolvedValue({ id: 'user-1', email: 'g@example.com', password: null });
+
+    const request = new NextRequest('http://localhost:3000/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email: 'g@example.com', password: 'anything' }),
+    });
+
+    const response = await POST(request);
+
+    expect(response.status).toBe(401);
+    expect(authService.verifyPassword).not.toHaveBeenCalled();
+  });
 });

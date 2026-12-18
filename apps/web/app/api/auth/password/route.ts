@@ -9,7 +9,7 @@ export const PATCH = authenticatedHandler('change password', async (request, { u
   const body = await request.json();
   const { currentPassword, newPassword } = body;
 
-  if (!currentPassword || !newPassword) {
+  if (!newPassword) {
     return errorResponse('모든 필드를 입력해주세요', 400);
   }
 
@@ -22,8 +22,11 @@ export const PATCH = authenticatedHandler('change password', async (request, { u
     return errorResponse('사용자를 찾을 수 없습니다', 404);
   }
 
-  const isPasswordValid = await verifyPassword(currentPassword, user.password);
-  if (!isPasswordValid) {
+  // Google로만 가입한 계정은 비밀번호가 없어 현재 비밀번호 없이 새로 만든다
+  if (user.password && !currentPassword) {
+    return errorResponse('모든 필드를 입력해주세요', 400);
+  }
+  if (user.password && !(currentPassword && (await verifyPassword(currentPassword, user.password)))) {
     return errorResponse('현재 비밀번호가 일치하지 않습니다', 401);
   }
 

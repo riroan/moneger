@@ -13,7 +13,7 @@ interface DeleteAccountModalProps {
 
 export default function DeleteAccountModal({ isOpen, userId, onClose }: DeleteAccountModalProps) {
   const router = useRouter();
-  const { setAuth } = useAuthStore();
+  const { setAuth, hasPassword } = useAuthStore();
   const [deletePassword, setDeletePassword] = useState('');
   const [deleteError, setDeleteError] = useState('');
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
@@ -23,7 +23,7 @@ export default function DeleteAccountModal({ isOpen, userId, onClose }: DeleteAc
   const handleDeleteAccount = async () => {
     if (!userId) return;
 
-    if (!deletePassword) {
+    if (hasPassword && !deletePassword) {
       setDeleteError('비밀번호를 입력해주세요');
       return;
     }
@@ -89,6 +89,7 @@ export default function DeleteAccountModal({ isOpen, userId, onClose }: DeleteAc
           모든 데이터가 영구적으로 삭제되며, 이 작업은 되돌릴 수 없습니다.
         </p>
 
+        {hasPassword && (
         <div className="mb-5">
           <label htmlFor="delete-account-modal-1" className="block text-sm text-text-muted mb-2">
             비밀번호 확인
@@ -107,6 +108,8 @@ export default function DeleteAccountModal({ isOpen, userId, onClose }: DeleteAc
             <p className="text-accent-coral text-sm mt-2">{deleteError}</p>
           )}
         </div>
+        )}
+        {!hasPassword && deleteError && <p className="text-accent-coral text-sm mb-5">{deleteError}</p>}
 
         <div className="flex gap-3">
           <button
@@ -118,7 +121,7 @@ export default function DeleteAccountModal({ isOpen, userId, onClose }: DeleteAc
           </button>
           <button
             onClick={handleDeleteAccount}
-            disabled={isDeletingAccount || !deletePassword}
+            disabled={isDeletingAccount || (hasPassword && !deletePassword)}
             className="flex-1 bg-accent-coral text-white rounded-[12px] font-medium hover:shadow-lg transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed p-3.5"
           >
             {isDeletingAccount ? '삭제 중...' : '계정 삭제'}

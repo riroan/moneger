@@ -165,4 +165,37 @@ describe('PATCH /api/auth/password', () => {
     expect(response.status).toBe(500);
     expect(data.error).toBe('Failed to change password');
   });
+
+  it('Google로만 가입한 계정(비밀번호 없음)은 현재 비밀번호 없이 비밀번호를 만든다', async () => {
+    (authService.findUserById as jest.Mock).mockResolvedValue({ ...mockUser, password: null });
+    (authService.hashPassword as jest.Mock).mockResolvedValue('newHashedPassword');
+
+    const request = new NextRequest('http://localhost:3000/api/auth/password', {
+      method: 'PATCH',
+      body: JSON.stringify({ newPassword: 'newPassword123' }),
+    });
+
+    const response = await PATCH(request);
+
+    expect(response.status).toBe(200);
+    expect(authService.verifyPassword).not.toHaveBeenCalled();
+    expect(prisma.user.update).toHaveBeenCalledWith({
+      where: { id: 'user-1' },
+      data: { password: 'newHashedPassword' },
+    });
+  });
+
+  it('비밀번호가 있는 계정은 현재 비밀번호 없이 바꿀 수 없다', async () => {
+    (authService.findUserById as jest.Mock).mockResolvedValue(mockUser);
+
+    const request = new NextRequest('http://localhost:3000/api/auth/password', {
+      method: 'PATCH',
+      body: JSON.stringify({ newPassword: 'newPassword123' }),
+    });
+
+    const response = await PATCH(request);
+
+    expect(response.status).toBe(400);
+    expect(prisma.user.update).not.toHaveBeenCalled();
+  });
 });

@@ -13,7 +13,8 @@ export const POST = apiHandler('login', async (request: NextRequest) => {
   }
 
   const user = await findUserByEmail(email);
-  if (!user) {
+  if (!user?.password) {
+    // 없는 계정, 또는 Google로만 가입해 비밀번호가 없는 계정
     return errorResponse('이메일 또는 비밀번호가 올바르지 않습니다', 401);
   }
 
