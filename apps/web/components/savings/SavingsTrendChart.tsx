@@ -91,7 +91,19 @@ export default function SavingsTrendChart({ userId }: SavingsTrendChartProps) {
   }));
 
   return (
-    <div className="w-full h-[280px] sm:h-[320px]">
+    <div className="w-full">
+      {/* 두 세로축은 단위가 달라(월 저축 / 누적) 축 글자색을 계열 색에 맞추고 범례로 어느 쪽인지 밝힌다 */}
+      <div className="flex items-center justify-between gap-2 text-xs text-text-muted mb-2">
+        <span className="flex items-center gap-1.5">
+          <span aria-hidden className="inline-block w-2.5 h-2.5 rounded-sm bg-accent-mint/70" />
+          월 저축 · 왼쪽 축
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span aria-hidden className="inline-block w-3 h-0.5 rounded-full bg-accent-blue" />
+          누적 · 오른쪽 축
+        </span>
+      </div>
+      <div className="w-full h-[260px] sm:h-[300px]">
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={chartData} margin={{ top: 5, right: 2, left: 2, bottom: 5 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.3} />
@@ -104,7 +116,7 @@ export default function SavingsTrendChart({ userId }: SavingsTrendChartProps) {
           <YAxis
             yAxisId="left"
             width={44}
-            tick={{ fontSize: 12, fill: 'var(--text-muted)' }}
+            tick={{ fontSize: 12, fill: 'var(--accent-mint)' }}
             axisLine={false}
             tickLine={false}
             tickFormatter={formatAmount}
@@ -113,7 +125,7 @@ export default function SavingsTrendChart({ userId }: SavingsTrendChartProps) {
             yAxisId="right"
             orientation="right"
             width={44}
-            tick={{ fontSize: 12, fill: 'var(--text-muted)' }}
+            tick={{ fontSize: 12, fill: 'var(--accent-blue)' }}
             axisLine={false}
             tickLine={false}
             tickFormatter={formatAmount}
@@ -150,6 +162,7 @@ export default function SavingsTrendChart({ userId }: SavingsTrendChartProps) {
           />
         </ComposedChart>
       </ResponsiveContainer>
+      </div>
     </div>
   );
 }
