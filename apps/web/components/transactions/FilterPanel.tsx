@@ -437,7 +437,7 @@ export default function FilterPanel({
               <button
                 key={option.value}
                 onClick={() => setFilterType(option.value as 'ALL' | 'INCOME' | 'EXPENSE' | 'SAVINGS')}
-                className={`rounded-[8px] text-sm font-medium transition-all cursor-pointer py-2 px-3 ${
+                className={`rounded-[8px] text-sm font-medium transition-all cursor-pointer min-h-11 py-2 px-3 ${
                   filterType === option.value
                     ? option.activeClass
                     : 'bg-bg-secondary text-text-secondary hover:text-text-primary'
@@ -488,7 +488,7 @@ export default function FilterPanel({
               <button
                 key={option.value}
                 onClick={() => setSortOrder(option.value as 'recent' | 'oldest' | 'expensive' | 'cheapest')}
-                className={`rounded-[8px] text-sm font-medium transition-all cursor-pointer py-2 px-3 ${
+                className={`rounded-[8px] text-sm font-medium transition-all cursor-pointer min-h-11 py-2 px-3 ${
                   sortOrder === option.value
                     ? 'bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary'
                     : 'bg-bg-secondary text-text-secondary hover:text-text-primary'
@@ -533,7 +533,7 @@ export default function FilterPanel({
                       return (
                         <label
                           key={cat.id}
-                          className="flex items-center gap-2 bg-bg-card rounded-[6px] cursor-pointer hover:bg-bg-card-hover transition-colors py-1.5 px-2"
+                          className="flex items-center gap-2 bg-bg-card rounded-[6px] cursor-pointer hover:bg-bg-card-hover transition-colors min-h-11 py-1.5 px-2"
                         >
                           <input
                             type="checkbox"
@@ -590,7 +590,7 @@ export default function FilterPanel({
                       return (
                         <label
                           key={cat.id}
-                          className="flex items-center gap-2 bg-bg-card rounded-[6px] cursor-pointer hover:bg-bg-card-hover transition-colors py-1.5 px-2"
+                          className="flex items-center gap-2 bg-bg-card rounded-[6px] cursor-pointer hover:bg-bg-card-hover transition-colors min-h-11 py-1.5 px-2"
                         >
                           <input
                             type="checkbox"

@@ -134,7 +134,7 @@ export default function EditGroupModal({ isOpen, onClose, onEdit, group }: EditG
                 <button
                   key={color}
                   onClick={() => setSelectedColor(color)}
-                  className={`w-8 h-8 rounded-full cursor-pointer transition-all ${
+                  className={`w-10 h-10 rounded-full cursor-pointer transition-all ${
                     selectedColor === color ? 'ring-2 ring-offset-2 ring-offset-bg-card' : ''
                   }`}
                   style={{ backgroundColor: color }}
