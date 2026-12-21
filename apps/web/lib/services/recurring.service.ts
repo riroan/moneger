@@ -5,6 +5,7 @@ import { toKSTDateForDB } from '@/lib/date-utils';
 import { logger } from '@/lib/logger';
 import { CATEGORY_SELECT } from '@/lib/prisma-selects';
 import { hasFeature } from '@/lib/entitlements';
+import { getLivingOffsetAt } from './account.service';
 
 interface CreateRecurringExpenseInput {
   userId: string;
@@ -304,7 +305,8 @@ export async function getRecurringSummary(userId: string) {
     }),
   ]);
 
-  const balance = currentBalance?.balance || 0;
+  // 생활 계좌 잔액을 맞춘 적이 있으면 그 기준으로(DailyBalance는 기록만으로 쌓은 잔액)
+  const balance = (currentBalance?.balance || 0) + (await getLivingOffsetAt(userId, new Date()));
   const remainingTotal = remainingExpenses.reduce((sum, e) => sum + e.amount, 0);
   const disposableAmount = balance - remainingTotal;
   const totalMonthly = allActiveExpenses.reduce((sum, e) => sum + e.amount, 0);

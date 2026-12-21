@@ -46,17 +46,20 @@ model User {
   sessions              Session[]
   wishlistItems         WishlistItem[]
   loans                 Loan[]
+  accounts              Account[]
+  accountBalances       AccountBalance[]
+  accountTransfers      AccountTransfer[]
 }
 
 // 서버 세션. 원본 토큰은 저장하지 않고 SHA-256 해시만 저장(DB 유출 시에도 세션 재현 불가).
 model Session {
-  id        String    @id @default(cuid())
+  id        String   @id @default(cuid())
   userId    String
-  tokenHash String    @unique
+  tokenHash String   @unique
   expiresAt DateTime
-  userAgent String?   @db.Text
+  userAgent String?  @db.Text
   ipAddress String?
-  createdAt DateTime  @default(now())
+  createdAt DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -163,10 +166,16 @@ model SavingsGoal {
   updatedAt     DateTime  @updatedAt
   deletedAt     DateTime?
 
+  // 이 목표의 돈이 실제로 들어 있는 보관 계좌. 연결되면 목표 금액 대신 계좌 잔액이 자산으로 잡히고(이중계상 방지),
+  // 저축하기는 생활 계좌 → 이 계좌로 옮긴 것으로 본다.
+  accountId String?
+  account   Account? @relation(fields: [accountId], references: [id], onDelete: SetNull)
+
   transactions      Transaction[]
   brokerageAccounts BrokerageAccount[]
 
   @@index([userId, deletedAt])
+  @@index([accountId])
 }
 
 model TransactionGroup {
@@ -472,4 +481,78 @@ model LoanExtension {
   createdAt            DateTime @default(now())
 
   @@index([loanId])
+}
+
+// ─── 계좌 ──────────────────────────────────────────────────────────────────────
+// 계좌 잔액 = 그 시점 이전 마지막 '확인한 잔액'(AccountBalance) + 그 뒤의 움직임.
+//   생활 계좌(isLiving, 사용자당 1개): 움직임 = Moneger 수입 − 지출 − 저축하기 ± 계좌 이체
+//   보관 계좌: 움직임 = 계좌 이체 ± 연결된 저축 목표의 저축하기
+// 생활 계좌가 없거나 확인한 잔액이 없으면 지금처럼 처음부터 쌓은 수입−지출이 잔액이다.
+enum AccountKind {
+  CHECKING // 입출금
+  PARKING // 파킹통장·CMA
+  DEPOSIT // 예금
+  INSTALLMENT // 적금
+  OTHER
+}
+
+model Account {
+  id          String      @id @default(cuid())
+  userId      String
+  name        String
+  institution String?
+  kind        AccountKind
+  isLiving    Boolean     @default(false)
+  order       Int         @default(0)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  deletedAt   DateTime?
+
+  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  balances     AccountBalance[]
+  transfersOut AccountTransfer[] @relation("AccountTransferFrom")
+  transfersIn  AccountTransfer[] @relation("AccountTransferTo")
+  savingsGoals SavingsGoal[]
+
+  @@index([userId, deletedAt])
+}
+
+// 사용자가 확인한 실제 잔액. 생활 계좌에서는 '잔액 맞추기' 기록이며,
+// computedAmount(그때 Moneger가 계산한 잔액)와의 차이가 보정액이다.
+model AccountBalance {
+  id             String   @id @default(cuid())
+  userId         String
+  accountId      String
+  date           DateTime
+  amount         Float
+  computedAmount Float?
+  note           String?
+  createdAt      DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId, date])
+  @@index([userId, date])
+}
+
+// 계좌 사이 이체. 수입·지출이 아니라 통계·예산에 잡히지 않는다.
+model AccountTransfer {
+  id            String    @id @default(cuid())
+  userId        String
+  fromAccountId String
+  toAccountId   String
+  amount        Float
+  date          DateTime
+  note          String?
+  createdAt     DateTime  @default(now())
+  deletedAt     DateTime?
+
+  user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fromAccount Account @relation("AccountTransferFrom", fields: [fromAccountId], references: [id], onDelete: Cascade)
+  toAccount   Account @relation("AccountTransferTo", fields: [toAccountId], references: [id], onDelete: Cascade)
+
+  @@index([userId, deletedAt, date])
+  @@index([fromAccountId])
+  @@index([toAccountId])
 }

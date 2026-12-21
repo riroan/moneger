@@ -5,7 +5,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import Image from 'next/image';
 import { formatYearMonth } from '@/utils/formatters';
 import ThemeSwitch from './ThemeSwitch';
-import { MdAccountBalanceWallet, MdSettings, MdLogout, MdBarChart, MdCompareArrows, MdEmojiEvents, MdChecklist, MdOutlineAccountBalance } from 'react-icons/md';
+import { MdAccountBalanceWallet, MdSettings, MdLogout, MdBarChart, MdCompareArrows, MdEmojiEvents, MdChecklist, MdOutlineAccountBalance, MdCreditCard } from 'react-icons/md';
 import type { Plan } from '@prisma/client';
 import { PlanBadge } from '@/components/common';
 import type { Feature } from '@/lib/entitlements';
@@ -15,6 +15,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/transactions': '전체 내역',
   '/analytics': '분석',
   '/groups': '그룹',
+  '/accounts': '계좌',
   '/loans': '대출',
   '/recurring': '고정비',
   '/savings': '저축',
@@ -310,6 +311,17 @@ export default function Header({
                     }}
                   >
                     <span className="flex items-center gap-2"><MdEmojiEvents className="text-lg" /> 연말 결산</span>
+                  </button>
+                )}
+                {features?.includes('ASSETS') && (
+                  <button
+                    className="w-full text-left text-text-primary hover:bg-bg-card-hover transition-colors cursor-pointer py-2.5 px-3.5 text-sm"
+                    onClick={() => {
+                      setIsProfileMenuOpen(false);
+                      router.push('/accounts');
+                    }}
+                  >
+                    <span className="flex items-center gap-2"><MdCreditCard className="text-lg" /> 계좌</span>
                   </button>
                 )}
                 {features?.includes('ASSETS') && (

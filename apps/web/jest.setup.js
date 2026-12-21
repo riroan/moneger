@@ -31,3 +31,14 @@ beforeEach(() => {
   localStorageMock.removeItem.mockClear()
   localStorageMock.clear.mockClear()
 })
+
+// 계좌 서비스는 잔액 계산 곳곳(요약·월간 자산·고정비·위시리스트)에서 불리는데, 각 테스트의 prisma 목에는
+// 계좌 테이블이 없다. 기본은 '계좌 없음'(offset 0, 보관 계좌 0)으로 두고, 계좌 테스트만 jest.unmock으로 실제 모듈을 쓴다.
+jest.mock('@/lib/services/account.service', () => {
+  const actual = jest.requireActual('@/lib/services/account.service');
+  return {
+    ...actual,
+    getLivingOffsetAt: jest.fn().mockResolvedValue(0),
+    getStorageTotalsAt: jest.fn().mockResolvedValue({ cash: 0, savings: 0, other: 0, linkedGoalIds: new Set() }),
+  };
+});

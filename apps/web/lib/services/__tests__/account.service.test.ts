@@ -1,0 +1,167 @@
+jest.unmock('@/lib/services/account.service');
+
+import { prisma } from '@/lib/prisma';
+import {
+  accountBucket,
+  createAccount,
+  createTransfer,
+  getCashBalanceAt,
+  getLivingOffsetAt,
+  getStorageBalanceAt,
+  getStorageTotalsAt,
+  linkGoalToAccount,
+  recordBalance,
+  AccountError,
+} from '../account.service';
+
+jest.mock('@/lib/prisma', () => ({
+  prisma: {
+    transaction: { aggregate: jest.fn() },
+    account: { findFirst: jest.fn(), findMany: jest.fn(), count: jest.fn(), create: jest.fn() },
+    accountBalance: { findFirst: jest.fn(), create: jest.fn() },
+    accountTransfer: { aggregate: jest.fn(), create: jest.fn() },
+    savingsGoal: { findFirst: jest.fn(), update: jest.fn() },
+  },
+}));
+
+const tx = prisma.transaction.aggregate as jest.Mock;
+const transfers = prisma.accountTransfer.aggregate as jest.Mock;
+const accountFind = prisma.account.findFirst as jest.Mock;
+const balanceFind = prisma.accountBalance.findFirst as jest.Mock;
+
+/** rawCashFlow의 세 집계(수입·지출·저축하기)를 순서대로 돌려준다 */
+function raw(income: number, expense: number, savings = 0) {
+  tx.mockResolvedValueOnce({ _sum: { amount: income } })
+    .mockResolvedValueOnce({ _sum: { amount: expense } })
+    .mockResolvedValueOnce({ _sum: { amount: savings } });
+}
+function transfer(incoming: number, outgoing: number) {
+  transfers.mockResolvedValueOnce({ _sum: { amount: incoming } }).mockResolvedValueOnce({ _sum: { amount: outgoing } });
+}
+
+const now = new Date('2026-12-21T03:00:00Z');
+const living = { id: 'living', userId: 'u1', isLiving: true, kind: 'CHECKING', deletedAt: null };
+
+beforeEach(() => jest.resetAllMocks());
+
+describe('생활 계좌 잔액 (getLivingOffsetAt / getCashBalanceAt)', () => {
+  it('생활 계좌가 없으면 offset 0 — 지금까지처럼 기록만으로 계산', async () => {
+    accountFind.mockResolvedValueOnce(null);
+    await expect(getLivingOffsetAt('u1', now)).resolves.toBe(0);
+  });
+
+  it('맞춘 기준점이 있으면: 실제 잔액 − 그때까지 기록 잔액 + 이후 이체', async () => {
+    accountFind.mockResolvedValueOnce(living);
+    balanceFind.mockResolvedValueOnce({ amount: 1_200_000, date: new Date('2026-12-01T00:00:00Z') });
+    raw(5_000_000, 3_700_000); // 기준점까지 기록 잔액 1,300,000
+    transfer(0, 200_000); // 이후 적금으로 20만 이체
+    await expect(getLivingOffsetAt('u1', now)).resolves.toBe(1_200_000 - 1_300_000 - 200_000);
+  });
+
+  it('잔액 = 실제 기준 + 기준 이후 기록 (기준 이전 날짜로 빠뜨린 내역은 두 번 빠지지 않는다)', async () => {
+    // 전체 기록 잔액 1,250,000 (기준점 이전 1,300,000 + 이후 −50,000)
+    raw(5_100_000, 3_850_000);
+    accountFind.mockResolvedValueOnce(living);
+    balanceFind.mockResolvedValueOnce({ amount: 1_200_000, date: new Date('2026-12-01T00:00:00Z') });
+    raw(5_000_000, 3_700_000);
+    transfer(0, 0);
+    // 1,200,000(실제) + (1,250,000 − 1,300,000) = 1,150,000
+    await expect(getCashBalanceAt('u1', now)).resolves.toBe(1_150_000);
+  });
+
+  it('생활 계좌는 있는데 아직 맞춘 적 없으면 이체만 반영', async () => {
+    accountFind.mockResolvedValueOnce(living);
+    balanceFind.mockResolvedValueOnce(null);
+    transfer(100_000, 300_000);
+    await expect(getLivingOffsetAt('u1', now)).resolves.toBe(-200_000);
+  });
+});
+
+describe('보관 계좌 잔액', () => {
+  it('확인한 잔액 + 이후 이체 + 연결된 저축 목표 저축하기', async () => {
+    balanceFind.mockResolvedValueOnce({ amount: 3_000_000, date: new Date('2026-11-01T00:00:00Z') });
+    transfer(500_000, 0);
+    tx.mockResolvedValueOnce({ _sum: { amount: 100_000 } });
+    await expect(getStorageBalanceAt('acc1', now)).resolves.toBe(3_600_000);
+  });
+
+  it('처음 확인한 잔액보다 앞 시점이면 null(없던 계좌)', async () => {
+    balanceFind.mockResolvedValueOnce(null);
+    await expect(getStorageBalanceAt('acc1', new Date('2025-01-01'))).resolves.toBeNull();
+  });
+
+  it('구성비 칸: 입출금·파킹 = 현금, 예금·적금 = 저축, 기타 = 기타', () => {
+    expect(accountBucket('CHECKING')).toBe('cash');
+    expect(accountBucket('PARKING')).toBe('cash');
+    expect(accountBucket('DEPOSIT')).toBe('savings');
+    expect(accountBucket('INSTALLMENT')).toBe('savings');
+    expect(accountBucket('OTHER')).toBe('other');
+  });
+
+  it('getStorageTotalsAt: 칸별 합계와 연결 목표 id(그때 있던 계좌만)', async () => {
+    (prisma.account.findMany as jest.Mock).mockResolvedValueOnce([
+      { id: 'a', kind: 'INSTALLMENT', savingsGoals: [{ id: 'g1' }] },
+      { id: 'b', kind: 'PARKING', savingsGoals: [] },
+      { id: 'c', kind: 'DEPOSIT', savingsGoals: [{ id: 'g2' }] },
+    ]);
+    // a: 확인 잔액 1,000,000 / b: 500,000 / c: 아직 없던 계좌
+    balanceFind
+      .mockResolvedValueOnce({ amount: 1_000_000, date: new Date('2026-10-01') })
+      .mockResolvedValueOnce({ amount: 500_000, date: new Date('2026-10-01') })
+      .mockResolvedValueOnce(null);
+    transfers.mockResolvedValue({ _sum: { amount: 0 } });
+    tx.mockResolvedValue({ _sum: { amount: 0 } });
+    const totals = await getStorageTotalsAt('u1', now);
+    expect(totals).toMatchObject({ cash: 500_000, savings: 1_000_000, other: 0 });
+    expect([...totals.linkedGoalIds]).toEqual(['g1']);
+  });
+});
+
+describe('쓰기', () => {
+  it('생활 계좌로 추가하면 그때 Moneger 계산 잔액을 같이 남긴다(첫 맞추기)', async () => {
+    (prisma.account.count as jest.Mock).mockResolvedValueOnce(0);
+    accountFind.mockResolvedValueOnce(null); // getLivingAccount — 아직 없음
+    raw(1_000_000, 400_000); // getCashBalanceAt raw
+    accountFind.mockResolvedValueOnce(null); // offset 안의 getLivingAccount
+    (prisma.account.create as jest.Mock).mockImplementation(async ({ data }) => data);
+    const created = await createAccount('u1', { name: '월급통장', kind: 'CHECKING', isLiving: true, balance: 580_000 }, now);
+    expect((created as unknown as { balances: { create: object } }).balances.create).toMatchObject({ amount: 580_000, computedAmount: 600_000 });
+  });
+
+  it('생활 계좌는 하나만', async () => {
+    (prisma.account.count as jest.Mock).mockResolvedValueOnce(1);
+    accountFind.mockResolvedValueOnce(living);
+    await expect(
+      createAccount('u1', { name: '두번째', kind: 'CHECKING', isLiving: true, balance: 0 }, now)
+    ).rejects.toThrow('생활 계좌는 하나만');
+  });
+
+  it('보관 계좌는 음수 잔액 불가, 이름 필수', async () => {
+    await expect(createAccount('u1', { name: '적금', kind: 'INSTALLMENT', balance: -1 })).rejects.toBeInstanceOf(AccountError);
+    await expect(createAccount('u1', { name: ' ', kind: 'INSTALLMENT', balance: 1 })).rejects.toThrow('이름');
+  });
+
+  it('잔액 맞추기: 보정액 = 실제 − Moneger 계산', async () => {
+    accountFind.mockResolvedValueOnce(living); // ownedAccount
+    raw(1_000_000, 0);
+    accountFind.mockResolvedValueOnce(null); // offset: 생활 계좌 조회(단순화)
+    (prisma.accountBalance.create as jest.Mock).mockImplementation(async ({ data }) => data);
+    const result = await recordBalance('u1', 'living', { amount: 968_000 }, now);
+    expect(result).toMatchObject({ amount: 968_000, computedAmount: 1_000_000, adjustment: -32_000 });
+  });
+
+  it('이체: 같은 계좌·0원·미래 날짜 막기', async () => {
+    await expect(createTransfer('u1', { fromAccountId: 'a', toAccountId: 'a', amount: 1 })).rejects.toThrow('서로 다른');
+    await expect(createTransfer('u1', { fromAccountId: 'a', toAccountId: 'b', amount: 0 })).rejects.toThrow('0보다');
+    accountFind.mockResolvedValueOnce({ id: 'a' }).mockResolvedValueOnce({ id: 'b' });
+    (prisma.accountTransfer.create as jest.Mock).mockImplementation(async ({ data }) => data);
+    const t = await createTransfer('u1', { fromAccountId: 'a', toAccountId: 'b', amount: 1000, date: '2099-01-01' }, now);
+    expect(t.date).toEqual(now);
+  });
+
+  it('저축 목표는 생활 계좌에 연결할 수 없다', async () => {
+    (prisma.savingsGoal.findFirst as jest.Mock).mockResolvedValueOnce({ id: 'g1' });
+    accountFind.mockResolvedValueOnce(living);
+    await expect(linkGoalToAccount('u1', 'g1', 'living')).rejects.toThrow('생활 계좌에는');
+  });
+});

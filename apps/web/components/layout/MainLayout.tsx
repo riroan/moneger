@@ -78,7 +78,8 @@ export default function MainLayout({ children, requiredFeature }: MainLayoutProp
     pathname !== '/groups' &&
     pathname !== '/assets' &&
     pathname !== '/wishlist' &&
-    pathname !== '/loans';
+    pathname !== '/loans' &&
+    pathname !== '/accounts';
 
   // Initialize auth on mount
   useEffect(() => {

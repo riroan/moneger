@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { getLivingOffsetAt } from './account.service';
 import {
   buildMonthWindow,
   formatMonthKey,
@@ -175,7 +176,7 @@ async function getMonegerBalanceAt(userId: string, monthEnd: Date): Promise<numb
     orderBy: { date: 'desc' },
     select: { balance: true },
   });
-  return row?.balance ?? 0;
+  return (row?.balance ?? 0) + (await getLivingOffsetAt(userId, monthEnd));
 }
 
 async function getSavingsTotalAt(userId: string, monthEnd: Date): Promise<number> {

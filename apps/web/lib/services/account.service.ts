@@ -1,0 +1,421 @@
+import type { AccountKind, Prisma } from '@prisma/client';
+import { prisma } from '@/lib/prisma';
+
+/**
+ * 계좌 잔액 계산.
+ *
+ *   잔액(T) = T 이전 마지막 '확인한 잔액'(AccountBalance) + 그 뒤 T까지의 움직임
+ *
+ * 생활 계좌(isLiving, 사용자당 1개)의 움직임은 Moneger 기록 그대로다:
+ *   수입 − 지출 − 저축하기(저축 목표 거래) ± 계좌 이체
+ * 그래서 '잔액 맞추기'는 기준점을 다시 찍는 일이고, 그 뒤로는 내역 기록으로 실시간으로 움직인다.
+ * 기준점이 절대값이라 맞춘 날 이전 날짜로 빠뜨린 내역을 나중에 넣어도(이미 통장에 반영된 돈) 잔액이 두 번 줄지 않는다.
+ *
+ * 생활 계좌가 없으면 offset은 0 — 지금까지처럼 처음부터 쌓은 수입−지출이 잔액이다.
+ *
+ * 보관 계좌(예금·적금·파킹)의 움직임: 계좌 이체 ± 이 계좌에 연결된 저축 목표의 저축하기.
+ */
+
+export const ACCOUNT_KINDS: AccountKind[] = ['CHECKING', 'PARKING', 'DEPOSIT', 'INSTALLMENT', 'OTHER'];
+
+export const ACCOUNT_LIMITS = {
+  MAX_COUNT: 30,
+  NAME_MAX: 30,
+  INSTITUTION_MAX: 30,
+  NOTE_MAX: 100,
+  MAX_AMOUNT: 100_000_000_000,
+};
+
+/** 자산 구성비에서 어느 칸으로 셀지 — 입출금·파킹은 현금, 예금·적금은 저축 */
+export function accountBucket(kind: AccountKind): 'cash' | 'savings' | 'other' {
+  if (kind === 'CHECKING' || kind === 'PARKING') return 'cash';
+  if (kind === 'DEPOSIT' || kind === 'INSTALLMENT') return 'savings';
+  return 'other';
+}
+
+type Range = { after: Date | null; upTo: Date };
+
+function dateRange({ after, upTo }: Range): Prisma.DateTimeFilter {
+  return after ? { gt: after, lte: upTo } : { lte: upTo };
+}
+
+/** Moneger 기록만으로 본 현금 흐름(수입 − 지출 − 저축하기). monthly-asset getCashAt과 같은 기준 */
+export async function rawCashFlow(userId: string, range: Range): Promise<number> {
+  const date = dateRange(range);
+  const [income, expense, savings] = await Promise.all([
+    prisma.transaction.aggregate({
+      where: { userId, deletedAt: null, date, type: 'INCOME' },
+      _sum: { amount: true },
+    }),
+    prisma.transaction.aggregate({
+      where: { userId, deletedAt: null, date, type: 'EXPENSE', savingsGoalId: null },
+      _sum: { amount: true },
+    }),
+    prisma.transaction.aggregate({
+      where: { userId, deletedAt: null, date, savingsGoalId: { not: null } },
+      _sum: { amount: true },
+    }),
+  ]);
+  return (income._sum.amount ?? 0) - (expense._sum.amount ?? 0) - (savings._sum.amount ?? 0);
+}
+
+/** 계좌로 들어온 이체 − 나간 이체 */
+async function transferNet(accountId: string, range: Range): Promise<number> {
+  const date = dateRange(range);
+  const [incoming, outgoing] = await Promise.all([
+    prisma.accountTransfer.aggregate({
+      where: { toAccountId: accountId, deletedAt: null, date },
+      _sum: { amount: true },
+    }),
+    prisma.accountTransfer.aggregate({
+      where: { fromAccountId: accountId, deletedAt: null, date },
+      _sum: { amount: true },
+    }),
+  ]);
+  return (incoming._sum.amount ?? 0) - (outgoing._sum.amount ?? 0);
+}
+
+/** 이 계좌에 연결된 저축 목표로 들어간 저축하기 합 */
+async function linkedGoalDeposits(accountId: string, range: Range): Promise<number> {
+  const result = await prisma.transaction.aggregate({
+    where: {
+      deletedAt: null,
+      date: dateRange(range),
+      savingsGoal: { accountId, deletedAt: null },
+    },
+    _sum: { amount: true },
+  });
+  return result._sum.amount ?? 0;
+}
+
+function latestBalanceAt(accountId: string, at: Date) {
+  return prisma.accountBalance.findFirst({
+    where: { accountId, date: { lte: at } },
+    orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+  });
+}
+
+export function getLivingAccount(userId: string) {
+  return prisma.account.findFirst({ where: { userId, isLiving: true, deletedAt: null } });
+}
+
+/**
+ * Moneger 기록으로 쌓은 현금(rawCashFlow 처음~T)에 더하면 생활 계좌 잔액이 되는 값.
+ * DailyBalance처럼 기록만으로 계산한 잔액을 쓰는 곳은 여기에 이 값을 더하면 된다.
+ */
+export async function getLivingOffsetAt(userId: string, at: Date): Promise<number> {
+  const living = await getLivingAccount(userId);
+  if (!living) return 0;
+  const anchor = await latestBalanceAt(living.id, at);
+  if (!anchor) return transferNet(living.id, { after: null, upTo: at });
+  const [rawAtAnchor, transfersSince] = await Promise.all([
+    rawCashFlow(userId, { after: null, upTo: anchor.date }),
+    transferNet(living.id, { after: anchor.date, upTo: at }),
+  ]);
+  return anchor.amount - rawAtAnchor + transfersSince;
+}
+
+/** 생활 계좌(= Moneger 잔액)의 T 시점 잔액 */
+export async function getCashBalanceAt(userId: string, at: Date): Promise<number> {
+  const [raw, offset] = await Promise.all([
+    rawCashFlow(userId, { after: null, upTo: at }),
+    getLivingOffsetAt(userId, at),
+  ]);
+  return raw + offset;
+}
+
+/** 보관 계좌의 T 시점 잔액. 처음 확인한 잔액보다 앞이면 아직 없던 계좌라 null */
+export async function getStorageBalanceAt(accountId: string, at: Date): Promise<number | null> {
+  const anchor = await latestBalanceAt(accountId, at);
+  if (!anchor) return null;
+  const range = { after: anchor.date, upTo: at };
+  const [transfers, deposits] = await Promise.all([
+    transferNet(accountId, range),
+    linkedGoalDeposits(accountId, range),
+  ]);
+  return anchor.amount + transfers + deposits;
+}
+
+/**
+ * 자산 집계용: T 시점 보관 계좌 잔액을 구성비 칸별로 합한다.
+ * linkedGoalIds — 이 계좌들에 연결돼 계좌 잔액으로 세는 저축 목표(저축 합계에서 빼야 이중계상이 안 된다).
+ */
+export async function getStorageTotalsAt(userId: string, at: Date) {
+  const accounts = await prisma.account.findMany({
+    where: { userId, isLiving: false, deletedAt: null },
+    select: { id: true, kind: true, savingsGoals: { where: { deletedAt: null }, select: { id: true } } },
+  });
+  const totals = { cash: 0, savings: 0, other: 0 };
+  const linkedGoalIds = new Set<string>();
+  const balances = await Promise.all(accounts.map((a) => getStorageBalanceAt(a.id, at)));
+  accounts.forEach((account, i) => {
+    const balance = balances[i];
+    if (balance === null) return; // 그때는 없던 계좌 — 연결 목표도 목표 금액으로 센다
+    totals[accountBucket(account.kind)] += balance;
+    account.savingsGoals.forEach((g) => linkedGoalIds.add(g.id));
+  });
+  return { ...totals, linkedGoalIds };
+}
+
+// ─── 목록·쓰기 ────────────────────────────────────────────────────────────────
+
+export interface AccountView {
+  id: string;
+  name: string;
+  institution: string | null;
+  kind: AccountKind;
+  isLiving: boolean;
+  order: number;
+  balance: number;
+  /** 마지막으로 실제 잔액을 확인(입력)한 때. 생활 계좌에서 없으면 아직 맞춘 적 없음 */
+  confirmedAt: string | null;
+  /** 생활 계좌: 마지막 맞추기 때의 차이(실제 − Moneger 계산) */
+  lastAdjustment: number | null;
+  linkedGoals: { id: string; name: string }[];
+}
+
+export async function listAccounts(userId: string, now = new Date()): Promise<AccountView[]> {
+  const accounts = await prisma.account.findMany({
+    where: { userId, deletedAt: null },
+    orderBy: [{ isLiving: 'desc' }, { order: 'asc' }, { createdAt: 'asc' }],
+    include: {
+      savingsGoals: { where: { deletedAt: null }, select: { id: true, name: true } },
+      balances: { orderBy: [{ date: 'desc' }, { createdAt: 'desc' }], take: 1 },
+    },
+  });
+  return Promise.all(
+    accounts.map(async (a) => {
+      const last = a.balances[0] ?? null;
+      const balance = a.isLiving ? await getCashBalanceAt(userId, now) : ((await getStorageBalanceAt(a.id, now)) ?? 0);
+      return {
+        id: a.id,
+        name: a.name,
+        institution: a.institution,
+        kind: a.kind,
+        isLiving: a.isLiving,
+        order: a.order,
+        balance: Math.round(balance),
+        confirmedAt: last ? last.date.toISOString() : null,
+        lastAdjustment:
+          a.isLiving && last && last.computedAmount !== null ? Math.round(last.amount - last.computedAmount) : null,
+        linkedGoals: a.savingsGoals,
+      };
+    })
+  );
+}
+
+export class AccountError extends Error {}
+
+function cleanText(value: unknown, max: number): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  return trimmed.slice(0, max);
+}
+
+function validAmount(value: unknown, { allowNegative = false } = {}): number {
+  const n = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(n)) throw new AccountError('금액을 확인해 주세요');
+  if (!allowNegative && n < 0) throw new AccountError('금액은 0 이상이어야 해요');
+  if (Math.abs(n) > ACCOUNT_LIMITS.MAX_AMOUNT) throw new AccountError('금액이 너무 커요');
+  return Math.round(n);
+}
+
+export interface AccountInput {
+  name?: unknown;
+  institution?: unknown;
+  kind?: unknown;
+  isLiving?: unknown;
+  balance?: unknown;
+}
+
+/**
+ * 계좌 추가. balance는 지금 실제 잔액(필수) — 첫 '확인한 잔액'으로 남는다.
+ * 생활 계좌로 추가하면 그 금액으로 Moneger 잔액을 맞춘다(첫 맞추기).
+ */
+export async function createAccount(userId: string, input: AccountInput, now = new Date()) {
+  const name = cleanText(input.name, ACCOUNT_LIMITS.NAME_MAX);
+  if (!name) throw new AccountError('계좌 이름을 입력해 주세요');
+  const kind = ACCOUNT_KINDS.includes(input.kind as AccountKind) ? (input.kind as AccountKind) : null;
+  if (!kind) throw new AccountError('계좌 종류를 골라 주세요');
+  const isLiving = input.isLiving === true;
+  const amount = validAmount(input.balance, { allowNegative: isLiving });
+
+  const [count, living] = await Promise.all([
+    prisma.account.count({ where: { userId, deletedAt: null } }),
+    isLiving ? getLivingAccount(userId) : Promise.resolve(null),
+  ]);
+  if (count >= ACCOUNT_LIMITS.MAX_COUNT) throw new AccountError(`계좌는 ${ACCOUNT_LIMITS.MAX_COUNT}개까지 등록할 수 있어요`);
+  if (living) throw new AccountError('생활 계좌는 하나만 둘 수 있어요');
+
+  const computedAmount = isLiving ? Math.round(await getCashBalanceAt(userId, now)) : null;
+  return prisma.account.create({
+    data: {
+      userId,
+      name,
+      institution: cleanText(input.institution, ACCOUNT_LIMITS.INSTITUTION_MAX),
+      kind,
+      isLiving,
+      order: count,
+      balances: { create: { userId, date: now, amount, computedAmount } },
+    },
+  });
+}
+
+async function ownedAccount(userId: string, accountId: string) {
+  const account = await prisma.account.findFirst({ where: { id: accountId, userId, deletedAt: null } });
+  if (!account) throw new AccountError('계좌를 찾을 수 없어요');
+  return account;
+}
+
+export async function updateAccount(userId: string, accountId: string, input: AccountInput) {
+  const account = await ownedAccount(userId, accountId);
+  const data: Prisma.AccountUpdateInput = {};
+  if (input.name !== undefined) {
+    const name = cleanText(input.name, ACCOUNT_LIMITS.NAME_MAX);
+    if (!name) throw new AccountError('계좌 이름을 입력해 주세요');
+    data.name = name;
+  }
+  if (input.institution !== undefined) data.institution = cleanText(input.institution, ACCOUNT_LIMITS.INSTITUTION_MAX);
+  if (input.kind !== undefined) {
+    if (!ACCOUNT_KINDS.includes(input.kind as AccountKind)) throw new AccountError('계좌 종류를 골라 주세요');
+    data.kind = input.kind as AccountKind;
+  }
+  return prisma.account.update({ where: { id: account.id }, data });
+}
+
+/** 삭제(보관 처리). 연결된 저축 목표는 연결만 풀린다. 생활 계좌를 지우면 잔액은 다시 기록만으로 계산된다 */
+export async function deleteAccount(userId: string, accountId: string, now = new Date()) {
+  const account = await ownedAccount(userId, accountId);
+  await prisma.$transaction([
+    prisma.savingsGoal.updateMany({ where: { accountId: account.id }, data: { accountId: null } }),
+    prisma.account.update({ where: { id: account.id }, data: { deletedAt: now } }),
+  ]);
+  return account;
+}
+
+/**
+ * 실제 잔액 입력. 생활 계좌면 '잔액 맞추기' — 그때 Moneger가 계산한 잔액을 같이 남겨 차이(보정액)를 보여 준다.
+ */
+export async function recordBalance(
+  userId: string,
+  accountId: string,
+  input: { amount?: unknown; note?: unknown },
+  now = new Date()
+) {
+  const account = await ownedAccount(userId, accountId);
+  const amount = validAmount(input.amount, { allowNegative: account.isLiving });
+  const computed = account.isLiving
+    ? await getCashBalanceAt(userId, now)
+    : ((await getStorageBalanceAt(account.id, now)) ?? 0);
+  const row = await prisma.accountBalance.create({
+    data: {
+      userId,
+      accountId: account.id,
+      date: now,
+      amount,
+      computedAmount: Math.round(computed),
+      note: cleanText(input.note, ACCOUNT_LIMITS.NOTE_MAX),
+    },
+  });
+  return { ...row, adjustment: amount - Math.round(computed) };
+}
+
+export interface TransferInput {
+  fromAccountId?: unknown;
+  toAccountId?: unknown;
+  amount?: unknown;
+  date?: unknown;
+  note?: unknown;
+}
+
+export async function createTransfer(userId: string, input: TransferInput, now = new Date()) {
+  if (typeof input.fromAccountId !== 'string' || typeof input.toAccountId !== 'string') {
+    throw new AccountError('보내는 계좌와 받는 계좌를 골라 주세요');
+  }
+  if (input.fromAccountId === input.toAccountId) throw new AccountError('서로 다른 계좌를 골라 주세요');
+  const amount = validAmount(input.amount);
+  if (amount <= 0) throw new AccountError('0보다 큰 금액을 입력해 주세요');
+  const [from, to] = await Promise.all([
+    ownedAccount(userId, input.fromAccountId),
+    ownedAccount(userId, input.toAccountId),
+  ]);
+  let date = now;
+  if (typeof input.date === 'string' && input.date) {
+    const parsed = new Date(input.date);
+    if (Number.isNaN(parsed.getTime())) throw new AccountError('날짜를 확인해 주세요');
+    date = parsed > now ? now : parsed;
+  }
+  return prisma.accountTransfer.create({
+    data: {
+      userId,
+      fromAccountId: from.id,
+      toAccountId: to.id,
+      amount,
+      date,
+      note: cleanText(input.note, ACCOUNT_LIMITS.NOTE_MAX),
+    },
+  });
+}
+
+export async function deleteTransfer(userId: string, transferId: string, now = new Date()) {
+  const transfer = await prisma.accountTransfer.findFirst({ where: { id: transferId, userId, deletedAt: null } });
+  if (!transfer) throw new AccountError('이체 기록을 찾을 수 없어요');
+  return prisma.accountTransfer.update({ where: { id: transfer.id }, data: { deletedAt: now } });
+}
+
+export type AccountHistoryEntry =
+  | { type: 'balance'; id: string; date: string; amount: number; adjustment: number | null; note: string | null }
+  | { type: 'transfer'; id: string; date: string; amount: number; direction: 'in' | 'out'; counterpart: string; note: string | null };
+
+/** 계좌 기록(확인한 잔액·이체) 최근순 */
+export async function getAccountHistory(userId: string, accountId: string, limit = 20): Promise<AccountHistoryEntry[]> {
+  const account = await ownedAccount(userId, accountId);
+  const [balances, transfers] = await Promise.all([
+    prisma.accountBalance.findMany({
+      where: { accountId: account.id },
+      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+      take: limit,
+    }),
+    prisma.accountTransfer.findMany({
+      where: { deletedAt: null, OR: [{ fromAccountId: account.id }, { toAccountId: account.id }] },
+      orderBy: { date: 'desc' },
+      take: limit,
+      include: { fromAccount: { select: { name: true } }, toAccount: { select: { name: true } } },
+    }),
+  ]);
+  const entries: AccountHistoryEntry[] = [
+    ...balances.map((b) => ({
+      type: 'balance' as const,
+      id: b.id,
+      date: b.date.toISOString(),
+      amount: b.amount,
+      adjustment: b.computedAmount === null ? null : Math.round(b.amount - b.computedAmount),
+      note: b.note,
+    })),
+    ...transfers.map((t) => {
+      const out = t.fromAccountId === account.id;
+      return {
+        type: 'transfer' as const,
+        id: t.id,
+        date: t.date.toISOString(),
+        amount: t.amount,
+        direction: out ? ('out' as const) : ('in' as const),
+        counterpart: out ? t.toAccount.name : t.fromAccount.name,
+        note: t.note,
+      };
+    }),
+  ];
+  return entries.sort((a, b) => b.date.localeCompare(a.date)).slice(0, limit);
+}
+
+/** 저축 목표를 보관 계좌에 연결(또는 accountId=null로 해제) */
+export async function linkGoalToAccount(userId: string, goalId: string, accountId: string | null) {
+  const goal = await prisma.savingsGoal.findFirst({ where: { id: goalId, userId, deletedAt: null } });
+  if (!goal) throw new AccountError('저축 목표를 찾을 수 없어요');
+  if (accountId !== null) {
+    const account = await ownedAccount(userId, accountId);
+    if (account.isLiving) throw new AccountError('생활 계좌에는 연결할 수 없어요 — 예금·적금 같은 보관 계좌를 골라 주세요');
+  }
+  return prisma.savingsGoal.update({ where: { id: goal.id }, data: { accountId } });
+}

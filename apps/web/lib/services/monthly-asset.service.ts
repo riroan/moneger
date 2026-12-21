@@ -3,6 +3,7 @@ import { getKSTDateParts, getMonthRangeKST } from '@/lib/date-utils';
 import { accountName } from '@/lib/utils/account-name';
 import { calculateEffectiveMonthlyBudget } from './budget-calculation';
 import { getLoanBalanceAt } from './loan.service';
+import { getLivingOffsetAt, getStorageTotalsAt } from './account.service';
 import {
   buildMonthWindow,
   formatMonthKey,
@@ -233,7 +234,9 @@ async function getCashAt(userId: string, monthEnd: Date): Promise<number> {
       _sum: { amount: true },
     }),
   ]);
-  return (incomeAgg._sum.amount ?? 0) - (expenseAgg._sum.amount ?? 0) - (savingsAgg._sum.amount ?? 0);
+  const raw = (incomeAgg._sum.amount ?? 0) - (expenseAgg._sum.amount ?? 0) - (savingsAgg._sum.amount ?? 0);
+  // 생활 계좌 잔액을 맞춘 적이 있으면 그 기준점으로 옮긴다(없으면 0)
+  return raw + (await getLivingOffsetAt(userId, monthEnd));
 }
 
 // 저축 목표들의 monthEnd 시점 잔액 합. 단, 증권 계좌에 연결되어 투자 평가액(investmentKrw)으로
@@ -618,20 +621,22 @@ async function computeSnapshot(
 ): Promise<MonthlyAssetSnapshotData> {
   const { year, month } = ymFromMonthKey(monthKey);
   const monthEnd = kstMonthEndUTC(year, month);
-  const [cash, other, liability, investment, flow] = await Promise.all([
+  const [cash, other, liability, investment, flow, storage] = await Promise.all([
     getCashAt(userId, monthEnd),
     getOtherAssetsAt(userId, monthKey),
     getLoanBalanceAt(userId, monthEnd),
     getInvestmentAt(userId, monthEnd),
     getMonthlyFlow(userId, monthKey),
+    getStorageTotalsAt(userId, monthEnd),
   ]);
-  // 투자 평가액으로 카운트되는 연결 목표는 savings 총합에서 제외(이중계상 방지).
-  const excludedGoalIds = new Set(linkedGoalValuations(investment.accounts).keys());
+  // 투자 평가액·보관 계좌 잔액으로 카운트되는 연결 목표는 savings 총합에서 제외(이중계상 방지).
+  const excludedGoalIds = new Set([...linkedGoalValuations(investment.accounts).keys(), ...storage.linkedGoalIds]);
   const savings = await getSavingsTotalAt(userId, monthEnd, excludedGoalIds);
 
-  const cashKrw = roundWon(cash);
-  const savingsKrw = roundWon(savings);
-  const otherKrw = roundWon(other);
+  // 보관 계좌: 입출금·파킹은 현금, 예금·적금은 저축, 기타는 기타 칸
+  const cashKrw = roundWon(cash + storage.cash);
+  const savingsKrw = roundWon(savings + storage.savings);
+  const otherKrw = roundWon(other + storage.other);
   const liabilityKrw = roundWon(liability);
   const investmentKrw = roundWon(investment.totalKrw);
   const totalAssetKrw = cashKrw + investmentKrw + savingsKrw + otherKrw;

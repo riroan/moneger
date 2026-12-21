@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { getMonthRangeKST } from '@/lib/date-utils';
 import { CATEGORY_WITH_BUDGET_SELECT } from '@/lib/prisma-selects';
 import { calculateEffectiveMonthlyBudget } from './budget-calculation';
+import { getLivingOffsetAt } from './account.service';
 
 interface CategorySummary {
   id: string;
@@ -198,10 +199,16 @@ export async function getTransactionSummary(userId: string, year: number, month:
   const agg = await fetchMonthlyAggregations(userId, startDate, endDate, currentYear, currentMonth, prevMonthStart, prevMonthEnd);
 
   // 2. 기본 금액 계산
+  // 생활 계좌 잔액을 맞춘 적이 있으면 그 기준점만큼 옮긴다(월초 이월분·월말 잔액 각각 그 시점 기준)
+  const [offsetAtStart, offsetAtEnd] = await Promise.all([
+    getLivingOffsetAt(userId, new Date(startDate.getTime() - 1)),
+    getLivingOffsetAt(userId, endDate),
+  ]);
   const carryOverBalance =
     (agg.previousIncomeAgg._sum.amount || 0) -
     (agg.previousExpenseAgg._sum.amount || 0) -
-    (agg.previousSavingsAgg._sum.amount || 0);
+    (agg.previousSavingsAgg._sum.amount || 0) +
+    offsetAtStart;
 
   const totalIncome = agg.incomeAgg._sum.amount || 0;
   const totalExpense = agg.expenseAgg._sum.amount || 0;
@@ -252,7 +259,7 @@ export async function getTransactionSummary(userId: string, year: number, month:
       totalExpense,
       totalSavings: monthlySavingsAmount,
       netAmount: totalIncome - totalExpense,
-      balance: carryOverBalance + totalIncome - totalExpense - monthlySavingsAmount,
+      balance: carryOverBalance - offsetAtStart + totalIncome - totalExpense - monthlySavingsAmount + offsetAtEnd,
       carryOverBalance,
     },
     budget: {

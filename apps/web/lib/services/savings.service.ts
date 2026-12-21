@@ -213,6 +213,8 @@ export async function getActiveSavingsGoalsWithProgress(userId: string) {
     return {
       id: goal.id,
       name: goal.name,
+      // 돈이 들어 있는 보관 계좌(계좌 화면에서 연결)
+      accountId: goal.accountId,
       icon: goal.icon,
       targetDate: `${goal.targetYear}년 ${goal.targetMonth}월 목표`,
       currentAmount: goal.currentAmount,
