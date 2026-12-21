@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { CurrencyInput } from '@/components/common';
+import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import Sheet, { INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN } from './Sheet';
 import { KIND_LABELS, KIND_ORDER, type Account, type AccountKind } from './types';
 
@@ -12,11 +13,13 @@ interface Props {
   presetLiving?: boolean;
   /** 이미 생활 계좌가 있으면 추가 화면에서 생활 계좌 선택지를 숨긴다 */
   hasLiving: boolean;
+  /** 내역 기록만으로 쌓은 지금 잔액 — 생활 계좌를 등록·삭제할 때 바뀌는 폭을 미리 보여 준다 */
+  recordedNow: number | null;
   onClose: () => void;
   onSaved: () => void;
 }
 
-export default function AccountFormSheet({ account, presetLiving = false, hasLiving, onClose, onSaved }: Props) {
+export default function AccountFormSheet({ account, presetLiving = false, hasLiving, recordedNow, onClose, onSaved }: Props) {
   const isEdit = account !== null;
   const [name, setName] = useState(account?.name ?? '');
   const [institution, setInstitution] = useState(account?.institution ?? '');
@@ -163,6 +166,7 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
           </div>
           <p className="text-xs text-text-muted mt-2">
             자산 구성비에서 입출금·파킹은 현금, 예금·적금은 저축으로 셉니다.
+            {hasLiving && !account?.isLiving && kind === 'CHECKING' && ' 생활 계좌가 이미 있어 이 입출금 통장은 보관 계좌로 들어가요(잔액은 직접 갱신).'}
           </p>
         </div>
       )}
@@ -171,6 +175,22 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
         <div>
           <label htmlFor="account-form-balance" className={LABEL}>지금 잔액</label>
           <CurrencyInput id="account-form-balance" value={balance} onChange={setBalance} placeholder="은행 앱에 찍힌 금액" />
+          {isLiving && recordedNow !== null && balance !== '' && (
+            // 첫 맞추기 — 저장하면 홈 잔액이 이 금액으로 바뀌므로 차이를 미리 보여 준다
+            <div className="mt-3 rounded-[12px] bg-bg-secondary p-3 text-xs" aria-live="polite">
+              <div className="flex justify-between gap-3">
+                <span className="text-text-muted">지금 Moneger 잔액(내역 기록)</span>
+                <span className="tabular-nums text-text-secondary">{formatCurrency(recordedNow)}</span>
+              </div>
+              <div className="flex justify-between gap-3 mt-1.5 font-semibold">
+                <span className="text-text-primary">차이(보정)</span>
+                <span className="tabular-nums text-text-primary">{formatSignedCurrency(Number(balance) - recordedNow)}</span>
+              </div>
+              <p className="mt-2 text-text-muted leading-relaxed">
+                저장하면 홈 잔액이 {formatCurrency(Number(balance))}이 돼요. 차이는 수입·지출 통계에 잡히지 않아요.
+              </p>
+            </div>
+          )}
         </div>
       )}
 
@@ -180,7 +200,11 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
             <div className="rounded-[12px] border border-accent-coral/30 bg-accent-coral/10 p-3">
               <p className="text-sm text-text-primary">
                 {account.isLiving
-                  ? '생활 계좌를 지우면 잔액이 다시 내역 기록만으로 계산돼요.'
+                  ? `생활 계좌를 지우면 잔액이 다시 내역 기록만으로 계산돼요${
+                      recordedNow !== null
+                        ? ` — 홈 잔액 ${formatCurrency(account.balance)} → ${formatCurrency(recordedNow)}. 이 계좌로 주고받은 이체도 잔액에서 빠져요.`
+                        : '.'
+                    }`
                   : '계좌를 지우면 자산에서 빠지고, 연결된 저축 목표는 연결만 풀려요.'}
               </p>
               <div className="flex gap-2 mt-3">

@@ -15,7 +15,15 @@ export interface Account {
 
 export type AccountHistoryEntry =
   | { type: 'balance'; id: string; date: string; amount: number; adjustment: number | null; note: string | null }
-  | { type: 'transfer'; id: string; date: string; amount: number; direction: 'in' | 'out'; counterpart: string; note: string | null };
+  | { type: 'transfer'; id: string; date: string; amount: number; direction: 'in' | 'out'; counterpart: string; note: string | null }
+  | { type: 'deposit'; id: string; date: string; amount: number; goalName: string };
+
+/** 지금·이번 달 말·내역 기록만으로 본 Moneger 잔액 (GET /api/accounts의 cash) */
+export interface CashOverview {
+  cashNow: number;
+  cashMonthEnd: number;
+  recordedNow: number;
+}
 
 export const KIND_LABELS: Record<AccountKind, string> = {
   CHECKING: '입출금',

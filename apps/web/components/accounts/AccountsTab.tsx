@@ -16,6 +16,7 @@ import {
   daysSince,
   type Account,
   type AccountHistoryEntry,
+  type CashOverview,
 } from './types';
 
 const CARD = 'bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px]';
@@ -41,6 +42,7 @@ function shortDate(iso: string) {
 
 export default function AccountsTab() {
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const [cash, setCash] = useState<CashOverview | null>(null);
   const [goals, setGoals] = useState<Goal[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [sheet, setSheet] = useState<SheetState>(null);
@@ -54,7 +56,10 @@ export default function AccountsTab() {
     try {
       const [accRes, goalRes] = await Promise.all([fetch('/api/accounts'), fetch('/api/savings')]);
       const accJson = await accRes.json();
-      if (accJson.success) setAccounts(accJson.data);
+      if (accJson.success) {
+        setAccounts(accJson.data.accounts);
+        setCash(accJson.data.cash);
+      }
       if (goalRes.ok) {
         const goalJson = await goalRes.json();
         if (goalJson.success) setGoals(goalJson.data);
@@ -91,7 +96,10 @@ export default function AccountsTab() {
     if (next) fetchHistory(next);
   };
 
+  const [confirmUnlink, setConfirmUnlink] = useState<string | null>(null);
+
   const linkGoal = async (goalId: string, accountId: string | null) => {
+    setConfirmUnlink(null);
     const res = await fetch('/api/accounts/goal-link', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -128,7 +136,7 @@ export default function AccountsTab() {
         >
           <span className="min-w-0">
             <span className="flex items-center gap-2 flex-wrap">
-              <span className="text-sm sm:text-base font-medium truncate">{account.name}</span>
+              <span className="text-sm sm:text-base font-medium break-all">{account.name}</span>
               <span className="text-xs px-1.5 py-0.5 rounded-full whitespace-nowrap bg-bg-card text-text-muted">
                 {account.isLiving ? '생활' : KIND_LABELS[account.kind]}
               </span>
@@ -156,7 +164,7 @@ export default function AccountsTab() {
               </button>
               {accounts.length > 1 && (
                 <button type="button" onClick={() => setSheet({ type: 'transfer', toId: account.isLiving ? undefined : account.id })} className={MUTED_BTN}>
-                  이체
+                  {account.isLiving ? '이체' : '이 계좌로 옮기기'}
                 </button>
               )}
               <button type="button" onClick={() => setSheet({ type: 'form', account })} className={MUTED_BTN}>
@@ -170,16 +178,44 @@ export default function AccountsTab() {
                 {account.linkedGoals.length > 0 && (
                   <ul className="flex flex-col gap-1.5 mb-2">
                     {account.linkedGoals.map((g) => (
-                      <li key={g.id} className="flex items-center justify-between gap-2 rounded-lg bg-bg-card px-3 min-h-11">
-                        <span className="text-sm truncate">{g.name}</span>
-                        <button
-                          type="button"
-                          onClick={() => linkGoal(g.id, null)}
-                          aria-label={`${g.name} 연결 풀기`}
-                          className="tap-target text-xs text-text-muted hover:text-accent-coral cursor-pointer"
-                        >
-                          연결 풀기
-                        </button>
+                      <li key={g.id} className="rounded-lg bg-bg-card px-3">
+                        <div className="flex items-center justify-between gap-2 min-h-11">
+                          <span className="text-sm truncate">{g.name}</span>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmUnlink(confirmUnlink === g.id ? null : g.id)}
+                            aria-label={`${g.name} 연결 풀기`}
+                            aria-expanded={confirmUnlink === g.id}
+                            className="tap-target text-xs text-text-muted hover:text-accent-coral cursor-pointer"
+                          >
+                            연결 풀기
+                          </button>
+                        </div>
+                        {confirmUnlink === g.id && (
+                          <div className="pb-3">
+                            {/* 연결을 풀면 목표 금액이 다시 따로 자산에 잡히고, 연결 뒤 저축하기는 이 계좌 잔액에서 빠진다 */}
+                            <p className="text-xs leading-relaxed text-text-secondary">
+                              연결을 풀면 목표 금액이 이 계좌와 따로 자산에 다시 더해지고, 연결한 뒤의 저축하기는 이 계좌 잔액에서 빠져요.
+                              돈이 실제로 이 계좌에 있다면 연결을 유지하세요.
+                            </p>
+                            <div className="mt-2 flex gap-2">
+                              <button
+                                type="button"
+                                onClick={() => linkGoal(g.id, null)}
+                                className="min-h-11 rounded-lg bg-accent-coral/15 px-3.5 text-sm text-accent-coral cursor-pointer"
+                              >
+                                연결 풀기
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmUnlink(null)}
+                                className="min-h-11 px-3 text-sm text-text-muted cursor-pointer"
+                              >
+                                그대로 두기
+                              </button>
+                            </div>
+                          </div>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -221,16 +257,25 @@ export default function AccountsTab() {
                           ? account.isLiving && e.adjustment !== null && e.adjustment !== 0
                             ? `잔액 맞춤 (보정 ${formatSignedCurrency(e.adjustment)})`
                             : '잔액 확인'
-                          : `${e.direction === 'in' ? '←' : '→'} ${e.counterpart}${e.note ? ` · ${e.note}` : ''}`}
+                          : e.type === 'deposit'
+                            ? `저축하기 · ${e.goalName}`
+                            : `${e.direction === 'in' ? '←' : '→'} ${e.counterpart}${e.note ? ` · ${e.note}` : ''}`}
                       </span>
+                      {/* 잔액 확인은 그때의 잔액, 이체·저축하기는 증감 — 잔액은 '잔액' 머리말로 구분 */}
                       <span
                         className={`tabular-nums whitespace-nowrap ${
-                          e.type === 'transfer' ? (e.direction === 'in' ? 'text-accent-mint' : 'text-text-secondary') : 'text-text-secondary'
+                          e.type === 'balance'
+                            ? 'text-text-muted'
+                            : e.type === 'deposit' || e.direction === 'in'
+                              ? 'text-accent-mint'
+                              : 'text-text-secondary'
                         }`}
                       >
                         {e.type === 'balance'
-                          ? formatCurrency(e.amount)
-                          : `${e.direction === 'in' ? '+' : '-'}${formatCurrency(e.amount)}`}
+                          ? `잔액 ${formatCurrency(e.amount)}`
+                          : e.type === 'deposit' || e.direction === 'in'
+                            ? `+${formatCurrency(e.amount)}`
+                            : `-${formatCurrency(e.amount)}`}
                       </span>
                     </li>
                   ))}
@@ -262,6 +307,12 @@ export default function AccountsTab() {
                 {living.lastAdjustment !== null && living.lastAdjustment !== 0 && ` · 보정 ${formatSignedCurrency(living.lastAdjustment)}`}
                 {' · 이후 내역 반영'}
               </p>
+              {cash && cash.cashMonthEnd !== living.balance && (
+                // 홈 '잔액'은 이번 달 말 기준이라 남은 날짜로 넣어 둔 예정 내역까지 반영된다
+                <p className="text-xs text-text-muted mt-1 tabular-nums">
+                  이번 달 예정 내역까지 반영하면 월말 {formatCurrency(cash.cashMonthEnd)} (홈 잔액)
+                </p>
+              )}
               {livingStale && (
                 <button
                   type="button"
@@ -334,6 +385,7 @@ export default function AccountsTab() {
           account={sheet.account}
           presetLiving={sheet.presetLiving}
           hasLiving={living !== null}
+          recordedNow={cash?.recordedNow ?? null}
           onClose={() => setSheet(null)}
           onSaved={() => {
             setSheet(null);

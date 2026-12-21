@@ -153,10 +153,34 @@ describe('쓰기', () => {
   it('이체: 같은 계좌·0원·미래 날짜 막기', async () => {
     await expect(createTransfer('u1', { fromAccountId: 'a', toAccountId: 'a', amount: 1 })).rejects.toThrow('서로 다른');
     await expect(createTransfer('u1', { fromAccountId: 'a', toAccountId: 'b', amount: 0 })).rejects.toThrow('0보다');
-    accountFind.mockResolvedValueOnce({ id: 'a' }).mockResolvedValueOnce({ id: 'b' });
+    accountFind.mockResolvedValueOnce({ id: 'a', isLiving: true }).mockResolvedValueOnce({ id: 'b' });
+    await expect(
+      createTransfer('u1', { fromAccountId: 'a', toAccountId: 'b', amount: 1000, date: '2099-01-01' }, now)
+    ).rejects.toThrow('미래 날짜');
+  });
+
+  it('이체: 보관 계좌 잔액보다 많이 보낼 수 없다(생활 계좌는 허용)', async () => {
+    accountFind.mockResolvedValueOnce({ id: 'park', name: '파킹', isLiving: false }).mockResolvedValueOnce({ id: 'b' });
+    balanceFind.mockResolvedValueOnce({ amount: 750_000, date: new Date('2026-12-01') });
+    transfers.mockResolvedValue({ _sum: { amount: 0 } });
+    tx.mockResolvedValue({ _sum: { amount: 0 } });
+    await expect(
+      createTransfer('u1', { fromAccountId: 'park', toAccountId: 'b', amount: 5_000_000 }, now)
+    ).rejects.toThrow('파킹 잔액(₩750,000)보다');
+
+    jest.resetAllMocks();
+    accountFind.mockResolvedValueOnce({ id: 'living', isLiving: true }).mockResolvedValueOnce({ id: 'b' });
     (prisma.accountTransfer.create as jest.Mock).mockImplementation(async ({ data }) => data);
-    const t = await createTransfer('u1', { fromAccountId: 'a', toAccountId: 'b', amount: 1000, date: '2099-01-01' }, now);
-    expect(t.date).toEqual(now);
+    await expect(
+      createTransfer('u1', { fromAccountId: 'living', toAccountId: 'b', amount: 5_000_000 }, now)
+    ).resolves.toMatchObject({ amount: 5_000_000 });
+  });
+
+  it('잔액 입력: 빈 값·null은 0원이 아니라 오류', async () => {
+    for (const amount of ['', '  ', null, undefined, true]) {
+      accountFind.mockResolvedValueOnce(living);
+      await expect(recordBalance('u1', 'living', { amount }, now)).rejects.toThrow('금액을 확인');
+    }
   });
 
   it('저축 목표는 생활 계좌에 연결할 수 없다', async () => {

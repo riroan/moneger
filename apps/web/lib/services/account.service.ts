@@ -1,5 +1,6 @@
 import type { AccountKind, Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { getKSTDateParts, getMonthRangeKST } from '@/lib/date-utils';
 
 /**
  * 계좌 잔액 계산.
@@ -204,6 +205,27 @@ export async function listAccounts(userId: string, now = new Date()): Promise<Ac
   );
 }
 
+/**
+ * 계좌 화면 머리 정보.
+ *   cashNow       지금 생활 계좌(= Moneger) 잔액 — 통장과 맞춰 볼 값
+ *   cashMonthEnd  이번 달 말 잔액 — 홈 '잔액' 카드 값. 이번 달 남은 날짜로 넣은 예정 내역이 있으면 cashNow와 다르다
+ *   recordedNow   내역 기록만으로 쌓은 잔액 — 생활 계좌를 처음 등록하거나 지울 때 바뀌는 폭을 보여 주는 데 쓴다
+ */
+export async function getCashOverview(userId: string, now = new Date()) {
+  const { year, month } = getKSTDateParts(now);
+  const { endDate } = getMonthRangeKST(year, month);
+  const [cashNow, cashMonthEnd, recordedNow] = await Promise.all([
+    getCashBalanceAt(userId, now),
+    getCashBalanceAt(userId, endDate),
+    rawCashFlow(userId, { after: null, upTo: now }),
+  ]);
+  return {
+    cashNow: Math.round(cashNow),
+    cashMonthEnd: Math.round(cashMonthEnd),
+    recordedNow: Math.round(recordedNow),
+  };
+}
+
 export class AccountError extends Error {}
 
 function cleanText(value: unknown, max: number): string | null {
@@ -214,6 +236,9 @@ function cleanText(value: unknown, max: number): string | null {
 }
 
 function validAmount(value: unknown, { allowNegative = false } = {}): number {
+  // Number('')·Number(null)은 0이라 빈 값이 0원으로 저장되던 것을 막는다
+  if (typeof value === 'string' && value.trim() === '') throw new AccountError('금액을 확인해 주세요');
+  if (typeof value !== 'number' && typeof value !== 'string') throw new AccountError('금액을 확인해 주세요');
   const n = typeof value === 'number' ? value : Number(value);
   if (!Number.isFinite(n)) throw new AccountError('금액을 확인해 주세요');
   if (!allowNegative && n < 0) throw new AccountError('금액은 0 이상이어야 해요');
@@ -344,7 +369,15 @@ export async function createTransfer(userId: string, input: TransferInput, now =
   if (typeof input.date === 'string' && input.date) {
     const parsed = new Date(input.date);
     if (Number.isNaN(parsed.getTime())) throw new AccountError('날짜를 확인해 주세요');
-    date = parsed > now ? now : parsed;
+    if (parsed > now) throw new AccountError('미래 날짜로는 이체를 기록할 수 없어요');
+    date = parsed;
+  }
+  // 보관 계좌는 마이너스가 될 수 없다(생활 계좌는 기록이 늦어 잠깐 음수일 수 있어 막지 않는다)
+  if (!from.isLiving) {
+    const available = (await getStorageBalanceAt(from.id, date)) ?? 0;
+    if (amount > available) {
+      throw new AccountError(`${from.name} 잔액(₩${Math.round(available).toLocaleString('ko-KR')})보다 많이 보낼 수 없어요`);
+    }
   }
   return prisma.accountTransfer.create({
     data: {
@@ -366,12 +399,13 @@ export async function deleteTransfer(userId: string, transferId: string, now = n
 
 export type AccountHistoryEntry =
   | { type: 'balance'; id: string; date: string; amount: number; adjustment: number | null; note: string | null }
-  | { type: 'transfer'; id: string; date: string; amount: number; direction: 'in' | 'out'; counterpart: string; note: string | null };
+  | { type: 'transfer'; id: string; date: string; amount: number; direction: 'in' | 'out'; counterpart: string; note: string | null }
+  | { type: 'deposit'; id: string; date: string; amount: number; goalName: string };
 
 /** 계좌 기록(확인한 잔액·이체) 최근순 */
 export async function getAccountHistory(userId: string, accountId: string, limit = 20): Promise<AccountHistoryEntry[]> {
   const account = await ownedAccount(userId, accountId);
-  const [balances, transfers] = await Promise.all([
+  const [balances, transfers, deposits] = await Promise.all([
     prisma.accountBalance.findMany({
       where: { accountId: account.id },
       orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
@@ -383,6 +417,15 @@ export async function getAccountHistory(userId: string, accountId: string, limit
       take: limit,
       include: { fromAccount: { select: { name: true } }, toAccount: { select: { name: true } } },
     }),
+    // 연결된 저축 목표로 들어간 저축하기 — 보관 계좌 잔액을 움직이므로 기록에도 보여 준다
+    account.isLiving
+      ? Promise.resolve([])
+      : prisma.transaction.findMany({
+          where: { deletedAt: null, savingsGoal: { accountId: account.id, deletedAt: null } },
+          orderBy: { date: 'desc' },
+          take: limit,
+          select: { id: true, amount: true, date: true, savingsGoal: { select: { name: true } } },
+        }),
   ]);
   const entries: AccountHistoryEntry[] = [
     ...balances.map((b) => ({
@@ -405,6 +448,13 @@ export async function getAccountHistory(userId: string, accountId: string, limit
         note: t.note,
       };
     }),
+    ...deposits.map((d) => ({
+      type: 'deposit' as const,
+      id: d.id,
+      date: d.date.toISOString(),
+      amount: d.amount,
+      goalName: d.savingsGoal?.name ?? '저축 목표',
+    })),
   ];
   return entries.sort((a, b) => b.date.localeCompare(a.date)).slice(0, limit);
 }
