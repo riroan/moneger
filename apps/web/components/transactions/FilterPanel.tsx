@@ -672,7 +672,7 @@ export default function FilterPanel({
           <button
             type="button"
             onClick={() => setIsFilterOpen(false)}
-            className="min-h-11 flex-1 rounded-[10px] bg-accent-blue px-3 text-sm font-medium text-bg-primary cursor-pointer lg:hidden"
+            className="min-h-11 flex-1 rounded-[10px] bg-gradient-to-br from-accent-mint to-accent-blue px-3 text-sm font-medium text-bg-primary cursor-pointer lg:hidden"
           >
             {resultCount.toLocaleString()}건 보기
           </button>

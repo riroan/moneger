@@ -169,7 +169,7 @@ export default function LoanFormModal({ loan, onClose, onSaved }: LoanFormModalP
             type="button"
             onClick={handleSave}
             disabled={isSaving}
-            className="flex-1 bg-accent-blue text-bg-primary rounded-[12px] font-medium hover:shadow-lg transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed p-3.5"
+            className="flex-1 bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary rounded-[12px] font-medium hover:shadow-lg transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed p-3.5"
           >
             {isSaving ? '저장 중...' : '저장'}
           </button>

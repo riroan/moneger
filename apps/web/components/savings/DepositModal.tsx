@@ -111,7 +111,8 @@ export default function DepositModal({ isOpen, goal, onClose, onDeposit }: Depos
           <div className="flex-1">
             <p className="text-base font-semibold">{goal.name}</p>
             <p className="text-xs text-text-muted">
-              현재 <span className="mr-px">₩</span>{formatNumber(goal.currentAmount)} / 목표 <span className="mr-px">₩</span>{formatNumber(goal.targetAmount)}
+              <span className="whitespace-nowrap">현재 ₩{formatNumber(goal.currentAmount)}</span>{' '}
+              <span className="whitespace-nowrap">/ 목표 ₩{formatNumber(goal.targetAmount)}</span>
             </p>
           </div>
           <div className="text-right">

@@ -123,7 +123,7 @@ export default function LoanExtendModal({ loan, onClose, onSaved }: LoanExtendMo
             type="button"
             onClick={handleSave}
             disabled={isSaving}
-            className="flex-1 bg-accent-blue text-bg-primary rounded-[12px] font-medium hover:shadow-lg transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed p-3.5"
+            className="flex-1 bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary rounded-[12px] font-medium hover:shadow-lg transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed p-3.5"
           >
             {isSaving ? '연장 중...' : '연장'}
           </button>
