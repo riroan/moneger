@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useDialogFocus, useEscapeKey } from '@/hooks';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { errorText } from '@/lib/client/error-text';
 
 interface DeleteAccountModalProps {
   isOpen: boolean;
@@ -45,13 +46,13 @@ export default function DeleteAccountModal({ isOpen, userId, onClose }: DeleteAc
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || '계정 삭제에 실패했습니다');
+        throw new Error(errorText(data.error, '계정 삭제에 실패했습니다'));
       }
 
       setAuth({ userId: null, userName: '', userEmail: '' });
       router.push('/login');
     } catch (error) {
-      setDeleteError(error instanceof Error ? error.message : '계정 삭제에 실패했습니다');
+      setDeleteError(errorText(error, '계정 삭제에 실패했습니다'));
     } finally {
       setIsDeletingAccount(false);
     }

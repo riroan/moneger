@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 import { useAuthStore, useModalStore } from '@/stores';
 import { useToast } from '@/contexts/ToastContext';
 import type { TransactionFormData } from './useTransactionForm';
+import { errorText } from '@/lib/client/error-text';
 
 interface UseTransactionHandlersOptions {
   onSuccess?: () => Promise<void>;
@@ -48,7 +49,7 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
       if (onAllTransactionsRefresh) onAllTransactionsRefresh();
       return true;
     } catch (error) {
-      showToast(error instanceof Error ? error.message : '거래 추가에 실패했습니다', 'error');
+      showToast(errorText(error, '거래 추가에 실패했습니다'), 'error');
       return false;
     } finally {
       setSubmitting(false);
@@ -77,7 +78,7 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
       if (onAllTransactionsRefresh) onAllTransactionsRefresh();
       return true;
     } catch (error) {
-      showToast(error instanceof Error ? error.message : '거래 수정에 실패했습니다', 'error');
+      showToast(errorText(error, '거래 수정에 실패했습니다'), 'error');
       return false;
     } finally {
       setSubmitting(false);
@@ -118,13 +119,13 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
               if (onAllTransactionsRefresh) onAllTransactionsRefresh();
               showToast('삭제를 되돌렸습니다', 'success');
             } catch (e) {
-              showToast(e instanceof Error && e.message ? e.message : '되돌리지 못했습니다', 'error');
+              showToast(errorText(e, '되돌리지 못했습니다'), 'error');
             }
           },
         },
       });
     } catch (error) {
-      showToast(error instanceof Error ? error.message : '거래 삭제에 실패했습니다', 'error');
+      showToast(errorText(error, '거래 삭제에 실패했습니다'), 'error');
     } finally {
       setSubmitting(false);
     }
@@ -150,7 +151,7 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
       if (onAllTransactionsRefresh) onAllTransactionsRefresh();
       showToast('저축 내역이 삭제되었습니다', 'success');
     } catch (error) {
-      showToast(error instanceof Error ? error.message : '저축 내역 삭제에 실패했습니다', 'error');
+      showToast(errorText(error, '저축 내역 삭제에 실패했습니다'), 'error');
     } finally {
       setSubmitting(false);
     }

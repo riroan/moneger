@@ -28,6 +28,7 @@ import { usePlan } from '@/hooks';
 import { useApi } from '@/lib/client/api';
 import { assetReportUrl, currentMonthKey } from '@/lib/client/asset-report-url';
 import { brokerName } from '@/lib/utils/broker-name';
+import { errorText } from '@/lib/client/error-text';
 
 interface AssetsPageProps {
   userId: string;
@@ -532,7 +533,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           signal: controller.signal,
         });
         const json = await res.json();
-        if (!res.ok || !json.success) throw new Error(json.error || 'AI 한 줄 평을 불러오지 못했습니다');
+        if (!res.ok || !json.success) throw new Error(errorText(json.error, 'AI 한 줄 평을 불러오지 못했습니다'));
         if (ignore) return;
         if (json.data) {
           setAiSummary({ month, ...(json.data as Omit<AiSummaryResult, 'month'>) });
@@ -540,7 +541,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') return;
         if (!ignore) {
-          setAiError(err instanceof Error ? err.message : 'AI 한 줄 평을 불러오지 못했습니다');
+          setAiError(errorText(err, 'AI 한 줄 평을 불러오지 못했습니다'));
         }
       } finally {
         if (!ignore) setAiCacheLoading(false);
@@ -573,10 +574,10 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           body: JSON.stringify({ month: requestedMonth, regenerate }),
         });
         const json = await res.json();
-        if (!res.ok || !json.success) throw new Error(json.error || 'AI 한 줄 평을 불러오지 못했습니다');
+        if (!res.ok || !json.success) throw new Error(errorText(json.error, 'AI 한 줄 평을 불러오지 못했습니다'));
         setAiSummary({ month: requestedMonth, ...(json.data as Omit<AiSummaryResult, 'month'>) });
       } catch (err) {
-        setAiError(err instanceof Error ? err.message : 'AI 한 줄 평을 불러오지 못했습니다');
+        setAiError(errorText(err, 'AI 한 줄 평을 불러오지 못했습니다'));
       } finally {
         setAiLoading(false);
       }

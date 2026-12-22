@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { formatCurrency } from '@moneger/shared';
 import { useBottomSheet, useEscapeKey } from '@/hooks';
 import type { WishlistItem } from './types';
+import { errorText } from '@/lib/client/error-text';
 
 interface WishlistItemSheetProps {
   item: WishlistItem;
@@ -30,9 +31,9 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
         return;
       }
       const json = await res.json();
-      setError(json.error || '처리하지 못했습니다');
-    } catch {
-      setError('처리하지 못했습니다');
+      setError(errorText(json.error, '처리하지 못했습니다'));
+    } catch (error) {
+      setError(errorText(error, '처리하지 못했습니다'));
     } finally {
       setIsBusy(false);
     }

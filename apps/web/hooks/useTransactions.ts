@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { peekApi, putApi } from '@/lib/client/api';
 import { useAuthStore } from '@/stores/useAuthStore';
 import type { TransactionWithCategory } from '@/types';
+import { errorText } from '@/lib/client/error-text';
 
 interface DateRange {
   startYear: number;
@@ -126,7 +127,7 @@ export function useTransactions({
       const response = await fetch(url, { signal: controller.signal });
       const json = await response.json();
       if (controller.signal.aborted) return;
-      if (!json.success) throw new Error(json.error || '내역을 불러오지 못했습니다');
+      if (!json.success) throw new Error(errorText(json.error, '내역을 불러오지 못했습니다'));
       setError(null);
       onSuccess(toPage(json));
     } catch (cause) {

@@ -6,6 +6,7 @@ import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import Sheet, { INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN } from './Sheet';
 import { KIND_LABELS, KIND_ORDER, type Account, type AccountKind } from './types';
 import ConfirmModal from '@/components/settings/ConfirmModal';
+import { errorText } from '@/lib/client/error-text';
 
 interface Props {
   /** 수정이면 계좌, 추가면 null */
@@ -48,9 +49,9 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
       });
       if (res.ok) return onSaved();
       const json = await res.json().catch(() => ({}));
-      setError(json.error || '저장하지 못했습니다');
-    } catch {
-      setError('저장하지 못했습니다');
+      setError(errorText(json.error, '저장하지 못했습니다'));
+    } catch (error) {
+      setError(errorText(error, '저장하지 못했습니다'));
     } finally {
       setIsSaving(false);
     }
@@ -63,8 +64,8 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
       const res = await fetch(`/api/accounts/${account.id}`, { method: 'DELETE' });
       if (res.ok) return onSaved();
       setError('삭제하지 못했습니다');
-    } catch {
-      setError('삭제하지 못했습니다');
+    } catch (error) {
+      setError(errorText(error, '삭제하지 못했습니다'));
     } finally {
       setIsSaving(false);
       // 실패 이유는 시트에 있다 — 확인창이 가리지 않게

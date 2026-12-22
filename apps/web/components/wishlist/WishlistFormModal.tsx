@@ -5,6 +5,7 @@ import { CurrencyInput } from '@/components/common';
 import { useEscapeKey, useBottomSheet } from '@/hooks';
 import { WISHLIST_LIMITS } from '@/lib/constants';
 import type { WishlistItem } from './types';
+import { errorText } from '@/lib/client/error-text';
 
 interface WishlistFormModalProps {
   /** null이면 새로 담기, 있으면 수정 */
@@ -46,9 +47,9 @@ export default function WishlistFormModal({ item, onClose, onSaved }: WishlistFo
         return;
       }
       const json = await res.json();
-      setError(json.error || '저장하지 못했습니다');
-    } catch {
-      setError('저장하지 못했습니다');
+      setError(errorText(json.error, '저장하지 못했습니다'));
+    } catch (error) {
+      setError(errorText(error, '저장하지 못했습니다'));
     } finally {
       setIsSaving(false);
     }

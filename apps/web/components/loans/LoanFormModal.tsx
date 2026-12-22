@@ -5,6 +5,7 @@ import { CurrencyInput } from '@/components/common';
 import { useEscapeKey, useBottomSheet } from '@/hooks';
 import { dateOnly } from '@/lib/utils/loan';
 import type { Loan } from './types';
+import { errorText } from '@/lib/client/error-text';
 
 interface LoanFormModalProps {
   /** null이면 새 대출, 있으면 수정(만기는 연장으로만 바꾼다) */
@@ -56,9 +57,9 @@ export default function LoanFormModal({ loan, onClose, onSaved }: LoanFormModalP
         return;
       }
       const json = await res.json();
-      setError(json.error || '저장하지 못했습니다');
-    } catch {
-      setError('저장하지 못했습니다');
+      setError(errorText(json.error, '저장하지 못했습니다'));
+    } catch (error) {
+      setError(errorText(error, '저장하지 못했습니다'));
     } finally {
       setIsSaving(false);
     }

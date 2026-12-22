@@ -6,6 +6,7 @@ import { ICON_LIST, ICON_MAP, ICON_LABELS, COLOR_LIST, resolveIconId } from './c
 import { CurrencyInput } from '@/components/common';
 import { useEscapeKey, useBottomSheet } from '@/hooks';
 import type { Category } from '@/types';
+import { errorText } from '@/lib/client/error-text';
 
 interface CategoryFormModalProps {
   isOpen: boolean;
@@ -82,9 +83,7 @@ export default function CategoryFormModal({
       });
       handleClose();
     } catch (error) {
-      if (error instanceof Error) {
-        setNameError(error.message);
-      }
+      setNameError(errorText(error, '카테고리를 저장하지 못했습니다'));
     } finally {
       setIsSubmitting(false);
     }

@@ -21,6 +21,7 @@ import { peekApi, useApi } from '@/lib/client/api';
 import { AccountTab, CategoryTab, BudgetTab } from '@/components/settings';
 import type { CategoryFormData } from '@/components/settings';
 import { LoadError, PageSkeleton, Segmented } from '@/components/common';
+import { errorText } from '@/lib/client/error-text';
 
 const CategoryFormModal = dynamic(() => import('@/components/settings/CategoryFormModal'), { ssr: false });
 const ConfirmModal = dynamic(() => import('@/components/settings/ConfirmModal'), { ssr: false });
@@ -169,7 +170,7 @@ export default function SettingsPage() {
 
       const result = await response.json();
       if (!response.ok) {
-        throw new Error(result.error || '카테고리 추가에 실패했습니다');
+        throw new Error(errorText(result.error, '카테고리 추가에 실패했습니다'));
       }
     } else if (editingCategory) {
       const response = await fetch(`/api/categories/${editingCategory.id}`, {
@@ -185,7 +186,7 @@ export default function SettingsPage() {
 
       const result = await response.json();
       if (!response.ok) {
-        throw new Error(result.error || '카테고리 수정에 실패했습니다');
+        throw new Error(errorText(result.error, '카테고리 수정에 실패했습니다'));
       }
     }
 
@@ -206,7 +207,7 @@ export default function SettingsPage() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || '카테고리 삭제에 실패했습니다');
+        throw new Error(errorText(data.error, '카테고리 삭제에 실패했습니다'));
       }
 
       setIsDeleteCategoryConfirmOpen(false);
@@ -216,7 +217,7 @@ export default function SettingsPage() {
       await reloadCategories();
     } catch (error) {
       console.error('Failed to delete category:', error instanceof Error ? error.message : 'Unknown error');
-      showToast(error instanceof Error ? error.message : '카테고리 삭제에 실패했습니다', 'error');
+      showToast(errorText(error, '카테고리 삭제에 실패했습니다'), 'error');
     } finally {
       setIsSubmitting(false);
     }
@@ -245,7 +246,7 @@ export default function SettingsPage() {
 
     const data = await response.json();
     if (!response.ok || !data.success) {
-      throw new Error(data.error || '예산을 저장하지 못했습니다');
+      throw new Error(errorText(data.error, '예산을 저장하지 못했습니다'));
     }
     await refetchBudgets();
   };
@@ -260,7 +261,7 @@ export default function SettingsPage() {
 
     const data = await response.json();
     if (!response.ok || !data.success) {
-      throw new Error(data.error || '예산 삭제에 실패했습니다');
+      throw new Error(errorText(data.error, '예산 삭제에 실패했습니다'));
     }
 
     await refetchBudgets();
@@ -282,7 +283,7 @@ export default function SettingsPage() {
 
     const data = await response.json();
     if (!response.ok || !data.success) {
-      throw new Error(data.error || '소비 예산을 저장하지 못했습니다');
+      throw new Error(errorText(data.error, '소비 예산을 저장하지 못했습니다'));
     }
     await refetchBudgets();
   };
@@ -297,7 +298,7 @@ export default function SettingsPage() {
 
     const data = await response.json();
     if (!response.ok || !data.success) {
-      throw new Error(data.error || '소비 예산 삭제에 실패했습니다');
+      throw new Error(errorText(data.error, '소비 예산 삭제에 실패했습니다'));
     }
 
     await refetchBudgets();
@@ -317,7 +318,7 @@ export default function SettingsPage() {
 
     const data = await response.json();
     if (!response.ok || !data.success) {
-      throw new Error(data.error || '기본 소비예산 저장에 실패했습니다');
+      throw new Error(errorText(data.error, '기본 소비예산 저장에 실패했습니다'));
     }
 
     await refetchDefaultBudget();
@@ -332,7 +333,7 @@ export default function SettingsPage() {
 
     const data = await response.json();
     if (!response.ok || !data.success) {
-      throw new Error(data.error || '기본 소비예산 삭제에 실패했습니다');
+      throw new Error(errorText(data.error, '기본 소비예산 삭제에 실패했습니다'));
     }
 
     await refetchDefaultBudget();

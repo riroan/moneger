@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useEscapeKey, useBottomSheet } from '@/hooks';
 import { dateOnly } from '@/lib/utils/loan';
 import type { Loan } from './types';
+import { errorText } from '@/lib/client/error-text';
 
 interface LoanExtendModalProps {
   loan: Loan;
@@ -42,9 +43,9 @@ export default function LoanExtendModal({ loan, onClose, onSaved }: LoanExtendMo
         return;
       }
       const json = await res.json();
-      setError(json.error || '연장하지 못했습니다');
-    } catch {
-      setError('연장하지 못했습니다');
+      setError(errorText(json.error, '연장하지 못했습니다'));
+    } catch (error) {
+      setError(errorText(error, '연장하지 못했습니다'));
     } finally {
       setIsSaving(false);
     }

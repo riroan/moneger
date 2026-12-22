@@ -5,6 +5,7 @@ import { FcGoogle } from 'react-icons/fc';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { usePlan } from '@/hooks';
 import { PlanBadge } from '@/components/common';
+import { errorText } from '@/lib/client/error-text';
 
 interface AccountTabProps {
   userName: string;
@@ -66,7 +67,7 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || '비밀번호 변경에 실패했습니다');
+        throw new Error(errorText(data.error, '비밀번호 변경에 실패했습니다'));
       }
 
       setPasswordSuccess(hasPassword ? '비밀번호가 변경되었습니다' : '비밀번호를 만들었습니다');
@@ -75,7 +76,7 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
       setNewPassword('');
       setConfirmPassword('');
     } catch (error) {
-      setPasswordError(error instanceof Error ? error.message : '비밀번호 변경에 실패했습니다');
+      setPasswordError(errorText(error, '비밀번호 변경에 실패했습니다'));
     } finally {
       setIsChangingPassword(false);
     }

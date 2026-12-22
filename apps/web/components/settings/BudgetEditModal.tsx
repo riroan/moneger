@@ -8,6 +8,7 @@ import { CurrencyInput } from '@/components/common';
 import { useEscapeKey, useBottomSheet } from '@/hooks';
 import type { Category } from '@/types';
 import { FaCreditCard } from 'react-icons/fa';
+import { errorText } from '@/lib/client/error-text';
 
 interface BudgetEditModalProps {
   isOpen: boolean;
@@ -61,7 +62,7 @@ export default function BudgetEditModal({
       onClose();
     } catch (e) {
       // 전에는 실패해도 안내 없이 끝났다 — 입력은 그대로 두고 알린다
-      showToast(e instanceof Error && e.message ? e.message : '예산을 저장하지 못했습니다', 'error');
+      showToast(errorText(e, '예산을 저장하지 못했습니다'), 'error');
     } finally {
       setIsSaving(false);
     }
@@ -75,7 +76,7 @@ export default function BudgetEditModal({
       await onDelete();
       onClose();
     } catch (e) {
-      showToast(e instanceof Error && e.message ? e.message : '예산을 지우지 못했습니다', 'error');
+      showToast(errorText(e, '예산을 지우지 못했습니다'), 'error');
     } finally {
       setIsDeleting(false);
     }

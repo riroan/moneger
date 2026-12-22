@@ -7,6 +7,7 @@ import { MdCompareArrows, MdExpandMore, MdInfoOutline, MdRefresh } from 'react-i
 import { formatCurrency, formatSignedCurrency, shortMoney } from '@moneger/shared';
 import { pnlClass, signedPercent } from '@/lib/utils/pnl';
 import type { AssetCompareResult } from '@/lib/services/asset-compare.service';
+import { errorText } from '@/lib/client/error-text';
 
 const CARD = 'min-w-0 rounded-[16px] border border-[var(--border)] bg-bg-card p-4 sm:rounded-[20px] sm:p-5';
 const ICON_BTN =
@@ -363,7 +364,7 @@ export default function AssetComparePage({ userId }: { userId: string }) {
           setError(null);
         } else {
           setData(null);
-          setError({ message: json.error ?? FETCH_FAILED, code: json.code, missingMonths: json.missingMonths });
+          setError({ message: errorText(json.error, FETCH_FAILED), code: json.code, missingMonths: json.missingMonths });
         }
       })
       .catch(() => {

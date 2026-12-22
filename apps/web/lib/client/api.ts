@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { errorText } from './error-text';
 
 /**
  * 화면용 GET 캐시. 다시 온 화면은 지난 데이터를 바로 보여 주고, 뒤에서 새로 받아 바뀐 것만 갈아 끼운다.
@@ -20,6 +21,7 @@ const inflight = new Map<string, Promise<void>>();
 const listeners = new Map<string, Set<() => void>>();
 
 const DEFAULT_ERROR = '불러오지 못했습니다';
+const NOT_FOUND_ERROR = '찾을 수 없습니다. 이미 삭제되었을 수 있습니다';
 
 function write(url: string, entry: Entry) {
   entries.set(url, entry);
@@ -38,7 +40,9 @@ export function loadApi(url: string, { force = false }: { force?: boolean } = {}
     try {
       const res = await fetch(url);
       const json = await res.json().catch(() => null);
-      if (!json || json.success === false || res.ok === false) throw new Error(json?.error || DEFAULT_ERROR);
+      if (!json || json.success === false || res.ok === false) {
+        throw new Error(errorText(json?.error, res.status === 404 ? NOT_FOUND_ERROR : DEFAULT_ERROR));
+      }
       if (!isLatest()) return;
       const raw = JSON.stringify(json.data);
       const prev = entries.get(url);
@@ -49,8 +53,7 @@ export function loadApi(url: string, { force = false }: { force?: boolean } = {}
       write(url, { data: json.data, raw, error: null, checkedAt: Date.now() });
     } catch (error) {
       if (!isLatest()) return;
-      // 네트워크가 끊기면 TypeError('Failed to fetch') — 영어 원문을 보여 주지 않는다
-      const message = error instanceof TypeError || !(error instanceof Error) ? '인터넷 연결을 확인해주세요' : error.message;
+      const message = errorText(error, DEFAULT_ERROR);
       write(url, { ...entries.get(url), error: message });
     } finally {
       if (isLatest()) inflight.delete(url);

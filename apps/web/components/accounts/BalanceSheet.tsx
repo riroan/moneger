@@ -5,6 +5,7 @@ import { CurrencyInput } from '@/components/common';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import Sheet, { LABEL, PRIMARY_BTN, SECONDARY_BTN } from './Sheet';
 import type { Account } from './types';
+import { errorText } from '@/lib/client/error-text';
 
 interface Props {
   account: Account;
@@ -38,9 +39,9 @@ export default function BalanceSheet({ account, onClose, onSaved, onAddTransacti
       });
       const json = await res.json().catch(() => ({}));
       if (res.ok) return onSaved(json.data?.adjustment ?? 0);
-      setError(json.error || '저장하지 못했습니다');
-    } catch {
-      setError('저장하지 못했습니다');
+      setError(errorText(json.error, '저장하지 못했습니다'));
+    } catch (error) {
+      setError(errorText(error, '저장하지 못했습니다'));
     } finally {
       setIsSaving(false);
     }

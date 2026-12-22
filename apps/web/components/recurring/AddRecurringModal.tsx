@@ -7,6 +7,8 @@ import { useOutsideClickWithRef, useEscapeKey, useBottomSheet } from '@/hooks';
 import CategoryDropdown from '@/components/forms/CategoryDropdown';
 import type { Category } from '@/types';
 import { useApi } from '@/lib/client/api';
+import { useToast } from '@/contexts/ToastContext';
+import { errorText } from '@/lib/client/error-text';
 
 interface AddRecurringModalProps {
   isOpen: boolean;
@@ -15,6 +17,7 @@ interface AddRecurringModalProps {
 }
 
 export default function AddRecurringModal({ isOpen, onClose, onSave }: AddRecurringModalProps) {
+  const { showToast } = useToast();
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
   const [dayOfMonth, setDayOfMonth] = useState(1);
@@ -91,11 +94,11 @@ export default function AddRecurringModal({ isOpen, onClose, onSave }: AddRecurr
         onSave();
         onClose();
       } else {
-        const json = await res.json();
-        if (json.error) {
-          setDescriptionError(json.error);
-        }
+        const json = await res.json().catch(() => null);
+        setDescriptionError(errorText(json?.error, '고정비를 추가하지 못했습니다'));
       }
+    } catch (error) {
+      showToast(errorText(error, '고정비를 추가하지 못했습니다'), 'error');
     } finally {
       setIsSaving(false);
     }

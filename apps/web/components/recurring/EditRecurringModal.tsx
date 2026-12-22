@@ -9,6 +9,8 @@ import CategoryDropdown from '@/components/forms/CategoryDropdown';
 import type { Category } from '@/types';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { useApi } from '@/lib/client/api';
+import { useToast } from '@/contexts/ToastContext';
+import { errorText } from '@/lib/client/error-text';
 
 interface RecurringExpense {
   id: string;
@@ -31,6 +33,7 @@ interface EditRecurringModalProps {
 }
 
 export default function EditRecurringModal({ isOpen, expense, onClose, onSave, onDelete }: EditRecurringModalProps) {
+  const { showToast } = useToast();
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
   const [dayOfMonth, setDayOfMonth] = useState(1);
@@ -112,7 +115,12 @@ export default function EditRecurringModal({ isOpen, expense, onClose, onSave, o
       if (res.ok) {
         onSave();
         onClose();
+      } else {
+        const json = await res.json().catch(() => null);
+        setDescriptionError(errorText(json?.error, '고정비를 수정하지 못했습니다'));
       }
+    } catch (error) {
+      showToast(errorText(error, '고정비를 수정하지 못했습니다'), 'error');
     } finally {
       setIsSaving(false);
     }

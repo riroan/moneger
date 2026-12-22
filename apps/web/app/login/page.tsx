@@ -6,6 +6,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { FcGoogle } from 'react-icons/fc';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { errorText } from '@/lib/client/error-text';
 
 // Google 로그인에서 돌아올 때 /login?error=... 로 오는 이유
 const GOOGLE_ERRORS: Record<string, string> = {
@@ -201,7 +202,7 @@ export default function LoginPage() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || '오류가 발생했습니다');
+        throw new Error(errorText(data.error, '오류가 발생했습니다'));
       }
 
       if (isSignup) {
@@ -232,7 +233,7 @@ export default function LoginPage() {
         router.push('/');
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : '오류가 발생했습니다');
+      setError(errorText(err, '오류가 발생했습니다'));
     } finally {
       setIsLoading(false);
     }

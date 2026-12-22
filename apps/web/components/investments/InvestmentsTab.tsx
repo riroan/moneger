@@ -19,6 +19,7 @@ import { useMutate } from '@/hooks/useMutate';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { brokerName } from '@/lib/utils/broker-name';
 import { Donut, LoadError, PageSkeleton, Segmented, SummaryHero, type HeroStat } from '@/components/common';
+import { errorText } from '@/lib/client/error-text';
 
 interface InvestmentsTabProps {
   userId: string;
@@ -217,7 +218,7 @@ function latestAsOf(connections: Connection[]): string | null {
 
 export default function InvestmentsTab({ userId }: InvestmentsTabProps) {
   const { data = null, isLoading, error: loadError, refetch: fetchOverview } = useApi<Overview>('/api/brokerage/overview');
-  // 별명 저장·동기화 실패
+  // 별명 저장·동기화하지 못했습니다
   const [error, setError] = useState<string | null>(null);
   const [syncingId, setSyncingId] = useState<string | null>(null);
   const [syncingAll, setSyncingAll] = useState(false);
@@ -228,18 +229,23 @@ export default function InvestmentsTab({ userId }: InvestmentsTabProps) {
   const handleRename = useCallback(
     async (accountId: string, nickname: string) => {
       setError(null);
-      const res = await fetch(`/api/brokerage/accounts/${accountId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nickname }),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok || !json.success) {
-        setError(json.error || '별명 저장 실패');
+      try {
+        const res = await fetch(`/api/brokerage/accounts/${accountId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nickname }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.success) {
+          setError(errorText(json.error, '별명을 저장하지 못했습니다'));
+          return false;
+        }
+        await fetchOverview();
+        return true;
+      } catch (e) {
+        setError(errorText(e, '별명을 저장하지 못했습니다'));
         return false;
       }
-      await fetchOverview();
-      return true;
     },
     [fetchOverview]
   );
@@ -254,11 +260,11 @@ export default function InvestmentsTab({ userId }: InvestmentsTabProps) {
         });
         if (!res.ok) {
           const j = await res.json().catch(() => ({}));
-          throw new Error(j.error || '동기화 실패');
+          throw new Error(errorText(j.error, '동기화하지 못했습니다'));
         }
         await fetchOverview();
       } catch (e) {
-        setError(e instanceof Error ? e.message : '동기화 실패');
+        setError(errorText(e, '동기화하지 못했습니다'));
       } finally {
         setSyncingId(null);
       }
@@ -275,11 +281,11 @@ export default function InvestmentsTab({ userId }: InvestmentsTabProps) {
       });
       if (!res.ok) {
         const j = await res.json().catch(() => ({}));
-        throw new Error(j.error || '전체 동기화 실패');
+        throw new Error(errorText(j.error, '동기화하지 못했습니다'));
       }
       await fetchOverview();
     } catch (e) {
-      setError(e instanceof Error ? e.message : '전체 동기화 실패');
+      setError(errorText(e, '동기화하지 못했습니다'));
     } finally {
       setSyncingAll(false);
     }
@@ -735,7 +741,7 @@ function ConnectionCard({
 
       {connection.status === 'ERROR' && (
         <div className="mt-3 rounded-[12px] border border-accent-coral/25 bg-accent-coral/10 px-3 py-2 text-xs text-accent-coral">
-          마지막 동기화 실패{connection.failureReason ? ` (${connection.failureReason})` : ''}
+          마지막 동기화하지 못했습니다{connection.failureReason ? ` (${connection.failureReason})` : ''}
         </div>
       )}
 
@@ -1203,10 +1209,10 @@ function AddConnectionForm({
         body: JSON.stringify({ broker, credentials }),
       });
       const j = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(j.error || '연결 테스트 실패');
+      if (!res.ok) throw new Error(errorText(j.error, '연결을 확인하지 못했습니다'));
       setMsg({ kind: 'ok', text: '연결 성공' });
     } catch (e) {
-      setMsg({ kind: 'err', text: e instanceof Error ? e.message : '연결 테스트 실패' });
+      setMsg({ kind: 'err', text: errorText(e, '연결을 확인하지 못했습니다') });
     } finally {
       setBusy(false);
     }
@@ -1222,10 +1228,10 @@ function AddConnectionForm({
         body: JSON.stringify({ broker, label: label || null, credentials }),
       });
       const j = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(j.error || '저장 실패');
+      if (!res.ok) throw new Error(errorText(j.error, '저장하지 못했습니다'));
       await onDone();
     } catch (e) {
-      setMsg({ kind: 'err', text: e instanceof Error ? e.message : '저장 실패' });
+      setMsg({ kind: 'err', text: errorText(e, '저장하지 못했습니다') });
     } finally {
       setBusy(false);
     }

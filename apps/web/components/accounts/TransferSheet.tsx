@@ -6,6 +6,7 @@ import { formatCurrency } from '@moneger/shared';
 import { kstDateInputValue } from '@/hooks/useTransactionForm';
 import Sheet, { INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN } from './Sheet';
 import type { Account } from './types';
+import { errorText } from '@/lib/client/error-text';
 
 interface Props {
   accounts: Account[];
@@ -52,9 +53,9 @@ export default function TransferSheet({ accounts, defaultToId, onClose, onSaved 
       });
       if (res.ok) return onSaved();
       const json = await res.json().catch(() => ({}));
-      setError(json.error || '저장하지 못했습니다');
-    } catch {
-      setError('저장하지 못했습니다');
+      setError(errorText(json.error, '저장하지 못했습니다'));
+    } catch (error) {
+      setError(errorText(error, '저장하지 못했습니다'));
     } finally {
       setIsSaving(false);
     }

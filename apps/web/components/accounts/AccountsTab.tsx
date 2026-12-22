@@ -20,6 +20,7 @@ import {
 } from './types';
 import { LoadError, PageSkeleton, SummaryHero } from '@/components/common';
 import { useApi } from '@/lib/client/api';
+import { useMutate } from '@/hooks/useMutate';
 
 const CARD = 'bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px]';
 const MUTED_BTN =
@@ -53,6 +54,7 @@ export default function AccountsTab() {
   const [history, setHistory] = useState<Record<string, AccountHistoryEntry[]>>({});
   const openTransactionModal = useModalStore((s) => s.openTransactionModal);
   const { showToast } = useToast();
+  const mutate = useMutate();
 
   const fetchHistory = useCallback(async (id: string) => {
     try {
@@ -80,16 +82,8 @@ export default function AccountsTab() {
 
   const linkGoal = async (goalId: string, accountId: string | null) => {
     setConfirmUnlink(null);
-    const res = await fetch('/api/accounts/goal-link', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ goalId, accountId }),
-    });
-    if (!res.ok) {
-      const json = await res.json().catch(() => ({}));
-      showToast(json.error || '연결하지 못했습니다', 'error');
-      return;
-    }
+    const saved = await mutate('/api/accounts/goal-link', 'POST', { goalId, accountId }, '연결하지 못했습니다');
+    if (!saved) return;
     showToast(accountId ? '저축 목표를 연결했습니다' : '연결을 풀었습니다', 'success');
     refresh();
   };

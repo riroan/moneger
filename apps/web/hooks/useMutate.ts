@@ -2,6 +2,7 @@
 
 import { useCallback } from 'react';
 import { useToast } from '@/contexts/ToastContext';
+import { errorText } from '@/lib/client/error-text';
 
 /**
  * 저장·수정·삭제 요청. 성공이면 true, 실패하면 이유를 알림으로 띄우고 false.
@@ -19,7 +20,7 @@ export function useMutate() {
         });
         if (res.ok) return true;
         const json = await res.json().catch(() => null);
-        showToast(json?.error || failure, 'error');
+        showToast(errorText(json?.error, failure), 'error');
       } catch {
         showToast('인터넷 연결을 확인해주세요', 'error');
       }
