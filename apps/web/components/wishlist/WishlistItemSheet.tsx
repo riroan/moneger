@@ -47,7 +47,7 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
 
   return (
     <div
-      className="fixed inset-0 z-[200] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center"
+      className="fixed inset-0 z-[200] bg-black/70 flex items-end sm:items-center justify-center"
       onClick={onClose}
     >
       <div

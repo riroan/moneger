@@ -7,7 +7,9 @@ import { useAuthStore } from '@/stores';
 import AnalyticsChart from '@/components/analytics/AnalyticsChart';
 import type { AnalyticsResult } from '@/lib/services/analytics.service';
 import { useApi } from '@/lib/client/api';
-import { LoadError, PageSkeleton } from '@/components/common';
+import { LoadError, PageSkeleton, Segmented } from '@/components/common';
+
+const PERIODS = [3, 6, 12].map((value) => ({ value, label: `${value}개월` }));
 
 export default function AnalyticsTab() {
   const userId = useAuthStore((state) => state.userId);
@@ -17,27 +19,13 @@ export default function AnalyticsTab() {
   return (
     <div className="animate-[fadeIn_0.2s_ease-out]">
       {/* 기간 선택 */}
-      <div className="flex flex-wrap items-center gap-1.5 mb-6">
-        {[3, 6, 12].map((n) => (
-          <button
-            key={n}
-            onClick={() => setMonths(n)}
-            aria-pressed={months === n}
-            // 44px 터치 영역 + 선택 상태를 색만이 아니라 테두리·굵기로도(KRDS 탭: 색상만으로 구분 금지)
-            className={`min-h-11 text-sm px-3 min-[360px]:px-3.5 rounded-lg transition-colors cursor-pointer ${
-              months === n
-                ? 'bg-accent-blue/20 text-accent-blue font-semibold ring-1 ring-inset ring-accent-blue/50'
-                : 'bg-bg-secondary text-text-muted hover:bg-bg-card-hover'
-            }`}
-          >
-            {n}개월
-          </button>
-        ))}
+      <div className="mb-4 flex items-center gap-2">
+        <Segmented label="기간" options={PERIODS} value={months} onChange={setMonths} className="flex-1 sm:max-w-xs" />
         <Link
           href="/analytics/year"
-          className="ml-auto inline-flex min-h-11 items-center gap-1 whitespace-nowrap text-sm px-3 min-[360px]:px-3.5 rounded-lg bg-accent-yellow/15 text-accent-yellow font-medium hover:bg-accent-yellow/25 transition-colors"
+          className="ml-auto inline-flex min-h-[50px] items-center gap-1 whitespace-nowrap rounded-[12px] border border-[var(--border)] bg-bg-card px-3 text-sm font-medium text-text-secondary transition-colors hover:bg-bg-card-hover hover:text-text-primary"
         >
-          <MdEmojiEvents className="hidden text-sm min-[360px]:inline" />
+          <MdEmojiEvents aria-hidden className="hidden text-base text-accent-yellow min-[360px]:inline" />
           연말 결산
         </Link>
       </div>

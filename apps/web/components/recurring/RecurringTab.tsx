@@ -211,7 +211,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                       className={`hidden sm:flex w-11 h-11 rounded-[10px] items-center justify-center text-lg shrink-0 ${
                         expense.isActive
                           ? 'bg-accent-coral/15 text-accent-coral'
-                          : 'bg-gray-400/15 text-gray-400'
+                          : 'bg-bg-secondary text-text-muted'
                       }`}
                     >
                       <MdEventRepeat />
@@ -221,7 +221,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                         <p className="text-sm sm:text-base font-medium [overflow-wrap:anywhere]">{expense.description}</p>
                         {expense.category && (
                           // 카테고리 색을 글자에 쓰면 라이트 모드에서 노랑·민트가 거의 안 보인다 — 색은 점으로, 글자는 토큰으로
-                          <span className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-full whitespace-nowrap bg-bg-card text-text-secondary">
+                          <span className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-lg whitespace-nowrap bg-bg-card text-text-secondary">
                             <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: expense.category.color || 'var(--text-muted)' }} />
                             {expense.category.name}
                           </span>
@@ -229,7 +229,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                         {(() => {
                           if (!expense.isActive) {
                             return (
-                              <span className="text-xs text-text-muted bg-bg-card px-1.5 py-0.5 rounded-full whitespace-nowrap">일시정지</span>
+                              <span className="text-xs text-text-muted bg-bg-card px-1.5 py-0.5 rounded-lg whitespace-nowrap">일시정지</span>
                             );
                           }
                           if (expense.processedThisMonth) {
@@ -237,7 +237,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                               ? new Date(expense.lastProcessedDate).getMonth() + 1
                               : new Date().getMonth() + 1;
                             return (
-                              <span className="text-xs font-medium bg-accent-mint/15 text-accent-mint px-1.5 py-0.5 rounded-full whitespace-nowrap inline-flex items-center gap-0.5">
+                              <span className="text-xs font-medium bg-accent-mint/15 text-accent-mint px-1.5 py-0.5 rounded-lg whitespace-nowrap inline-flex items-center gap-0.5">
                                 <MdCheckCircle className="text-xs" />
                                 {processedMonth}월 처리됨
                               </span>
@@ -257,7 +257,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                               ? 'bg-accent-yellow/15 text-accent-yellow'
                               : 'bg-accent-blue/15 text-accent-blue';
                           return (
-                            <span className={`text-xs font-medium px-1.5 py-0.5 rounded-full whitespace-nowrap inline-flex items-center gap-0.5 ${toneClass}`}>
+                            <span className={`text-xs font-medium px-1.5 py-0.5 rounded-lg whitespace-nowrap inline-flex items-center gap-0.5 ${toneClass}`}>
                               <MdAccessTime className="text-xs" />
                               {label}
                             </span>
@@ -550,7 +550,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
         title="고정비 삭제"
         message={
           <>
-            &apos;{deleteTargetExpense?.description}&apos;을(를) 삭제하시겠습니까?<br />
+            &apos;{deleteTargetExpense?.description}&apos; 고정비를 삭제할까요?<br />
             이미 생성된 거래 내역은 유지됩니다.
           </>
         }

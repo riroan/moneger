@@ -2,6 +2,9 @@
 
 :root,
 [data-theme="dark"] {
+  /* 체크박스·날짜 달력·스크롤바 같은 브라우저 기본 부품도 테마를 따르게 한다(다크에서 체크박스가 하얗게 떴다) */
+  color-scheme: dark;
+
   /* Background Colors */
   --bg-primary: #0a0a0f;
   --bg-secondary: #12121a;
@@ -29,6 +32,8 @@
 }
 
 [data-theme="light"] {
+  color-scheme: light;
+
   /* Background Colors */
   --bg-primary: #e2e8f0;
   --bg-secondary: #e8eef4;
@@ -152,28 +157,31 @@ html:not([data-signed-in]) .boot-app {
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
 }
 
-/* Gradient Orbs */
+/* Gradient Orbs — filter: blur(120px)는 스크롤할 때마다 휴대폰 GPU가 다시 흐린다. 번진 모양을 그라디언트로 바로 그린다. */
 .gradient-orb {
+  --orb-strength: 34%;
   position: fixed;
-  width: 600px;
-  height: 600px;
-  border-radius: 50%;
-  filter: blur(120px);
-  opacity: 0.4;
+  width: 900px;
+  height: 900px;
   pointer-events: none;
   z-index: 0;
 }
 
+:root[data-theme="light"] .gradient-orb {
+  /* 라이트의 accent는 글자용으로 어두워, 다크와 같은 세기로 깔면 배경이 탁해진다 */
+  --orb-strength: 12%;
+}
+
 .orb-1 {
-  top: -200px;
-  right: -100px;
-  background: linear-gradient(135deg, var(--accent-mint), var(--accent-blue));
+  top: -350px;
+  right: -250px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent-mint) var(--orb-strength), transparent), color-mix(in srgb, var(--accent-blue) calc(var(--orb-strength) / 2), transparent) 45%, transparent);
 }
 
 .orb-2 {
-  bottom: -300px;
-  left: -200px;
-  background: linear-gradient(135deg, var(--accent-purple), var(--accent-coral));
+  bottom: -450px;
+  left: -350px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent-purple) var(--orb-strength), transparent), color-mix(in srgb, var(--accent-coral) calc(var(--orb-strength) / 2), transparent) 45%, transparent);
 }
 
 /* Animations */
@@ -297,16 +305,6 @@ body:has([aria-modal='true']) .fab {
   display: inline-block;
   transform: translateY(0.1em);
   margin-right: 0.15em;
-}
-
-/* 네이티브 날짜 피커(달력 아이콘/드롭다운)를 테마에 맞춘다.
-   color-scheme 없이는 다크 테마에서 달력 아이콘이 어두워 안 보인다. */
-input[type="date"] {
-  color-scheme: dark;
-}
-
-[data-theme="light"] input[type="date"] {
-  color-scheme: light;
 }
 
 /* Remove number input spinner */

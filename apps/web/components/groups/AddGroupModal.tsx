@@ -143,7 +143,7 @@ export default function AddGroupModal({ isOpen, onClose, onAdd }: AddGroupModalP
           <button
             onClick={handleSubmit}
             disabled={!name.trim() || isSaving}
-            className="flex-1 py-3 rounded-xl bg-accent-blue text-white text-sm font-medium cursor-pointer hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex-1 py-3 rounded-xl bg-accent-blue text-bg-primary text-sm font-medium cursor-pointer hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
           >
             만들기
           </button>

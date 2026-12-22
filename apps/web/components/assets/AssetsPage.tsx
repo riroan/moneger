@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
+import { Segmented } from '@/components/common';
 import { ExpenseCumulativeChart, InvestmentBalanceChart } from '@/components/charts';
 import {
   MdAccountBalanceWallet,
@@ -212,19 +213,28 @@ interface AiSummaryResult {
 }
 
 const CARD = 'min-w-0 rounded-[16px] border border-[var(--border)] bg-bg-card p-4 sm:rounded-[20px] sm:p-5';
-const PANEL = 'min-w-0 rounded-[16px] border border-[var(--border)] bg-bg-secondary/60 p-4 sm:rounded-[20px] sm:p-5';
+const PANEL = 'min-w-0 rounded-[16px] border border-[var(--border)] bg-bg-card p-4 sm:rounded-[20px] sm:bg-bg-secondary/60 sm:p-5';
+/** 패널 안의 묶음: 모바일은 상자 없이 구분선으로(카드 안 카드 금지) */
+const INSET = 'mt-5 max-sm:border-t max-sm:border-[var(--border)] max-sm:pt-5 sm:rounded-xl sm:border sm:border-[var(--border)] sm:bg-bg-primary sm:p-4';
 const ICON_BTN =
   'inline-flex h-11 min-w-11 items-center justify-center rounded-xl border border-[var(--border)] bg-bg-card px-3 text-text-secondary transition-colors hover:bg-bg-card-hover hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer';
 
 const REPORT_RANGE_MONTHS = 6;
 
+// charts.tsx와 같은 뜻으로: 저축 blue · 투자 purple · 지출 coral · 현금 mint
 const COLORS = {
-  cash: '#60a5fa',
-  investment: '#8b7cf6',
-  savings: '#24b383',
-  other: '#9a9a92',
-  expense: '#e45f38',
+  cash: 'var(--accent-mint)',
+  investment: 'var(--accent-purple)',
+  savings: 'var(--accent-blue)',
+  other: 'var(--text-muted)',
+  expense: 'var(--accent-coral)',
 };
+
+const REPORTS = [
+  { value: 'expense', label: '소비' },
+  { value: 'savings', label: '저축' },
+  { value: 'investment', label: '투자' },
+] as const;
 
 const CHECK_THRESHOLDS = {
   emergencyMonths: 6,
@@ -370,7 +380,7 @@ type CheckTone = 'good' | 'warn' | 'bad' | 'neutral';
 
 function checkToneClass(tone: CheckTone) {
   if (tone === 'good') return 'bg-accent-mint/12 text-accent-mint';
-  if (tone === 'warn') return 'bg-yellow-500/12 text-yellow-400';
+  if (tone === 'warn') return 'bg-accent-yellow/12 text-accent-yellow';
   if (tone === 'bad') return 'bg-accent-coral/12 text-accent-coral';
   return 'bg-bg-secondary text-text-muted';
 }
@@ -637,7 +647,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
             label: '수입',
             description: '이번 달 들어온 금액',
             value: current.monthlyIncomeKrw,
-            color: COLORS.savings,
+            color: COLORS.cash,
             icon: <MdTrendingUp />,
           },
           {
@@ -820,7 +830,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
   const maxExpenseCategoryAmount = Math.max(1, ...expenseCategories.map((category) => category.amount));
   return (
     // 달을 바꾸는 동안 앞 달 숫자를 새 달 것으로 읽지 않게 흐리게 둔다
-    <div className={`space-y-6 animate-[fadeIn_0.2s_ease-out] ${isStale ? 'opacity-50' : ''}`} aria-busy={isStale}>
+    <div className={`space-y-4 animate-[fadeIn_0.2s_ease-out] ${isStale ? 'opacity-50' : ''}`} aria-busy={isStale}>
       {/* 모바일은 두 줄: 제목 / 이동 컨트롤. 한 줄에 몰면 좁은 화면(확대 보기 375px)에서 제목이 '자산 …'으로 잘린다 */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="hidden sm:flex items-center gap-3">
@@ -837,6 +847,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           >
             <MdCalendarMonth className="text-lg" />
             <span className="hidden sm:inline">연간 보기</span>
+            <span className="sm:hidden" aria-hidden>연간</span>
             <span className="sr-only sm:hidden">연간 보기</span>
           </Link>
           <div className="flex flex-1 items-center justify-between bg-bg-card border border-[var(--border)] rounded-xl relative select-none py-2 px-3 gap-1 sm:flex-none sm:justify-start sm:gap-2">
@@ -906,7 +917,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
         </section>
 
         <section className={CARD}>
-          <h2 className="text-base font-semibold text-text-muted">자산 구성비</h2>
+          <h2 className="text-base font-semibold text-text-primary sm:text-lg">자산 구성비</h2>
           <div className="mt-4 h-5 overflow-hidden rounded-full bg-bg-primary">
             <div className="flex h-full w-full">
               {comp.map((item) => (
@@ -919,19 +930,32 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
               ))}
             </div>
           </div>
-          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {comp.map((item) => (
-              <div key={item.key} className="min-w-0">
-                <div className="flex items-center gap-2 text-sm font-semibold text-text-secondary">
-                  <span className="h-3 w-3 rounded-[4px]" style={{ backgroundColor: item.color }} />
-                  {item.label} {item.negative ? '제외' : `${item.ratio.toFixed(0)}%`}
+          {/* 비율·지난달 대비·금액을 한 줄에. 전에는 '구성비 변화' 카드가 따로 있어 같은 네 항목을 두 번 읽었다 */}
+          <dl className="mt-3 divide-y divide-[var(--border)]">
+            {comp.map((item) => {
+              // 전월도 같은 방식(양수 합계 기준)으로 계산해야 증감이 맞는다
+              const prevRatio = previousSnapshot
+                ? composition(previousSnapshot).find((prev) => prev.key === item.key)?.ratio ?? 0
+                : null;
+              const delta = prevRatio === null || item.negative ? null : item.ratio - prevRatio;
+              return (
+                <div key={item.key} className="flex items-baseline justify-between gap-3 py-2.5 text-sm tabular-nums">
+                  <dt className="flex items-baseline gap-2 text-text-secondary">
+                    <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-[4px]" style={{ backgroundColor: item.color }} />
+                    {item.label}
+                    <span className="font-semibold text-text-primary">{item.negative ? '제외' : `${item.ratio.toFixed(0)}%`}</span>
+                    {delta !== null && Math.abs(delta) >= 0.05 && (
+                      <span className="text-xs text-text-muted">{percentagePoint(delta)}</span>
+                    )}
+                  </dt>
+                  <dd className={`whitespace-nowrap font-semibold ${item.negative ? 'text-accent-coral' : 'text-text-primary'}`}>
+                    {money(item.value)}
+                  </dd>
                 </div>
-                <div className={`mt-1 text-xs tabular-nums ${item.negative ? 'text-accent-coral' : 'text-text-muted'}`}>
-                  {money(item.value)}
-                </div>
-              </div>
-            ))}
-          </div>
+              );
+            })}
+          </dl>
+          {previousSnapshot && <p className="mt-1 text-xs text-text-muted">%p는 {monthLabel(previousSnapshot.month)} 대비 비중 변화입니다</p>}
           {comp.some((item) => item.negative) && (
             <p className="mt-4 text-xs text-text-muted">
               마이너스인 항목은 비율 계산에서 뺐습니다. 현금은 가계부에 기록한 수입·지출로 계산돼, 앱을 쓰기 전 잔액이 없으면 마이너스가 될 수 있습니다.
@@ -1013,7 +1037,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
       <section className={CARD}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold text-text-muted">월간 결산</h2>
+            <h2 className="text-base font-semibold text-text-primary sm:text-lg">월간 결산</h2>
             <p className="mt-1 text-sm text-text-muted">
               수입, 소비, 저축, 투자 변동을 한 번에 확인합니다
             </p>
@@ -1024,7 +1048,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           {monthlyStatusItems.map((item) => (
             <div key={item.key} className="max-md:grid max-md:grid-cols-[auto_1fr] max-md:items-baseline max-md:gap-x-3 max-md:py-3 md:rounded-xl md:border md:border-[var(--border)] md:bg-bg-primary md:px-4 md:py-4">
               <div className="text-sm font-medium text-text-secondary">{item.label}</div>
-              <div className={`tabular-nums text-lg font-bold max-md:text-right md:mt-3 md:min-h-7 md:text-xl ${item.valueClass}`}>{item.value}</div>
+              <div className={`tabular-nums whitespace-nowrap text-lg font-bold max-md:text-right md:mt-3 md:min-h-7 md:text-xl ${item.valueClass}`}>{item.value}</div>
               <div className="mt-1 [overflow-wrap:anywhere] text-xs text-text-muted max-md:col-span-2">{item.sub}</div>
             </div>
           ))}
@@ -1034,7 +1058,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
       <section className={CARD}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold text-text-muted">이번 달 체크</h2>
+            <h2 className="text-base font-semibold text-text-primary sm:text-lg">이번 달 체크</h2>
             <p className="mt-1 text-sm text-text-muted">
               {elapsedDays}/{totalDaysInSelectedMonth}일 기준으로 바로 확인할 지표입니다
             </p>
@@ -1061,11 +1085,11 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
         </div>
       </section>
 
-      <div className="grid min-w-0 gap-4 lg:grid-cols-[1.15fr_0.85fr]">
+      <div className="min-w-0">
         <section className={CARD}>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <h2 className="text-base font-semibold text-text-muted">자산 변화 원인</h2>
+              <h2 className="text-base font-semibold text-text-primary sm:text-lg">자산 변화 원인</h2>
               <p className="mt-1 text-sm text-text-muted">
                 {strongestDriver
                   ? `가장 크게 작용한 요인은 '${strongestDriver.label}'입니다`
@@ -1119,50 +1143,15 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
             <MdCompareArrows className="text-lg" aria-hidden />
           </Link>
         </section>
-
-        <section className={CARD}>
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h2 className="text-base font-semibold text-text-muted">구성비 변화</h2>
-              <p className="mt-1 text-sm text-text-muted">
-                {previousSnapshot ? `${monthLabel(previousSnapshot.month)} 대비` : '전월 스냅샷 대기 중'}
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-5 grid gap-3">
-            {comp.map((item) => {
-              // 전월도 같은 방식(양수 합계 기준)으로 계산해야 증감이 맞는다
-              const prevRatio = previousSnapshot
-                ? composition(previousSnapshot).find((prev) => prev.key === item.key)?.ratio ?? 0
-                : null;
-              const delta = prevRatio === null || item.negative ? null : item.ratio - prevRatio;
-              return (
-                <div key={item.key} className="rounded-xl bg-bg-secondary/60 px-3 py-3">
-                  <div className="flex items-center gap-2 text-sm font-bold text-text-secondary">
-                    <span className="h-2.5 w-2.5 rounded-[4px]" style={{ backgroundColor: item.color }} />
-                    {item.label}
-                  </div>
-                  <div className="mt-2 flex items-end justify-between gap-2">
-                    <span className="tabular-nums text-lg font-bold text-text-primary">
-                      {item.negative ? '제외' : `${item.ratio.toFixed(0)}%`}
-                    </span>
-                    <span className={`tabular-nums text-xs font-bold text-text-secondary`}>
-                      {percentagePoint(delta)}
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
       </div>
 
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-2xl font-bold tracking-tight text-text-primary">{fullMonthLabel(current.month)} 리포트</h2>
+          <h2 className="mt-2 text-xl font-bold tracking-tight text-text-primary sm:text-2xl">{fullMonthLabel(current.month)} 리포트</h2>
         </div>
 
+        {/* 좁은 화면은 고르기 → 고른 것 하나. 카드 셋을 세로로 쌓으면 눌러도 바뀌는 내용이 화면 밖에 있었다 */}
+        <Segmented label="리포트 종류" options={REPORTS} value={selectedReport} onChange={setSelectedReport} className="lg:hidden" />
         <div className="grid gap-4 lg:grid-cols-3">
           <ReportMetric
             icon={<MdSouthEast />}
@@ -1242,22 +1231,31 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
               />
             </div>
 
-            <div className="mt-5 rounded-xl border border-[var(--border)] bg-bg-primary p-4">
+            <div className={INSET}>
               <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div className="text-sm font-bold text-text-primary">일별 누적 소비</div>
-                  <div className="mt-1 text-xs font-semibold text-text-muted">
-                    {elapsedDays}/{totalDaysInSelectedMonth}일 기준 · 고정비 반영 페이스 · 선형 추세선 비교
-                  </div>
+                  <ul className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-text-muted">
+                    {[
+                      { label: '쓴 돈', line: 'border-solid border-accent-coral' },
+                      ...(data.report.expenseBudgetKrw > 0 ? [{ label: '예산대로라면', line: 'border-dashed border-accent-yellow' }] : []),
+                      { label: '추세', line: 'border-dotted border-accent-blue' },
+                    ].map((item) => (
+                      <li key={item.label} className="flex items-center gap-1.5">
+                        <span aria-hidden className={`w-4 border-t-2 ${item.line}`} />
+                        {item.label}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <div className="text-right">
+                <div className="max-sm:flex max-sm:items-baseline max-sm:gap-2 sm:text-right">
                   <div className="text-sm font-bold tabular-nums text-text-primary">{money(current.monthlyExpenseKrw)}</div>
                   <div className={`mt-1 text-xs font-bold tabular-nums ${positiveGoodClass(expensePaceDelta == null ? null : -expensePaceDelta)}`}>
                     {expensePaceDelta == null
                       ? '예산 미설정'
                       : expensePaceDelta <= 0
-                        ? `${money(Math.abs(expensePaceDelta))} 여유`
-                        : `${money(expensePaceDelta)} 빠름`}
+                        ? `예산보다 ${money(Math.abs(expensePaceDelta))} 덜 썼습니다`
+                        : `예산보다 ${money(expensePaceDelta)} 더 썼습니다`}
                   </div>
                 </div>
               </div>
@@ -1266,7 +1264,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
               </div>
             </div>
 
-            <div className="mt-5 rounded-xl border border-[var(--border)] bg-bg-primary p-4">
+            <div className={INSET}>
               <div className="mb-4 flex items-center justify-between gap-3">
                 <div className="text-sm font-bold text-text-primary">카테고리별 지출</div>
                 <div className="text-xs font-semibold text-text-muted">예산 대비</div>
@@ -1321,7 +1319,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
               <ReportLine
                 label="이번 달 총 저축액"
                 value={money(current.monthlySavingsKrw)}
-                valueClass="text-accent-mint"
+                valueClass="text-accent-blue"
                 bordered={false}
               />
               <ReportLine
@@ -1384,12 +1382,12 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                     <div className="text-sm font-bold text-text-primary">전체 저축 목표</div>
                     <div className="text-xs font-semibold text-text-muted">{data.report.savingsGoals.length}개</div>
                   </div>
-                  <div className="space-y-3">
+                  <div className="max-sm:divide-y max-sm:divide-[var(--border)] sm:space-y-3">
                     {data.report.savingsGoals.map((goal) => {
                       const remaining = Math.max(goal.targetAmount - goal.currentAmount, 0);
                       const monthsLeft = goal.monthlyDepositKrw > 0 ? Math.ceil(remaining / goal.monthlyDepositKrw) : null;
                       return (
-                        <div key={goal.id} className="rounded-xl bg-bg-primary px-4 py-3">
+                        <div key={goal.id} className="py-4 sm:rounded-xl sm:bg-bg-primary sm:px-4 sm:py-3">
                           <div className="flex flex-wrap items-start justify-between gap-3">
                             <div className="min-w-0">
                               <div className="flex items-center gap-2">
@@ -1520,7 +1518,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
               />
             </div>
 
-            <div className="mt-5 rounded-xl border border-[var(--border)] bg-bg-primary p-4">
+            <div className={INSET}>
               <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div className="text-sm font-bold text-text-primary">한달간 투자 잔고</div>
@@ -1693,7 +1691,7 @@ function ReportMetric({
       type="button"
       aria-pressed={active}
       className={`${CARD} w-full cursor-pointer text-left transition-colors hover:bg-bg-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70 ${
-        active ? 'border-text-muted bg-bg-card-hover' : ''
+        active ? 'lg:border-text-muted lg:bg-bg-card-hover' : 'max-lg:hidden'
       }`}
       onClick={onClick}
     >

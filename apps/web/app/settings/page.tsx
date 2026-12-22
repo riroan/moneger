@@ -19,7 +19,7 @@ import BottomNav from '@/components/layout/BottomNav';
 import { useModalStore } from '@/stores';
 import { AccountTab, CategoryTab, BudgetTab } from '@/components/settings';
 import type { CategoryFormData } from '@/components/settings';
-import { PageSkeleton } from '@/components/common';
+import { PageSkeleton, Segmented } from '@/components/common';
 
 const CategoryFormModal = dynamic(() => import('@/components/settings/CategoryFormModal'), { ssr: false });
 const ConfirmModal = dynamic(() => import('@/components/settings/ConfirmModal'), { ssr: false });
@@ -27,6 +27,12 @@ const BudgetEditModal = dynamic(() => import('@/components/settings/BudgetEditMo
 const DeleteAccountModal = dynamic(() => import('@/components/settings/DeleteAccountModal'), { ssr: false });
 
 type SettingTab = 'account' | 'category' | 'budget';
+
+const SETTINGS_TABS = [
+  { value: 'account', label: '계정' },
+  { value: 'category', label: '카테고리' },
+  { value: 'budget', label: '예산' },
+] as const;
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -445,38 +451,7 @@ export default function SettingsPage() {
         <div className="flex flex-col md:flex-row gap-4 md:gap-8">
           {/* Mobile Tab Bar */}
           <div className="md:hidden">
-            <nav className="flex gap-2 bg-bg-card border border-[var(--border)] rounded-[12px] p-1">
-              <button
-                onClick={() => setActiveTab('account')}
-                className={`flex-1 min-h-11 rounded-[8px] font-medium text-sm transition-all cursor-pointer p-2.5 ${
-                  activeTab === 'account'
-                    ? 'bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary'
-                    : 'text-text-secondary hover:text-text-primary'
-                }`}
-              >
-                계정
-              </button>
-              <button
-                onClick={() => setActiveTab('category')}
-                className={`flex-1 min-h-11 rounded-[8px] font-medium text-sm transition-all cursor-pointer p-2.5 ${
-                  activeTab === 'category'
-                    ? 'bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary'
-                    : 'text-text-secondary hover:text-text-primary'
-                }`}
-              >
-                카테고리
-              </button>
-              <button
-                onClick={() => setActiveTab('budget')}
-                className={`flex-1 min-h-11 rounded-[8px] font-medium text-sm transition-all cursor-pointer p-2.5 ${
-                  activeTab === 'budget'
-                    ? 'bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary'
-                    : 'text-text-secondary hover:text-text-primary'
-                }`}
-              >
-                예산
-              </button>
-            </nav>
+            <Segmented label="설정 종류" options={SETTINGS_TABS} value={activeTab} onChange={setActiveTab} />
           </div>
 
           {/* Desktop Sidebar */}
@@ -486,7 +461,7 @@ export default function SettingsPage() {
                 onClick={() => setActiveTab('account')}
                 className={`w-full text-left rounded-[10px] font-medium transition-all cursor-pointer flex items-center gap-3 py-3.5 px-4 mb-2 ${
                   activeTab === 'account'
-                    ? 'bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary'
+                    ? 'bg-accent-blue/20 font-semibold text-accent-blue'
                     : 'text-text-secondary hover:text-text-primary hover:bg-bg-card-hover'
                 }`}
               >
@@ -497,7 +472,7 @@ export default function SettingsPage() {
                 onClick={() => setActiveTab('category')}
                 className={`w-full text-left rounded-[10px] font-medium transition-all cursor-pointer flex items-center gap-3 py-3.5 px-4 mb-2 ${
                   activeTab === 'category'
-                    ? 'bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary'
+                    ? 'bg-accent-blue/20 font-semibold text-accent-blue'
                     : 'text-text-secondary hover:text-text-primary hover:bg-bg-card-hover'
                 }`}
               >
@@ -508,7 +483,7 @@ export default function SettingsPage() {
                 onClick={() => setActiveTab('budget')}
                 className={`w-full text-left rounded-[10px] font-medium transition-all cursor-pointer flex items-center gap-3 py-3.5 px-4 ${
                   activeTab === 'budget'
-                    ? 'bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary'
+                    ? 'bg-accent-blue/20 font-semibold text-accent-blue'
                     : 'text-text-secondary hover:text-text-primary hover:bg-bg-card-hover'
                 }`}
               >
@@ -592,7 +567,7 @@ export default function SettingsPage() {
         title="카테고리 삭제"
         message={
           <>
-            &apos;{editingCategory?.name}&apos; 카테고리를 삭제하시겠습니까?<br />
+            &apos;{editingCategory?.name}&apos; 카테고리를 삭제할까요?<br />
             이 작업은 되돌릴 수 없습니다.
           </>
         }

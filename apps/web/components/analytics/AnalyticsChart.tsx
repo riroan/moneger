@@ -81,7 +81,7 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
   const totalNet = months.reduce((sum, m) => sum + m.net, 0);
 
   return (
-    <div className="flex flex-col gap-4">
+    <>
       <SummaryHero
         label="이번 달 지출"
         value={formatCurrency(currentMonth.expense)}
@@ -118,6 +118,7 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
         }
       />
 
+      <div className="flex flex-col gap-4">
       {/* ① 수입 / 지출 / 저축 */}
       <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
         <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2 mb-4">
@@ -175,9 +176,7 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
           ]} />
         </div>
       )}
-
-
-
-    </div>
+      </div>
+    </>
   );
 }

@@ -11,6 +11,8 @@ interface Entry {
   /** 같은 응답이면 다시 그리지 않으려고 비교하는 원문 */
   raw?: string;
   error: string | null;
+  /** 서버에서 확인한 시각. 짐작으로 넣어 둔 값(primeApi)에는 없다 */
+  checkedAt?: number;
 }
 
 const entries = new Map<string, Entry>();
@@ -40,8 +42,11 @@ export function loadApi(url: string, { force = false }: { force?: boolean } = {}
       if (!isLatest()) return;
       const raw = JSON.stringify(json.data);
       const prev = entries.get(url);
-      if (prev?.raw === raw && !prev.error) return;
-      write(url, { data: json.data, raw, error: null });
+      if (prev?.raw === raw && !prev.error) {
+        prev.checkedAt = Date.now();
+        return;
+      }
+      write(url, { data: json.data, raw, error: null, checkedAt: Date.now() });
     } catch (error) {
       if (!isLatest()) return;
       // 네트워크가 끊기면 TypeError('Failed to fetch') — 영어 원문을 보여 주지 않는다
@@ -96,8 +101,14 @@ export interface ApiState<T> {
 
 const noSubscribe = () => () => {};
 
-/** keepPrevious: 달·기간을 바꿀 때 뼈대로 돌아가지 않고 앞 화면을 흐리게 남긴다 */
-export function useApi<T>(url: string | null, { keepPrevious = false }: { keepPrevious?: boolean } = {}): ApiState<T> {
+interface UseApiOptions {
+  /** 달·기간을 바꿀 때 뼈대로 돌아가지 않고 앞 화면을 흐리게 남긴다 */
+  keepPrevious?: boolean;
+  /** 이 시간(ms) 안에 확인한 값이면 화면을 옮길 때 다시 묻지 않는다 — 요금제처럼 거의 안 바뀌는 것만 */
+  maxAge?: number;
+}
+
+export function useApi<T>(url: string | null, { keepPrevious = false, maxAge = 0 }: UseApiOptions = {}): ApiState<T> {
   const subscribe = useCallback(
     (notify: () => void) => {
       if (!url) return noSubscribe();
@@ -117,8 +128,11 @@ export function useApi<T>(url: string | null, { keepPrevious = false }: { keepPr
   );
 
   useEffect(() => {
-    if (url) void loadApi(url);
-  }, [url]);
+    if (!url) return;
+    const checkedAt = entries.get(url)?.checkedAt;
+    if (maxAge > 0 && checkedAt !== undefined && Date.now() - checkedAt < maxAge) return;
+    void loadApi(url);
+  }, [url, maxAge]);
 
   const refetch = useCallback(() => (url ? loadApi(url, { force: true }) : Promise.resolve()), [url]);
 

@@ -2,6 +2,7 @@
 
 import { MdClose, MdSearch, MdTune } from 'react-icons/md';
 import type { FilterType } from '@/stores';
+import { Segmented } from '@/components/common';
 
 export interface ActiveFilter {
   key: string;
@@ -64,21 +65,7 @@ export default function TransactionsToolbar({
         </button>
       </div>
 
-      <div role="group" aria-label="거래 종류" className="grid grid-cols-4 gap-1 rounded-[12px] border border-[var(--border)] bg-bg-card p-1">
-        {TYPES.map((type) => (
-          <button
-            key={type.value}
-            type="button"
-            aria-pressed={filterType === type.value}
-            onClick={() => onFilterType(type.value)}
-            className={`min-h-10 rounded-[8px] text-sm font-medium transition-colors cursor-pointer ${
-              filterType === type.value ? 'bg-accent-blue/20 text-accent-blue' : 'text-text-secondary'
-            }`}
-          >
-            {type.label}
-          </button>
-        ))}
-      </div>
+      <Segmented label="거래 종류" options={TYPES} value={filterType} onChange={onFilterType} />
 
       {activeFilters.length > 0 && (
         <ul aria-label="적용된 필터" className="flex flex-wrap gap-2">

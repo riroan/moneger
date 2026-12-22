@@ -9,10 +9,10 @@ import { pressable } from '@/lib/utils/pressable';
 import { Skeleton } from '@/components/common';
 
 // 아이콘 컴포넌트를 밖에서 정의하여 재생성 방지
-const IncomeIcon = <FaMoneyBillWave className="text-white text-base sm:text-2xl" />;
-const ExpenseIcon = <FaCreditCard className="text-white text-base sm:text-2xl" />;
-const SavingsIcon = <FaChartLine className="text-white text-base sm:text-2xl" />;
-const BalanceIcon = <FaWallet className="text-white text-base sm:text-2xl" />;
+const IncomeIcon = <FaMoneyBillWave className="text-bg-primary text-base sm:text-2xl" />;
+const ExpenseIcon = <FaCreditCard className="text-bg-primary text-base sm:text-2xl" />;
+const SavingsIcon = <FaChartLine className="text-bg-primary text-base sm:text-2xl" />;
+const BalanceIcon = <FaWallet className="text-bg-primary text-base sm:text-2xl" />;
 
 interface SummaryCardsProps {
   isLoading?: boolean;
@@ -112,7 +112,7 @@ function SummaryCards({
           <div
             key={card.type}
             {...(handleClick && pressable(handleClick))}
-            className={`bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] relative overflow-hidden transition-all hover:translate-y-[-4px] hover:shadow-[0_20px_40px_rgba(0,0,0,0.3)] animate-[fadeIn_0.2s_ease-out] cursor-pointer focus-visible:outline-2 focus-visible:outline-accent-blue p-3 pb-4 sm:pt-6 sm:px-4 sm:pb-5`}
+            className={`bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] relative overflow-hidden transition-all hover:translate-y-[-4px] hover:shadow-[0_20px_40px_rgba(0,0,0,0.3)] cursor-pointer focus-visible:outline-2 focus-visible:outline-accent-blue p-3 pb-4 sm:pt-6 sm:px-4 sm:pb-5`}
           >
             {/* 모바일: 그리드 [아이콘 라벨] / 금액 / 뱃지 — 내용 래퍼를 contents로 풀어 라벨이 아이콘 옆에 온다.
                 sm 이상: 아이콘 | 오른쪽 정렬 내용(기존). 라벨은 한 번만 렌더(스크린리더 중복 방지). */}

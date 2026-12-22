@@ -53,7 +53,7 @@ export default function ModalOverlay({
 
   return (
     <div
-      className="fixed inset-0 z-[200] flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center"
+      className="fixed inset-0 z-[200] flex items-end justify-center bg-black/70 sm:items-center"
       onClick={onClose}
     >
       {/* 모바일은 아래에서 올라오는 바텀시트(전체 폭), sm 이상은 가운데 모달.

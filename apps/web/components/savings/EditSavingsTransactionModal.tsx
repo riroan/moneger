@@ -59,7 +59,7 @@ function EditSavingsTransactionModalContent({
 
   return (
     <div
-      className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center z-[200] animate-[fadeIn_0.2s_ease-out]"
+      className="fixed inset-0 bg-black/70 flex items-end sm:items-center justify-center z-[200] animate-[fadeIn_0.2s_ease-out]"
       onClick={onClose}
     >
       <div
@@ -71,7 +71,7 @@ function EditSavingsTransactionModalContent({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-xl sm:text-2xl font-bold text-text-primary">
+          <h2 className="text-xl sm:text-xl font-bold text-text-primary">
             저축 내역
           </h2>
           <button aria-label="닫기"
@@ -86,7 +86,7 @@ function EditSavingsTransactionModalContent({
         {/* 저축 아이콘 */}
         <div className="flex justify-center mb-6">
           <div
-            className="w-16 h-16 rounded-[16px] flex items-center justify-center text-3xl bg-blue-500/15 text-accent-blue"
+            className="w-16 h-16 rounded-[16px] flex items-center justify-center text-3xl bg-accent-blue/15 text-accent-blue"
           >
             <MdSavings />
           </div>
@@ -150,7 +150,7 @@ function EditSavingsTransactionModalContent({
           title="저축 내역 삭제"
           message={
             <>
-              이 저축 내역을 삭제하시겠습니까?<br />
+              이 저축 내역을 삭제할까요?<br />
               저축 목표의 금액에서 {formatNumber(transaction.amount)}원이 차감됩니다.
             </>
           }

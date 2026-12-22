@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { FaPlus } from 'react-icons/fa';
 import { MdCreditCard, MdKeyboardArrowDown, MdSwapHoriz } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
@@ -118,7 +118,7 @@ export default function AccountsTab() {
           <span className="min-w-0">
             <span className="flex items-center gap-2 flex-wrap">
               <span className="text-sm sm:text-base font-medium break-all">{account.name}</span>
-              <span className="text-xs px-1.5 py-0.5 rounded-full whitespace-nowrap bg-bg-card text-text-muted">
+              <span className="text-xs px-1.5 py-0.5 rounded-lg whitespace-nowrap bg-bg-card text-text-muted">
                 {account.isLiving ? '생활' : KIND_LABELS[account.kind]}
               </span>
             </span>

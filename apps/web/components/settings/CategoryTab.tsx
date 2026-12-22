@@ -20,7 +20,7 @@ export default function CategoryTab({ categories, isLoading, onAddCategory, onEd
 
   return (
     <div>
-      <h2 className="hidden md:block text-2xl font-bold text-text-primary mb-1.5">
+      <h2 className="hidden md:block text-xl font-bold text-text-primary mb-1.5">
         카테고리
       </h2>
       <p className="text-sm sm:text-base text-text-secondary mb-4">
@@ -83,7 +83,7 @@ export default function CategoryTab({ categories, isLoading, onAddCategory, onEd
             </h2>
             <button
               onClick={() => onAddCategory('EXPENSE')}
-              className="bg-gradient-to-br from-accent-coral to-accent-yellow text-bg-primary rounded-[8px] sm:rounded-[10px] font-medium text-xs sm:text-sm hover:shadow-lg transition-all cursor-pointer py-2 px-4"
+              className="bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary rounded-[8px] sm:rounded-[10px] font-medium text-xs sm:text-sm hover:shadow-lg transition-all cursor-pointer py-2 px-4"
             >
               + 추가
             </button>

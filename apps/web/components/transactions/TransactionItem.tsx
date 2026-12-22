@@ -79,7 +79,7 @@ function TransactionItem({ transaction: tx, onClick, timeOnly = false }: Transac
             <span className="shrink-0 tabular-nums">{timeOnly ? formatDate(tx.date).split(' ')[1] : formatListDate(tx.date)}</span>
             <span className="inline-flex min-w-0 items-center gap-1">
               {isRecurring && !isSavings && (
-                <span className="shrink-0 text-xs font-medium bg-accent-coral/15 text-accent-coral px-1.5 py-0.5 rounded-full">정기</span>
+                <span className="shrink-0 text-xs font-medium bg-accent-coral/15 text-accent-coral px-1.5 py-0.5 rounded-lg">정기</span>
               )}
               <span className="[overflow-wrap:anywhere]">{isSavings ? '저축' : (tx.category?.name || '미분류')}</span>
             </span>

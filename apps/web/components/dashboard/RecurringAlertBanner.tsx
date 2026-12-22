@@ -64,7 +64,7 @@ function RecurringAlertBanner() {
     <div
       role="alert"
       aria-live="polite"
-      className="bg-accent-coral/10 border border-accent-coral/20 rounded-[12px] px-4 py-3 mb-4 animate-[fadeIn_0.2s_ease-out]"
+      className="bg-bg-card border border-accent-coral/40 rounded-[12px] px-4 py-3 mb-4 animate-[fadeIn_0.2s_ease-out]"
     >
       <div className="flex items-center justify-between">
         <div className="flex items-start gap-2 min-w-0">

@@ -21,7 +21,7 @@ export default function ConfirmModal({
   message,
   confirmText = '확인',
   cancelText = '취소',
-  confirmButtonClass = 'bg-accent-coral text-white',
+  confirmButtonClass = 'bg-accent-coral text-bg-primary',
   isLoading = false,
   onConfirm,
   onCancel,
@@ -33,7 +33,7 @@ export default function ConfirmModal({
 
   return (
     <div
-      className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-[300] animate-[fadeIn_0.2s_ease-out]"
+      className="fixed inset-0 bg-black/70 flex items-center justify-center z-[300] animate-[fadeIn_0.2s_ease-out]"
       onClick={onCancel}
       role="dialog"
       aria-modal="true"
@@ -42,23 +42,11 @@ export default function ConfirmModal({
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="outline-none bg-bg-card border border-[var(--border)] rounded-[24px] w-full max-w-sm animate-[fadeInUp_0.3s_ease-out] p-8 m-5"
+        className="outline-none bg-bg-card border border-[var(--border)] rounded-[20px] w-full max-w-sm animate-[fadeIn_0.2s_ease-out] p-5 sm:p-6 m-5"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex justify-between items-center mb-3">
-          <h2 className="text-2xl font-bold text-text-primary">{title}</h2>
-          <button
-            type="button"
-            onClick={onCancel}
-            aria-label="닫기"
-            className="tap-target text-text-secondary hover:text-text-primary transition-colors text-2xl w-8 h-8 flex items-center justify-center cursor-pointer"
-          >
-            ×
-          </button>
-        </div>
-        <div className="text-text-secondary mb-6">
-          {message}
-        </div>
+        <h2 className="text-lg font-bold text-text-primary">{title}</h2>
+        <div className="mt-2 mb-6 text-sm leading-6 text-text-secondary [overflow-wrap:anywhere] [word-break:keep-all]">{message}</div>
 
         <div className="flex gap-3">
           <button

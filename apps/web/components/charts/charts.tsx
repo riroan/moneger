@@ -32,13 +32,14 @@ const COLOR_BLUE = 'var(--accent-blue)';
 const COLOR_PURPLE = 'var(--accent-purple)';
 const COLOR_YELLOW = 'var(--accent-yellow)';
 
+// 화면 어디서나 같은 뜻: 저축은 blue, 투자는 purple, 지출은 coral. 현금은 들어온 돈이라 mint
 const COLORS = {
-  cash: '#60a5fa',
-  investment: '#8b7cf6',
-  savings: '#24b383',
-  other: '#9a9a92',
-  expense: '#e45f38',
-  trend: '#38bdf8',
+  cash: COLOR_MINT,
+  investment: COLOR_PURPLE,
+  savings: COLOR_BLUE,
+  other: 'var(--text-muted)',
+  expense: COLOR_CORAL,
+  trend: COLOR_BLUE,
 };
 
 // 카테고리 fallback 색상 팔레트
@@ -113,7 +114,7 @@ export function MonthlyFlowChart({
   return (
     <ResponsiveContainer width="100%" height="100%">
       <ComposedChart data={data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+        <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
         <XAxis dataKey="label" tickFormatter={(label) => formatXAxisLabel(label, isMobile)} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
         <YAxis yAxisId="amount" tickFormatter={axisMoney} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} width={64} />
         <Tooltip
@@ -126,7 +127,7 @@ export function MonthlyFlowChart({
         <Bar {...DRAW} yAxisId="amount" dataKey="수입"   fill={COLOR_MINT}   radius={[4,4,0,0]} maxBarSize={28} />
         <Bar {...DRAW} yAxisId="amount" dataKey="지출"   fill={COLOR_CORAL}  radius={[4,4,0,0]} maxBarSize={28} />
         <Bar {...DRAW} yAxisId="amount" dataKey="저축"   fill={COLOR_BLUE}   radius={[4,4,0,0]} maxBarSize={28} />
-        <Line {...DRAW} yAxisId="amount" type="monotone" dataKey="순저축" stroke={COLOR_PURPLE} strokeWidth={2} strokeDasharray="5 4" dot={{ r: 3, fill: COLOR_PURPLE }} />
+        <Line {...DRAW} yAxisId="amount" type="monotone" dataKey="순저축" stroke={COLOR_PURPLE} strokeWidth={2} strokeDasharray="5 4" dot={{ r: 3, fill: COLOR_PURPLE, strokeWidth: 0 }} />
       </ComposedChart>
     </ResponsiveContainer>
   );
@@ -136,7 +137,7 @@ export function WeekdayChart({ data }: { data: AnalyticsResult['dowPattern'] }) 
   return (
     <ResponsiveContainer width="100%" height="100%">
       <ComposedChart data={data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+        <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
         <XAxis dataKey="day" tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
         <YAxis tickFormatter={axisMoney} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} width={64} />
         <Tooltip
@@ -162,7 +163,7 @@ export function CategoryTrendsChart({ trends, isMobile }: { trends: AnalyticsRes
   return (
     <ResponsiveContainer width="100%" height="100%">
       <ComposedChart data={trends.data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+        <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
         <XAxis dataKey="label" tickFormatter={(label) => formatXAxisLabel(label, isMobile)} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} padding={{ left: 24, right: 24 }} />
         <YAxis tickFormatter={axisMoney} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} width={64} />
         <Tooltip
@@ -193,7 +194,7 @@ export function SavingsFlowChart({ data }: { data: { label: string; amount: numb
   return (
     <ResponsiveContainer width="100%" height="100%">
       <ComposedChart data={data} margin={{ top: 5, right: 2, left: 2, bottom: 5 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.3} />
+        <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
         <XAxis
           dataKey="label"
           tick={{ fontSize: 12, fill: 'var(--text-muted)' }}

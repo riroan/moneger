@@ -70,7 +70,7 @@ export default function DeleteAccountModal({ isOpen, userId, onClose }: DeleteAc
 
   return (
     <div
-      className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-[300] animate-[fadeIn_0.2s_ease-out]"
+      className="fixed inset-0 bg-black/70 flex items-center justify-center z-[300] animate-[fadeIn_0.2s_ease-out]"
       onClick={handleClose}
     >
       <div
@@ -79,11 +79,11 @@ export default function DeleteAccountModal({ isOpen, userId, onClose }: DeleteAc
         role="dialog"
         aria-modal="true"
         aria-label="계정 삭제"
-        className="outline-none bg-bg-card border border-accent-coral/50 rounded-[24px] w-full max-w-md animate-[fadeInUp_0.3s_ease-out] p-8 m-5"
+        className="outline-none bg-bg-card border border-accent-coral/50 rounded-[20px] w-full max-w-md animate-[fadeIn_0.2s_ease-out] p-5 sm:p-6 m-5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex justify-between items-center mb-3">
-          <h2 className="text-2xl font-bold text-accent-coral">계정 삭제</h2>
+          <h2 className="text-lg font-bold text-accent-coral">계정 삭제</h2>
           <button aria-label="닫기"
             type="button"
             onClick={handleClose}
@@ -92,7 +92,7 @@ export default function DeleteAccountModal({ isOpen, userId, onClose }: DeleteAc
             ×
           </button>
         </div>
-        <p className="text-text-secondary mb-6">
+        <p className="mb-6 text-sm leading-6 text-text-secondary [word-break:keep-all]">
           정말로 계정을 삭제하시겠습니까?<br />
           모든 데이터가 영구적으로 삭제되며, 이 작업은 되돌릴 수 없습니다.
         </p>
@@ -130,7 +130,7 @@ export default function DeleteAccountModal({ isOpen, userId, onClose }: DeleteAc
           <button
             onClick={handleDeleteAccount}
             disabled={isDeletingAccount || (hasPassword && !deletePassword)}
-            className="flex-1 bg-accent-coral text-white rounded-[12px] font-medium hover:shadow-lg transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed p-3.5"
+            className="flex-1 bg-accent-coral text-bg-primary rounded-[12px] font-medium hover:shadow-lg transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed p-3.5"
           >
             {isDeletingAccount ? '삭제 중...' : '계정 삭제'}
           </button>

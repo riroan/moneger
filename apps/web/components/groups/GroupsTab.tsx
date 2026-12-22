@@ -326,7 +326,7 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
                                     handleDeleteGroup(group.id);
                                     setShowDeleteConfirm(false);
                                   }}
-                                  className="flex-1 py-1.5 rounded-md bg-accent-coral text-white text-xs cursor-pointer"
+                                  className="flex-1 py-1.5 rounded-md bg-accent-coral text-bg-primary text-xs cursor-pointer"
                                 >
                                   삭제
                                 </button>
@@ -436,7 +436,7 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
                             handleDeleteGroup(selectedDetail.id);
                             setShowDeleteConfirm(false);
                           }}
-                          className="flex-1 py-2 rounded-lg bg-accent-coral text-white text-xs cursor-pointer"
+                          className="flex-1 py-2 rounded-lg bg-accent-coral text-bg-primary text-xs cursor-pointer"
                         >
                           삭제
                         </button>

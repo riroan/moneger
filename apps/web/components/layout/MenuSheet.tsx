@@ -27,7 +27,7 @@ export default function MenuSheet({ features, plan, userName, userEmail, onClose
 
   return (
     <div
-      className="fixed inset-0 z-[200] flex items-end justify-center bg-black/70 backdrop-blur-sm animate-[fadeIn_0.2s_ease-out] sm:hidden"
+      className="fixed inset-0 z-[200] flex items-end justify-center bg-black/70 animate-[fadeIn_0.2s_ease-out] sm:hidden"
       onClick={onClose}
     >
       <div

@@ -86,7 +86,7 @@ export default function BudgetEditModal({
 
   return (
     <div
-      className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center z-[200] animate-[fadeIn_0.2s_ease-out]"
+      className="fixed inset-0 bg-black/70 flex items-end sm:items-center justify-center z-[200] animate-[fadeIn_0.2s_ease-out]"
       onClick={onClose}
     >
       <div
@@ -98,7 +98,7 @@ export default function BudgetEditModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex justify-between items-center mb-6">
-          <h2 className="text-xl sm:text-2xl font-bold text-text-primary">{title}</h2>
+          <h2 className="text-xl sm:text-xl font-bold text-text-primary">{title}</h2>
           <button aria-label="닫기"
             type="button"
             onClick={onClose}

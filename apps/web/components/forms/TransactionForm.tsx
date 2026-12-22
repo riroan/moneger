@@ -7,6 +7,12 @@ import GroupDropdown from './GroupDropdown';
 import QuickPicks from './QuickPicks';
 import type { QuickPick } from '@/lib/services/quick-pick.service';
 import type { Category, TransactionWithCategory } from '@/types';
+import { Segmented } from '@/components/common';
+
+const TYPES = [
+  { value: 'EXPENSE', label: '지출', tone: 'bg-accent-coral/15 text-accent-coral' },
+  { value: 'INCOME', label: '수입', tone: 'bg-accent-mint/15 text-accent-mint' },
+] as const;
 
 interface TransactionFormProps {
   mode: 'add' | 'edit';
@@ -77,31 +83,48 @@ export default function TransactionForm({
 
       {/* Transaction Type Toggle */}
       {/* 수정에서도 바꿀 수 있다 — 전에는 토글처럼 생겼는데 눌리지 않았다. 종류를 바꾸면 카테고리는 다시 고른다 */}
-      <div className="flex gap-3">
-        <button
-          type="button"
-          aria-pressed={formState.type === 'EXPENSE'}
-          onClick={() => setters.setType('EXPENSE')}
-          className={`flex-1 rounded-[12px] font-medium transition-all cursor-pointer p-3.5 ${
-            formState.type === 'EXPENSE'
-              ? 'bg-gradient-to-br from-accent-coral to-accent-yellow text-bg-primary'
-              : 'bg-bg-secondary text-text-secondary hover:bg-bg-card-hover'
+      <Segmented label="내역 종류" options={TYPES} value={formState.type} onChange={setters.setType} />
+
+      {/* 가장 먼저 떠오르는 값(얼마 → 어디에)부터. 날짜는 대부분 오늘이라 뒤로 — 작은 화면에서 금액·카테고리가 첫 화면에 들어온다 */}
+      {/* Amount Input */}
+      <AmountInput
+        value={formState.amount}
+        onChange={setters.setAmount}
+        error={errors.amountError}
+        quickAdd
+      />
+
+      {/* Category Dropdown */}
+      <CategoryDropdown
+        categories={categories}
+        selectedId={formState.selectedCategory}
+        onSelect={setters.setCategory}
+        type={formState.type}
+        error={errors.categoryError}
+      />
+
+      {/* Description Input */}
+      <div>
+        <label htmlFor="transaction-form-2" className="block text-sm text-text-secondary font-medium mb-2">
+          내용
+        </label>
+        <input id="transaction-form-2"
+          type="text"
+          placeholder="예: 점심 식사, 월급 등"
+          maxLength={100}
+          value={formState.description}
+          onChange={(e) => setters.setDescription(e.target.value)}
+          className={`w-full bg-bg-secondary border rounded-[12px] text-base text-text-primary focus:outline-none transition-colors py-3.5 px-4 ${
+            errors.descriptionError
+              ? 'border-accent-coral focus:border-accent-coral'
+              : 'border-[var(--border)] focus:border-accent-mint'
           }`}
-        >
-          💳 지출
-        </button>
-        <button
-          type="button"
-          aria-pressed={formState.type === 'INCOME'}
-          onClick={() => setters.setType('INCOME')}
-          className={`flex-1 rounded-[12px] font-medium transition-all cursor-pointer p-3.5 ${
-            formState.type === 'INCOME'
-              ? 'bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary'
-              : 'bg-bg-secondary text-text-secondary hover:bg-bg-card-hover'
-          }`}
-        >
-          💼 수입
-        </button>
+        />
+        {errors.descriptionError && (
+          <p className="text-accent-coral text-xs mt-1.5">
+            {errors.descriptionError}
+          </p>
+        )}
       </div>
 
       {/* Date Input — 대부분 오늘·어제 기록이라 달력을 열지 않고 고르는 버튼을 붙인다 */}
@@ -143,47 +166,6 @@ export default function TransactionForm({
         />
       </div>
 
-      {/* Description Input */}
-      <div>
-        <label htmlFor="transaction-form-2" className="block text-sm text-text-secondary font-medium mb-2">
-          내용
-        </label>
-        <input id="transaction-form-2"
-          type="text"
-          placeholder="예: 점심 식사, 월급 등"
-          maxLength={100}
-          value={formState.description}
-          onChange={(e) => setters.setDescription(e.target.value)}
-          className={`w-full bg-bg-secondary border rounded-[12px] text-base text-text-primary focus:outline-none transition-colors py-3.5 px-4 ${
-            errors.descriptionError
-              ? 'border-accent-coral focus:border-accent-coral'
-              : 'border-[var(--border)] focus:border-accent-mint'
-          }`}
-        />
-        {errors.descriptionError && (
-          <p className="text-accent-coral text-xs mt-1.5">
-            {errors.descriptionError}
-          </p>
-        )}
-      </div>
-
-      {/* Amount Input */}
-      <AmountInput
-        value={formState.amount}
-        onChange={setters.setAmount}
-        error={errors.amountError}
-        quickAdd
-      />
-
-      {/* Category Dropdown */}
-      <CategoryDropdown
-        categories={categories}
-        selectedId={formState.selectedCategory}
-        onSelect={setters.setCategory}
-        type={formState.type}
-        error={errors.categoryError}
-      />
-
       {/* Group Dropdown */}
       <GroupDropdown
         userId={userId}
@@ -215,11 +197,7 @@ export default function TransactionForm({
         <button
           type="submit"
           disabled={isSubmitting || !!errors.amountError || !formState.amount}
-          className={`flex-1 rounded-[12px] font-medium transition-all hover:shadow-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed p-3.5 ${
-            formState.type === 'EXPENSE'
-              ? 'bg-gradient-to-br from-accent-coral to-accent-yellow'
-              : 'bg-gradient-to-br from-accent-mint to-accent-blue'
-          } text-bg-primary`}
+          className="flex-1 rounded-[12px] font-medium transition-all hover:shadow-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed p-3.5 bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary"
         >
           {isSubmitting ? (mode === 'add' ? '추가 중...' : '수정 중...') : (mode === 'add' ? '추가' : '수정')}
         </button>

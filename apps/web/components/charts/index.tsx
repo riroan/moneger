@@ -19,4 +19,10 @@ export const AssetTrendChart = dynamic(() => load().then((m) => m.AssetTrendChar
 export const ExpenseCumulativeChart = dynamic(() => load().then((m) => m.ExpenseCumulativeChart), { ssr: false, loading });
 export const InvestmentBalanceChart = dynamic(() => load().then((m) => m.InvestmentBalanceChart), { ssr: false, loading });
 
+/** 첫 화면이 끝나고 손이 빌 때 차트 코드를 미리 받는다. 데이터 절약을 켠 사람에게는 하지 않는다. */
+export function preloadCharts() {
+  const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
+  if (!connection?.saveData) void load().catch(() => {});
+}
+
 export type { AssetTrendSnapshot } from './charts';

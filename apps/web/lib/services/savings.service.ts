@@ -97,7 +97,8 @@ export async function depositToSavingsGoal(
       userId,
       amount,
       type: 'EXPENSE',
-      description: `${goalName} 저축`,
+      // '○○ 저축'이라는 이름의 목표가 '○○ 저축 저축'으로 적히지 않게
+      description: goalName.trim().endsWith('저축') ? goalName : `${goalName} 저축`,
       categoryId: null,
       savingsGoalId: goalId,
       date,

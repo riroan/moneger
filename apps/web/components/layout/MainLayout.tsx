@@ -14,6 +14,7 @@ import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import FAB from '@/components/layout/FAB';
 import BottomNav from './BottomNav';
+import { preloadCharts } from '@/components/charts';
 
 const loadTransactionModal = () => import('@/components/modals/TransactionModal');
 const loadEditTransactionModal = () => import('@/components/modals/EditTransactionModal');
@@ -102,7 +103,12 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
       void loadTransactionModal();
       void loadEditTransactionModal();
     }, 1500);
-    return () => window.clearTimeout(id);
+    // 자산·분석을 처음 열 때 그래프 자리가 오래 비지 않게
+    const chartsId = window.setTimeout(preloadCharts, 4000);
+    return () => {
+      window.clearTimeout(id);
+      window.clearTimeout(chartsId);
+    };
   }, [userId]);
 
   const showFab =

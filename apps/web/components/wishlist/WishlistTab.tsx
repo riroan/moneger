@@ -149,7 +149,7 @@ export default function WishlistTab() {
                           {item.name}
                         </span>
                         <span
-                          className={`text-xs px-1.5 py-0.5 rounded-full whitespace-nowrap ${
+                          className={`text-xs px-1.5 py-0.5 rounded-lg whitespace-nowrap ${
                             remainingDays > 0
                               ? 'bg-accent-blue/15 text-accent-blue'
                               : 'bg-accent-mint/15 text-accent-mint'

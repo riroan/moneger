@@ -114,7 +114,7 @@ export default function BudgetTab({
 
   return (
     <div>
-      <h2 className="hidden md:block text-2xl font-bold text-text-primary mb-1.5">
+      <h2 className="hidden md:block text-xl font-bold text-text-primary mb-1.5">
         예산
       </h2>
       <p className="text-sm sm:text-base text-text-secondary mb-4">

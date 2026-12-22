@@ -1,5 +1,7 @@
 'use client';
 
+import QuickAmounts from './QuickAmounts';
+
 interface AmountInputProps {
   value: string;
   onChange: (value: string) => void;
@@ -9,12 +11,7 @@ interface AmountInputProps {
   quickAdd?: boolean;
 }
 
-const QUICK_ADD = [
-  { label: '+1천', value: 1_000 },
-  { label: '+1만', value: 10_000 },
-  { label: '+5만', value: 50_000 },
-  { label: '+10만', value: 100_000 },
-];
+const QUICK_ADD = [1_000, 10_000, 50_000, 100_000];
 
 export default function AmountInput({
   value,
@@ -52,21 +49,7 @@ export default function AmountInput({
           }`}
         />
       </div>
-      {quickAdd && (
-        <div className="mt-2 grid grid-cols-4 gap-2">
-          {QUICK_ADD.map((q) => (
-            <button
-              key={q.value}
-              type="button"
-              onClick={() => add(q.value)}
-              aria-label={`${q.label.slice(1)}원 더하기`}
-              className="min-h-11 cursor-pointer rounded-lg border border-[var(--border)] bg-bg-secondary text-sm font-medium tabular-nums text-text-secondary transition-colors hover:bg-bg-card-hover active:bg-bg-card-hover"
-            >
-              {q.label}
-            </button>
-          ))}
-        </div>
-      )}
+      {quickAdd && <QuickAmounts amounts={QUICK_ADD} onAdd={add} />}
       {error && (
         <p className="text-accent-coral text-sm mt-1.5">
           {error}

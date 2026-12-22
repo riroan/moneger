@@ -51,7 +51,7 @@ export default function SummaryHero({ label, value, valueTone = 'text-text-prima
             >
               <dt className="shrink-0 text-sm text-text-muted">{stat.label}</dt>
               <dd className="min-w-0 text-right sm:mt-1 sm:text-left">
-                <span className={`text-sm sm:text-lg font-semibold tabular-nums ${stat.tone ?? 'text-text-primary'}`}>{stat.value}</span>
+                <span className={`text-sm sm:text-lg font-semibold tabular-nums whitespace-nowrap ${stat.tone ?? 'text-text-primary'}`}>{stat.value}</span>
                 {stat.sub && <span className="ml-1.5 text-xs text-text-muted sm:ml-0 sm:block">{stat.sub}</span>}
               </dd>
             </div>

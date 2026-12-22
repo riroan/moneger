@@ -323,16 +323,16 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                     <div className="flex items-start gap-3 mb-2">
                       <button
                         onClick={(e) => handleTogglePrimary(e, goal.id, goal.isPrimary)}
-                        className="w-11 h-11 rounded-[10px] flex items-center justify-center text-lg relative cursor-pointer transition-all hover:scale-105 bg-amber-400/15 text-amber-400 shrink-0"
+                        className="w-11 h-11 rounded-[10px] flex items-center justify-center text-lg relative cursor-pointer transition-all hover:scale-105 bg-accent-yellow/15 text-accent-yellow shrink-0"
                         title={goal.isPrimary ? '대표 목표 해제' : '대표 목표로 설정'}
                         aria-label={`${goal.name} — ${goal.isPrimary ? '대표 목표 해제' : '대표 목표로 설정'}`}
                       >
                         <IconComponent />
                         <div className={`absolute -top-1 -right-1 w-4 h-4 rounded-full flex items-center justify-center transition-all ${
-                          goal.isPrimary ? 'bg-amber-400' : 'bg-gray-400/50'
+                          goal.isPrimary ? 'bg-accent-yellow' : 'bg-text-muted/50'
                         }`}>
                           {goal.isPrimary ? (
-                            <FaStar className="text-[8px] text-white" />
+                            <FaStar className="text-[8px] text-bg-card" />
                           ) : (
                             <FaRegStar className="text-[8px] text-white/70" />
                           )}
@@ -342,7 +342,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <p className="text-sm sm:text-base font-medium [overflow-wrap:anywhere] max-w-full">{goal.name}</p>
                           {goal.isPrimary && (
-                            <span className="text-xs text-amber-400 font-medium shrink-0">대표</span>
+                            <span className="text-xs text-accent-yellow font-medium shrink-0">대표</span>
                           )}
                           {goal.isExpired && (
                             <span className="text-xs font-medium rounded-lg px-2 py-0.5 bg-accent-yellow/20 text-accent-yellow shrink-0">
@@ -371,14 +371,14 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                       </div>
                     </div>
 
-                    {/* 금액: 원금 / 목표 (진척%) — 풀폭 우측 정렬, 잘리지 않게 (좁으면 목표가 다음 줄로) */}
-                    <div className="flex items-baseline justify-end gap-x-2 gap-y-0.5 flex-wrap mb-3">
-                      <span className="text-lg sm:text-2xl font-bold text-text-primary tabular-nums leading-tight">
-                        <span className="mr-0.5">₩</span>{formatNumber(goal.currentAmount)}
+                    {/* 모은 돈은 왼쪽, 진척은 오른쪽 — 막대의 시작과 끝에 맞춘다 */}
+                    <div className="mb-2 mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 tabular-nums">
+                      <span className="text-xl font-bold leading-tight text-text-primary whitespace-nowrap sm:text-2xl">
+                        {formatCurrency(goal.currentAmount)}
                       </span>
-                      <span className="text-xs text-text-muted tabular-nums">
-                        / <span className="mr-px">₩</span>{formatNumber(goal.targetAmount)}
-                        <span className="text-accent-mint font-semibold ml-1">({goal.progressPercent}%)</span>
+                      <span className="text-xs text-text-muted whitespace-nowrap">
+                        / {formatCurrency(goal.targetAmount)}
+                        <span className="ml-1.5 text-sm font-semibold text-accent-mint">{goal.progressPercent}%</span>
                       </span>
                     </div>
 
@@ -393,7 +393,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                     {/* 연동 목표: 원금(위 currentAmount) 대비 평가액·손익 보조줄.
                         손익 색/마크는 InvestmentsTab과 동일 컨벤션(pnl 유틸 재사용). */}
                     {isLinked && (
-                      <div className="flex flex-wrap items-baseline justify-end gap-x-3 gap-y-0.5 mb-3 text-xs sm:text-sm tabular-nums">
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 mb-3 text-xs sm:text-sm tabular-nums">
                         {hasValue ? (
                           <>
                             <span className="text-text-secondary whitespace-nowrap">
@@ -414,10 +414,10 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
 
                     {/* 하단: 저축하기 + 편집/삭제 버튼 (한 줄) */}
                     <div>
-                      <div className="flex items-center justify-end gap-1">
+                      <div className="flex items-center gap-1">
                         <button
                           onClick={(e) => handleDepositClick(e, goal)}
-                          className="min-h-11 text-sm text-accent-mint rounded-[10px] hover:opacity-80 transition-colors cursor-pointer flex items-center gap-1 px-3.5 bg-accent-mint/15 whitespace-nowrap shrink-0"
+                          className="min-h-11 text-sm text-accent-mint rounded-[10px] hover:opacity-80 transition-colors cursor-pointer flex flex-1 items-center justify-center gap-1.5 px-3.5 font-medium bg-accent-mint/15 whitespace-nowrap"
                         >
                           <FaPlus className="text-xs" /> 저축하기
                         </button>
@@ -537,7 +537,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                       className="bg-bg-secondary rounded-[12px] p-3"
                     >
                       <div className="flex items-center gap-3 mb-2">
-                        <div className="w-7 h-7 rounded-[8px] flex items-center justify-center text-sm bg-amber-400/15 text-amber-400">
+                        <div className="w-7 h-7 rounded-[8px] flex items-center justify-center text-sm bg-accent-yellow/15 text-accent-yellow">
                           <IconComponent />
                         </div>
                         <p className="text-sm font-medium flex-1 [overflow-wrap:anywhere]">{goal.name}</p>
@@ -585,7 +585,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
         title="저축 목표 삭제"
         message={
           <>
-            &apos;{deleteTargetGoal?.name}&apos;을(를) 삭제하시겠습니까?<br />
+            &apos;{deleteTargetGoal?.name}&apos; 목표를 삭제할까요?<br />
             저축한 내역은 남지만 이 목표의 금액은 저축 합계에서 빠집니다. 되돌릴 수 없습니다.
           </>
         }

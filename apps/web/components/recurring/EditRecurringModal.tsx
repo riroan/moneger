@@ -149,7 +149,7 @@ export default function EditRecurringModal({ isOpen, userId, expense, onClose, o
 
   return (
     <div
-      className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center z-[200] animate-[fadeIn_0.2s_ease-out]"
+      className="fixed inset-0 bg-black/70 flex items-end sm:items-center justify-center z-[200] animate-[fadeIn_0.2s_ease-out]"
       onClick={handleClose}
     >
       <div
@@ -161,7 +161,7 @@ export default function EditRecurringModal({ isOpen, userId, expense, onClose, o
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-xl sm:text-2xl font-bold text-text-primary">
+          <h2 className="text-xl sm:text-xl font-bold text-text-primary">
             고정비 수정
           </h2>
           <button aria-label="닫기"
@@ -289,7 +289,7 @@ export default function EditRecurringModal({ isOpen, userId, expense, onClose, o
             type="button"
             onClick={handleSave}
             disabled={isSaving || isDeleting}
-            className="flex-1 bg-gradient-to-br from-accent-coral to-accent-yellow text-bg-primary rounded-[12px] font-medium hover:shadow-lg transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed p-3.5"
+            className="flex-1 bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary rounded-[12px] font-medium hover:shadow-lg transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed p-3.5"
           >
             {isSaving ? '저장 중...' : '저장'}
           </button>
@@ -303,7 +303,7 @@ export default function EditRecurringModal({ isOpen, userId, expense, onClose, o
           title="고정비 삭제"
           message={
             <>
-              &apos;{expense?.description}&apos;을(를) 삭제하시겠습니까?<br />
+              &apos;{expense?.description}&apos; 고정비를 삭제할까요?<br />
               이미 생성된 거래 내역은 유지됩니다.
             </>
           }

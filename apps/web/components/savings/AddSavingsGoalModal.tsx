@@ -151,7 +151,7 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
 
   return (
     <div
-      className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center z-[200] animate-[fadeIn_0.2s_ease-out]"
+      className="fixed inset-0 bg-black/70 flex items-end sm:items-center justify-center z-[200] animate-[fadeIn_0.2s_ease-out]"
       onClick={handleClose}
     >
       <div
@@ -163,7 +163,7 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-6 max-sm:sticky max-sm:-top-5 max-sm:z-10 max-sm:-mx-5 max-sm:px-5 max-sm:py-2 max-sm:bg-bg-card">
-          <h2 className="text-xl sm:text-2xl font-bold text-text-primary">
+          <h2 className="text-xl sm:text-xl font-bold text-text-primary">
             저축 목표 추가
           </h2>
           <button aria-label="닫기"

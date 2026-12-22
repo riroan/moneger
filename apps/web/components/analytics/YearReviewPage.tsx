@@ -11,7 +11,7 @@ import type { YearReviewCategory, YearReviewResult } from '@/lib/services/year-r
 import { MdChevronLeft } from 'react-icons/md';
 import { MdChevronRight } from 'react-icons/md';
 import { useApi } from '@/lib/client/api';
-import { LoadError, PageSkeleton } from '@/components/common';
+import { LoadError, PageSkeleton, StatRows } from '@/components/common';
 
 const COLOR_INCOME = 'var(--accent-mint)';
 const COLOR_EXPENSE = 'var(--accent-coral)';
@@ -174,6 +174,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
           >
             <MdBarChart className="text-lg" />
             <span className="hidden sm:inline">소비 분석</span>
+            <span className="sm:hidden" aria-hidden>분석</span>
             <span className="sr-only sm:hidden">소비 분석</span>
           </Link>
           <div className="flex flex-1 items-center justify-between rounded-xl border border-[var(--border)] bg-bg-card px-1 sm:flex-none">
@@ -235,30 +236,18 @@ export default function YearReviewPage({ userId }: { userId: string }) {
               </div>
             </div>
 
-            <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-[var(--border)] pt-4 sm:grid-cols-3">
-              <div className="min-w-0">
-                <dt className="text-xs text-text-muted">저축</dt>
-                <dd className="mt-0.5 text-sm font-semibold tabular-nums text-accent-blue sm:text-base">
-                  {formatCurrency(data.totals.savings)}
-                </dd>
-              </div>
-              <div className="min-w-0">
-                <dt className="text-xs text-text-muted">남은 돈</dt>
-                <dd
-                  className={`mt-0.5 text-sm font-semibold tabular-nums sm:text-base ${
-                    data.totals.net >= 0 ? 'text-accent-mint' : 'text-accent-coral'
-                  }`}
-                >
-                  {formatSignedCurrency(data.totals.net)}
-                </dd>
-              </div>
-              <div className="min-w-0">
-                <dt className="text-xs text-text-muted">저축률</dt>
-                <dd className="mt-0.5 text-sm font-semibold tabular-nums text-text-primary sm:text-base">
-                  {data.savingsRate === null ? '-' : `${data.savingsRate.toFixed(1)}%`}
-                </dd>
-              </div>
-            </dl>
+            <StatRows
+              className="mt-4 border-t border-[var(--border)] pt-1 sm:pt-4"
+              items={[
+                { label: '저축', value: formatCurrency(data.totals.savings), tone: 'text-accent-blue' },
+                {
+                  label: '남은 돈',
+                  value: formatSignedCurrency(data.totals.net),
+                  tone: data.totals.net >= 0 ? 'text-accent-mint' : 'text-accent-coral',
+                },
+                { label: '저축률', value: data.savingsRate === null ? '-' : `${data.savingsRate.toFixed(1)}%` },
+              ]}
+            />
           </section>
 
           {/* ② 월별 흐름 */}

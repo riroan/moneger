@@ -105,7 +105,7 @@ export default function CategoryFormModal({
 
   return (
     <div
-      className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center z-[200] animate-[fadeIn_0.2s_ease-out]"
+      className="fixed inset-0 bg-black/70 flex items-end sm:items-center justify-center z-[200] animate-[fadeIn_0.2s_ease-out]"
       onClick={handleClose}
     >
       <div
@@ -117,8 +117,8 @@ export default function CategoryFormModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex justify-between items-center flex-shrink-0 pt-0 px-5 mb-4 sm:pt-8 sm:px-8 sm:mb-6">
-          <h2 className="text-2xl font-bold text-text-primary">
-            {mode === 'add' ? '카테고리 추가' : '카테고리 수정'}
+          <h2 className="text-xl font-bold text-text-primary">
+            {categoryType === 'INCOME' ? '수입' : '지출'} 카테고리 {mode === 'add' ? '추가' : '수정'}
           </h2>
           <button aria-label="닫기"
             type="button"
@@ -130,28 +130,6 @@ export default function CategoryFormModal({
         </div>
 
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto overflow-x-hidden min-h-0 flex flex-col px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:px-8 sm:pb-8">
-          {/* Type Display */}
-          <div className="flex rounded-[14px] bg-bg-secondary p-1.5 mb-5">
-            <div
-              className={`flex-1 rounded-[10px] font-medium text-center p-2.5 ${
-                categoryType === 'EXPENSE'
-                  ? 'bg-gradient-to-br from-accent-coral to-accent-yellow text-bg-primary shadow-lg'
-                  : 'text-text-secondary opacity-50'
-              }`}
-            >
-              지출
-            </div>
-            <div
-              className={`flex-1 rounded-[10px] font-medium text-center p-2.5 ${
-                categoryType === 'INCOME'
-                  ? 'bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary shadow-lg'
-                  : 'text-text-secondary opacity-50'
-              }`}
-            >
-              수입
-            </div>
-          </div>
-
           {/* Name Input */}
           <div className="mb-5">
             <label htmlFor="category-form-modal-1" className="block text-sm font-medium text-text-secondary mb-2">
@@ -190,7 +168,7 @@ export default function CategoryFormModal({
                     onClick={() => setCategoryIcon(iconId)}
                     className={`w-full aspect-square rounded-[10px] flex items-center justify-center text-xl transition-all cursor-pointer ${
                       categoryIcon === iconId
-                        ? 'bg-accent-blue text-white shadow-lg scale-110'
+                        ? 'bg-accent-blue text-bg-primary shadow-lg scale-110'
                         : 'bg-bg-secondary hover:bg-bg-card-hover text-text-primary'
                     }`}
                   >
@@ -242,7 +220,7 @@ export default function CategoryFormModal({
           )}
 
           {/* Action Buttons */}
-          <div className="flex gap-3 flex-shrink-0 mt-auto pt-1">
+          <div className="sticky -bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-10 -mx-5 -mb-[calc(1.25rem+env(safe-area-inset-bottom))] flex gap-3 border-t border-[var(--border)] bg-bg-card px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:mb-0 sm:border-0 sm:p-0">
             <button
               type="button"
               onClick={handleClose}
@@ -264,11 +242,7 @@ export default function CategoryFormModal({
             <button
               type="submit"
               disabled={isSubmitting || !categoryName}
-              className={`flex-1 rounded-[12px] font-medium transition-all hover:shadow-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed p-3.5 ${
-                categoryType === 'EXPENSE'
-                  ? 'bg-gradient-to-br from-accent-coral to-accent-yellow'
-                  : 'bg-gradient-to-br from-accent-mint to-accent-blue'
-              } text-bg-primary`}
+              className="flex-1 rounded-[12px] font-medium transition-all hover:shadow-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed p-3.5 bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary"
             >
               {isSubmitting ? (mode === 'add' ? '추가 중...' : '수정 중...') : (mode === 'add' ? '추가' : '수정')}
             </button>

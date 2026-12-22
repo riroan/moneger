@@ -110,11 +110,11 @@ export default function LoansTab() {
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-sm sm:text-base font-medium [overflow-wrap:anywhere]">{loan.name}</span>
-                        <span className={`text-xs px-1.5 py-0.5 rounded-full whitespace-nowrap ${badge.className}`}>
+                        <span className={`text-xs px-1.5 py-0.5 rounded-lg whitespace-nowrap ${badge.className}`}>
                           {badge.text}
                         </span>
                         {loan.extensionCount > 0 && (
-                          <span className="text-xs px-1.5 py-0.5 rounded-full whitespace-nowrap bg-bg-card text-text-muted">
+                          <span className="text-xs px-1.5 py-0.5 rounded-lg whitespace-nowrap bg-bg-card text-text-muted">
                             연장 {loan.extensionCount}회
                           </span>
                         )}
@@ -184,7 +184,7 @@ export default function LoansTab() {
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(loan.id)}
-                        className="min-h-11 text-sm text-text-muted hover:text-accent-coral transition-colors px-3 cursor-pointer"
+                        className="text-sm text-text-muted hover:text-accent-coral bg-bg-card hover:bg-bg-card-hover rounded-lg transition-colors min-h-11 px-3.5 cursor-pointer"
                       >
                         삭제
                       </button>

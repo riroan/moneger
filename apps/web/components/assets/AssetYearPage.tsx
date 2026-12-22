@@ -6,7 +6,7 @@ import { AssetDeltaChart } from '@/components/charts';
 import { MdCalendarMonth, MdCalendarViewMonth, MdChevronLeft, MdChevronRight } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { useApi } from '@/lib/client/api';
-import { LoadError, PageSkeleton } from '@/components/common';
+import { LoadError, PageSkeleton, StatRows } from '@/components/common';
 
 interface YearSnapshot {
   month: string;
@@ -100,7 +100,7 @@ export default function AssetYearPage({ userId }: { userId: string }) {
   );
 
   return (
-    <div className="space-y-6 animate-[fadeIn_0.2s_ease-out]">
+    <div className="space-y-4 animate-[fadeIn_0.2s_ease-out]">
       {/* 모바일은 두 줄: 제목 / 이동 컨트롤. 한 줄에 몰면 좁은 화면(확대 보기 375px)에서 제목이 '자산 …'으로 잘린다 */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="hidden sm:flex items-center gap-3">
@@ -117,6 +117,7 @@ export default function AssetYearPage({ userId }: { userId: string }) {
           >
             <MdCalendarViewMonth className="text-lg" />
             <span className="hidden sm:inline">월간 보기</span>
+            <span className="sm:hidden" aria-hidden>월간</span>
             <span className="sr-only sm:hidden">월간 보기</span>
           </Link>
           <div className="flex flex-1 items-center justify-between rounded-xl border border-[var(--border)] bg-bg-card px-1 sm:flex-none">
@@ -169,35 +170,18 @@ export default function AssetYearPage({ userId }: { userId: string }) {
               </p>
             )}
 
-            <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-[var(--border)] pt-4 sm:grid-cols-4">
-              <div>
-                <dt className="text-xs text-text-muted">
-                  {monthNumber(stats.base.month)}월 자산
-                  {monthNumber(stats.base.month) !== 1 && <span className="ml-1">(기록 시작)</span>}
-                </dt>
-                <dd className="mt-0.5 text-base font-semibold tabular-nums text-text-primary">
-                  {formatCurrency(stats.base.totalAssetKrw)}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-text-muted">{monthNumber(stats.latest.month)}월 자산</dt>
-                <dd className="mt-0.5 text-base font-semibold tabular-nums text-text-primary">
-                  {formatCurrency(stats.latest.totalAssetKrw)}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-text-muted">최고 {monthNumber(stats.peak.month)}월</dt>
-                <dd className="mt-0.5 text-sm tabular-nums text-text-secondary">
-                  {formatCurrency(stats.peak.totalAssetKrw)}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-text-muted">최저 {monthNumber(stats.trough.month)}월</dt>
-                <dd className="mt-0.5 text-sm tabular-nums text-text-secondary">
-                  {formatCurrency(stats.trough.totalAssetKrw)}
-                </dd>
-              </div>
-            </dl>
+            <StatRows
+              className="mt-4 border-t border-[var(--border)] pt-1 sm:pt-4"
+              items={[
+                {
+                  label: `${monthNumber(stats.base.month)}월 자산${monthNumber(stats.base.month) !== 1 ? ' (기록 시작)' : ''}`,
+                  value: formatCurrency(stats.base.totalAssetKrw),
+                },
+                { label: `${monthNumber(stats.latest.month)}월 자산`, value: formatCurrency(stats.latest.totalAssetKrw) },
+                { label: `최고 ${monthNumber(stats.peak.month)}월`, value: formatCurrency(stats.peak.totalAssetKrw) },
+                { label: `최저 ${monthNumber(stats.trough.month)}월`, value: formatCurrency(stats.trough.totalAssetKrw) },
+              ]}
+            />
           </section>
 
           <section className={CARD}>
@@ -221,37 +205,20 @@ export default function AssetYearPage({ userId }: { userId: string }) {
           </section>
 
           <section className={CARD}>
-            <h2 className="mb-4 text-base font-semibold text-text-primary sm:text-lg">연간 현금흐름</h2>
-            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="rounded-xl bg-bg-secondary/60 p-3">
-                <dt className="text-xs text-text-muted">수입 합계</dt>
-                <dd className="mt-1 whitespace-nowrap text-sm font-semibold tabular-nums text-accent-mint min-[360px]:text-base sm:text-lg">
-                  {formatCurrency(stats.income)}
-                </dd>
-              </div>
-              <div className="rounded-xl bg-bg-secondary/60 p-3">
-                <dt className="text-xs text-text-muted">지출 합계</dt>
-                <dd className="mt-1 whitespace-nowrap text-sm font-semibold tabular-nums text-accent-coral min-[360px]:text-base sm:text-lg">
-                  {formatCurrency(stats.expense)}
-                </dd>
-              </div>
-              <div className="rounded-xl bg-bg-secondary/60 p-3">
-                <dt className="text-xs text-text-muted">저축 합계</dt>
-                <dd className="mt-1 whitespace-nowrap text-sm font-semibold tabular-nums text-accent-blue min-[360px]:text-base sm:text-lg">
-                  {formatCurrency(stats.savings)}
-                </dd>
-              </div>
-              <div className="rounded-xl bg-bg-secondary/60 p-3">
-                <dt className="text-xs text-text-muted">수입 − 지출</dt>
-                <dd
-                  className={`mt-1 whitespace-nowrap text-sm font-semibold tabular-nums min-[360px]:text-base sm:text-lg ${
-                    stats.income - stats.expense >= 0 ? 'text-accent-mint' : 'text-accent-coral'
-                  }`}
-                >
-                  {formatSignedCurrency(stats.income - stats.expense)}
-                </dd>
-              </div>
-            </dl>
+            <h2 className="text-base font-semibold text-text-primary sm:text-lg">연간 현금흐름</h2>
+            <StatRows
+              className="mt-1 sm:mt-4"
+              items={[
+                { label: '수입 합계', value: formatCurrency(stats.income), tone: 'text-accent-mint' },
+                { label: '지출 합계', value: formatCurrency(stats.expense), tone: 'text-accent-coral' },
+                { label: '저축 합계', value: formatCurrency(stats.savings), tone: 'text-accent-blue' },
+                {
+                  label: '수입 − 지출',
+                  value: formatSignedCurrency(stats.income - stats.expense),
+                  tone: stats.income - stats.expense >= 0 ? 'text-accent-mint' : 'text-accent-coral',
+                },
+              ]}
+            />
           </section>
 
           <section className={CARD}>

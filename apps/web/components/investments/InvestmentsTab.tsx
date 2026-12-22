@@ -337,7 +337,8 @@ export default function InvestmentsTab({ userId }: InvestmentsTabProps) {
 
   return (
     <div className="flex flex-col gap-4 animate-[fadeIn_0.2s_ease-out]">
-      <PortfolioHeader
+      {/* 연결이 없으면 0만 늘어놓은 요약 대신 무엇을 할 수 있는지부터 */}
+      {(summary.hasConnections || isAddOpen) && <PortfolioHeader
         data={data}
         summary={summary}
         isAddOpen={isAddOpen}
@@ -347,7 +348,7 @@ export default function InvestmentsTab({ userId }: InvestmentsTabProps) {
         onToggleAdd={() => {
           if (isAddOpen || canAddBroker) setIsAddOpen((v) => !v);
         }}
-      />
+      />}
 
       {error && (
         <div className="rounded-[12px] border border-accent-coral/30 bg-accent-coral/10 px-4 py-3 text-sm text-accent-coral">
@@ -463,11 +464,11 @@ function PortfolioHeader({
               <MdAccountBalance className="text-xl" />
             </span>
             <h1 className="hidden sm:block text-xl font-bold text-text-primary">증권 자산</h1>
-            <span className="rounded-full bg-bg-secondary px-2.5 py-1 text-xs font-medium text-text-secondary">
+            <span className="rounded-lg bg-bg-secondary px-2.5 py-1 text-xs font-medium text-text-secondary">
               {summary.connectionCount}개 연결
             </span>
             {summary.errorCount > 0 && (
-              <span className="rounded-full bg-accent-coral/15 px-2.5 py-1 text-xs font-medium text-accent-coral">
+              <span className="rounded-lg bg-accent-coral/15 px-2.5 py-1 text-xs font-medium text-accent-coral">
                 오류 {summary.errorCount}
               </span>
             )}
@@ -546,27 +547,29 @@ function HeaderStat({ label, value }: { label: string; value: string }) {
 
 function EmptyState({ onAdd }: { onAdd: () => void }) {
   return (
-    <section className={`${CARD} py-8`}>
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-base font-semibold text-text-primary">연결된 증권사가 없습니다</h2>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <BrokerChip broker="KIS" />
-            <BrokerChip broker="TOSS" />
-          </div>
-        </div>
-        <button type="button" className={PRIMARY_BTN} onClick={onAdd}>
-          <FaPlus />
-          증권사 연결
-        </button>
+    <section className={`${CARD} flex flex-col items-center px-5 py-10 text-center`}>
+      <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-accent-purple/15 text-accent-purple">
+        <MdAccountBalance aria-hidden className="text-2xl" />
+      </span>
+      <h1 className="mt-4 text-lg font-semibold text-text-primary">증권 계좌를 연결해보세요</h1>
+      <p className="mt-1.5 max-w-sm text-sm leading-6 text-text-secondary [word-break:keep-all]">
+        보유 종목과 평가금액을 매일 자동으로 가져와 총자산에 더합니다. 조회만 하고 주문은 하지 않습니다.
+      </p>
+      <div className="mt-4 flex flex-wrap justify-center gap-2">
+        <BrokerChip broker="KIS" />
+        <BrokerChip broker="TOSS" />
       </div>
+      <button type="button" className={`${PRIMARY_BTN} mt-6 w-full max-w-xs`} onClick={onAdd}>
+        <FaPlus />
+        증권사 연결
+      </button>
     </section>
   );
 }
 
 function BrokerChip({ broker }: { broker: string }) {
   return (
-    <span className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-bg-secondary px-3 py-1.5 text-xs text-text-secondary">
+    <span className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] bg-bg-secondary px-3 py-1.5 text-xs text-text-secondary">
       <FaBuilding className={broker === 'TOSS' ? 'text-accent-mint' : 'text-accent-blue'} />
       {brokerName(broker)}
     </span>
@@ -606,7 +609,7 @@ function BrokerSelector({
           <h2 className="text-base font-semibold text-text-primary">증권사</h2>
           <div className="mt-1 text-xs text-text-muted">목록에서 선택해 계좌 상세를 확인하세요</div>
         </div>
-        <span className="rounded-full bg-bg-secondary px-2.5 py-1 text-xs font-medium text-text-secondary">
+        <span className="rounded-lg bg-bg-secondary px-2.5 py-1 text-xs font-medium text-text-secondary">
           {connections.length}개 연결
         </span>
       </div>
@@ -784,20 +787,20 @@ function ConnectionCard({
 function ConnectionStatus({ status }: { status: string }) {
   if (status === 'ERROR') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-accent-coral/15 px-2.5 py-1 text-xs font-medium text-accent-coral">
+      <span className="inline-flex items-center gap-1 rounded-lg bg-accent-coral/15 px-2.5 py-1 text-xs font-medium text-accent-coral">
         연결 오류
       </span>
     );
   }
   if (status === 'DISABLED') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-bg-secondary px-2.5 py-1 text-xs font-medium text-text-muted">
+      <span className="inline-flex items-center gap-1 rounded-lg bg-bg-secondary px-2.5 py-1 text-xs font-medium text-text-muted">
         비활성
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-accent-mint/15 px-2.5 py-1 text-xs font-medium text-accent-mint">
+    <span className="inline-flex items-center gap-1 rounded-lg bg-accent-mint/15 px-2.5 py-1 text-xs font-medium text-accent-mint">
       <FaCheckCircle />
       활성
     </span>

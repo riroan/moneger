@@ -120,7 +120,7 @@ export default function AddRecurringModal({ isOpen, userId, onClose, onSave }: A
 
   return (
     <div
-      className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center z-[200] animate-[fadeIn_0.2s_ease-out]"
+      className="fixed inset-0 bg-black/70 flex items-end sm:items-center justify-center z-[200] animate-[fadeIn_0.2s_ease-out]"
       onClick={handleClose}
     >
       <div
@@ -132,7 +132,7 @@ export default function AddRecurringModal({ isOpen, userId, onClose, onSave }: A
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-xl sm:text-2xl font-bold text-text-primary">
+          <h2 className="text-xl sm:text-xl font-bold text-text-primary">
             고정비 추가
           </h2>
           <button aria-label="닫기"
@@ -248,7 +248,7 @@ export default function AddRecurringModal({ isOpen, userId, onClose, onSave }: A
             type="button"
             onClick={handleSave}
             disabled={isSaving}
-            className="flex-1 bg-gradient-to-br from-accent-coral to-accent-yellow text-bg-primary rounded-[12px] font-medium hover:shadow-lg transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed p-3.5"
+            className="flex-1 bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary rounded-[12px] font-medium hover:shadow-lg transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed p-3.5"
           >
             {isSaving ? '저장 중...' : '추가'}
           </button>
