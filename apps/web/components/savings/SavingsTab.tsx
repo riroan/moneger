@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import dynamic from 'next/dynamic';
+import { lazyClient, usePreload } from '@/lib/client/lazy-client';
 import { formatNumber, formatDateOnly } from '@/utils/formatters';
 import { formatCurrency } from '@moneger/shared';
 import { pnlClass, pnlMark, signedCurrency, signedPercent } from '@/lib/utils/pnl';
@@ -15,10 +15,10 @@ import { LoadError, PageSkeleton, SummaryHero } from '@/components/common';
 import { useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
 
-const AddSavingsGoalModal = dynamic(() => import('./AddSavingsGoalModal'), { ssr: false });
-const EditSavingsGoalModal = dynamic(() => import('./EditSavingsGoalModal'), { ssr: false });
-const DepositModal = dynamic(() => import('./DepositModal'), { ssr: false });
-const SavingsTrendChart = dynamic(() => import('./SavingsTrendChart'), { ssr: false });
+const AddSavingsGoalModal = lazyClient(() => import('./AddSavingsGoalModal'));
+const EditSavingsGoalModal = lazyClient(() => import('./EditSavingsGoalModal'));
+const DepositModal = lazyClient(() => import('./DepositModal'));
+const SavingsTrendChart = lazyClient(() => import('./SavingsTrendChart'));
 
 const MAX_GOALS = 10;
 
@@ -88,6 +88,7 @@ function valuationsByGoal(overview: BrokerageOverview | undefined) {
 }
 
 export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
+  usePreload([AddSavingsGoalModal, EditSavingsGoalModal, DepositModal, SavingsTrendChart]);
   const { data, isLoading, error, refetch: fetchSavingsGoals } = useApi<SavingsGoal[]>('/api/savings');
   const savingsGoals = data ?? [];
   // 연결된 증권 계좌의 평가액은 보조 정보 — 실패해도 목표 카드는 정상 표시

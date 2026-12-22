@@ -2,7 +2,7 @@
 
 import { useEffect, useState, ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import dynamic from 'next/dynamic';
+import { lazyClient } from '@/lib/client/lazy-client';
 import { useAuthStore, useAppStore, useModalStore, useCategoryStore, useTransactionStore } from '@/stores';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { useTransactionHandlers } from '@/hooks/useTransactionHandlers';
@@ -15,14 +15,13 @@ import type { Feature } from '@/lib/entitlements';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import BottomNav from './BottomNav';
+import { QUICK_PICKS_URL } from '@/lib/client/quick-picks-url';
 import { preloadCharts } from '@/components/charts';
 
-const loadTransactionModal = () => import('@/components/modals/TransactionModal');
-const loadEditTransactionModal = () => import('@/components/modals/EditTransactionModal');
-const TransactionModal = dynamic(loadTransactionModal, { ssr: false });
-const EditTransactionModal = dynamic(loadEditTransactionModal, { ssr: false });
-const DeleteConfirmModal = dynamic(() => import('@/components/modals/DeleteConfirmModal'), { ssr: false });
-const EditSavingsTransactionModal = dynamic(() => import('@/components/savings/EditSavingsTransactionModal'), { ssr: false });
+const TransactionModal = lazyClient(() => import('@/components/modals/TransactionModal'));
+const EditTransactionModal = lazyClient(() => import('@/components/modals/EditTransactionModal'));
+const DeleteConfirmModal = lazyClient(() => import('@/components/modals/DeleteConfirmModal'));
+const EditSavingsTransactionModal = lazyClient(() => import('@/components/savings/EditSavingsTransactionModal'));
 
 /** 시트는 처음 열 때 만든다 — 열지도 않은 시트 네 개의 코드를 첫 화면과 함께 받지 않는다 */
 function useOpenedOnce(isOpen: boolean) {
@@ -97,12 +96,19 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
   const mountDeleteConfirm = useOpenedOnce(isDeleteConfirmOpen);
   const mountSavingsModal = useOpenedOnce(isSavingsTransactionModalOpen);
 
+  const hasGroups = features.includes('GROUPS');
   // 가장 자주 여는 두 시트는 화면이 뜬 뒤 미리 받아 둔다
   useEffect(() => {
     if (!userId) return;
     const id = window.setTimeout(() => {
-      void loadTransactionModal();
-      void loadEditTransactionModal();
+      void TransactionModal.preload().catch(() => {});
+      void EditTransactionModal.preload().catch(() => {});
+      // 시트 안 내용도 — 열린 뒤에 채워지면 누르려던 칸이 밀린다
+      if (!peekApi(QUICK_PICKS_URL)) void loadApi(QUICK_PICKS_URL);
+      if (hasGroups && !peekApi('/api/groups')) void loadApi('/api/groups');
+      // 홈은 bootstrap이 카테고리를 채운다
+      const store = useCategoryStore.getState();
+      if (!isHome && store.categories.length === 0 && !store.isLoading) void store.fetchCategories(userId);
     }, 1500);
     // 자산·분석을 처음 열 때 그래프 자리가 오래 비지 않게
     const chartsId = window.setTimeout(preloadCharts, 4000);
@@ -110,7 +116,7 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
       window.clearTimeout(id);
       window.clearTimeout(chartsId);
     };
-  }, [userId]);
+  }, [userId, isHome, hasGroups]);
 
   // 홈이 다 뜨고 쉬는 동안, 다음에 누를 두 탭(내역·자산)의 첫 데이터를 받아 둔다. 데이터 절약 모드에선 하지 않는다
   const hasAssets = features.includes('ASSETS');

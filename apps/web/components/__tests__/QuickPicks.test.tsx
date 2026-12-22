@@ -1,5 +1,6 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import TransactionForm from '../forms/TransactionForm';
+import { clearApiCache } from '@/lib/client/api';
 import type { Category } from '@/types';
 
 function category(id: string, name: string, type: 'INCOME' | 'EXPENSE'): Category {
@@ -72,7 +73,10 @@ function renderForm(mode: 'add' | 'edit' = 'add') {
 }
 
 describe('QuickPicks (거래 추가 폼의 최근 기록)', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    clearApiCache();
+  });
 
   it('칩을 누르면 내용·금액·카테고리·그룹이 채워지고 그대로 추가된다', async () => {
     mockFetch(picks);
@@ -133,7 +137,7 @@ describe('QuickPicks (거래 추가 폼의 최근 기록)', () => {
     mockFetch(picks);
     renderForm('edit');
 
-    await waitFor(() => expect(global.fetch).toHaveBeenCalledWith('/api/groups', expect.anything()));
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledWith('/api/groups'));
     expect(screen.queryByText('최근 기록')).not.toBeInTheDocument();
     expect(global.fetch).not.toHaveBeenCalledWith('/api/transactions/quick-picks');
   });

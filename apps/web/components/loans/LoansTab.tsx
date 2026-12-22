@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import dynamic from 'next/dynamic';
+import { lazyClient, usePreload } from '@/lib/client/lazy-client';
 import { FaPlus } from 'react-icons/fa';
 import { MdDelete, MdEdit, MdOutlineAccountBalance } from 'react-icons/md';
 import { formatCurrency } from '@moneger/shared';
@@ -12,8 +12,8 @@ import { useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 
-const LoanFormModal = dynamic(() => import('./LoanFormModal'), { ssr: false });
-const LoanExtendModal = dynamic(() => import('./LoanExtendModal'), { ssr: false });
+const LoanFormModal = lazyClient(() => import('./LoanFormModal'));
+const LoanExtendModal = lazyClient(() => import('./LoanExtendModal'));
 
 // 이 일수 이하로 남으면 만기 임박(coral)으로 표시한다.
 const DUE_SOON_DAYS = 30;
@@ -28,6 +28,7 @@ function maturityBadge(days: number): { text: string; className: string } {
 }
 
 export default function LoansTab() {
+  usePreload([LoanFormModal, LoanExtendModal]);
   const { data, isLoading, error: loadError, refetch: fetchData } = useApi<{ loans: Loan[]; totalBalance: number }>('/api/loans');
   const loans = data?.loans ?? [];
   const totalBalance = data?.totalBalance ?? 0;

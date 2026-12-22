@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState, useEffect } from 'react';
-import dynamic from 'next/dynamic';
+import { lazyClient } from '@/lib/client/lazy-client';
 import { useAppStore, useTransactionStore, useCategoryStore, useAuthStore, useModalStore } from '@/stores';
 import { useFilterHandlers } from '@/hooks/useFilterHandlers';
 import { usePlan } from '@/hooks';
@@ -20,16 +20,8 @@ import TransactionItem from '@/components/transactions/TransactionItem';
 import { MdPieChart, MdHistory, MdCalendarMonth } from 'react-icons/md';
 import type { TransactionWithCategory, CategoryChartData } from '@/types';
 
-// 동적 임포트로 번들 최적화
-const CategoryChart = dynamic(() => import('@/components/dashboard/CategoryChart'), {
-  loading: () => <div className="h-[200px]" />,
-});
-
-// DailyCalendarView 동적 임포트 및 프리로드
-const dailyCalendarViewImport = () => import('@/components/dashboard/DailyCalendarView');
-const DailyCalendarView = dynamic(dailyCalendarViewImport, {
-  ssr: false,
-});
+const CategoryChart = lazyClient(() => import('@/components/dashboard/CategoryChart'), <div className="h-[200px]" />);
+const DailyCalendarView = lazyClient(() => import('@/components/dashboard/DailyCalendarView'));
 
 type ChartViewMode = 'category' | 'calendar';
 
@@ -84,7 +76,7 @@ export default function DashboardTab({
 
   // 달력 코드는 화면이 한가할 때 미리, 달력 데이터는 달력을 열었을 때만
   useEffect(() => {
-    const id = window.setTimeout(() => void dailyCalendarViewImport(), 2000);
+    const id = window.setTimeout(() => void DailyCalendarView.preload().catch(() => {}), 2000);
     return () => window.clearTimeout(id);
   }, []);
 

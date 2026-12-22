@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { MdFolder, MdFlight, MdHome, MdCelebration, MdWork, MdSchool, MdShoppingBag, MdFavorite, MdClose } from 'react-icons/md';
+import { useApi } from '@/lib/client/api';
 
 const GROUP_ICON_MAP: Record<string, React.ComponentType<{ className?: string; style?: React.CSSProperties }>> = {
   folder: MdFolder,
@@ -28,20 +29,10 @@ interface GroupDropdownProps {
 }
 
 export default function GroupDropdown({ userId, selectedId, onSelect }: GroupDropdownProps) {
-  const [groups, setGroups] = useState<GroupOption[]>([]);
+  const { data: groups = [], isLoading } = useApi<GroupOption[]>(userId ? '/api/groups' : null);
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
   const dropdownRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!userId) return;
-    const controller = new AbortController();
-    fetch(`/api/groups`, { signal: controller.signal })
-      .then((res) => res.json())
-      .then((data) => setGroups(data.data || []))
-      .catch((e) => { if (e.name !== 'AbortError') throw e; });
-    return () => controller.abort();
-  }, [userId]);
 
   const handleClickOutside = useCallback((e: MouseEvent) => {
     if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
@@ -64,7 +55,9 @@ export default function GroupDropdown({ userId, selectedId, onSelect }: GroupDro
           그룹 <span className="text-text-muted font-normal">(선택)</span>
         </p>
         <div className="w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] py-3.5 px-4">
-          <span className="text-sm text-text-muted">메뉴의 &lsquo;그룹&rsquo;에서 먼저 만들어주세요</span>
+          <span className="text-sm text-text-muted">
+            {isLoading ? '불러오는 중...' : <>메뉴의 &lsquo;그룹&rsquo;에서 먼저 만들어주세요</>}
+          </span>
         </div>
       </div>
     );

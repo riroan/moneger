@@ -85,6 +85,11 @@ export function refreshMountedApi() {
   });
 }
 
+/** 받아 둔 적이 있을 때만 뒤에서 새로 받는다 — 지금 화면에 없는 '최근 기록'이 다음에 열 때 뒤바뀌지 않게 */
+export function refreshCachedApi(url: string) {
+  if (entries.has(url)) void loadApi(url, { force: true });
+}
+
 /** 로그아웃·계정 전환: 앞 사람 데이터를 남기지 않는다 */
 export function clearApiCache() {
   entries.clear();

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useCallback } from 'react';
-import dynamic from 'next/dynamic';
+import { lazyClient, usePreload } from '@/lib/client/lazy-client';
 import { formatNumber, formatDateOnly } from '@/utils/formatters';
 import { FaPlus } from 'react-icons/fa';
 import { MdEventRepeat, MdEdit, MdDelete, MdHistory, MdExpandMore, MdPieChart, MdSchedule, MdCheckCircle, MdAccessTime, MdPause, MdPlayArrow } from 'react-icons/md';
@@ -14,8 +14,8 @@ import { formatCurrency } from '@moneger/shared';
 import { useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
 
-const AddRecurringModal = dynamic(() => import('./AddRecurringModal'), { ssr: false });
-const EditRecurringModal = dynamic(() => import('./EditRecurringModal'), { ssr: false });
+const AddRecurringModal = lazyClient(() => import('./AddRecurringModal'));
+const EditRecurringModal = lazyClient(() => import('./EditRecurringModal'));
 
 interface RecurringExpense {
   id: string;
@@ -85,6 +85,7 @@ interface RecurringTabProps {
 }
 
 export default function RecurringTab({ userId, onDataChange }: RecurringTabProps) {
+  usePreload([AddRecurringModal, EditRecurringModal]);
   const { data, isLoading, error, refetch } = useApi<RecurringExpense[]>('/api/recurring');
   const { data: summary, refetch: refetchSummary } = useApi<RecurringSummary>('/api/recurring/summary');
   const expenses = data ?? [];

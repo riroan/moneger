@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import dynamic from 'next/dynamic';
+import { lazyClient, usePreload } from '@/lib/client/lazy-client';
 import { useToast } from '@/contexts/ToastContext';
 import { useBodyScrollLock, usePlan } from '@/hooks';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -23,10 +23,10 @@ import type { CategoryFormData } from '@/components/settings';
 import { LoadError, PageSkeleton, Segmented } from '@/components/common';
 import { errorText } from '@/lib/client/error-text';
 
-const CategoryFormModal = dynamic(() => import('@/components/settings/CategoryFormModal'), { ssr: false });
-const ConfirmModal = dynamic(() => import('@/components/settings/ConfirmModal'), { ssr: false });
-const BudgetEditModal = dynamic(() => import('@/components/settings/BudgetEditModal'), { ssr: false });
-const DeleteAccountModal = dynamic(() => import('@/components/settings/DeleteAccountModal'), { ssr: false });
+const CategoryFormModal = lazyClient(() => import('@/components/settings/CategoryFormModal'));
+const ConfirmModal = lazyClient(() => import('@/components/settings/ConfirmModal'));
+const BudgetEditModal = lazyClient(() => import('@/components/settings/BudgetEditModal'));
+const DeleteAccountModal = lazyClient(() => import('@/components/settings/DeleteAccountModal'));
 
 type SettingTab = 'account' | 'category' | 'budget';
 
@@ -39,6 +39,7 @@ const SETTINGS_TABS = [
 ] as const;
 
 export default function SettingsPage() {
+  usePreload([CategoryFormModal, ConfirmModal, BudgetEditModal, DeleteAccountModal]);
   const router = useRouter();
   const { showToast } = useToast();
   const { userId, userName, userEmail, isLoading, fetchSession, logout } = useAuthStore();

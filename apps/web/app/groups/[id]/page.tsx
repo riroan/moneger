@@ -13,10 +13,10 @@ import MainLayout from '@/components/layout/MainLayout';
 import TransactionItem from '@/components/transactions/TransactionItem';
 import { formatNumber } from '@/utils/formatters';
 import { MdArrowBack, MdEdit, MdDelete, MdFolder, MdFlight, MdHome, MdCelebration, MdWork, MdSchool, MdShoppingBag, MdFavorite } from 'react-icons/md';
-import dynamic from 'next/dynamic';
+import { lazyClient, usePreload } from '@/lib/client/lazy-client';
 import type { TransactionWithCategory } from '@/types';
 
-const GroupFormSheet = dynamic(() => import('@/components/groups/GroupFormSheet'), { ssr: false });
+const GroupFormSheet = lazyClient(() => import('@/components/groups/GroupFormSheet'));
 
 const GROUP_ICON_MAP: Record<string, React.ComponentType<{ className?: string; style?: React.CSSProperties }>> = {
   folder: MdFolder,
@@ -42,6 +42,7 @@ interface GroupDetail {
 }
 
 export default function GroupDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  usePreload([GroupFormSheet]);
   const { id } = use(params);
   const router = useRouter();
   const userId = useAuthStore((state) => state.userId);

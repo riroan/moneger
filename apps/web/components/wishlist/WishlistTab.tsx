@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import dynamic from 'next/dynamic';
+import { lazyClient, usePreload } from '@/lib/client/lazy-client';
 import { FaPlus } from 'react-icons/fa';
 import { MdOutlineShoppingBag } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
@@ -11,8 +11,8 @@ import type { WishlistItem } from './types';
 import { LoadError, PageSkeleton, SummaryHero } from '@/components/common';
 import { useApi } from '@/lib/client/api';
 
-const WishlistFormModal = dynamic(() => import('./WishlistFormModal'), { ssr: false });
-const WishlistItemSheet = dynamic(() => import('./WishlistItemSheet'), { ssr: false });
+const WishlistFormModal = lazyClient(() => import('./WishlistFormModal'));
+const WishlistItemSheet = lazyClient(() => import('./WishlistItemSheet'));
 
 interface Baseline {
   balance: number;
@@ -28,6 +28,7 @@ interface Stats {
 }
 
 export default function WishlistTab() {
+  usePreload([WishlistFormModal, WishlistItemSheet]);
   const { data, isLoading, error, refetch: fetchData } = useApi<{ items: WishlistItem[]; baseline: Baseline; stats: Stats }>('/api/wishlist');
   const items = data?.items ?? [];
   const baseline = data?.baseline ?? null;

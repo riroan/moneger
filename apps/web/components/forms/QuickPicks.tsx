@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { formatCurrency } from '@moneger/shared';
+import { useApi } from '@/lib/client/api';
+import { QUICK_PICKS_URL } from '@/lib/client/quick-picks-url';
 import type { QuickPick } from '@/lib/services/quick-pick.service';
 
 interface QuickPicksProps {
@@ -25,20 +26,20 @@ function isSame(pick: QuickPick, current: QuickPicksProps['current']): boolean {
  * 후보가 없거나 불러오지 못하면 아무것도 그리지 않는다. 입력을 막을 이유가 없는 보조 기능이다.
  */
 export default function QuickPicks({ onPick, current }: QuickPicksProps) {
-  const [picks, setPicks] = useState<QuickPick[]>([]);
+  const { data: picks = [], isLoading } = useApi<QuickPick[]>(QUICK_PICKS_URL);
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/transactions/quick-picks')
-      .then((res) => res.json())
-      .then((res) => {
-        if (!cancelled && res.success) setPicks(res.data);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  // 아직 못 받았으면 같은 높이로 자리를 잡아 둔다
+  if (isLoading) {
+    return (
+      <div aria-hidden>
+        <div className="mb-2 text-sm font-medium text-text-secondary">최근 기록</div>
+        <div className="flex gap-2 overflow-hidden pb-1">
+          <div className="h-11 w-36 shrink-0 animate-pulse rounded-lg bg-bg-secondary" />
+          <div className="h-11 w-36 shrink-0 animate-pulse rounded-lg bg-bg-secondary" />
+        </div>
+      </div>
+    );
+  }
 
   if (picks.length === 0) return null;
 

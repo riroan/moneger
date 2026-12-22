@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { refreshMountedApi } from '@/lib/client/api';
+import { refreshCachedApi, refreshMountedApi } from '@/lib/client/api';
+import { QUICK_PICKS_URL } from '@/lib/client/quick-picks-url';
 import type { TransactionWithCategory } from '@/types';
 
 interface ModalState {
@@ -74,6 +75,7 @@ export const useModalStore = create<ModalStore>((set) => ({
   setSubmitting: (isSubmitting) => set({ isSubmitting }),
   notifyTransactionChange: () => {
     refreshMountedApi();
+    refreshCachedApi(QUICK_PICKS_URL);
     set((state) => ({ transactionVersion: state.transactionVersion + 1 }));
   },
 }));

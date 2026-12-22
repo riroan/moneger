@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import dynamic from 'next/dynamic';
+import { lazyClient, usePreload } from '@/lib/client/lazy-client';
 import { formatNumber } from '@/utils/formatters';
 import { useModalStore } from '@/stores';
 import TransactionItem from '@/components/transactions/TransactionItem';
@@ -17,7 +17,7 @@ import { useApi } from '@/lib/client/api';
 import { useGroupTransactions } from '@/hooks/useGroupTransactions';
 import { useMutate } from '@/hooks/useMutate';
 
-const GroupFormSheet = dynamic(() => import('./GroupFormSheet'), { ssr: false });
+const GroupFormSheet = lazyClient(() => import('./GroupFormSheet'));
 
 const MAX_GROUPS = 20;
 
@@ -62,6 +62,7 @@ function DetailError({ message, onRetry }: { message: string; onRetry: () => voi
 }
 
 export default function GroupsTab({ onDataChange }: GroupsTabProps) {
+  usePreload([GroupFormSheet]);
   const router = useRouter();
   const { openEditModal, openSavingsTransactionModal } = useModalStore();
   const [isDesktop, setIsDesktop] = useState(false);

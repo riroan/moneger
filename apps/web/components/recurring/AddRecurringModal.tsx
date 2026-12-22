@@ -5,8 +5,7 @@ import { MdKeyboardArrowDown } from 'react-icons/md';
 import { CurrencyInput } from '@/components/common';
 import { useOutsideClickWithRef, useEscapeKey, useBottomSheet } from '@/hooks';
 import CategoryDropdown from '@/components/forms/CategoryDropdown';
-import type { Category } from '@/types';
-import { useApi } from '@/lib/client/api';
+import { useCategoryStore } from '@/stores';
 import { useToast } from '@/contexts/ToastContext';
 import { errorText } from '@/lib/client/error-text';
 
@@ -23,7 +22,7 @@ export default function AddRecurringModal({ isOpen, onClose, onSave }: AddRecurr
   const [dayOfMonth, setDayOfMonth] = useState(1);
   const [categoryId, setCategoryId] = useState('');
   // 앞서 받아 둔 목록이 있으면 여는 즉시 보인다
-  const { data: categories = [] } = useApi<Category[]>(isOpen ? '/api/categories' : null);
+  const categories = useCategoryStore((state) => state.categories);
   const [isSaving, setIsSaving] = useState(false);
 
   const [descriptionError, setDescriptionError] = useState('');
