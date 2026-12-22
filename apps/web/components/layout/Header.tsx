@@ -21,6 +21,8 @@ interface HeaderProps {
   onLogout: () => void;
   oldestDate?: { year: number; month: number } | null;
   showDatePicker?: boolean;
+  /** 세션을 모르는 첫 HTML. 빌드할 때 만들어지므로 달 이름을 그리지 않는다 */
+  isBooting?: boolean;
   plan?: Plan | null;
   features?: Feature[];
 }
@@ -35,6 +37,7 @@ export default function Header({
   onLogout,
   oldestDate,
   showDatePicker = true,
+  isBooting = false,
   plan,
   features,
 }: HeaderProps) {
@@ -102,7 +105,7 @@ export default function Header({
 
   return (
     <header
-      className="relative flex justify-between items-center gap-3 animate-[fadeInDown_0.6s_ease-out] mb-4 sm:mb-6 min-h-11"
+      className="relative flex justify-between items-center gap-3 mb-4 sm:mb-6 min-h-11"
     >
       {/* 모바일: 로고 대신 '지금 어느 화면인지'와 뒤로 가기. 홈만 로고를 둔다 */}
       {title && (
@@ -160,7 +163,7 @@ export default function Header({
           <div ref={datePickerRef} className="flex items-center bg-bg-card border border-[var(--border)] rounded-xl sm:relative select-none">
             <button aria-label="이전 달"
               onClick={onPreviousMonth}
-              disabled={isPreviousMonthDisabled()}
+              disabled={isBooting || isPreviousMonthDisabled()}
               className="inline-flex h-11 w-10 items-center justify-center text-2xl text-text-secondary hover:text-text-primary transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
             >
               <MdChevronLeft aria-hidden />
@@ -168,15 +171,16 @@ export default function Header({
             <button
               type="button"
               onClick={handleDatePickerToggle}
+              disabled={isBooting}
               aria-expanded={isDatePickerOpen}
               className="inline-flex h-11 items-center justify-center gap-0.5 whitespace-nowrap text-base font-semibold sm:min-w-[120px] cursor-pointer"
             >
-              {formatYearMonth(currentDate)}
+              {isBooting ? <span className="invisible">0000년 12월</span> : formatYearMonth(currentDate)}
               <MdExpandMore aria-hidden className="text-lg text-text-muted" />
             </button>
             <button aria-label="다음 달"
               onClick={onNextMonth}
-              disabled={isNextMonthDisabled()}
+              disabled={isBooting || isNextMonthDisabled()}
               className="inline-flex h-11 w-10 items-center justify-center text-2xl text-text-secondary hover:text-text-primary transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
             >
               <MdChevronRight aria-hidden />

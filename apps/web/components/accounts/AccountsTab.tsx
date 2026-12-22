@@ -18,7 +18,8 @@ import {
   type AccountHistoryEntry,
   type CashOverview,
 } from './types';
-import { SummaryHero } from '@/components/common';
+import { LoadError, PageSkeleton, SummaryHero } from '@/components/common';
+import { useApi } from '@/lib/client/api';
 
 const CARD = 'bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px]';
 const MUTED_BTN =
@@ -42,35 +43,16 @@ function shortDate(iso: string) {
 }
 
 export default function AccountsTab() {
-  const [accounts, setAccounts] = useState<Account[]>([]);
-  const [cash, setCash] = useState<CashOverview | null>(null);
-  const [goals, setGoals] = useState<Goal[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { data, isLoading, error, refetch } = useApi<{ accounts: Account[]; cash: CashOverview | null }>('/api/accounts');
+  const { data: goalData, refetch: refetchGoals } = useApi<Goal[]>('/api/savings');
+  const accounts = data?.accounts ?? [];
+  const cash = data?.cash ?? null;
+  const goals = goalData ?? [];
   const [sheet, setSheet] = useState<SheetState>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [history, setHistory] = useState<Record<string, AccountHistoryEntry[]>>({});
   const openTransactionModal = useModalStore((s) => s.openTransactionModal);
-  const transactionVersion = useModalStore((s) => s.transactionVersion);
   const { showToast } = useToast();
-
-  const fetchAccounts = useCallback(async () => {
-    try {
-      const [accRes, goalRes] = await Promise.all([fetch('/api/accounts'), fetch('/api/savings')]);
-      const accJson = await accRes.json();
-      if (accJson.success) {
-        setAccounts(accJson.data.accounts);
-        setCash(accJson.data.cash);
-      }
-      if (goalRes.ok) {
-        const goalJson = await goalRes.json();
-        if (goalJson.success) setGoals(goalJson.data);
-      }
-    } catch {
-      // 목록을 못 불러오면 빈 화면 — 다시 열면 재시도
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
 
   const fetchHistory = useCallback(async (id: string) => {
     try {
@@ -82,12 +64,9 @@ export default function AccountsTab() {
     }
   }, []);
 
-  useEffect(() => {
-    fetchAccounts();
-  }, [fetchAccounts, transactionVersion]);
-
   const refresh = () => {
-    fetchAccounts();
+    void refetch();
+    void refetchGoals();
     if (expandedId) fetchHistory(expandedId);
   };
 
@@ -115,7 +94,8 @@ export default function AccountsTab() {
     refresh();
   };
 
-  if (isLoading) return null;
+  if (isLoading) return <PageSkeleton heroRows={0} rows={3} />;
+  if (!data) return <LoadError message={error ?? ''} onRetry={refetch} />;
 
   const living = accounts.find((a) => a.isLiving) ?? null;
   const storage = accounts.filter((a) => !a.isLiving);
@@ -290,7 +270,7 @@ export default function AccountsTab() {
   };
 
   return (
-    <div className="animate-[fadeIn_0.5s_ease-out]">
+    <div className="animate-[fadeIn_0.2s_ease-out]">
       <SummaryHero label="계좌 잔액 합계" value={formatCurrency(total)} sub={`계좌 ${accounts.length}개 · 자산 현황에 포함됩니다`}>
         {/* 생활 계좌는 아래 목록 첫 줄에 있다. 여기엔 할 일이 있을 때만(등록·맞추기) */}
         {living && (livingStale || (cash && cash.cashMonthEnd !== living.balance)) && (

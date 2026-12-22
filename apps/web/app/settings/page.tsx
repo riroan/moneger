@@ -19,6 +19,7 @@ import BottomNav from '@/components/layout/BottomNav';
 import { useModalStore } from '@/stores';
 import { AccountTab, CategoryTab, BudgetTab } from '@/components/settings';
 import type { CategoryFormData } from '@/components/settings';
+import { PageSkeleton } from '@/components/common';
 
 const CategoryFormModal = dynamic(() => import('@/components/settings/CategoryFormModal'), { ssr: false });
 const ConfirmModal = dynamic(() => import('@/components/settings/ConfirmModal'), { ssr: false });
@@ -399,9 +400,12 @@ export default function SettingsPage() {
     setDefaultExpenseBudget(null);
   };
 
-  // 로딩 중일 때는 빈 화면 표시
   if (isLoading) {
-    return null;
+    return (
+      <div className="mx-auto max-w-[1400px] p-4">
+        <PageSkeleton heroRows={0} rows={4} />
+      </div>
+    );
   }
 
   const getBudgetForCategory = (categoryId: string) => {
@@ -440,7 +444,7 @@ export default function SettingsPage() {
         {/* Main Content with Sidebar */}
         <div className="flex flex-col md:flex-row gap-4 md:gap-8">
           {/* Mobile Tab Bar */}
-          <div className="md:hidden animate-[fadeInUp_0.6s_ease-out]">
+          <div className="md:hidden">
             <nav className="flex gap-2 bg-bg-card border border-[var(--border)] rounded-[12px] p-1">
               <button
                 onClick={() => setActiveTab('account')}
@@ -476,7 +480,7 @@ export default function SettingsPage() {
           </div>
 
           {/* Desktop Sidebar */}
-          <aside className="hidden md:block md:w-64 flex-shrink-0 animate-[fadeInUp_0.6s_ease-out]">
+          <aside className="hidden md:block md:w-64 flex-shrink-0">
             <nav className="bg-bg-card border border-[var(--border)] rounded-[16px] p-3">
               <button
                 onClick={() => setActiveTab('account')}
@@ -515,7 +519,7 @@ export default function SettingsPage() {
           </aside>
 
           {/* Content */}
-          <main className="flex-1 animate-[fadeInUp_0.7s_ease-out]">
+          <main className="flex-1 animate-[fadeIn_0.2s_ease-out]">
             {activeTab === 'account' && userId && (
               <AccountTab
                 userName={userName}

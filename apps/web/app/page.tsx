@@ -1,22 +1,18 @@
 'use client';
 
-import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useModalStore } from '@/stores';
+import { useAuthStore, useModalStore } from '@/stores';
 import MainLayout from '@/components/layout/MainLayout';
 import DashboardTab from '@/components/tabs/DashboardTab';
+import HomeSkeleton from '@/components/dashboard/HomeSkeleton';
 import LandingPage from '@/components/LandingPage';
-import { useAuthStore } from '@/stores';
 import type { TransactionWithCategory } from '@/types';
 
 export default function Home() {
   const router = useRouter();
-  const { userId, isLoading: isAuthLoading, fetchSession } = useAuthStore();
+  const userId = useAuthStore((state) => state.userId);
+  const isAuthLoading = useAuthStore((state) => state.isLoading);
   const { openEditModal, openSavingsTransactionModal } = useModalStore();
-
-  useEffect(() => {
-    fetchSession();
-  }, [fetchSession]);
 
   const handleTransactionClick = (tx: TransactionWithCategory) => {
     if (tx.savingsGoalId) {
@@ -26,39 +22,31 @@ export default function Home() {
     }
   };
 
-  const handleViewAllTransactions = () => {
-    router.push('/transactions');
-  };
-
-  const handleViewSavings = () => {
-    router.push('/savings');
-  };
-
-  const handleViewGroups = () => {
-    router.push('/groups');
-  };
-
-  const handleViewRecurring = () => {
-    router.push('/recurring');
-  };
-
-  if (isAuthLoading) {
-    return null;
-  }
-
-  if (!userId) {
-    return <LandingPage />;
-  }
-
+  // 세션을 확인하기 전에는 랜딩과 앱 뼈대를 둘 다 그려 두고 CSS로 하나만 보인다(globals.css .boot-*).
+  // 전에는 확인이 끝날 때까지 빈 화면이었고, 첫 HTML도 비어 검색엔진이 읽을 내용이 없었다.
   return (
-    <MainLayout>
-      <DashboardTab
-        onTransactionClick={handleTransactionClick}
-        onViewAllTransactions={handleViewAllTransactions}
-        onViewSavings={handleViewSavings}
-        onViewGroups={handleViewGroups}
-        onViewRecurring={handleViewRecurring}
-      />
-    </MainLayout>
+    <>
+      {!userId && (
+        <div className={isAuthLoading ? 'boot-landing' : undefined}>
+          <LandingPage />
+        </div>
+      )}
+      {/* 랜딩만 보일 때도 MainLayout이 세션을 확인한다 */}
+      {(userId || isAuthLoading) && (
+        <div className={userId ? undefined : 'boot-app'}>
+          <MainLayout skeleton={<HomeSkeleton />}>
+            {userId && (
+              <DashboardTab
+                onTransactionClick={handleTransactionClick}
+                onViewAllTransactions={() => router.push('/transactions')}
+                onViewSavings={() => router.push('/savings')}
+                onViewGroups={() => router.push('/groups')}
+                onViewRecurring={() => router.push('/recurring')}
+              />
+            )}
+          </MainLayout>
+        </div>
+      )}
+    </>
   );
 }

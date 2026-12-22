@@ -78,7 +78,6 @@
 
   /* Fonts */
   --font-sans: var(--font-noto-sans-kr), sans-serif;
-  --font-mono: var(--font-space-mono), monospace;
 }
 
 @layer base {
@@ -114,17 +113,30 @@ body {
   padding-left: env(safe-area-inset-left);
 }
 
-/* Theme Transition */
-*,
-*::before,
-*::after {
-  transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+/* 테마를 바꾸는 순간에만 색을 부드럽게 넘긴다(ThemeContext가 0.3초 동안 붙인다).
+   늘 모든 요소에 걸어 두면 목록이 길수록 스타일 계산이 늘고, Tailwind의 transition-*까지 덮어써서 진행 막대가 움직이지 않았다. */
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.2s ease !important;
 }
 
-/* 텍스트 색상은 더 빠르게 전환 */
-body,
-p, span, h1, h2, h3, h4, h5, h6, a, button, input, textarea, label {
-  transition: color 0.2s ease, background-color 0.3s ease, border-color 0.3s ease;
+/* 홈은 로그인 전(랜딩)과 후(앱)가 같은 주소다. 세션을 확인하기 전의 첫 HTML엔 둘 다 있고, 어느 쪽을 보일지는
+   layout.tsx의 첫 스크립트가 정한다. */
+html[data-signed-in] .boot-landing,
+html:not([data-signed-in]) .boot-app {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Noise Overlay Effect */

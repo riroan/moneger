@@ -70,7 +70,7 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
       }
 
       setPasswordSuccess(hasPassword ? '비밀번호가 변경되었습니다' : '비밀번호를 만들었습니다');
-      if (!hasPassword) fetchSession();
+      if (!hasPassword) fetchSession({ force: true });
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');

@@ -1,6 +1,8 @@
 'use client';
 
-import { memo, useState, useEffect } from 'react';
+import { memo } from 'react';
+import { useApi } from '@/lib/client/api';
+import { Skeleton } from '@/components/common';
 import { formatNumber } from '@/utils/formatters';
 import { MdFolder, MdFlight, MdHome, MdCelebration, MdWork, MdSchool, MdShoppingBag, MdFavorite } from 'react-icons/md';
 
@@ -30,22 +32,15 @@ const GROUP_ICON_MAP: Record<string, React.ComponentType<{ className?: string; s
 };
 
 function GroupsCard({ userId, onViewAll }: GroupsCardProps) {
-  const [groups, setGroups] = useState<GroupSummary[]>([]);
-
-  useEffect(() => {
-    if (!userId) return;
-    fetch(`/api/groups`)
-      .then((res) => res.json())
-      .then((data) => setGroups(data.data || []))
-      .catch(() => {});
-  }, [userId]);
+  const { data, isLoading } = useApi<GroupSummary[]>(userId ? '/api/groups' : null);
+  const groups = data ?? [];
 
   // 목록은 상위 3개만 (createdAt desc)
   const visible = groups.slice(0, 3);
   const hiddenCount = groups.length - visible.length;
 
   return (
-    <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-[fadeIn_0.6s_ease-out_0.3s_backwards] p-4">
+    <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-[fadeIn_0.2s_ease-out] p-4">
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2">
           <MdFolder className="text-lg sm:text-xl text-accent-purple" /> 그룹
@@ -60,7 +55,12 @@ function GroupsCard({ userId, onViewAll }: GroupsCardProps) {
         )}
       </div>
 
-      {groups.length > 0 ? (
+      {isLoading ? (
+        <div className="space-y-3 py-1">
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-4/5" />
+        </div>
+      ) : groups.length > 0 ? (
         <>
           {/* 그룹 목록 — 한 줄씩 */}
           {visible.map((group) => {

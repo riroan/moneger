@@ -1,9 +1,12 @@
 'use client';
 
-import { memo, useState, useEffect } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { formatNumber } from '@/utils/formatters';
 import { MdClose, MdNotificationsActive } from 'react-icons/md';
 import { useAuthStore } from '@/stores';
+import { useApi } from '@/lib/client/api';
+import { readHomeLayout, writeHomeLayout } from '@/lib/client/homeLayout';
+import { Skeleton } from '@/components/common';
 
 interface AlertItem {
   id: string;
@@ -12,31 +15,47 @@ interface AlertItem {
   nextDueDate: string;
 }
 
+const DISMISSED_KEY = 'moneger.recurringAlert.dismissed';
+
+function readDismissed(): string {
+  try {
+    return localStorage.getItem(DISMISSED_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
 function RecurringAlertBanner() {
   const userId = useAuthStore((state) => state.userId);
-  const [alerts, setAlerts] = useState<AlertItem[]>([]);
-  const [dismissed, setDismissed] = useState(false);
+  // CommittedSpendingCard와 같은 주소라 요청은 한 번만 나간다
+  const { data, isLoading } = useApi<{ alerts?: AlertItem[] }>(userId ? '/api/recurring/summary' : null);
+  const alerts = data?.alerts ?? [];
+  // 닫은 알림은 같은 결제일 동안 다시 띄우지 않는다. 전에는 홈에 돌아올 때마다 되살아났다.
+  const signature = alerts.map((a) => `${a.id}:${a.nextDueDate.slice(0, 10)}`).join(',');
+  const [dismissed, setDismissed] = useState(readDismissed);
+  const isShown = alerts.length > 0 && dismissed !== signature;
 
+  // 첫 로딩에 비워 둘 자리(지난번 줄 수)
+  const [reservedLines] = useState(() => readHomeLayout().alertLines);
+  const lines = isShown ? Math.min(alerts.length, 3) : 0;
+  const isKnown = data !== undefined;
   useEffect(() => {
-    if (!userId) return;
-    let cancelled = false;
-    fetch(`/api/recurring/summary`)
-      .then((res) => res.json())
-      .then((json) => {
-        if (cancelled) return;
-        if (json.success && json.data.alerts?.length > 0) {
-          setAlerts(json.data.alerts);
-        }
-      })
-      .catch(() => {
-        // 에러 시 배너 미표시
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [userId]);
+    if (isKnown) writeHomeLayout({ alertLines: lines });
+  }, [isKnown, lines]);
 
-  if (dismissed || alerts.length === 0) return null;
+  if (isLoading && reservedLines > 0) {
+    return <Skeleton className="mb-4 rounded-[12px]" style={{ height: 26 + 20 * reservedLines + (reservedLines === 1 ? 4 : 0) }} />;
+  }
+  if (!isShown) return null;
+
+  const dismiss = () => {
+    setDismissed(signature);
+    try {
+      localStorage.setItem(DISMISSED_KEY, signature);
+    } catch {
+      // 저장소가 막히면 이번 화면에서만 닫힌다
+    }
+  };
 
   const displayed = alerts.slice(0, 3);
   const remaining = alerts.length - 3;
@@ -45,7 +64,7 @@ function RecurringAlertBanner() {
     <div
       role="alert"
       aria-live="polite"
-      className="bg-accent-coral/10 border border-accent-coral/20 rounded-[12px] px-4 py-3 mb-4 animate-[fadeIn_0.3s_ease-out]"
+      className="bg-accent-coral/10 border border-accent-coral/20 rounded-[12px] px-4 py-3 mb-4 animate-[fadeIn_0.2s_ease-out]"
     >
       <div className="flex items-center justify-between">
         <div className="flex items-start gap-2 min-w-0">
@@ -73,7 +92,7 @@ function RecurringAlertBanner() {
           </div>
         </div>
         <button
-          onClick={() => setDismissed(true)}
+          onClick={dismiss}
           className="tap-target text-text-muted hover:text-text-secondary transition-colors ml-2 p-1 cursor-pointer"
           aria-label="알림 닫기"
         >

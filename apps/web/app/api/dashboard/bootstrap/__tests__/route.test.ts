@@ -56,8 +56,7 @@ describe('GET /api/dashboard/bootstrap', () => {
     mockGetRecentTransactions.mockResolvedValue([{ id: 'tx-1' }]);
     mockGetTodaySummary.mockResolvedValue({ expense: { total: 1000, count: 1 } });
     mockGetTransactionSummary
-      .mockResolvedValueOnce(makeSummary(120000))
-      .mockResolvedValueOnce(makeSummary(90000));
+      .mockResolvedValueOnce(makeSummary(120000));
   });
 
   it('returns dashboard bootstrap data in one response', async () => {
@@ -74,10 +73,10 @@ describe('GET /api/dashboard/bootstrap', () => {
     });
     expect(data.data.recentTransactions).toEqual([{ id: 'tx-1' }]);
     expect(data.data.summary.summary.balance).toBe(120000);
-    expect(data.data.lastMonthBalance).toBe(90000);
     expect(mockGetRecentTransactions).toHaveBeenCalledWith('user-1', 10);
-    expect(mockGetTransactionSummary).toHaveBeenNthCalledWith(1, 'user-1', 2026, 6);
-    expect(mockGetTransactionSummary).toHaveBeenNthCalledWith(2, 'user-1', 2026, 5);
+    // 지난달 요약은 쓰는 곳이 없어 조회하지 않는다
+    expect(mockGetTransactionSummary).toHaveBeenCalledTimes(1);
+    expect(mockGetTransactionSummary).toHaveBeenCalledWith('user-1', 2026, 6);
   });
 
   it('세션이 없으면 401 에러를 반환해야 함', async () => {

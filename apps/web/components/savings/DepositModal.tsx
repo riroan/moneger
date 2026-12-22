@@ -21,7 +21,7 @@ interface DepositModalProps {
   isOpen: boolean;
   goal: SavingsGoal | null;
   onClose: () => void;
-  onDeposit: (goalId: string, amount: number) => Promise<void>;
+  onDeposit: (goalId: string, amount: number) => Promise<boolean>;
 }
 
 const QUICK_AMOUNTS = [10000, 50000, 100000, 500000];
@@ -51,8 +51,7 @@ export default function DepositModal({ isOpen, goal, onClose, onDeposit }: Depos
 
     setIsDepositing(true);
     try {
-      await onDeposit(goal.id, depositAmount);
-      onClose();
+      if (await onDeposit(goal.id, depositAmount)) onClose();
     } finally {
       setIsDepositing(false);
     }

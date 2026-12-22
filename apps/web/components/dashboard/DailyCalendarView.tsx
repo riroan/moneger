@@ -6,6 +6,7 @@ import { formatNumber } from '@/utils/formatters';
 import { useAppStore, useAuthStore } from '@/stores';
 import TransactionItem from '@/components/transactions/TransactionItem';
 import type { TransactionWithCategory } from '@/types';
+import { ListSkeleton } from '@/components/common';
 
 interface DailyData {
   date: Date;
@@ -152,9 +153,7 @@ function DailyCalendarView({
 
   if (isLoading) {
     return (
-      <div className="text-center text-text-muted py-8">
-        로딩 중...
-      </div>
+      <ListSkeleton rows={3} />
     );
   }
 
@@ -298,7 +297,7 @@ function DailyCalendarView({
         {/* 거래 내역 */}
         <div className="flex flex-col divide-y divide-[var(--border)]">
           {isLoadingTransactions ? (
-            <div className="text-center text-text-muted py-4 text-sm">로딩 중...</div>
+            <ListSkeleton rows={3} />
           ) : dayTransactions.length > 0 ? (
             dayTransactions.map((tx) => (
               <TransactionItem

@@ -90,7 +90,9 @@ describe('useAuthStore', () => {
       expect(state.userName).toBe('');
     });
 
-    it('should clear auth state when the request throws', async () => {
+    it('인터넷이 끊겼고 로그인한 적도 없으면 로그아웃 상태로 둔다', async () => {
+      localStorage.removeItem('moneger.session');
+      useAuthStore.setState({ userId: null });
       (global.fetch as jest.Mock).mockRejectedValueOnce(new Error('network error'));
 
       const result = await useAuthStore.getState().fetchSession();

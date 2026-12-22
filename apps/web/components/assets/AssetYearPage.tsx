@@ -1,10 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Bar, BarChart, Cell, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { AssetDeltaChart } from '@/components/charts';
 import { MdCalendarMonth, MdCalendarViewMonth, MdChevronLeft, MdChevronRight } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
+import { useApi } from '@/lib/client/api';
+import { LoadError, PageSkeleton } from '@/components/common';
 
 interface YearSnapshot {
   month: string;
@@ -47,41 +49,12 @@ function lastMonthOfYear(year: number, now: Date): number {
 export default function AssetYearPage({ userId }: { userId: string }) {
   const thisYear = new Date().getFullYear();
   const [year, setYear] = useState(thisYear);
-  const [snapshots, setSnapshots] = useState<YearSnapshot[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!userId) return;
-    let cancelled = false;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- loading/error reset for fetch
-    setLoading(true);
-    setError(null);
-
-    const range = lastMonthOfYear(year, new Date());
-    const month = `${year}-${String(range).padStart(2, '0')}`;
-
-    fetch(`/api/assets/monthly-report?month=${month}&range=${range}`)
-      .then((res) => res.json())
-      .then((res) => {
-        if (cancelled) return;
-        if (res.success) {
-          setSnapshots(res.data.snapshots as YearSnapshot[]);
-        } else {
-          setError(res.error ?? '연간 자산을 불러오지 못했습니다');
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setError('연간 자산을 불러오지 못했습니다');
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [year, userId]);
+  const range = lastMonthOfYear(year, new Date());
+  const { data, isLoading, error, refetch } = useApi<{ snapshots: YearSnapshot[] }>(
+    userId ? `/api/assets/monthly-report?month=${year}-${String(range).padStart(2, '0')}&range=${range}` : null,
+    { keepPrevious: true }
+  );
+  const snapshots = useMemo(() => data?.snapshots ?? [], [data]);
 
   const stats = useMemo(() => {
     if (snapshots.length === 0) return null;
@@ -127,7 +100,7 @@ export default function AssetYearPage({ userId }: { userId: string }) {
   );
 
   return (
-    <div className="space-y-6 animate-[fadeIn_0.4s_ease-out]">
+    <div className="space-y-6 animate-[fadeIn_0.2s_ease-out]">
       {/* 모바일은 두 줄: 제목 / 이동 컨트롤. 한 줄에 몰면 좁은 화면(확대 보기 375px)에서 제목이 '자산 …'으로 잘린다 */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="hidden sm:flex items-center gap-3">
@@ -165,14 +138,10 @@ export default function AssetYearPage({ userId }: { userId: string }) {
         </div>
       </div>
 
-      {error && (
-        <div className="rounded-xl border border-accent-coral/30 bg-accent-coral/10 px-4 py-3 text-sm text-accent-coral">
-          {error}
-        </div>
-      )}
-
-      {loading && snapshots.length === 0 ? (
-        <div className="h-[220px] animate-pulse rounded-[16px] bg-bg-secondary sm:rounded-[20px]" />
+      {isLoading ? (
+        <PageSkeleton />
+      ) : !data ? (
+        <LoadError message={error ?? ''} onRetry={refetch} />
       ) : !stats ? (
         <section className={CARD}>
           <p className="py-10 text-center text-sm text-text-muted">{year}년에 기록된 자산이 없습니다</p>
@@ -237,43 +206,7 @@ export default function AssetYearPage({ userId }: { userId: string }) {
               그 달에 자산이 얼마나 늘고 줄었는지. 누적 추이는 소비 분석에서 볼 수 있습니다.
             </p>
             <div className="mt-4 h-[240px] min-w-0 sm:h-[300px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={deltaChart} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                  <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
-                  <XAxis
-                    dataKey="label"
-                    tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    tickFormatter={shortMoney}
-                    tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
-                    axisLine={false}
-                    tickLine={false}
-                    width={56}
-                  />
-                  <Tooltip
-                    cursor={{ fill: 'var(--bg-card-hover)' }}
-                    contentStyle={{
-                      backgroundColor: 'var(--bg-card)',
-                      border: '1px solid var(--border)',
-                      borderRadius: '10px',
-                      color: 'var(--text-primary)',
-                      fontSize: '12px',
-                    }}
-                    // Bar에 fill이 없고 Cell로만 색을 주면 항목 색이 비어 Recharts 기본 #000이 된다 → 다크 모드에서 묻힘
-                    itemStyle={{ color: 'var(--text-primary)' }}
-                    formatter={(value) => [formatSignedCurrency(Number(value ?? 0)), '증감']}
-                  />
-                  <ReferenceLine y={0} stroke="var(--border)" />
-                  <Bar dataKey="delta" radius={[4, 4, 0, 0]} maxBarSize={36}>
-                    {deltaChart.map((row) => (
-                      <Cell key={row.label} fill={row.delta >= 0 ? COLOR_GAIN : COLOR_LOSS} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
+              <AssetDeltaChart data={deltaChart} />
             </div>
             <div className="mt-3 flex items-center justify-center gap-4 text-xs text-text-muted">
               <span className="flex items-center gap-1.5">

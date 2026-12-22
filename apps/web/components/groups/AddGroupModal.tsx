@@ -24,10 +24,11 @@ const COLOR_OPTIONS = [
 interface AddGroupModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onAdd: (data: { name: string; description?: string; icon?: string; color?: string }) => void;
+  onAdd: (data: { name: string; description?: string; icon?: string; color?: string }) => Promise<boolean>;
 }
 
 export default function AddGroupModal({ isOpen, onClose, onAdd }: AddGroupModalProps) {
+  const [isSaving, setIsSaving] = useState(false);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [selectedIcon, setSelectedIcon] = useState('folder');
@@ -39,15 +40,17 @@ export default function AddGroupModal({ isOpen, onClose, onAdd }: AddGroupModalP
 
   if (!isOpen) return null;
 
-  const handleSubmit = () => {
-    if (!name.trim()) return;
-    onAdd({
+  const handleSubmit = async () => {
+    if (!name.trim() || isSaving) return;
+    setIsSaving(true);
+    const saved = await onAdd({
       name: name.trim(),
       description: description.trim() || undefined,
       icon: selectedIcon,
       color: selectedColor,
     });
-    onClose();
+    setIsSaving(false);
+    if (saved) onClose(); // 실패하면 입력을 남겨 둔다
   };
 
   return (
@@ -139,7 +142,7 @@ export default function AddGroupModal({ isOpen, onClose, onAdd }: AddGroupModalP
           </button>
           <button
             onClick={handleSubmit}
-            disabled={!name.trim()}
+            disabled={!name.trim() || isSaving}
             className="flex-1 py-3 rounded-xl bg-accent-blue text-white text-sm font-medium cursor-pointer hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
           >
             만들기

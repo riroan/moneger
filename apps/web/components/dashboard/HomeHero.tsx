@@ -3,6 +3,7 @@
 import { memo } from 'react';
 import { MdChevronRight } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
+import { Skeleton } from '@/components/common';
 
 interface HomeHeroProps {
   balance: number;
@@ -13,6 +14,9 @@ interface HomeHeroProps {
   expenseCount: number;
   totalSavings: number;
   savingsCount: number;
+  isLoading?: boolean;
+  /** 불러오는 동안 예산 자리를 비워 둘지 — 지난번에 예산이 있었는지로 정한다 */
+  reserveBudget?: boolean;
   /** 이번 달 예산. 0이면 예산 줄을 내지 않는다 */
   budget: number;
   onBalanceClick?: () => void;
@@ -32,7 +36,7 @@ function heroSize(text: string) {
  * 데스크톱은 SummaryCards(카드 4장)를 그대로 쓴다.
  */
 function HomeHero(props: HomeHeroProps) {
-  const { balance, lastMonthBalance, budget, totalExpense } = props;
+  const { isLoading = false, reserveBudget = true, balance, lastMonthBalance, budget, totalExpense } = props;
   const diff = balance - lastMonthBalance;
   const balanceText = formatCurrency(balance);
   const usedPercent = budget > 0 ? Math.round((totalExpense / budget) * 100) : 0;
@@ -49,22 +53,33 @@ function HomeHero(props: HomeHeroProps) {
   return (
     <section
       aria-label="이번 달 요약"
-      className="mb-4 rounded-[16px] border border-[var(--border)] bg-bg-card px-4 pt-4 pb-1.5 animate-[fadeInUp_0.4s_ease-out] sm:hidden"
+      className="mb-4 rounded-[16px] border border-[var(--border)] bg-bg-card px-4 pt-4 pb-1.5 animate-[fadeIn_0.2s_ease-out] sm:hidden"
     >
       <button type="button" onClick={props.onBalanceClick} className="block w-full text-left cursor-pointer">
         <span className="block text-sm text-text-secondary">잔액</span>
-        <span className={`mt-1 block font-bold leading-tight tracking-tight tabular-nums whitespace-nowrap text-text-primary ${heroSize(balanceText)}`}>
-          {balanceText}
+        <span className={`mt-1 block font-bold leading-tight tracking-tight tabular-nums whitespace-nowrap text-text-primary ${isLoading ? 'py-1' : heroSize(balanceText)}`}>
+          {isLoading ? <Skeleton className="h-[37px] w-48" /> : balanceText}
         </span>
         <span className="mt-1 block text-sm text-text-muted">
           지난달보다{' '}
+          {isLoading ? <Skeleton className="inline-block h-3.5 w-16 align-middle" /> : (
           <span className={`whitespace-nowrap font-medium tabular-nums ${diff > 0 ? 'text-accent-mint' : diff < 0 ? 'text-accent-coral' : ''}`}>
             {formatSignedCurrency(diff)}
           </span>
+          )}
         </span>
       </button>
 
-      {budget > 0 && (
+      {isLoading && reserveBudget && (
+        <div className="mt-4">
+          <Skeleton className="h-2 w-full rounded-full" />
+          <div className="mt-1.5 flex h-4 items-center justify-between">
+            <Skeleton className="h-3 w-20" />
+            <Skeleton className="h-3 w-24" />
+          </div>
+        </div>
+      )}
+      {!isLoading && budget > 0 && (
         <div className="mt-4">
           <div className="h-2 w-full overflow-hidden rounded-full bg-bg-secondary">
             <div
@@ -91,8 +106,9 @@ function HomeHero(props: HomeHeroProps) {
             >
               <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${row.dot}`} />
               <span className="text-sm text-text-secondary">{row.label}</span>
-              <span className="text-xs text-text-muted">{row.count}건</span>
-              <span className={`ml-auto whitespace-nowrap text-base font-semibold tabular-nums ${row.amount === 0 ? 'text-text-muted' : row.tone}`}>
+              {!isLoading && <span className="text-xs text-text-muted">{row.count}건</span>}
+              {isLoading && <Skeleton className="ml-auto h-4 w-24" />}
+              <span className={`${isLoading ? 'hidden' : 'ml-auto'} whitespace-nowrap text-base font-semibold tabular-nums ${row.amount === 0 ? 'text-text-muted' : row.tone}`}>
                 {row.sign === 0 ? formatCurrency(row.amount) : formatSignedCurrency(row.sign * row.amount)}
               </span>
               <MdChevronRight aria-hidden className="-mr-1 shrink-0 text-lg text-text-muted" />

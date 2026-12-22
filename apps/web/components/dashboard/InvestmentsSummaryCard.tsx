@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useApi } from '@/lib/client/api';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import {
   MdAccountBalance,
@@ -36,7 +36,7 @@ interface Overview {
 }
 
 const CARD =
-  'group bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-[fadeIn_0.6s_ease-out_0.3s_backwards] p-4 text-left transition-colors hover:bg-bg-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70 cursor-pointer';
+  'group bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-[fadeIn_0.2s_ease-out] p-4 text-left transition-colors hover:bg-bg-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70 cursor-pointer';
 
 function changeRateText(value: string | null | undefined): string | null {
   if (value == null) return null;
@@ -58,28 +58,10 @@ function latestAsOf(connections: Overview['connections']): string | null {
 
 export default function InvestmentsSummaryCard({ userId }: Props) {
   const router = useRouter();
-  const [data, setData] = useState<Overview | null>(null);
-  const [loaded, setLoaded] = useState(false);
-
-  useEffect(() => {
-    if (!userId) return;
-    let cancelled = false;
-    fetch(`/api/brokerage/overview`)
-      .then((r) => r.json())
-      .then((j) => {
-        if (!cancelled && j?.success) setData(j.data as Overview);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) setLoaded(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [userId]);
+  const { data, isLoading } = useApi<Overview>(userId ? '/api/brokerage/overview' : null);
 
   // 로딩 전에는 렌더 안 함(레이아웃 흔들림 방지)
-  if (!loaded) return null;
+  if (isLoading) return null;
 
   const hasConnections = (data?.connections.length ?? 0) > 0;
   const hasError = data?.connections.some((c) => c.status === 'ERROR') ?? false;

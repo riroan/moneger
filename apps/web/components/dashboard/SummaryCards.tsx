@@ -6,6 +6,7 @@ import { CurrencyDisplay } from '@/components/transactions/TransactionItem';
 import { formatSignedCurrency } from '@moneger/shared';
 import { FaMoneyBillWave, FaCreditCard, FaWallet, FaChartLine } from 'react-icons/fa';
 import { pressable } from '@/lib/utils/pressable';
+import { Skeleton } from '@/components/common';
 
 // 아이콘 컴포넌트를 밖에서 정의하여 재생성 방지
 const IncomeIcon = <FaMoneyBillWave className="text-white text-base sm:text-2xl" />;
@@ -14,6 +15,7 @@ const SavingsIcon = <FaChartLine className="text-white text-base sm:text-2xl" />
 const BalanceIcon = <FaWallet className="text-white text-base sm:text-2xl" />;
 
 interface SummaryCardsProps {
+  isLoading?: boolean;
   totalIncome: number;
   totalExpense: number;
   balance: number;
@@ -29,6 +31,7 @@ interface SummaryCardsProps {
 }
 
 function SummaryCards({
+  isLoading = false,
   totalIncome,
   totalExpense,
   balance,
@@ -102,15 +105,14 @@ function SummaryCards({
       // 모바일은 HomeHero가 대신한다
       className="hidden sm:grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6"
     >
-      {cards.map((card, i) => {
+      {cards.map((card) => {
         const handleClick = card.type === 'income' ? onIncomeClick : card.type === 'expense' ? onExpenseClick : card.type === 'balance' ? onBalanceClick : card.type === 'savings' ? onSavingsClick : undefined;
 
         return (
           <div
             key={card.type}
             {...(handleClick && pressable(handleClick))}
-            className={`bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] relative overflow-hidden transition-all hover:translate-y-[-4px] hover:shadow-[0_20px_40px_rgba(0,0,0,0.3)] animate-[fadeInUp_0.6s_ease-out_backwards] cursor-pointer focus-visible:outline-2 focus-visible:outline-accent-blue p-3 pb-4 sm:pt-6 sm:px-4 sm:pb-5`}
-            style={{ animationDelay: `${(i + 1) * 100}ms` }}
+            className={`bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] relative overflow-hidden transition-all hover:translate-y-[-4px] hover:shadow-[0_20px_40px_rgba(0,0,0,0.3)] animate-[fadeIn_0.2s_ease-out] cursor-pointer focus-visible:outline-2 focus-visible:outline-accent-blue p-3 pb-4 sm:pt-6 sm:px-4 sm:pb-5`}
           >
             {/* 모바일: 그리드 [아이콘 라벨] / 금액 / 뱃지 — 내용 래퍼를 contents로 풀어 라벨이 아이콘 옆에 온다.
                 sm 이상: 아이콘 | 오른쪽 정렬 내용(기존). 라벨은 한 번만 렌더(스크린리더 중복 방지). */}
@@ -137,10 +139,10 @@ function SummaryCards({
                         : 'text-base min-[360px]:text-lg'
                   }`}
                 >
-                  <CurrencyDisplay amount={card.amount} />
+                  {isLoading ? <Skeleton className="my-1 ml-auto h-5 w-28" /> : <CurrencyDisplay amount={card.amount} />}
                 </p>
                 <div
-                  className={`col-span-2 justify-self-start inline-block rounded-lg sm:rounded-full text-xs font-medium py-1 px-2 sm:py-1.5 sm:px-3 ${card.badgeClass}`}
+                  className={`col-span-2 justify-self-start inline-block rounded-lg sm:rounded-full text-xs font-medium py-1 px-2 sm:py-1.5 sm:px-3 ${card.badgeClass} ${isLoading ? 'invisible' : ''}`}
                 >
                   {card.change}
                 </div>

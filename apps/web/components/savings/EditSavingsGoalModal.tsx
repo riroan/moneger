@@ -38,7 +38,7 @@ interface EditSavingsGoalModalProps {
     targetYear: number;
     targetMonth: number;
     brokerageAccountIds: string[];
-  }) => void;
+  }) => Promise<boolean>;
 }
 
 function parseTargetDate(targetDate: string): { year: number; month: number } {
@@ -168,7 +168,7 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
 
     setIsSaving(true);
     try {
-      await onSave({
+      const saved = await onSave({
         id: goal.id,
         name: name.trim(),
         icon: selectedIcon,
@@ -177,6 +177,7 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
         targetMonth,
         brokerageAccountIds: selectedAccountIds,
       });
+      if (!saved) return; // 실패하면 입력을 남겨 둔다
       onClose();
     } finally {
       setIsSaving(false);

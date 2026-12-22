@@ -25,7 +25,7 @@
 - **Body/UI:** `Noto Sans KR` — 한국어 우선 앱이라 필수. weights 300/400/500/600/700 모두 로드.
 - **Numeric/Data:** `Noto Sans KR` + `tabular-nums` — 프로덕션 기준 금액/숫자 표시. 앱 본문 폰트와 통일하고 숫자 폭 정렬만 유지.
 - **UI/Labels:** Noto Sans KR (body와 동일)
-- **Code:** Space Mono
+- **숫자·코드:** 같은 Noto Sans KR + `tabular-nums`. 별도 고정폭 글꼴은 내려받지 않는다. Noto Sans KR은 가변 글꼴 하나로 모든 굵기를 쓴다(굵기별로 따로 받지 않는다)
 - **Loading:** Next.js `next/font/google` — `--font-noto-sans-kr`, `--font-space-mono` CSS 변수로 주입
 - **Scale:** `12 / 14 / 16 / 18 / 20 / 24 / 30 / 36` — Refactoring UI 스케일.
   범위가 아니라 확정값이다. 사이값을 고르지 않는다.
@@ -135,7 +135,8 @@
 
 - **Approach:** Intentional — 의미 있는 전환만. 숫자가 핵심이라 화려한 애니메이션은 없다.
 - **Theme transition:** `background-color 0.3s ease`, `color 0.2s ease`
-- **Page entry:** `animate-[fadeIn_0.5s_ease-out]`, `animate-[fadeIn_0.6s_ease-out_0.3s_backwards]`
+- **Page entry:** `animate-[fadeIn_0.2s_ease-out]` 하나. 지연(delay)·순차 등장·떠오르기는 쓰지 않는다 — 데이터가 이미 있는데 애니메이션이 숫자를 가린다
+- **차트:** 그리기 400ms. `prefers-reduced-motion`이면 모든 움직임을 끈다
 - **Easing:** enter `ease-out`, exit `ease-in`, move `ease-in-out`
 - **Duration:** micro 50–100ms / short 150–250ms / medium 300ms / long 500ms
 
@@ -151,6 +152,13 @@ bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4
 ### 화면 요약 (SummaryHero)
 화면 맨 위에는 **주인공 숫자 하나** + 나머지는 '라벨 왼쪽 · 값 오른쪽' 줄. 같은 크기 카드를 2×2로 늘어놓지 않는다
 (무엇이 중요한지 안 보이고, 좁은 칸에서 금액이 잘린다). `components/common/SummaryHero`, 모바일 홈은 `HomeHero`.
+
+### 불러오는 중·실패
+- '로딩 중...' 글자 대신 내용과 **같은 높이**의 뼈대: `PageSkeleton` / `ListSkeleton` / `Skeleton`(`components/common`). 내용이 들어올 때 화면이 밀리면 안 된다
+- 다시 온 화면은 지난 데이터를 바로 보여 주고 뒤에서 갱신한다(`useApi`). 달·기간을 바꾸는 동안은 앞 내용을 흐리게(`opacity-50~60` + `aria-busy`) 둔다
+- 못 불러온 것을 `₩0`이나 빈 목록으로 보이지 않는다 → `LoadError`(이유 + '다시 시도')
+- 저장·삭제에 실패하면 시트를 닫지 않고 입력을 남긴 채 알림으로 이유를 말한다(`useMutate`)
+- 도넛은 `components/common/Donut`(SVG), 축이 있는 차트는 `components/charts`에 모은다. 화면에서 recharts를 직접 import하지 않는다
 
 ### 목록 (모바일)
 카드 안에 카드를 겹치지 않는다. 항목은 구분선으로 나눈 납작한 줄 — 내역은 `TransactionItem` + `divide-y`,
@@ -203,7 +211,7 @@ bg-accent-blue/20 text-accent-blue font-medium rounded-lg px-2.5 py-1
 |------|----------|-----------|
 | 2026-04-11 | Dark-first, near-black background | 숫자 대시보드는 다크 배경이 눈의 피로를 줄이고 수치를 더 선명하게 만든다 |
 | 2026-04-11 | Noto Sans KR as primary font | 한국어 우선 앱. 시스템 폰트는 일관성이 없다. |
-| 2026-04-11 | Space Mono for currency display | tabular-nums 필수. 금액 컬럼이 정렬되어야 스캔하기 쉽다. |
+| 2026-04-11 | Space Mono for currency display (2026-12-22 폐지: 글꼴은 내려받지 않고 tabular-nums만) | tabular-nums 필수. 금액 컬럼이 정렬되어야 스캔하기 쉽다. |
 | 2026-06-24 | Noto Sans KR for production amount display | 실제 프로덕션 UI와 맞춰 금액도 본문 폰트와 통일. 숫자 정렬은 tabular-nums로 유지. |
 | 2026-04-11 | 5-accent color system (mint/coral/blue/purple/yellow) | 수입/지출/저축/분석/경고를 색으로 즉시 구분. 혼동 없이 의미를 전달한다. |
 | 2026-04-11 | Gradient orbs + noise overlay | 완전한 플랫 배경은 단조롭다. 저비용으로 공간감을 만드는 방법. |
@@ -226,3 +234,7 @@ bg-accent-blue/20 text-accent-blue font-medium rounded-lg px-2.5 py-1
 | 2026-12-22 | 기록이 없으면 평가하지 않는다 | 데이터가 0건일 때 '목표 달성!'·'상승 중'·'흑자'·'모두 처리!' 대신 `-`와 '기록 없음'. 확인창은 `ConfirmModal`, 시트가 열리면 FAB는 숨긴다(`body:has([aria-modal='true']) .fab`) — 새 시트·확인창에는 반드시 `aria-modal`을 단다. |
 | 2026-12-22 | 모바일 하단 탭 바 | 모든 화면이 아바타 메뉴 안에 있었고 내역·저축·고정비·그룹은 거기에도 없었다. 떠 있던 +는 늘 목록의 금액을 가렸다. 탭 바로 옮기고 + 를 가운데 두었다. |
 | 2026-12-22 | 모바일 내역 검색·종류를 밖으로 | 검색과 종류는 화면 위에 바로, 기간·금액·정렬·카테고리는 필터 시트에서. 걸린 조건은 칩으로 보이고 하나씩 뺀다. |
+| 2026-12-22 | 뼈대부터, 숫자는 뒤에 | 세션·요금제를 확인할 때까지 빈 화면이었다. 머리글·탭 바·뼈대를 첫 HTML에 넣고, 본 화면은 지난 데이터로 바로 연다. 4G 휴대폰 기준 첫 표시 3.3초 → 1.3초, 재방문 1.2초 → 0.4초대. |
+| 2026-12-22 | 등장 애니메이션 200ms로 통일 | 0.5~0.7초에 지연까지 겹쳐, 데이터가 와 있는데도 1초 가까이 흐리게 보였다. |
+| 2026-12-22 | 실패는 실패라고 말한다 | 불러오기에 실패하면 빈 목록이, 저장에 실패하면 그냥 닫힌 시트가 보여 '기록이 없다'·'저장됐다'로 읽혔다. `LoadError`와 `useMutate`로 통일. |
+| 2026-12-22 | 결제 예정 알림은 닫으면 닫힌 채로 | 홈에 돌아올 때마다 되살아났다. 같은 결제일 동안은 다시 띄우지 않는다. |

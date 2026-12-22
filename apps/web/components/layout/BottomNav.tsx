@@ -9,6 +9,7 @@ import type { Feature } from '@/lib/entitlements';
 import MenuSheet from './MenuSheet';
 
 interface BottomNavProps {
+  /** undefined는 아직 모름(부팅 중) */
   features?: Feature[];
   plan?: Plan | null;
   userName?: string | null;
@@ -24,11 +25,12 @@ const TAB =
  * 모바일 하단 탭 바. 떠 있던 + 버튼이 늘 목록의 금액을 가려서, 추가 버튼을 바 가운데로 옮겼다.
  * 시트·확인창이 뜨면 숨는다(globals.css의 .fab 규칙).
  */
-export default function BottomNav({ features = [], plan, userName, userEmail, onAdd, onLogout }: BottomNavProps) {
+export default function BottomNav({ features, plan, userName, userEmail, onAdd, onLogout }: BottomNavProps) {
   const pathname = usePathname() ?? '';
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-  const hasAssets = features.includes('ASSETS');
+  // 모를 때는 '자산'으로 두어 탭이 바뀌어 보이지 않게
+  const hasAssets = !features || features.includes('ASSETS');
   const tabs = [
     { href: '/', label: '홈', icon: MdHome, active: pathname === '/' },
     { href: '/transactions', label: '내역', icon: MdReceiptLong, active: pathname === '/transactions' },

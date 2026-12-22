@@ -9,6 +9,7 @@ import { getIconComponent } from './constants';
 import { pressable } from '@/lib/utils/pressable';
 import { MdChevronLeft } from 'react-icons/md';
 import { MdChevronRight } from 'react-icons/md';
+import { ListSkeleton } from '@/components/common';
 
 interface BudgetTabProps {
   categories: Category[];
@@ -126,7 +127,7 @@ export default function BudgetTab({
         </h2>
 
         {isLoadingBudgets || isLoadingCategories ? (
-          <div className="text-center text-text-muted py-8 text-sm">로딩 중...</div>
+          <ListSkeleton rows={3} />
         ) : (
           <button
             type="button"
@@ -241,7 +242,7 @@ export default function BudgetTab({
         </div>
 
         {isLoadingBudgets || isLoadingCategories ? (
-          <div className="text-center text-text-muted py-8 text-sm">로딩 중...</div>
+          <ListSkeleton rows={3} />
         ) : (
           <button
             type="button"
@@ -281,7 +282,7 @@ export default function BudgetTab({
           </h3>
 
           {isLoadingBudgets || isLoadingCategories ? (
-            <div className="text-center text-text-muted py-8 text-sm">로딩 중...</div>
+            <ListSkeleton rows={3} />
           ) : expenseCategories.length === 0 ? (
             <div className="text-center text-text-muted py-8 text-sm">지출 카테고리가 없습니다</div>
           ) : (

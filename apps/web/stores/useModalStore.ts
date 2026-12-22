@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { refreshMountedApi } from '@/lib/client/api';
 import type { TransactionWithCategory } from '@/types';
 
 interface ModalState {
@@ -71,5 +72,8 @@ export const useModalStore = create<ModalStore>((set) => ({
 
   setEditingTransaction: (transaction) => set({ editingTransaction: transaction }),
   setSubmitting: (isSubmitting) => set({ isSubmitting }),
-  notifyTransactionChange: () => set((state) => ({ transactionVersion: state.transactionVersion + 1 })),
+  notifyTransactionChange: () => {
+    refreshMountedApi();
+    set((state) => ({ transactionVersion: state.transactionVersion + 1 }));
+  },
 }));

@@ -72,7 +72,7 @@ export default function TermsPage() {
         </header>
 
         {/* Page Title */}
-        <div className="text-center mb-8 animate-[fadeInUp_0.5s_ease-out]">
+        <div className="text-center mb-8">
           <h1 className="text-2xl sm:text-3xl font-bold text-text-primary mb-4">
             이용약관
           </h1>
@@ -82,7 +82,7 @@ export default function TermsPage() {
         </div>
 
         {/* Intro */}
-        <div className="p-6 bg-white rounded-3xl shadow-lg mb-8 text-base text-slate-600 animate-[fadeInUp_0.6s_ease-out]">
+        <div className="p-6 bg-white rounded-3xl shadow-lg mb-8 text-base text-slate-600">
           <p>
             본 약관은 MONEGER(이하 &quot;서비스&quot;)의 이용과 관련하여 서비스와 이용자 간의 권리, 의무 및 책임사항을 규정함을 목적으로 합니다.
             서비스 이용을 위해 회원가입을 진행하는 경우 본 약관에 동의한 것으로 봅니다.
@@ -253,7 +253,7 @@ export default function TermsPage() {
 
 function Section({ num, title, children }: { num: number; title: string; children: React.ReactNode }) {
   return (
-    <section className="mb-8 animate-[fadeInUp_0.7s_ease-out]">
+    <section className="mb-8">
       <h2 className="text-lg font-semibold text-text-primary mb-4 pb-3 border-b border-white/10 flex items-center gap-3">
         <span className="inline-flex items-center justify-center w-7 h-7 bg-gradient-to-br from-accent-mint to-accent-blue rounded-lg text-sm text-white">
           {num}

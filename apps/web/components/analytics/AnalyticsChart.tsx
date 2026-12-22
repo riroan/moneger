@@ -1,23 +1,11 @@
 'use client';
 
-import {
-  ComposedChart,
-  Bar,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  ReferenceLine,
-  Cell,
-} from 'recharts';
 import { MdBarChart, MdCategory, MdCalendarViewWeek } from 'react-icons/md';
 import type { AnalyticsResult } from '@/lib/services/analytics.service';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
-import { formatNumber } from '@/utils/formatters';
 import { useAppStore } from '@/stores';
 import { usePlan } from '@/hooks';
+import { CategoryTrendsChart, MonthlyFlowChart, WeekdayChart } from '@/components/charts';
 import AssetTrendCard from '@/components/analytics/AssetTrendCard';
 import { SummaryHero } from '@/components/common';
 
@@ -42,33 +30,6 @@ interface AnalyticsChartProps {
 function monthLabel(year: number, month: number) {
   return `${year}년 ${month}월`;
 }
-
-function formatXAxisLabel(label: string, isMobile: boolean) {
-  if (!isMobile) return label;
-  const match = label.match(/(\d{4})년 (\d+)월/);
-  if (!match) return label;
-  const yy = match[1].slice(2);
-  const mm = match[2].padStart(2, '0');
-  return `${yy}-${mm}`;
-}
-
-// 차트 축 눈금. 1억 이상은 억 단위로 — '12000만'처럼 길어지면 모바일 축 폭(56px)을 넘어 앞자리('-')가 잘린다.
-function formatKRW(value: number) {
-  const abs = Math.abs(value);
-  const sign = value < 0 ? '-' : '';
-  if (abs >= 100000000) return `${sign}${Number((abs / 100000000).toFixed(1))}억`;
-  if (abs >= 10000) return `${sign}${formatNumber(Math.round(abs / 10000))}만`;
-  return `${sign}${formatNumber(abs)}`;
-}
-
-
-const tooltipStyle = {
-  backgroundColor: 'var(--bg-card)',
-  border: '1px solid var(--border)',
-  borderRadius: '10px',
-  fontSize: '13px',
-  color: 'var(--text-primary)',
-};
 
 function ChartLegend({ items }: { items: { label: string; color: string; type: 'rect' | 'line' | 'area' }[] }) {
   return (
@@ -163,24 +124,9 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
           <MdBarChart className="text-accent-blue text-lg sm:text-xl" />
           월별 수입 / 지출 / 저축
         </h2>
-        <ResponsiveContainer width="100%" height={isMobile ? 200 : 260}>
-          <ComposedChart data={barData} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-            <XAxis dataKey="label" tickFormatter={(label) => formatXAxisLabel(label, isMobile)} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
-            <YAxis yAxisId="amount" tickFormatter={formatKRW} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} width={64} />
-            <Tooltip
-              formatter={(value, name) => [`₩${formatNumber(Number(value) || 0)}`, String(name)]}
-              contentStyle={tooltipStyle}
-            />
-            {monthlyTarget != null && (
-              <ReferenceLine yAxisId="amount" y={monthlyTarget} stroke={COLOR_YELLOW} strokeDasharray="4 3" strokeWidth={1.5} />
-            )}
-            <Bar yAxisId="amount" dataKey="수입"   fill={COLOR_MINT}   radius={[4,4,0,0]} maxBarSize={28} />
-            <Bar yAxisId="amount" dataKey="지출"   fill={COLOR_CORAL}  radius={[4,4,0,0]} maxBarSize={28} />
-            <Bar yAxisId="amount" dataKey="저축"   fill={COLOR_BLUE}   radius={[4,4,0,0]} maxBarSize={28} />
-            <Line yAxisId="amount" type="monotone" dataKey="순저축" stroke={COLOR_PURPLE} strokeWidth={2} strokeDasharray="5 4" dot={{ r: 3, fill: COLOR_PURPLE }} />
-          </ComposedChart>
-        </ResponsiveContainer>
+        <div className="h-[200px] sm:h-[260px]">
+          <MonthlyFlowChart data={barData} monthlyTarget={monthlyTarget} isMobile={isMobile} />
+        </div>
         <ChartLegend items={[
           { label: '수입',   color: COLOR_MINT,   type: 'rect' },
           { label: '지출',   color: COLOR_CORAL,  type: 'rect' },
@@ -198,27 +144,9 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
           <MdCalendarViewWeek className="text-accent-blue text-lg sm:text-xl" />
           요일별 지출 패턴
         </h2>
-        <ResponsiveContainer width="100%" height={isMobile ? 160 : 200}>
-          <ComposedChart data={dowPattern} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-            <XAxis dataKey="day" tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
-            <YAxis tickFormatter={formatKRW} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} width={64} />
-            <Tooltip
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
-              formatter={((v: any, n: string) => [`₩${formatNumber(Number(v) || 0)}`, n]) as any}
-              contentStyle={tooltipStyle}
-              itemStyle={{ color: 'var(--text-primary)' }}
-            />
-            <Bar dataKey="amount" name="지출" radius={[4, 4, 0, 0]} maxBarSize={40}>
-              {dowPattern.map((entry) => (
-                <Cell
-                  key={entry.day}
-                  fill={entry.day === '토' || entry.day === '일' ? COLOR_CORAL : COLOR_BLUE}
-                />
-              ))}
-            </Bar>
-          </ComposedChart>
-        </ResponsiveContainer>
+        <div className="h-[160px] sm:h-[200px]">
+          <WeekdayChart data={dowPattern} />
+        </div>
         <ChartLegend items={[
           { label: '평일', color: COLOR_BLUE, type: 'rect' },
           { label: '주말', color: COLOR_CORAL, type: 'rect' },
@@ -232,32 +160,9 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
             <MdCategory className="text-accent-coral text-lg sm:text-xl" />
             카테고리별 지출 추이
           </h2>
-          <ResponsiveContainer width="100%" height={isMobile ? 180 : 220}>
-            <ComposedChart data={categoryTrends.data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-              <XAxis dataKey="label" tickFormatter={(label) => formatXAxisLabel(label, isMobile)} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} padding={{ left: 24, right: 24 }} />
-              <YAxis tickFormatter={formatKRW} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} width={64} />
-              <Tooltip
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                formatter={((v: any, n: string) => [`₩${formatNumber(Number(v) || 0)}`, n]) as any}
-                contentStyle={tooltipStyle}
-              />
-              {categoryTrends.categories.map((cat, i) => (
-                <Line
-                  key={cat.id}
-                  type="monotone"
-                  dataKey={cat.name}
-                  stroke={cat.color ?? CATEGORY_FALLBACK_COLORS[i % CATEGORY_FALLBACK_COLORS.length]}
-                  strokeWidth={2}
-                  dot={{ r: 3, fill: cat.color ?? CATEGORY_FALLBACK_COLORS[i % CATEGORY_FALLBACK_COLORS.length] }}
-                  activeDot={{ r: 4 }}
-                />
-              ))}
-              {categoryTrends.data.some((d) => '기타' in d) && (
-                <Line type="monotone" dataKey="기타" stroke="var(--text-muted)" strokeWidth={1.5} strokeDasharray="4 3" dot={{ r: 2 }} />
-              )}
-            </ComposedChart>
-          </ResponsiveContainer>
+          <div className="h-[180px] sm:h-[220px]">
+            <CategoryTrendsChart trends={categoryTrends} isMobile={isMobile} />
+          </div>
           <ChartLegend items={[
             ...categoryTrends.categories.map((cat, i) => ({
               label: cat.name,

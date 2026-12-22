@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { FaPlus } from 'react-icons/fa';
 import { MdOutlineShoppingBag } from 'react-icons/md';
@@ -8,7 +8,8 @@ import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { WISHLIST_LIMITS } from '@/lib/constants';
 import { daysUntilReady, findDropHint } from '@/lib/utils/wishlist';
 import type { WishlistItem } from './types';
-import { SummaryHero } from '@/components/common';
+import { LoadError, PageSkeleton, SummaryHero } from '@/components/common';
+import { useApi } from '@/lib/client/api';
 
 const WishlistFormModal = dynamic(() => import('./WishlistFormModal'), { ssr: false });
 const WishlistItemSheet = dynamic(() => import('./WishlistItemSheet'), { ssr: false });
@@ -27,10 +28,10 @@ interface Stats {
 }
 
 export default function WishlistTab() {
-  const [items, setItems] = useState<WishlistItem[]>([]);
-  const [baseline, setBaseline] = useState<Baseline | null>(null);
-  const [stats, setStats] = useState<Stats | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const { data, isLoading, error, refetch: fetchData } = useApi<{ items: WishlistItem[]; baseline: Baseline; stats: Stats }>('/api/wishlist');
+  const items = data?.items ?? [];
+  const baseline = data?.baseline ?? null;
+  const stats = data?.stats ?? null;
 
   // 체크 상태는 서버에 저장하지 않는다 — "지금 이 순간의 가정"이라 다시 열면 초기화된다.
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -38,26 +39,6 @@ export default function WishlistTab() {
   const [sheetItem, setSheetItem] = useState<WishlistItem | null>(null);
   const [formItem, setFormItem] = useState<WishlistItem | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
-
-  const fetchData = useCallback(async () => {
-    try {
-      const res = await fetch('/api/wishlist');
-      const json = await res.json();
-      if (json.success) {
-        setItems(json.data.items);
-        setBaseline(json.data.baseline);
-        setStats(json.data.stats);
-      }
-    } catch {
-      // ignore
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
 
   const toggleSelected = (id: string) => {
     setSelectedIds((prev) => {
@@ -75,10 +56,11 @@ export default function WishlistTab() {
   const projected = disposable - selectedTotal;
   const dropHint = findDropHint(selectedItems, disposable);
 
-  if (isLoading) return null;
+  if (isLoading) return <PageSkeleton rows={3} />;
+  if (!data) return <LoadError message={error ?? ''} onRetry={fetchData} />;
 
   return (
-    <div className="animate-[fadeIn_0.5s_ease-out]">
+    <div className="animate-[fadeIn_0.2s_ease-out]">
       <SummaryHero
         label="구매 후 예상 잔액"
         value={baseline?.hasDailyBalance ? formatSignedCurrency(projected) : '-'}

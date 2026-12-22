@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { formatCurrency } from '@moneger/shared';
 import { pnlClass, pnlMark, signedCurrency, signedPercent } from '@/lib/utils/pnl';
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import {
   FaBuilding,
   FaCheckCircle,
@@ -16,6 +15,8 @@ import {
   FaWallet,
 } from 'react-icons/fa';
 import { MdAccountBalance } from 'react-icons/md';
+import { useApi } from '@/lib/client/api';
+import { Donut, LoadError, PageSkeleton } from '@/components/common';
 
 interface InvestmentsTabProps {
   userId: string;
@@ -212,32 +213,14 @@ function latestAsOf(connections: Connection[]): string | null {
 }
 
 export default function InvestmentsTab({ userId }: InvestmentsTabProps) {
-  const [data, setData] = useState<Overview | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const { data = null, isLoading, error: loadError, refetch: fetchOverview } = useApi<Overview>('/api/brokerage/overview');
+  // 별명 저장·동기화 실패
   const [error, setError] = useState<string | null>(null);
   const [syncingId, setSyncingId] = useState<string | null>(null);
   const [syncingAll, setSyncingAll] = useState(false);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [selectedConnectionId, setSelectedConnectionId] = useState<string | null>(null);
   const [displayCurrency, setDisplayCurrency] = useState<'KRW' | 'USD'>('KRW');
-
-  const fetchOverview = useCallback(async () => {
-    setError(null);
-    try {
-      const res = await fetch(`/api/brokerage/overview`);
-      const json = await res.json();
-      if (!res.ok || !json.success) throw new Error(json.error || '불러오기 실패');
-      setData(json.data as Overview);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : '불러오기 실패');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [userId]);
-
-  useEffect(() => {
-    void fetchOverview();
-  }, [fetchOverview]);
 
   const handleRename = useCallback(
     async (accountId: string, nickname: string) => {
@@ -348,11 +331,12 @@ export default function InvestmentsTab({ userId }: InvestmentsTabProps) {
   }, [data?.connections, selectedConnectionId]);
 
   if (isLoading) {
-    return <div className="text-text-muted text-sm py-8 text-center">불러오는 중...</div>;
+    return <PageSkeleton />;
   }
+  if (!data) return <LoadError message={loadError ?? ''} onRetry={fetchOverview} />;
 
   return (
-    <div className="flex flex-col gap-4 animate-[fadeIn_0.5s_ease-out]">
+    <div className="flex flex-col gap-4 animate-[fadeIn_0.2s_ease-out]">
       <PortfolioHeader
         data={data}
         summary={summary}
@@ -1074,34 +1058,8 @@ function PortfolioDonut({ data }: { data: Overview }) {
   return (
     <section className={CARD}>
       <h2 className="mb-3 text-base font-semibold text-text-primary">포트폴리오 비중</h2>
-      <div className="relative">
-        <ResponsiveContainer width="100%" height={160}>
-          <PieChart>
-            <Pie
-              data={entries}
-              cx="50%"
-              cy="50%"
-              innerRadius={50}
-              outerRadius={72}
-              paddingAngle={2}
-              dataKey="value"
-              strokeWidth={0}
-            >
-              {entries.map((e, i) => (
-                <Cell key={i} fill={e.color} />
-              ))}
-            </Pie>
-            <Tooltip
-              formatter={(v: number | undefined) => [formatCurrency(v ?? 0), '']}
-              contentStyle={{
-                background: 'var(--bg-card)',
-                border: '1px solid var(--border)',
-                borderRadius: 8,
-                fontSize: 12,
-              }}
-            />
-          </PieChart>
-        </ResponsiveContainer>
+      <div className="relative flex justify-center">
+        <Donut slices={entries.map((e, i) => ({ id: String(i), value: e.value, color: e.color }))} size={160} thickness={22} />
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
           <div className="text-xs text-text-muted">총 평가액</div>
           <div className="text-sm font-semibold tabular-nums text-text-primary">

@@ -19,7 +19,7 @@ interface AddSavingsGoalModalProps {
     startMonth: number;
     targetYear: number;
     targetMonth: number;
-  }) => void;
+  }) => Promise<boolean>;
 }
 
 export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavingsGoalModalProps) {
@@ -105,7 +105,7 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
 
     setIsSaving(true);
     try {
-      await onSave({
+      const saved = await onSave({
         name: name.trim(),
         icon: selectedIcon,
         targetAmount: targetNum,
@@ -115,6 +115,7 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
         targetYear,
         targetMonth,
       });
+      if (!saved) return; // 실패하면 입력을 남겨 둔다
       resetForm();
       onClose();
     } finally {

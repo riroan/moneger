@@ -1,11 +1,11 @@
 'use client';
 
 import { useState, memo, useMemo } from 'react';
-import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 import { formatNumber } from '@/utils/formatters';
 import { CurrencyDisplay } from '@/components/transactions/TransactionItem';
 import { getIconComponent } from '@/components/settings/constants';
 import { pressable } from '@/lib/utils/pressable';
+import { Donut, ListSkeleton, Skeleton } from '@/components/common';
 
 interface CategoryData {
   id: string;
@@ -42,14 +42,8 @@ function CategoryChart({
   // Hooks는 항상 동일한 순서로 호출되어야 함 (early return 전에 선언)
   const [showAll, setShowAll] = useState(false);
 
-  // chartData 메모이제이션
-  const chartData = useMemo(() =>
-    categories.map((category, index) => ({
-      name: category.name,
-      value: category.amount,
-      color: category.color || DEFAULT_COLOR,
-      index,
-    })),
+  const slices = useMemo(
+    () => categories.map((category) => ({ id: category.id, value: category.amount, color: category.color || DEFAULT_COLOR })),
     [categories]
   );
 
@@ -64,9 +58,12 @@ function CategoryChart({
 
   if (isLoading) {
     return (
-      <div className="text-center text-text-muted py-8">
-        로딩 중...
-      </div>
+      <>
+        <div className="mb-6 flex h-[200px] items-center justify-center">
+          <Skeleton className="h-40 w-40 rounded-full" />
+        </div>
+        <ListSkeleton rows={5} />
+      </>
     );
   }
 
@@ -84,38 +81,7 @@ function CategoryChart({
       <div
         className="flex justify-center items-center relative mb-6 h-[200px]"
       >
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart style={{ outline: 'none' }}>
-            <Pie
-              data={chartData}
-              cx="50%"
-              cy="50%"
-              innerRadius={hoveredIndex !== null ? 47 : 50}
-              outerRadius={80}
-              paddingAngle={1}
-              dataKey="value"
-              startAngle={90}
-              endAngle={-270}
-              isAnimationActive={false}
-              onMouseEnter={(_, index) => setHoveredIndex(index)}
-              onMouseLeave={() => setHoveredIndex(null)}
-            >
-              {chartData.map((entry, index) => (
-                <Cell
-                  key={`cell-${index}`}
-                  fill={entry.color}
-                  opacity={hoveredIndex === null || hoveredIndex === index ? 0.9 : 0.4}
-                  style={{
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease',
-                    transform: hoveredIndex === index ? 'scale(1.05)' : 'scale(1)',
-                    transformOrigin: 'center',
-                  }}
-                />
-              ))}
-            </Pie>
-          </PieChart>
-        </ResponsiveContainer>
+        <Donut slices={slices} size={176} activeIndex={hoveredIndex} onActiveChange={setHoveredIndex} />
         <div className="absolute inset-0 flex items-center justify-center flex-col pointer-events-none">
           {hoveredIndex !== null ? (
             <>

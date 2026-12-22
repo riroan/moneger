@@ -19,14 +19,6 @@ import { FaMoneyBillWave, FaCreditCard, FaChartLine } from 'react-icons/fa';
 const LandingPage = () => {
   const [activeFeature, setActiveFeature] = useState(0);
   const [isDark, setIsDark] = useState(true);
-  const [isMobile, setIsMobile] = useState(false);
-
-  useEffect(() => {
-    const checkMobile = () => setIsMobile(window.innerWidth < 640);
-    checkMobile();
-    window.addEventListener('resize', checkMobile);
-    return () => window.removeEventListener('resize', checkMobile);
-  }, []);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -448,7 +440,7 @@ const LandingPage = () => {
         }
 
         .slide-up {
-          animation: slideUp 0.8s ease-out forwards;
+          animation: slideUp 0.3s ease-out forwards;
         }
 
         @media (max-width: 1024px) {
@@ -460,6 +452,23 @@ const LandingPage = () => {
           }
           .detail-grid {
             grid-template-columns: 1fr !important;
+          }
+        }
+
+        /* 첫 HTML부터 맞게 — 화면 폭을 JS로 재면 스크립트가 올 때까지 데스크톱 모습이 잘려 보인다 */
+        @media (max-width: 639.98px) {
+          .nav-word {
+            display: none;
+          }
+          .hero-badge {
+            margin-top: 24px;
+          }
+          .hero-card-grid {
+            margin-left: -12px !important;
+            margin-right: -12px !important;
+          }
+          .hero-card-front {
+            z-index: 25;
           }
         }
 
@@ -517,7 +526,7 @@ const LandingPage = () => {
                 <span style={{ color: 'white', fontWeight: 700, fontSize: '14px' }}>M</span>
               </div>
             </div>
-            {!isMobile && <span style={{ fontSize: '20px', fontWeight: 700, letterSpacing: '0.025em' }}>MONEGER</span>}
+            <span className="nav-word" style={{ fontSize: '20px', fontWeight: 700, letterSpacing: '0.025em' }}>MONEGER</span>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -540,7 +549,7 @@ const LandingPage = () => {
         <div style={styles.heroInner} className="hero-grid">
           {/* 왼쪽: 텍스트 */}
           <div className="slide-up">
-            <div style={{ ...styles.badge, marginTop: isMobile ? '24px' : '0' }}>
+            <div className="hero-badge" style={styles.badge}>
               <span style={styles.badgeDot} />
               <span style={{ fontSize: '14px', color: theme.textSecondary, transition: 'color 0.3s ease' }}>당신의 재정 파트너</span>
             </div>
@@ -587,7 +596,7 @@ const LandingPage = () => {
           {/* 오른쪽: 앱 미리보기 */}
           <div style={styles.previewContainer} className="slide-up">
             {/* 상단 통계 카드들 */}
-            <div style={{ ...styles.cardGrid, ...(isMobile && { marginLeft: '-12px', marginRight: '-12px' }) }}>
+            <div className="hero-card-grid" style={styles.cardGrid}>
               {/* 수입 카드 */}
               <div style={styles.statCard} className="float-animation">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
@@ -604,7 +613,7 @@ const LandingPage = () => {
               </div>
 
               {/* 지출 카드 */}
-              <div style={{ ...styles.statCard, position: 'relative' as const, zIndex: isMobile ? 25 : 'auto' }} className="float-animation-delayed">
+              <div style={{ ...styles.statCard, position: 'relative' as const }} className="float-animation-delayed hero-card-front">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
                   <div style={{ ...styles.iconBox, backgroundColor: '#B91C1C' }}>
                     <FaCreditCard size={20} color="white" />

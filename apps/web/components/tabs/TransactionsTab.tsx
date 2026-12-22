@@ -6,6 +6,8 @@ import { useTransactions } from '@/hooks/useTransactions';
 import FilterPanel from '@/components/transactions/FilterPanel';
 import TransactionsToolbar, { type ActiveFilter } from '@/components/transactions/TransactionsToolbar';
 import TransactionList from '@/components/transactions/TransactionList';
+import { LoadError, Skeleton } from '@/components/common';
+import { useApi } from '@/lib/client/api';
 import { MdReceipt } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import type { TransactionWithCategory } from '@/types';
@@ -47,13 +49,14 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
     hasMore: hasMoreTransactions,
     loadMore: loadMoreTransactions,
     refresh: refreshAllTransactions,
+    isStale,
+    error,
   } = useTransactions({
     userId,
     filterType,
     filterCategories,
     searchKeyword,
     sortOrder,
-    activeTab: 'transactions',
     dateRange,
     amountRange,
     recurringFilter,
@@ -69,7 +72,8 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
           loadMoreTransactions();
         }
       },
-      { threshold: 0.1 }
+      // 바닥에 닿기 전에 미리 받아 두면 스크롤이 끊기지 않는다
+      { rootMargin: '800px 0px' }
     );
 
     observer.observe(transactionsEndRef.current);
@@ -77,11 +81,28 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
   }, [hasMoreTransactions, isLoadingAllTransactions, loadMoreTransactions]);
 
   // 거래 변경 시 자동 갱신
+  const refreshRef = useRef(refreshAllTransactions);
+  const seenVersionRef = useRef(transactionVersion);
   useEffect(() => {
-    if (transactionVersion > 0) {
-      refreshAllTransactions();
-    }
-  }, [transactionVersion, refreshAllTransactions]);
+    refreshRef.current = refreshAllTransactions;
+  });
+  useEffect(() => {
+    if (seenVersionRef.current === transactionVersion) return;
+    seenVersionRef.current = transactionVersion;
+    refreshRef.current();
+  }, [transactionVersion]);
+
+  // 홈을 거치지 않고 바로 들어왔을 때: 필터가 쓸 카테고리와 기간 시작점
+  const fetchCategories = useCategoryStore((state) => state.fetchCategories);
+  const { data: oldest } = useApi<{ year: number | null; month: number | null }>(
+    userId && !oldestTransactionDate ? '/api/transactions/oldest-date' : null
+  );
+  const oldestDate =
+    oldestTransactionDate ?? (oldest?.year && oldest.month ? { year: oldest.year, month: oldest.month } : null);
+  useEffect(() => {
+    if (userId && categories.length === 0) void fetchCategories(userId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 들어올 때 한 번
+  }, [userId]);
 
   // 요약: 서버가 준 필터 전체 합계(불러온 20건만 더하면 스크롤할수록 숫자가 바뀐다). 없으면 불러온 목록으로
   const loadedSummary = useMemo(() => {
@@ -105,6 +126,8 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
     };
   }, [allTransactions]);
   const allTransactionsSummary = serverTotals ?? loadedSummary;
+  /** 목록이 한 번도 오지 않았다 — ₩0이라고 말하지 않는다 */
+  const isFirstLoad = isLoadingAllTransactions && allTransactions.length === 0 && serverTotals === null;
   const totalCount = serverTotals?.count ?? allTransactions.length;
   const hasFilter =
     searchKeyword !== '' || filterType !== 'ALL' || filterCategories.length > 0 || amountRange !== null || dateRange !== null || recurringFilter !== 'all';
@@ -150,7 +173,7 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] animate-[fadeIn_0.5s_ease-out] gap-4">
+    <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] animate-[fadeIn_0.2s_ease-out] gap-4">
       <TransactionsToolbar
         searchKeyword={searchKeyword}
         onSearch={setSearchKeyword}
@@ -178,7 +201,7 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
         setIsFilterOpen={setIsFilterOpen}
         dateRange={dateRange}
         setDateRange={setDateRange}
-        oldestDate={oldestTransactionDate}
+        oldestDate={oldestDate}
         amountRange={amountRange}
         setAmountRange={setAmountRange}
         recurringFilter={recurringFilter}
@@ -197,7 +220,7 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
             )}
           </h2>
           <span className="whitespace-nowrap text-lg font-bold tabular-nums sm:hidden">
-            {formatSignedCurrency(allTransactionsSummary.balance)}
+            {isFirstLoad ? <Skeleton className="h-6 w-28" /> : formatSignedCurrency(allTransactionsSummary.balance)}
           </span>
         </div>
 
@@ -218,7 +241,7 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
               className={`${item.label === '합계' ? 'hidden' : 'flex'} items-baseline justify-between gap-2 sm:block sm:rounded-[12px] sm:border sm:border-[var(--border)] sm:bg-bg-secondary sm:p-3 sm:text-right`}
             >
               <dt className="text-xs text-text-muted sm:mb-1">{item.label}</dt>
-              <dd className={`text-sm sm:text-base font-semibold tabular-nums whitespace-nowrap ${item.tone}`}>{item.text}</dd>
+              <dd className={`text-sm sm:text-base font-semibold tabular-nums whitespace-nowrap ${item.tone}`}>{isFirstLoad ? <Skeleton className="my-0.5 ml-auto h-4 w-20" /> : item.text}</dd>
             </div>
           ))}
         </dl>
@@ -226,6 +249,10 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
         {/* Divider */}
         <div className="border-t border-[var(--border)] my-4" />
 
+        {error && allTransactions.length === 0 ? (
+          <LoadError message={error} onRetry={refreshAllTransactions} />
+        ) : (
+        <div className={isStale && allTransactions.length > 0 ? 'opacity-50 transition-opacity' : undefined} aria-busy={isStale}>
         <TransactionList
           ref={transactionsEndRef}
           transactions={allTransactions}
@@ -236,6 +263,17 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
           // 날짜순일 때만 날짜별로 묶는다(금액순이면 날짜가 섞여 머리글이 의미 없음)
           showDateHeaders={sortOrder === 'recent' || sortOrder === 'oldest'}
         />
+        </div>
+        )}
+        {error && allTransactions.length > 0 && (
+          <button
+            type="button"
+            onClick={refreshAllTransactions}
+            className="min-h-11 w-full text-sm text-text-muted cursor-pointer"
+          >
+            {error} · <span className="font-medium text-text-secondary underline">다시 시도</span>
+          </button>
+        )}
         {hasFilter && totalCount === 0 && !isLoadingAllTransactions && (
           <div className="flex justify-center pb-4">
             <button

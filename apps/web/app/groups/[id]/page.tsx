@@ -1,8 +1,11 @@
 'use client';
 
-import { useEffect, useState, useCallback, use } from 'react';
+import { useState, use } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore, useModalStore } from '@/stores';
+import { LoadError, PageSkeleton } from '@/components/common';
+import { useApi } from '@/lib/client/api';
+import { useMutate } from '@/hooks/useMutate';
 import MainLayout from '@/components/layout/MainLayout';
 import TransactionItem from '@/components/transactions/TransactionItem';
 import { formatNumber } from '@/utils/formatters';
@@ -38,55 +41,15 @@ interface GroupDetail {
 export default function GroupDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter();
-  const { userId, isLoading: isAuthLoading, fetchSession } = useAuthStore();
-  const { openEditModal, openSavingsTransactionModal, transactionVersion } = useModalStore();
-  const [group, setGroup] = useState<GroupDetail | null>(null);
-  const [transactions, setTransactions] = useState<TransactionWithCategory[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const userId = useAuthStore((state) => state.userId);
+  const mutate = useMutate();
+  const { openEditModal, openSavingsTransactionModal } = useModalStore();
+  const { data: group, isLoading, error, refetch } = useApi<GroupDetail>(userId ? `/api/groups/${id}` : null);
+  const { data: transactions = [], refetch: refetchTransactions } = useApi<TransactionWithCategory[]>(
+    userId ? `/api/transactions?groupId=${id}&limit=100` : null
+  );
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-
-  useEffect(() => {
-    fetchSession();
-  }, [fetchSession]);
-
-  const fetchGroupDetail = useCallback(async () => {
-    if (!userId) return;
-    try {
-      const [groupRes, txRes] = await Promise.all([
-        fetch(`/api/groups/${id}`),
-        fetch(`/api/transactions?groupId=${id}&limit=100`),
-      ]);
-
-      if (groupRes.ok) {
-        const groupData = await groupRes.json();
-        setGroup(groupData.data);
-      } else {
-        router.push('/groups');
-        return;
-      }
-
-      if (txRes.ok) {
-        const txData = await txRes.json();
-        setTransactions(txData.data || []);
-      }
-    } catch {
-      router.push('/groups');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [userId, id, router]);
-
-  useEffect(() => {
-    if (userId) fetchGroupDetail();
-  }, [userId, fetchGroupDetail]);
-
-  // 거래 변경 시 데이터 갱신
-  useEffect(() => {
-    if (transactionVersion > 0 && userId) {
-      fetchGroupDetail();
-    }
-  }, [transactionVersion, userId, fetchGroupDetail]);
 
   const handleTransactionClick = (tx: TransactionWithCategory) => {
     if (tx.savingsGoalId) {
@@ -97,49 +60,29 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
   };
 
   const handleEditGroup = async (groupData: { id: string; name: string; description?: string; icon?: string; color?: string }) => {
-    if (!userId) return;
-    const response = await fetch(`/api/groups/${groupData.id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(groupData),
-    });
-    if (response.ok) {
-      await fetchGroupDetail();
-    }
+    const saved = await mutate(`/api/groups/${groupData.id}`, 'PATCH', groupData, '그룹을 수정하지 못했습니다');
+    if (saved) await refetch();
+    return saved;
   };
 
   const handleDeleteGroup = async (groupId: string) => {
-    if (!userId) return;
-    const response = await fetch(`/api/groups/${groupId}`, {
-      method: 'DELETE',
-    });
-    if (response.ok) {
-      router.push('/groups');
-    }
+    if (await mutate(`/api/groups/${groupId}`, 'DELETE', undefined, '그룹을 삭제하지 못했습니다')) router.push('/groups');
   };
-
-  useEffect(() => {
-    if (!isAuthLoading && !userId) {
-      router.push('/');
-    }
-  }, [isAuthLoading, userId, router]);
-
-  if (isAuthLoading || !userId) {
-    return null;
-  }
-
-  if (isLoading) {
-    return (
-      <MainLayout requiredFeature="GROUPS">
-        <div className="text-center text-text-muted py-20">로딩 중...</div>
-      </MainLayout>
-    );
-  }
 
   if (!group) {
     return (
       <MainLayout requiredFeature="GROUPS">
-        <div className="text-center text-text-muted py-20">그룹을 찾을 수 없습니다</div>
+        {!userId || isLoading ? (
+          <PageSkeleton />
+        ) : (
+          <LoadError
+            message={error ?? ''}
+            onRetry={() => {
+              void refetch();
+              void refetchTransactions();
+            }}
+          />
+        )}
       </MainLayout>
     );
   }
@@ -148,7 +91,7 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
 
   return (
     <MainLayout requiredFeature="GROUPS">
-      <div className="animate-[fadeIn_0.5s_ease-out]">
+      <div className="animate-[fadeIn_0.2s_ease-out]">
         {/* 헤더 */}
         <div className="flex items-center gap-3 mb-4">
           <button aria-label="그룹 목록으로"

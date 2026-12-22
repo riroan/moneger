@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { formatCurrency, formatSignedCurrency, shortMoney } from '@moneger/shared';
-import { Area, AreaChart, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
+import { ExpenseCumulativeChart, InvestmentBalanceChart } from '@/components/charts';
 import {
   MdAccountBalanceWallet,
   MdAutoAwesome,
@@ -24,6 +24,7 @@ import {
 } from 'react-icons/md';
 import { FaPiggyBank } from 'react-icons/fa';
 import { usePlan } from '@/hooks';
+import { useApi } from '@/lib/client/api';
 
 interface AssetsPageProps {
   userId: string;
@@ -223,7 +224,6 @@ const COLORS = {
   savings: '#24b383',
   other: '#9a9a92',
   expense: '#e45f38',
-  trend: '#38bdf8',
 };
 
 const CHECK_THRESHOLDS = {
@@ -231,14 +231,6 @@ const CHECK_THRESHOLDS = {
   savingsRate: 25,
   expenseBudgetUsed: 90,
   investmentCashRatio: 5,
-};
-
-const tooltipStyle = {
-  backgroundColor: 'var(--bg-card)',
-  border: '1px solid var(--border)',
-  borderRadius: '10px',
-  color: 'var(--text-primary)',
-  fontSize: '12px',
 };
 
 const EMPTY_INVESTMENT_DERIVED: InvestmentDerivedData = {
@@ -296,11 +288,6 @@ function monthLabel(month: string): string {
   return `${Number(m)}월`;
 }
 
-function dayLabel(date: string): string {
-  const [, , day] = date.split('-');
-  return `${Number(day)}일`;
-}
-
 function fullMonthLabel(month: string): string {
   const [y, m] = month.split('-');
   return `${y}년 ${Number(m)}월`;
@@ -333,25 +320,6 @@ function elapsedDaysInMonth(month: string): number {
 }
 
 // 최소자승법(OLS)으로 (day, cumulativeAmount) 점들에 직선을 맞춘다.
-function linearRegression(points: { x: number; y: number }[]): { slope: number; intercept: number } | null {
-  const n = points.length;
-  if (n < 2) return null;
-  const sumX = points.reduce((sum, p) => sum + p.x, 0);
-  const sumY = points.reduce((sum, p) => sum + p.y, 0);
-  const sumXY = points.reduce((sum, p) => sum + p.x * p.y, 0);
-  const sumXX = points.reduce((sum, p) => sum + p.x * p.x, 0);
-  const denominator = n * sumXX - sumX * sumX;
-  if (denominator === 0) return null;
-  const slope = (n * sumXY - sumX * sumY) / denominator;
-  const intercept = (sumY - slope * sumX) / n;
-  return { slope, intercept };
-}
-
-/**
- * 구성비 표시용. 비율은 양수 항목 합계 기준으로 다시 계산한다 — 현금(가계부 잔액)이 마이너스면
- * 스냅샷 비율(총자산 기준)이 '현금 -142%, 기타 135%'처럼 100%를 넘어 막대도 읽을 수 없었다.
- * 마이너스 항목은 비율 0 + negative 표시(막대에서 빠지고 범례에 '제외'). 음수가 없으면 결과는 이전과 같다.
- */
 function composition(snapshot: Snapshot) {
   const items = [
     { key: 'cash', label: '현금', value: snapshot.cashKrw, color: COLORS.cash },
@@ -417,9 +385,10 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
   const [month, setMonth] = useState(currentMonthKey);
   const [selectedReport, setSelectedReport] = useState<'expense' | 'savings' | 'investment'>('expense');
   const [selectedInvestmentBroker, setSelectedInvestmentBroker] = useState('ALL');
-  const [data, setData] = useState<AssetReport | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { data = null, isLoading, isStale, error, refetch: fetchReport } = useApi<AssetReport>(
+    `/api/assets/monthly-report?month=${month}&range=${REPORT_RANGE_MONTHS}`,
+    { keepPrevious: true }
+  );
   const [aiSummary, setAiSummary] = useState<AiSummaryResult | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiCacheLoading, setAiCacheLoading] = useState(false);
@@ -529,25 +498,6 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
     };
   }, [data?.report.investment, selectedInvestmentBroker]);
 
-  const fetchReport = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch(`/api/assets/monthly-report?month=${month}&range=${REPORT_RANGE_MONTHS}`);
-      const json = await res.json();
-      if (!json.success) throw new Error(json.error || '자산 리포트를 불러오지 못했습니다');
-      setData(json.data as AssetReport);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : '자산 리포트를 불러오지 못했습니다');
-    } finally {
-      setLoading(false);
-    }
-  }, [month, userId]);
-
-  useEffect(() => {
-    fetchReport();
-  }, [fetchReport]);
-
   useEffect(() => {
     setAiSummary(null);
     setAiError(null);
@@ -628,7 +578,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
     [aiCacheLoading, aiLoading, aiNoticeAccepted, canUseAiSummary, month, userId]
   );
 
-  if (loading && !data) {
+  if (isLoading) {
     return (
       <div className="space-y-4">
         <HeaderSkeleton />
@@ -869,7 +819,8 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
   ];
   const maxExpenseCategoryAmount = Math.max(1, ...expenseCategories.map((category) => category.amount));
   return (
-    <div className="space-y-6 animate-[fadeIn_0.4s_ease-out]">
+    // 달을 바꾸는 동안 앞 달 숫자를 새 달 것으로 읽지 않게 흐리게 둔다
+    <div className={`space-y-6 animate-[fadeIn_0.2s_ease-out] ${isStale ? 'opacity-50' : ''}`} aria-busy={isStale}>
       {/* 모바일은 두 줄: 제목 / 이동 컨트롤. 한 줄에 몰면 좁은 화면(확대 보기 375px)에서 제목이 '자산 …'으로 잘린다 */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="hidden sm:flex items-center gap-3">
@@ -1310,7 +1261,9 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                   </div>
                 </div>
               </div>
-              <ExpenseCumulativeChart data={expenseTrendRows} hasBudget={data.report.expenseBudgetKrw > 0} />
+              <div className="h-[220px] min-w-0">
+                <ExpenseCumulativeChart data={expenseTrendRows} hasBudget={data.report.expenseBudgetKrw > 0} />
+              </div>
             </div>
 
             <div className="mt-5 rounded-xl border border-[var(--border)] bg-bg-primary p-4">
@@ -1589,7 +1542,9 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                   이번 달 투자 일별 스냅샷이 없습니다
                 </div>
               ) : (
-                <InvestmentBalanceChart data={investmentBalanceChartData} />
+                <div className="h-[220px] min-w-0">
+                  <InvestmentBalanceChart data={investmentBalanceChartData} />
+                </div>
               )}
             </div>
 
@@ -1696,153 +1651,6 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           </section>
         )}
       </section>
-    </div>
-  );
-}
-
-function ExpenseCumulativeChart({ data, hasBudget }: { data: DailyExpense[]; hasBudget: boolean }) {
-  const trend = linearRegression(data.map((point) => ({ x: point.day, y: point.cumulativeAmount })));
-  const chartData = data.map((point) => ({
-    label: `${point.day}일`,
-    spent: point.cumulativeAmount,
-    pace: point.budgetPaceKrw,
-    trend: trend ? Math.max(0, trend.slope * point.day + trend.intercept) : undefined,
-  }));
-  const firstPoint = data[0];
-  const lastPoint = data[data.length - 1];
-  const ariaLabel =
-    firstPoint && lastPoint
-      ? `일별 누적 소비 그래프. ${firstPoint.day}일 ${money(firstPoint.cumulativeAmount)}에서 ${lastPoint.day}일 ${money(lastPoint.cumulativeAmount)}`
-      : '일별 누적 소비 그래프';
-
-  return (
-    <div className="h-[220px] min-w-0" role="img" aria-label={ariaLabel}>
-      <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-          <defs>
-            <linearGradient id="expenseCumulativeGradient" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor={COLORS.expense} stopOpacity={0.34} />
-              <stop offset="100%" stopColor={COLORS.expense} stopOpacity={0.04} />
-            </linearGradient>
-          </defs>
-          <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
-          <XAxis
-            dataKey="label"
-            tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
-            axisLine={false}
-            tickLine={false}
-            minTickGap={16}
-          />
-          <YAxis
-            tickFormatter={shortMoney}
-            tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
-            axisLine={false}
-            tickLine={false}
-            width={56}
-            domain={[0, 'dataMax']}
-          />
-          <Tooltip
-            contentStyle={tooltipStyle}
-	            formatter={(value, name) => [
-	              money(Number(value ?? 0)),
-	              name === 'pace' ? '고정비 반영 페이스' : name === 'trend' ? '선형 추세선' : '누적 소비',
-	            ]}
-          />
-          <Area
-            type="monotone"
-            dataKey="spent"
-            name="spent"
-            stroke={COLORS.expense}
-            strokeWidth={2.5}
-            fill="url(#expenseCumulativeGradient)"
-            dot={data.length === 1 ? { r: 4, fill: COLORS.expense, strokeWidth: 0 } : false}
-            activeDot={{ r: 5, stroke: COLORS.expense, strokeWidth: 2, fill: 'var(--bg-card)' }}
-          />
-          {hasBudget && (
-            <Line
-              type="linear"
-              dataKey="pace"
-              name="pace"
-              stroke="var(--accent-yellow)"
-              strokeWidth={1.8}
-              strokeDasharray="5 4"
-              dot={false}
-              activeDot={{ r: 4, stroke: 'var(--accent-yellow)', strokeWidth: 2, fill: 'var(--bg-card)' }}
-            />
-          )}
-          {trend && (
-            <Line
-              type="linear"
-              dataKey="trend"
-              name="trend"
-              stroke={COLORS.trend}
-              strokeWidth={1.8}
-              strokeDasharray="2 3"
-              dot={false}
-              activeDot={{ r: 4, stroke: COLORS.trend, strokeWidth: 2, fill: 'var(--bg-card)' }}
-            />
-          )}
-        </ComposedChart>
-      </ResponsiveContainer>
-    </div>
-  );
-}
-
-function InvestmentBalanceChart({ data }: { data: InvestmentBalancePoint[] }) {
-  const chartData = data.map((point) => ({
-    date: point.date,
-    label: dayLabel(point.date),
-    value: point.totalEquityKrw,
-  }));
-  const firstPoint = data[0];
-  const lastPoint = data[data.length - 1];
-  const ariaLabel =
-    firstPoint && lastPoint
-      ? `투자 잔고 변화 그래프. ${firstPoint.date} ${money(firstPoint.totalEquityKrw)}에서 ${lastPoint.date} ${money(lastPoint.totalEquityKrw)}`
-      : '투자 잔고 변화 그래프';
-
-  return (
-    <div className="h-[220px] min-w-0" role="img" aria-label={ariaLabel}>
-      <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-          <defs>
-            <linearGradient id="investmentBalanceGradient" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor={COLORS.investment} stopOpacity={0.38} />
-              <stop offset="100%" stopColor={COLORS.investment} stopOpacity={0.04} />
-            </linearGradient>
-          </defs>
-          <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
-          <XAxis
-            dataKey="label"
-            tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
-            axisLine={false}
-            tickLine={false}
-            minTickGap={16}
-          />
-          <YAxis
-            tickFormatter={shortMoney}
-            tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
-            axisLine={false}
-            tickLine={false}
-            width={56}
-            domain={['dataMin', 'dataMax']}
-          />
-          <Tooltip
-            contentStyle={tooltipStyle}
-            formatter={(value) => [money(Number(value ?? 0)), '투자 잔고']}
-          />
-          <Area
-            type="monotone"
-            dataKey="value"
-            name="투자 잔고"
-            stroke={COLORS.investment}
-            strokeWidth={2.5}
-            fill="url(#investmentBalanceGradient)"
-            dot={data.length === 1 ? { r: 4, fill: COLORS.investment, strokeWidth: 0 } : false}
-            activeDot={{ r: 5, stroke: COLORS.investment, strokeWidth: 2, fill: 'var(--bg-card)' }}
-          />
-        </AreaChart>
-      </ResponsiveContainer>
     </div>
   );
 }

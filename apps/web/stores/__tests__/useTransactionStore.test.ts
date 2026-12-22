@@ -8,7 +8,6 @@ describe('useTransactionStore', () => {
       recentTransactions: [],
       summary: null,
       todaySummary: null,
-      lastMonthBalance: 0,
       oldestTransactionDate: null,
       isLoadingTransactions: false,
       isLoadingSummary: false,
@@ -61,11 +60,6 @@ describe('useTransactionStore', () => {
 
       useTransactionStore.getState().setTodaySummary(todaySummary);
       expect(useTransactionStore.getState().todaySummary).toEqual(todaySummary);
-    });
-
-    it('should set last month balance', () => {
-      useTransactionStore.getState().setLastMonthBalance(50000);
-      expect(useTransactionStore.getState().lastMonthBalance).toBe(50000);
     });
 
     it('should set oldest transaction date', () => {

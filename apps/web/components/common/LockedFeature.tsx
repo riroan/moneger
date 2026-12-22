@@ -13,7 +13,7 @@ export default function LockedFeature({ feature }: LockedFeatureProps) {
   const minPlan = FEATURE_MIN_PLAN[feature];
 
   return (
-    <div className="flex flex-col items-center justify-center text-center py-16 sm:py-24 px-4 animate-[fadeInUp_0.5s_ease-out]">
+    <div className="flex flex-col items-center justify-center text-center py-16 sm:py-24 px-4 animate-[fadeIn_0.2s_ease-out]">
       <div className="w-16 h-16 rounded-[18px] bg-bg-card border border-[var(--border)] flex items-center justify-center mb-5">
         <MdLock className="text-3xl text-text-muted" />
       </div>

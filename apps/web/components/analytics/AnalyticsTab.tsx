@@ -1,50 +1,21 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { MdEmojiEvents } from 'react-icons/md';
 import { useAuthStore } from '@/stores';
 import AnalyticsChart from '@/components/analytics/AnalyticsChart';
 import type { AnalyticsResult } from '@/lib/services/analytics.service';
+import { useApi } from '@/lib/client/api';
+import { LoadError, PageSkeleton } from '@/components/common';
 
 export default function AnalyticsTab() {
   const userId = useAuthStore((state) => state.userId);
   const [months, setMonths] = useState(6);
-  const [data, setData] = useState<AnalyticsResult | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!userId) return;
-
-    let cancelled = false;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- loading/error reset for fetch
-    setIsLoading(true);
-    setError(null);
-
-    fetch(`/api/analytics?months=${months}`)
-      .then((res) => res.json())
-      .then((res) => {
-        if (!cancelled) {
-          if (res.success) {
-            setData(res.data);
-          } else {
-            setError(res.error ?? '데이터를 불러오지 못했습니다');
-          }
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setError('데이터를 불러오지 못했습니다');
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
-      });
-
-    return () => { cancelled = true; };
-  }, [userId, months]);
+  const { data, isLoading, isStale, error, refetch } = useApi<AnalyticsResult>(userId ? `/api/analytics?months=${months}` : null, { keepPrevious: true });
 
   return (
-    <div className="animate-[fadeIn_0.5s_ease-out]">
+    <div className="animate-[fadeIn_0.2s_ease-out]">
       {/* 기간 선택 */}
       <div className="flex flex-wrap items-center gap-1.5 mb-6">
         {[3, 6, 12].map((n) => (
@@ -72,12 +43,15 @@ export default function AnalyticsTab() {
       </div>
 
       {/* 콘텐츠 */}
-      {isLoading ? (
-        <div className="text-center text-text-muted py-16">로딩 중...</div>
+      {data ? (
+        <div className={isStale ? 'opacity-60 transition-opacity' : undefined} aria-busy={isStale}>
+          {/* 막대 수는 받은 데이터가 정한다 — 기간을 바꾸는 사이에 제목만 먼저 바뀌지 않게 */}
+          <AnalyticsChart data={data} months={isStale ? data.months.length : months} userId={userId ?? ''} />
+        </div>
+      ) : isLoading ? (
+        <PageSkeleton heroRows={3} rows={3} />
       ) : error ? (
-        <div className="text-center text-accent-coral py-16">{error}</div>
-      ) : data ? (
-        <AnalyticsChart data={data} months={months} userId={userId ?? ''} />
+        <LoadError message={error} onRetry={refetch} />
       ) : null}
     </div>
   );

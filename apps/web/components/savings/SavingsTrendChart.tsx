@@ -1,17 +1,9 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import {
-  ComposedChart,
-  Bar,
-  Line,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  CartesianGrid,
-} from 'recharts';
 import { formatNumber } from '@/utils/formatters';
+import { useApi } from '@/lib/client/api';
+import { SavingsFlowChart } from '@/components/charts';
+import { Skeleton } from '@/components/common';
 
 interface TrendData {
   month: string;
@@ -28,48 +20,17 @@ function formatMonth(month: string): string {
   return `${year.slice(2)}-${m.padStart(2, '0')}`;
 }
 
-function formatAmount(value: number): string {
-  if (value >= 10000) {
-    return `${Math.round(value / 10000)}만`;
-  }
-  return formatNumber(value);
-}
-
 export default function SavingsTrendChart({ userId }: SavingsTrendChartProps) {
-  const [data, setData] = useState<TrendData[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(false);
-
-  const fetchTrend = useCallback(async () => {
-    try {
-      setError(false);
-      const response = await fetch(`/api/savings/trend`);
-      if (response.ok) {
-        const result = await response.json();
-        setData(result.data || []);
-      } else {
-        setError(true);
-      }
-    } catch {
-      setError(true);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [userId]);
-
-  useEffect(() => {
-    fetchTrend();
-  }, [fetchTrend]);
+  const { data: trend, isLoading, error } = useApi<TrendData[]>(userId ? '/api/savings/trend' : null);
+  const data = trend ?? [];
 
   if (isLoading) {
     return (
-      <div className="text-center text-text-muted py-8 text-sm">
-        로딩 중...
-      </div>
+      <Skeleton className="h-[200px] w-full rounded-xl" />
     );
   }
 
-  if (error) {
+  if (error && !trend) {
     return (
       <div className="text-center text-text-muted py-8 text-sm">
         데이터를 불러올 수 없습니다
@@ -115,64 +76,7 @@ export default function SavingsTrendChart({ userId }: SavingsTrendChartProps) {
         </span>
       </div>
       <div className="w-full h-[260px] sm:h-[300px]">
-      <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={chartData} margin={{ top: 5, right: 2, left: 2, bottom: 5 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.3} />
-          <XAxis
-            dataKey="label"
-            tick={{ fontSize: 12, fill: 'var(--text-muted)' }}
-            axisLine={{ stroke: 'var(--border)' }}
-            tickLine={false}
-          />
-          <YAxis
-            yAxisId="left"
-            width={44}
-            tick={{ fontSize: 12, fill: 'var(--accent-mint)' }}
-            axisLine={false}
-            tickLine={false}
-            tickFormatter={formatAmount}
-          />
-          <YAxis
-            yAxisId="right"
-            orientation="right"
-            width={44}
-            tick={{ fontSize: 12, fill: 'var(--accent-blue)' }}
-            axisLine={false}
-            tickLine={false}
-            tickFormatter={formatAmount}
-          />
-          <Tooltip
-            contentStyle={{
-              backgroundColor: 'var(--bg-card)',
-              border: '1px solid var(--border)',
-              borderRadius: '12px',
-              fontSize: '12px',
-            }}
-            labelStyle={{ color: 'var(--text-secondary)', marginBottom: '4px' }}
-            formatter={(value: number | undefined, name: string | undefined) => {
-              const label = name === 'amount' ? '월 저축' : '누적';
-              return [`₩${formatNumber(value ?? 0)}`, label];
-            }}
-          />
-          <Bar
-            yAxisId="left"
-            dataKey="amount"
-            fill="var(--accent-mint)"
-            opacity={0.7}
-            radius={[4, 4, 0, 0]}
-            barSize={data.length > 6 ? 20 : 32}
-          />
-          <Line
-            yAxisId="right"
-            type="monotone"
-            dataKey="cumulative"
-            stroke="var(--accent-blue)"
-            strokeWidth={2}
-            dot={{ fill: 'var(--accent-blue)', r: 3 }}
-            activeDot={{ r: 5 }}
-          />
-        </ComposedChart>
-      </ResponsiveContainer>
+      <SavingsFlowChart data={chartData} />
       </div>
     </div>
   );

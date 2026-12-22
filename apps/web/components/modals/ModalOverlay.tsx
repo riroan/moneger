@@ -65,7 +65,7 @@ export default function ModalOverlay({
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className="relative w-full max-w-[520px] max-h-[92dvh] overflow-y-auto overflow-x-hidden bg-bg-card border border-b-0 border-[var(--border)] rounded-t-[24px] px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl outline-none animate-[slideUp_0.25s_ease-out] sm:w-[90%] sm:border-b sm:rounded-[24px] sm:p-8 sm:animate-[fadeIn_0.3s_ease-out]"
+        className="relative w-full max-w-[520px] max-h-[92dvh] overflow-y-auto overflow-x-hidden bg-bg-card border border-b-0 border-[var(--border)] rounded-t-[24px] px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl outline-none animate-[slideUp_0.25s_ease-out] sm:w-[90%] sm:border-b sm:rounded-[24px] sm:p-8 sm:animate-[fadeIn_0.2s_ease-out]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* 끌기 영역: 손잡이 + 제목 줄 (모바일만 동작) */}

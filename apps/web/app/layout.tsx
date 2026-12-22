@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Noto_Sans_KR, Space_Mono } from "next/font/google";
+import { Noto_Sans_KR } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { ToastProvider } from "@/contexts/ToastContext";
@@ -9,14 +9,12 @@ import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 const notoSansKR = Noto_Sans_KR({
   variable: "--font-noto-sans-kr",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  // weight를 적지 않으면 가변 폰트 — 굵기마다 따로 받던 조각(첫 화면 13개)이 한 벌로 준다
 });
 
-const spaceMono = Space_Mono({
-  variable: "--font-space-mono",
-  subsets: ["latin"],
-  weight: ["400", "700"],
-});
+// 첫 그림 전에: 고른 테마(라이트 사용자가 검은 화면을 먼저 보지 않게)와
+// '지난번 로그인' 표시(lib/client/session.ts — 홈이 랜딩 대신 앱 뼈대로 시작하게)
+const BOOT_SCRIPT = `try{var d=document.documentElement;if(localStorage.getItem('theme')==='light')d.setAttribute('data-theme','light');if(localStorage.getItem('moneger.session'))d.setAttribute('data-signed-in','')}catch(e){}`;
 
 export const metadata: Metadata = {
   title: "Moneger - 스마트한 가계부",
@@ -57,9 +55,10 @@ export default function RootLayout({
   return (
     <html lang="ko" suppressHydrationWarning>
       <body
-        className={`${notoSansKR.variable} ${spaceMono.variable} antialiased`}
+        className={`${notoSansKR.variable} antialiased`}
         suppressHydrationWarning
       >
+        <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
         <ThemeProvider>
           <ToastProvider>
             {children}

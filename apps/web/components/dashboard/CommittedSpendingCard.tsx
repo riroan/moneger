@@ -1,9 +1,10 @@
 'use client';
 
-import { memo, useState, useEffect, useCallback } from 'react';
+import { memo } from 'react';
 import { formatNumber } from '@/utils/formatters';
 import { MdEventRepeat } from 'react-icons/md';
 import { useAuthStore } from '@/stores';
+import { useApi } from '@/lib/client/api';
 
 interface CategoryBreakdown {
   name: string;
@@ -34,27 +35,7 @@ interface CommittedSpendingCardProps {
 
 function CommittedSpendingCard({ onManage }: CommittedSpendingCardProps) {
   const userId = useAuthStore((state) => state.userId);
-  const [data, setData] = useState<RecurringSummaryData | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  const fetchSummary = useCallback(async () => {
-    if (!userId) return;
-    try {
-      const res = await fetch(`/api/recurring/summary`);
-      const json = await res.json();
-      if (json.success) {
-        setData(json.data);
-      }
-    } catch {
-      // 에러 시 카드 미표시
-    } finally {
-      setIsLoading(false);
-    }
-  }, [userId]);
-
-  useEffect(() => {
-    fetchSummary();
-  }, [fetchSummary]);
+  const { data, isLoading } = useApi<RecurringSummaryData>(userId ? '/api/recurring/summary' : null);
 
   if (isLoading) {
     return (
@@ -99,7 +80,7 @@ function CommittedSpendingCard({ onManage }: CommittedSpendingCardProps) {
   })();
 
   return (
-    <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-[fadeIn_0.6s_ease-out_0.3s_backwards] p-4">
+    <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-[fadeIn_0.2s_ease-out] p-4">
       {/* 헤더 */}
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2">

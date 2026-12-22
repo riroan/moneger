@@ -110,23 +110,16 @@ describe('useCategoryStore', () => {
       expect(useCategoryStore.getState().categories).toEqual(mockSeedCategories);
     });
 
-    it('should seed categories when API returns success: false', async () => {
-      const mockSeedCategories = [
-        { id: 'cat-1', name: '식비', type: 'EXPENSE', color: '#EF4444', icon: '🍽️' },
-      ];
-
-      (global.fetch as jest.Mock)
-        .mockResolvedValueOnce({
-          json: async () => ({ success: false, data: null }),
-        })
-        .mockResolvedValueOnce({
-          json: async () => ({ success: true, data: mockSeedCategories }),
-        });
+    it('불러오기 실패를 카테고리 없음으로 읽고 기본값을 만들지 않는다', async () => {
+      (global.fetch as jest.Mock).mockResolvedValueOnce({
+        json: async () => ({ success: false, error: '서버 오류' }),
+      });
 
       await useCategoryStore.getState().fetchCategories('user-1');
 
-      expect(global.fetch).toHaveBeenCalledTimes(2);
-      expect(useCategoryStore.getState().categories).toEqual(mockSeedCategories);
+      expect(global.fetch).toHaveBeenCalledTimes(1);
+      expect(useCategoryStore.getState().categories).toEqual([]);
+      expect(useCategoryStore.getState().isLoading).toBe(false);
     });
 
     it('should handle fetch error', async () => {

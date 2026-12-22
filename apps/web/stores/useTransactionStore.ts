@@ -10,7 +10,6 @@ interface TransactionState {
   recentTransactions: TransactionWithCategory[];
   summary: TransactionSummary | null;
   todaySummary: TodaySummary | null;
-  lastMonthBalance: number;
   oldestTransactionDate: { year: number; month: number } | null;
 
   // 필터 상태
@@ -34,8 +33,9 @@ interface TransactionActions {
   setRecentTransactions: (transactions: TransactionWithCategory[]) => void;
   setSummary: (summary: TransactionSummary | null) => void;
   setTodaySummary: (summary: TodaySummary | null) => void;
-  setLastMonthBalance: (balance: number) => void;
   setOldestTransactionDate: (date: { year: number; month: number } | null) => void;
+  /** 로그아웃·계정 전환 */
+  resetData: () => void;
 
   // 필터 설정
   setFilterType: (type: FilterType) => void;
@@ -68,28 +68,31 @@ const initialFilterState = {
   isFilterOpen: false,
 };
 
+const initialLoadingState = {
+  isLoadingTransactions: true,
+  isLoadingSummary: true,
+  isLoadingTodaySummary: true,
+};
+
 export const useTransactionStore = create<TransactionStore>((set) => ({
   // 초기 데이터 상태
   recentTransactions: [],
   summary: null,
   todaySummary: null,
-  lastMonthBalance: 0,
   oldestTransactionDate: null,
 
   // 초기 필터 상태
   ...initialFilterState,
 
-  // 초기 로딩 상태
-  isLoadingTransactions: false,
-  isLoadingSummary: false,
-  isLoadingTodaySummary: false,
+  // 받기 전까지는 '로딩 중' — false로 시작하면 첫 화면이 ₩0이나 빈 목록으로 잠깐 보인다
+  ...initialLoadingState,
 
   // 데이터 설정 액션
   setRecentTransactions: (transactions) => set({ recentTransactions: transactions }),
   setSummary: (summary) => set({ summary }),
   setTodaySummary: (summary) => set({ todaySummary: summary }),
-  setLastMonthBalance: (balance) => set({ lastMonthBalance: balance }),
   setOldestTransactionDate: (date) => set({ oldestTransactionDate: date }),
+  resetData: () => set({ recentTransactions: [], summary: null, todaySummary: null, oldestTransactionDate: null, ...initialFilterState, ...initialLoadingState }),
 
   // 필터 설정 액션
   setFilterType: (type) => set({ filterType: type }),

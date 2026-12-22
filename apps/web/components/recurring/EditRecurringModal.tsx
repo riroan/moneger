@@ -27,7 +27,7 @@ interface EditRecurringModalProps {
   expense: RecurringExpense | null;
   onClose: () => void;
   onSave: () => void;
-  onDelete: (id: string) => void;
+  onDelete: (id: string) => Promise<boolean>;
 }
 
 export default function EditRecurringModal({ isOpen, userId, expense, onClose, onSave, onDelete }: EditRecurringModalProps) {
@@ -135,9 +135,9 @@ export default function EditRecurringModal({ isOpen, userId, expense, onClose, o
 
     setIsDeleting(true);
     try {
-      await onDelete(expense.id);
+      const deleted = await onDelete(expense.id);
       setIsDeleteConfirmOpen(false);
-      onClose();
+      if (deleted) onClose();
     } finally {
       setIsDeleting(false);
     }

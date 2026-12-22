@@ -1,4 +1,8 @@
 import { create } from 'zustand';
+import { clearApiCache } from '@/lib/client/api';
+import { clearSessionHint, readSessionHint, writeSessionHint } from '@/lib/client/session';
+import { useCategoryStore } from './useCategoryStore';
+import { useTransactionStore } from './useTransactionStore';
 
 interface AuthState {
   userId: string | null;
@@ -12,13 +16,31 @@ interface AuthState {
 
 interface AuthActions {
   setAuth: (auth: Partial<AuthState>) => void;
-  fetchSession: () => Promise<boolean>;
+  /**
+   * 세션 확인. 지난번 로그인 표시가 있으면 화면부터 열고 뒤에서 확인한다.
+   * 화면을 옮길 때마다 불려도 5분에 한 번만 서버에 묻는다(force면 항상).
+   */
+  fetchSession: (options?: { force?: boolean }) => Promise<boolean>;
   logout: () => Promise<void>;
 }
 
 type AuthStore = AuthState & AuthActions;
 
-export const useAuthStore = create<AuthStore>((set) => ({
+const SIGNED_OUT = { userId: null, userName: '', userEmail: '', isLoading: false } as const;
+const REVERIFY_MS = 5 * 60 * 1000;
+
+let verifiedAt = 0;
+let inflight: Promise<boolean> | null = null;
+
+/** 화면에 남은 앞 사람의 데이터를 지운다 */
+function dropUserData() {
+  verifiedAt = 0;
+  clearApiCache();
+  useTransactionStore.getState().resetData();
+  useCategoryStore.getState().setCategories([]);
+}
+
+export const useAuthStore = create<AuthStore>((set, get) => ({
   userId: null,
   userName: '',
   userEmail: '',
@@ -26,33 +48,67 @@ export const useAuthStore = create<AuthStore>((set) => ({
   googleLinked: false,
   isLoading: true,
 
-  setAuth: (auth) => set((state) => ({ ...state, ...auth })),
+  setAuth: (auth) => {
+    if (auth.userId !== undefined && auth.userId !== get().userId) dropUserData();
+    if (auth.userId) writeSessionHint({ userId: auth.userId, userName: auth.userName ?? get().userName });
+    set((state) => ({ ...state, ...auth }));
+  },
 
-  fetchSession: async () => {
-    try {
-      const res = await fetch('/api/auth/me');
-      if (!res.ok) {
-        set({ userId: null, userName: '', userEmail: '', isLoading: false });
+  fetchSession: async ({ force = false } = {}) => {
+    if (!force) {
+      if (get().userId && Date.now() - verifiedAt < REVERIFY_MS) return true;
+      if (inflight) return inflight;
+    }
+
+    if (!get().userId) {
+      const hint = readSessionHint();
+      if (hint) set({ userId: hint.userId, userName: hint.userName, isLoading: false });
+    }
+
+    const signOut = () => {
+      dropUserData();
+      clearSessionHint();
+      set(SIGNED_OUT);
+      return false;
+    };
+
+    const request = (async () => {
+      try {
+        const res = await fetch('/api/auth/me');
+        if (!res.ok) {
+          // 서버가 잠깐 아픈 것(5xx)과 로그아웃(401)은 다르다 — 보던 화면을 랜딩으로 바꾸지 않는다
+          if (res.status >= 500 && get().userId) return true;
+          return signOut();
+        }
+        const { data } = await res.json();
+        get().setAuth({
+          userId: data.user.id,
+          userName: data.user.name || '',
+          userEmail: data.user.email,
+          hasPassword: data.user.hasPassword,
+          googleLinked: data.user.googleLinked,
+          isLoading: false,
+        });
+        verifiedAt = Date.now();
+        return true;
+      } catch {
+        if (get().userId) return true;
+        set(SIGNED_OUT);
         return false;
       }
-      const { data } = await res.json();
-      set({
-        userId: data.user.id,
-        userName: data.user.name || '',
-        userEmail: data.user.email,
-        hasPassword: data.user.hasPassword,
-        googleLinked: data.user.googleLinked,
-        isLoading: false,
-      });
-      return true;
-    } catch {
-      set({ userId: null, userName: '', userEmail: '', isLoading: false });
-      return false;
+    })();
+    inflight = request;
+    try {
+      return await request;
+    } finally {
+      if (inflight === request) inflight = null;
     }
   },
 
   logout: async () => {
     await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
-    set({ userId: null, userName: '', userEmail: '', isLoading: false });
+    dropUserData();
+    clearSessionHint();
+    set(SIGNED_OUT);
   },
 }));

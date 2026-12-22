@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { peekApi, putApi } from '@/lib/client/api';
 import type { TransactionWithCategory } from '@/types';
 
 interface DateRange {
@@ -21,7 +22,6 @@ interface UseTransactionsProps {
   filterCategories: string[];
   searchKeyword: string;
   sortOrder: 'recent' | 'oldest' | 'expensive' | 'cheapest';
-  activeTab: 'dashboard' | 'transactions' | 'savings';
   dateRange: DateRange | null;
   amountRange: AmountRange | null;
   recurringFilter?: 'all' | 'only' | 'none';
@@ -35,162 +35,138 @@ export interface TransactionTotals {
   balance: number;
 }
 
+const NO_TRANSACTIONS: TransactionWithCategory[] = [];
+const PAGE_SIZE = 20;
+/** 저장 뒤 새로 받을 때 한 번에 되살리는 최대 건수 */
+const MAX_REFRESH = 200;
+
+interface TransactionPage {
+  data: TransactionWithCategory[];
+  nextCursor: string | null;
+  hasMore: boolean;
+  totals: TransactionTotals | null;
+}
+
 export function useTransactions({
   userId,
   filterType,
   filterCategories,
   searchKeyword,
   sortOrder,
-  activeTab,
   dateRange,
   amountRange,
   recurringFilter = 'all',
 }: UseTransactionsProps) {
-  const [allTransactions, setAllTransactions] = useState<TransactionWithCategory[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [nextCursor, setNextCursor] = useState<string | null>(null);
-  const [hasMore, setHasMore] = useState(true);
-  /** 필터 전체의 건수·합계 — 첫 페이지 요청 때 서버가 같이 준다 */
-  const [totals, setTotals] = useState<TransactionTotals | null>(null);
-  const abortControllerRef = useRef<AbortController | null>(null);
-
-  const fetchTransactions = useCallback(async (cursor?: string | null, reset?: boolean) => {
-    if (!userId) return;
-
-    // Cancel any in-flight request so its response can't clobber fresher state
-    abortControllerRef.current?.abort();
-    const controller = new AbortController();
-    abortControllerRef.current = controller;
-
-    setIsLoading(true);
-
-    try {
-      const params = new URLSearchParams({ limit: '20' });
-
-      if (cursor && !reset) {
-        params.append('cursor', cursor);
-      } else {
-        params.append('withTotals', 'true');
-      }
-
-      if (filterType === 'SAVINGS') {
-        params.append('savingsOnly', 'true');
-      } else if (filterType !== 'ALL') {
-        params.append('type', filterType);
-      } else {
-        // '전체'는 저축하기까지 — 홈 최근 내역에 보이는 저축이 여기엔 없고 합계에서도 빠져 있었다
-        params.append('includeSavings', 'true');
-      }
-
-      if (filterCategories.length > 0) {
-        filterCategories.forEach(catId => params.append('categoryId', catId));
-      }
-
-      if (searchKeyword.trim()) {
-        params.append('search', searchKeyword.trim());
-      }
-
-      params.append('sort', sortOrder);
-
-      if (dateRange) {
-        params.append('startYear', dateRange.startYear.toString());
-        params.append('startMonth', (dateRange.startMonth + 1).toString()); // 0-based to 1-based
-        params.append('endYear', dateRange.endYear.toString());
-        params.append('endMonth', (dateRange.endMonth + 1).toString()); // 0-based to 1-based
-      }
-
-      if (amountRange) {
-        if (amountRange.minAmount !== null) {
-          params.append('minAmount', amountRange.minAmount.toString());
-        }
-        if (amountRange.maxAmount !== null) {
-          params.append('maxAmount', amountRange.maxAmount.toString());
-        }
-      }
-
-      if (recurringFilter !== 'all') {
-        params.append('recurring', recurringFilter);
-      }
-
-      const response = await fetch(`/api/transactions?${params.toString()}`, { signal: controller.signal });
-      const data = await response.json();
-
-      if (data.success) {
-        if (data.totals) setTotals(data.totals);
-        if (reset) {
-          setAllTransactions(data.data);
-        } else {
-          setAllTransactions(prev => [...prev, ...data.data]);
-        }
-        setNextCursor(data.nextCursor);
-        setHasMore(data.hasMore);
-      }
-    } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') return;
-      console.error('Failed to fetch transactions:', error instanceof Error ? error.message : 'Unknown error');
-    } finally {
-      // Skip post-unmount/cancelled setState; ref check protects against superseded fetches
-      if (!controller.signal.aborted && abortControllerRef.current === controller) {
-        setIsLoading(false);
-        abortControllerRef.current = null;
-      }
-    }
-  }, [userId, filterType, filterCategories, searchKeyword, sortOrder, dateRange, amountRange, recurringFilter]);
-
-  const resetAndFetch = useCallback(() => {
-    setNextCursor(null);
-    setHasMore(true);
-    fetchTransactions(null, true);
-  }, [fetchTransactions]);
-
-  const loadMore = useCallback(() => {
-    if (hasMore && !isLoading && nextCursor) {
-      fetchTransactions(nextCursor);
-    }
-  }, [hasMore, isLoading, nextCursor, fetchTransactions]);
-
-  // 탭 활성화 시 초기 로드 — fires only when tab/user changes, not when list grows
+  // 검색어만 타자가 멈춘 뒤에 반영한다
+  const [search, setSearch] = useState(searchKeyword);
   useEffect(() => {
-    if (activeTab === 'transactions' && userId && allTransactions.length === 0) {
-      fetchTransactions(null, true);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab, userId]);
-
-  // 필터 변경 시 리셋 — only react to filter prop changes, not callback identity
-  useEffect(() => {
-    if (activeTab === 'transactions' && userId) {
-      resetAndFetch();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filterType, filterCategories, sortOrder, dateRange, amountRange, recurringFilter]);
-
-  // 검색어 디바운스 — debounce on search input, ignore callback identity
-  useEffect(() => {
-    if (activeTab !== 'transactions' || !userId) return;
-
-    const timer = setTimeout(() => {
-      resetAndFetch();
-    }, 300);
-
+    if (searchKeyword === search) return;
+    const timer = setTimeout(() => setSearch(searchKeyword), 300);
     return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchKeyword]);
+  }, [searchKeyword, search]);
 
-  // Abort the latest fetch on unmount
-  useEffect(() => {
-    return () => {
-      abortControllerRef.current?.abort();
-      abortControllerRef.current = null;
-    };
+  const params = new URLSearchParams({ sort: sortOrder });
+  if (filterType === 'SAVINGS') params.append('savingsOnly', 'true');
+  else if (filterType !== 'ALL') params.append('type', filterType);
+  // '전체'는 저축하기까지 — 홈 최근 내역에 보이는 저축이 여기엔 없고 합계에서도 빠져 있었다
+  else params.append('includeSavings', 'true');
+  filterCategories.forEach((id) => params.append('categoryId', id));
+  if (search.trim()) params.append('search', search.trim());
+  if (dateRange) {
+    // 화면은 0부터, 서버는 1부터 센다
+    params.append('startYear', String(dateRange.startYear));
+    params.append('startMonth', String(dateRange.startMonth + 1));
+    params.append('endYear', String(dateRange.endYear));
+    params.append('endMonth', String(dateRange.endMonth + 1));
+  }
+  if (amountRange && amountRange.minAmount !== null) params.append('minAmount', String(amountRange.minAmount));
+  if (amountRange && amountRange.maxAmount !== null) params.append('maxAmount', String(amountRange.maxAmount));
+  if (recurringFilter !== 'all') params.append('recurring', recurringFilter);
+  /** 조건이 같으면 같은 문자열 — 이것이 바뀔 때만 첫 페이지를 다시 받는다 */
+  const query = userId ? `/api/transactions?${params.toString()}` : null;
+
+  // 본 적 있는 조건이면 지난 목록으로 바로 시작한다
+  const [page, setPage] = useState<TransactionPage | undefined>(() => (query ? peekApi<TransactionPage>(query) : undefined));
+  const [shownQuery, setShownQuery] = useState(query);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const controllerRef = useRef<AbortController | null>(null);
+
+  const request = useCallback(async (url: string, onSuccess: (page: TransactionPage) => void) => {
+    // 앞 요청의 늦은 답이 새 목록을 덮지 않게 끊는다
+    controllerRef.current?.abort();
+    const controller = new AbortController();
+    controllerRef.current = controller;
+    setIsLoading(true);
+    try {
+      const response = await fetch(url, { signal: controller.signal });
+      const json = await response.json();
+      if (controller.signal.aborted) return;
+      if (!json.success) throw new Error(json.error || '내역을 불러오지 못했습니다');
+      setError(null);
+      onSuccess({ data: json.data, nextCursor: json.nextCursor ?? null, hasMore: !!json.hasMore, totals: json.totals ?? null });
+    } catch (cause) {
+      if (controller.signal.aborted) return;
+      setError(cause instanceof TypeError || !(cause instanceof Error) ? '인터넷 연결을 확인해주세요' : cause.message);
+    } finally {
+      if (controllerRef.current === controller) {
+        controllerRef.current = null;
+        setIsLoading(false);
+      }
+    }
   }, []);
 
+  const loadFirst = useCallback(
+    (limit: number) => {
+      if (!query) return;
+      void request(`${query}&limit=${limit}&withTotals=true`, (first) => {
+        putApi(query, first);
+        setPage(first);
+        setShownQuery(query);
+      });
+    },
+    [query, request]
+  );
+
+  useEffect(() => {
+    if (!query) return;
+    const cached = peekApi<TransactionPage>(query);
+    if (cached) {
+      setPage(cached);
+      setShownQuery(query);
+    }
+    loadFirst(Math.min(Math.max(cached?.data.length ?? 0, PAGE_SIZE), MAX_REFRESH));
+  }, [query, loadFirst]);
+
+  useEffect(() => () => controllerRef.current?.abort(), []);
+
+  const nextCursor = page?.nextCursor ?? null;
+  const hasMore = (page?.hasMore ?? false) && !error;
+  const isStale = shownQuery !== query;
+
+  const loadMore = useCallback(() => {
+    if (!query || !hasMore || isLoading || isStale || !nextCursor) return;
+    void request(`${query}&limit=${PAGE_SIZE}&cursor=${encodeURIComponent(nextCursor)}`, (next) =>
+      setPage((prev) => ({ ...next, data: [...(prev?.data ?? []), ...next.data], totals: prev?.totals ?? null }))
+    );
+  }, [query, hasMore, isLoading, isStale, nextCursor, request]);
+
+  // 저장·삭제 뒤: 불러와 둔 만큼 다시 받는다 — 20건으로 줄이면 보던 자리에서 위로 튕긴다
+  const loadedCount = page?.data.length ?? 0;
+  const refresh = useCallback(
+    () => loadFirst(Math.min(Math.max(loadedCount, PAGE_SIZE), MAX_REFRESH)),
+    [loadFirst, loadedCount]
+  );
+
   return {
-    transactions: allTransactions,
-    totals,
+    transactions: page?.data ?? NO_TRANSACTIONS,
+    totals: page?.totals ?? null,
     isLoading,
+    /** 조건을 바꿨고 새 결과를 기다리는 중 — 앞 목록을 흐리게 보여 준다 */
+    isStale,
+    error,
     hasMore,
     loadMore,
-    refresh: resetAndFetch,
+    refresh,
   };
 }

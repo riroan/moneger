@@ -1,84 +1,66 @@
 'use client';
 
-import { useEffect, useCallback, useRef } from 'react';
+import { useEffect, useCallback } from 'react';
 import { useAuthStore, useAppStore, useTransactionStore, useCategoryStore } from '@/stores';
+import { loadApi, peekApi } from '@/lib/client/api';
+import type { TransactionSummary } from '@/types';
 
-export function useDashboardData() {
+const summaryUrl = (year: number, month: number) => `/api/transactions/summary?year=${year}&month=${month}`;
+
+function isShowingMonth(year: number, month: number) {
+  const shown = useAppStore.getState().currentDate;
+  return shown.getFullYear() === year && shown.getMonth() + 1 === month;
+}
+
+/**
+ * 홈 데이터. load가 false면 불러오지 않고 refreshData만 준다 — 홈이 아닌 화면에서도 매번 홈 데이터를 받아 오고 있었다.
+ * 이미 받은 것이 있으면 그대로 보여 주면서 뒤에서 새로 받는다(로딩 표시는 처음 한 번만).
+ */
+export function useDashboardData({ load = true }: { load?: boolean } = {}) {
   const userId = useAuthStore((state) => state.userId);
   const currentDate = useAppStore((state) => state.currentDate);
   const setCategories = useCategoryStore((state) => state.setCategories);
-  const summaryDataKeyRef = useRef<string | null>(null);
-  const summaryInFlightKeyRef = useRef<string | null>(null);
 
-  const getSummaryKey = useCallback((date: Date) => {
-    return `${useAuthStore.getState().userId}:${date.getFullYear()}-${date.getMonth() + 1}`;
-  }, []);
-
-  const isActiveSummaryKey = useCallback((summaryKey: string) => {
-    return getSummaryKey(useAppStore.getState().currentDate) === summaryKey;
-  }, [getSummaryKey]);
-
-  // Initial data loading
+  // 홈에 들어올 때
   useEffect(() => {
-    if (!userId) {
-      summaryDataKeyRef.current = null;
-      summaryInFlightKeyRef.current = null;
-      return;
-    }
+    if (!userId || !load) return;
 
     const store = useTransactionStore.getState();
-    store.setIsLoadingTransactions(true);
-    store.setIsLoadingTodaySummary(true);
-    store.setIsLoadingSummary(true);
+    const isFirst = store.todaySummary === null;
+    if (isFirst) {
+      store.setIsLoadingTransactions(true);
+      store.setIsLoadingTodaySummary(true);
+    }
+    if (isFirst || store.summary === null) store.setIsLoadingSummary(true);
 
     const initialDate = useAppStore.getState().currentDate;
     const year = initialDate.getFullYear();
     const month = initialDate.getMonth() + 1;
-    const summaryKey = `${userId}:${year}-${month}`;
-    summaryInFlightKeyRef.current = summaryKey;
     let cancelled = false;
 
     const fetchInitialData = async () => {
       try {
         const response = await fetch(`/api/dashboard/bootstrap?year=${year}&month=${month}&recentLimit=10`);
         const bootstrapData = response.ok ? await response.json() : null;
-        if (cancelled) return;
-        if (!bootstrapData?.success) {
-          return;
-        }
+        if (cancelled || !bootstrapData?.success) return;
 
+        const { categories, oldestTransactionDate, recentTransactions, todaySummary, summary } = bootstrapData.data;
         const s = useTransactionStore.getState();
-        setCategories(bootstrapData.data.categories);
-
-        if (bootstrapData.data.oldestTransactionDate?.year && bootstrapData.data.oldestTransactionDate?.month) {
-          s.setOldestTransactionDate({
-            year: bootstrapData.data.oldestTransactionDate.year,
-            month: bootstrapData.data.oldestTransactionDate.month,
-          });
+        setCategories(categories);
+        if (oldestTransactionDate?.year && oldestTransactionDate?.month) {
+          s.setOldestTransactionDate({ year: oldestTransactionDate.year, month: oldestTransactionDate.month });
         }
-
-        s.setRecentTransactions(bootstrapData.data.recentTransactions);
-        s.setTodaySummary(bootstrapData.data.todaySummary);
-
-        if (isActiveSummaryKey(summaryKey)) {
-          s.setSummary(bootstrapData.data.summary);
-          s.setLastMonthBalance(bootstrapData.data.lastMonthBalance || 0);
-          summaryDataKeyRef.current = summaryKey;
-        }
+        s.setRecentTransactions(recentTransactions);
+        s.setTodaySummary(todaySummary);
+        if (isShowingMonth(year, month)) s.setSummary(summary);
       } catch (error) {
         console.error('Failed to fetch initial data:', error instanceof Error ? error.message : 'Unknown error');
       } finally {
         if (cancelled) return;
-        const shouldClearSummaryLoading = summaryInFlightKeyRef.current === summaryKey;
-        if (summaryInFlightKeyRef.current === summaryKey) {
-          summaryInFlightKeyRef.current = null;
-        }
         const s = useTransactionStore.getState();
         s.setIsLoadingTransactions(false);
         s.setIsLoadingTodaySummary(false);
-        if (shouldClearSummaryLoading) {
-          s.setIsLoadingSummary(false);
-        }
+        if (isShowingMonth(year, month)) s.setIsLoadingSummary(false);
       }
     };
 
@@ -86,58 +68,38 @@ export function useDashboardData() {
     return () => {
       cancelled = true;
     };
-  }, [userId, setCategories, isActiveSummaryKey]);
+  }, [userId, load, setCategories]);
 
-  // Summary data loading (when month changes)
+  // 달을 바꿀 때. 본 적 있는 달은 바로 보여 주고 뒤에서 갱신한다.
   useEffect(() => {
-    if (!userId) return;
+    if (!userId || !load) return;
 
-    const fetchSummary = async () => {
-      const year = currentDate.getFullYear();
-      const month = currentDate.getMonth() + 1;
-      const summaryKey = `${userId}:${year}-${month}`;
-      if (summaryDataKeyRef.current === summaryKey || summaryInFlightKeyRef.current === summaryKey) return;
+    let shownDate = useAppStore.getState().currentDate;
+    const showMonth = async (date: Date) => {
+      const year = date.getFullYear();
+      const month = date.getMonth() + 1;
+      const url = summaryUrl(year, month);
+      const cached = peekApi<TransactionSummary>(url);
+      const s = useTransactionStore.getState();
+      // 앞 달 숫자를 새 달 이름 아래 남겨 두지 않는다
+      s.setSummary(cached ?? null);
+      s.setIsLoadingSummary(!cached);
 
-      summaryInFlightKeyRef.current = summaryKey;
-      useTransactionStore.getState().setIsLoadingSummary(true);
-
-      try {
-        const lastMonth = new Date(currentDate);
-        lastMonth.setMonth(lastMonth.getMonth() - 1);
-
-        const [currentRes, lastRes] = await Promise.all([
-          fetch(`/api/transactions/summary?year=${year}&month=${month}`),
-          fetch(`/api/transactions/summary?year=${lastMonth.getFullYear()}&month=${lastMonth.getMonth() + 1}`),
-        ]);
-
-        const [currentData, lastData] = await Promise.all([
-          currentRes.ok ? currentRes.json() : null,
-          lastRes.ok ? lastRes.json() : null,
-        ]);
-
-        const s = useTransactionStore.getState();
-        if (currentData?.success && isActiveSummaryKey(summaryKey)) {
-          s.setSummary(currentData.data);
-          summaryDataKeyRef.current = summaryKey;
-        }
-
-        if (lastData?.success && isActiveSummaryKey(summaryKey)) {
-          s.setLastMonthBalance(lastData.data.summary.balance || 0);
-        }
-      } catch (error) {
-        console.error('Failed to fetch summary:', error instanceof Error ? error.message : 'Unknown error');
-      } finally {
-        if (summaryInFlightKeyRef.current === summaryKey) {
-          summaryInFlightKeyRef.current = null;
-          useTransactionStore.getState().setIsLoadingSummary(false);
-        }
-      }
+      await loadApi(url, { force: true });
+      if (!isShowingMonth(year, month)) return;
+      const fresh = peekApi<TransactionSummary>(url);
+      if (fresh) useTransactionStore.getState().setSummary(fresh);
+      useTransactionStore.getState().setIsLoadingSummary(false);
     };
 
-    fetchSummary();
-  }, [userId, currentDate, isActiveSummaryKey]);
+    return useAppStore.subscribe(({ currentDate: next }) => {
+      if (next.getTime() === shownDate.getTime()) return;
+      shownDate = next;
+      void showMonth(next);
+    });
+  }, [userId, load]);
 
-  // Refresh data function
+  // 내역을 더하고 고친 뒤
   const refreshData = useCallback(async () => {
     if (!userId) return;
 
@@ -147,7 +109,7 @@ export function useDashboardData() {
     try {
       const [recentRes, summaryRes, todayRes] = await Promise.all([
         fetch(`/api/transactions/recent?limit=10`),
-        fetch(`/api/transactions/summary?year=${year}&month=${month}`),
+        fetch(summaryUrl(year, month)),
         fetch(`/api/transactions/today`),
       ]);
 
@@ -163,7 +125,7 @@ export function useDashboardData() {
         s.setRecentTransactions(recentData.data);
       }
 
-      if (summaryData?.success) {
+      if (summaryData?.success && isShowingMonth(year, month)) {
         s.setSummary(summaryData.data);
       }
 

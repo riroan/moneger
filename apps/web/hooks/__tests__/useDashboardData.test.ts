@@ -56,7 +56,6 @@ describe('useDashboardData', () => {
       recentTransactions: [],
       summary: null,
       todaySummary: null,
-      lastMonthBalance: 0,
       oldestTransactionDate: null,
       isLoadingTransactions: false,
       isLoadingSummary: false,
@@ -77,7 +76,6 @@ describe('useDashboardData', () => {
               recentTransactions: [],
               todaySummary: null,
               summary: juneBootstrapSummary,
-              lastMonthBalance: 550,
             },
           })
         );

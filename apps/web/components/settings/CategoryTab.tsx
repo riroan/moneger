@@ -5,6 +5,7 @@ import { FaMoneyBillWave, FaCreditCard } from 'react-icons/fa';
 import { getIconComponent } from './constants';
 import { CATEGORY_LIMITS } from '@/lib/constants';
 import { pressable } from '@/lib/utils/pressable';
+import { ListSkeleton } from '@/components/common';
 
 interface CategoryTabProps {
   categories: Category[];
@@ -43,7 +44,7 @@ export default function CategoryTab({ categories, isLoading, onAddCategory, onEd
           </div>
 
           {isLoading ? (
-            <div className="text-center text-text-muted py-4 text-sm">로딩 중...</div>
+            <ListSkeleton rows={3} />
           ) : incomeCategories.length > 0 ? (
             <div className="flex flex-col gap-1.5">
               {incomeCategories.map((category) => {
@@ -89,7 +90,7 @@ export default function CategoryTab({ categories, isLoading, onAddCategory, onEd
           </div>
 
           {isLoading ? (
-            <div className="text-center text-text-muted py-4 text-sm">로딩 중...</div>
+            <ListSkeleton rows={3} />
           ) : expenseCategories.length > 0 ? (
             <div className="flex flex-col gap-1.5">
               {expenseCategories.map((category) => {

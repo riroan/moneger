@@ -1,13 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { FaPlus } from 'react-icons/fa';
 import { MdOutlineAccountBalance } from 'react-icons/md';
 import { formatCurrency } from '@moneger/shared';
 import { dateOnly, daysUntilMaturity, formatRemaining } from '@/lib/utils/loan';
 import type { Loan } from './types';
-import { SummaryHero } from '@/components/common';
+import { LoadError, PageSkeleton, SummaryHero } from '@/components/common';
+import { useApi } from '@/lib/client/api';
 
 const LoanFormModal = dynamic(() => import('./LoanFormModal'), { ssr: false });
 const LoanExtendModal = dynamic(() => import('./LoanExtendModal'), { ssr: false });
@@ -25,33 +26,14 @@ function maturityBadge(days: number): { text: string; className: string } {
 }
 
 export default function LoansTab() {
-  const [loans, setLoans] = useState<Loan[]>([]);
-  const [totalBalance, setTotalBalance] = useState(0);
-  const [isLoading, setIsLoading] = useState(true);
+  const { data, isLoading, error: loadError, refetch: fetchData } = useApi<{ loans: Loan[]; totalBalance: number }>('/api/loans');
+  const loans = data?.loans ?? [];
+  const totalBalance = data?.totalBalance ?? 0;
   const [formLoan, setFormLoan] = useState<Loan | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [extendLoan, setExtendLoan] = useState<Loan | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [error, setError] = useState('');
-
-  const fetchData = useCallback(async () => {
-    try {
-      const res = await fetch('/api/loans');
-      const json = await res.json();
-      if (json.success) {
-        setLoans(json.data.loans);
-        setTotalBalance(json.data.totalBalance);
-      }
-    } catch {
-      // ignore
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
 
   const handleDelete = async (id: string) => {
     setError('');
@@ -69,12 +51,13 @@ export default function LoansTab() {
     }
   };
 
-  if (isLoading) return null;
+  if (isLoading) return <PageSkeleton heroRows={1} rows={3} />;
+  if (!data) return <LoadError message={loadError ?? ''} onRetry={fetchData} />;
 
   const nearest = loans[0] ?? null; // 서버가 만기 임박순으로 내려준다
 
   return (
-    <div className="animate-[fadeIn_0.5s_ease-out]">
+    <div className="animate-[fadeIn_0.2s_ease-out]">
       <SummaryHero
         label="총 대출 잔액"
         value={formatCurrency(totalBalance)}

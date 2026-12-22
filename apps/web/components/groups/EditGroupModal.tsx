@@ -36,11 +36,12 @@ interface GroupSummary {
 interface EditGroupModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onEdit: (data: { id: string; name: string; description?: string; icon?: string; color?: string }) => void;
+  onEdit: (data: { id: string; name: string; description?: string; icon?: string; color?: string }) => Promise<boolean>;
   group: GroupSummary;
 }
 
 export default function EditGroupModal({ isOpen, onClose, onEdit, group }: EditGroupModalProps) {
+  const [isSaving, setIsSaving] = useState(false);
   const [name, setName] = useState(group.name);
   const [description, setDescription] = useState(group.description || '');
   const [selectedIcon, setSelectedIcon] = useState(group.icon || 'folder');
@@ -52,16 +53,18 @@ export default function EditGroupModal({ isOpen, onClose, onEdit, group }: EditG
 
   if (!isOpen) return null;
 
-  const handleSubmit = () => {
-    if (!name.trim()) return;
-    onEdit({
+  const handleSubmit = async () => {
+    if (!name.trim() || isSaving) return;
+    setIsSaving(true);
+    const saved = await onEdit({
       id: group.id,
       name: name.trim(),
       description: description.trim() || undefined,
       icon: selectedIcon,
       color: selectedColor,
     });
-    onClose();
+    setIsSaving(false);
+    if (saved) onClose(); // 실패하면 입력을 남겨 둔다
   };
 
 
@@ -153,7 +156,7 @@ export default function EditGroupModal({ isOpen, onClose, onEdit, group }: EditG
           </button>
           <button
             onClick={handleSubmit}
-            disabled={!name.trim()}
+            disabled={!name.trim() || isSaving}
             className="flex-1 py-3 rounded-xl bg-accent-blue text-white text-sm font-medium cursor-pointer hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
           >
             저장

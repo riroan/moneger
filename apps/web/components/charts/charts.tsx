@@ -1,0 +1,521 @@
+'use client';
+
+/**
+ * recharts를 쓰는 그림은 모두 이 파일에 둔다.
+ * 화면마다 따로 import하면 번들러가 recharts(압축 110KB)를 화면 수만큼 복제해, 자산 → 분석으로 옮길 때마다 새로 받았다.
+ * 화면에서는 여기 말고 '@/components/charts'(지연 로딩)를 import한다.
+ */
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ComposedChart,
+  Line,
+  LineChart,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
+import type { AnalyticsResult } from '@/lib/services/analytics.service';
+import { formatNumber } from '@/utils/formatters';
+
+// DESIGN.md accent tokens — CSS 변수라 라이트 모드 재정의를 함께 받는다
+const COLOR_MINT = 'var(--accent-mint)';
+const COLOR_CORAL = 'var(--accent-coral)';
+const COLOR_BLUE = 'var(--accent-blue)';
+const COLOR_PURPLE = 'var(--accent-purple)';
+const COLOR_YELLOW = 'var(--accent-yellow)';
+
+const COLORS = {
+  cash: '#60a5fa',
+  investment: '#8b7cf6',
+  savings: '#24b383',
+  other: '#9a9a92',
+  expense: '#e45f38',
+  trend: '#38bdf8',
+};
+
+// 카테고리 fallback 색상 팔레트
+const CATEGORY_FALLBACK_COLORS = ['#60a5fa', '#f472b6', '#fb923c', '#a78bfa', '#34d399', '#facc15'];
+
+const tooltipStyle = {
+  backgroundColor: 'var(--bg-card)',
+  border: '1px solid var(--border)',
+  borderRadius: '10px',
+  color: 'var(--text-primary)',
+  fontSize: '12px',
+};
+
+/** 기본값(1.5초)은 숫자를 보러 온 사람을 기다리게 한다. 동작 줄이기 설정이면 recharts가 스스로 끈다 */
+const DRAW = { animationDuration: 400 } as const;
+
+function money(value: number): string {
+  return formatCurrency(Math.round(value));
+}
+
+/** 축 눈금: 1,600만 / 1.2억. 만 단위로만 쓰면 '12000만'처럼 길어져 축 폭을 넘고 앞자리가 잘린다 */
+function axisMoney(value: number): string {
+  const abs = Math.abs(value);
+  const sign = value < 0 ? '-' : '';
+  if (abs >= 100000000) return `${sign}${Number((abs / 100000000).toFixed(abs >= 10000000000 ? 0 : 1)).toLocaleString('ko-KR')}억`;
+  if (abs >= 10000) return `${sign}${Math.round(abs / 10000).toLocaleString('ko-KR')}만`;
+  return `${sign}${Math.round(abs).toLocaleString('ko-KR')}`;
+}
+
+function formatXAxisLabel(label: string, isMobile: boolean) {
+  if (!isMobile) return label;
+  const match = label.match(/(\d{4})년 (\d+)월/);
+  if (!match) return label;
+  const yy = match[1].slice(2);
+  const mm = match[2].padStart(2, '0');
+  return `${yy}-${mm}`;
+}
+
+function dayLabel(date: string): string {
+  const [, , day] = date.split('-');
+  return `${Number(day)}일`;
+}
+
+function linearRegression(points: { x: number; y: number }[]): { slope: number; intercept: number } | null {
+  const n = points.length;
+  if (n < 2) return null;
+  const sumX = points.reduce((sum, p) => sum + p.x, 0);
+  const sumY = points.reduce((sum, p) => sum + p.y, 0);
+  const sumXY = points.reduce((sum, p) => sum + p.x * p.y, 0);
+  const sumXX = points.reduce((sum, p) => sum + p.x * p.x, 0);
+  const denominator = n * sumXX - sumX * sumX;
+  if (denominator === 0) return null;
+  const slope = (n * sumXY - sumX * sumY) / denominator;
+  const intercept = (sumY - slope * sumX) / n;
+  return { slope, intercept };
+}
+
+/**
+ * 구성비 표시용. 비율은 양수 항목 합계 기준으로 다시 계산한다 — 현금(가계부 잔액)이 마이너스면
+ * 스냅샷 비율(총자산 기준)이 '현금 -142%, 기타 135%'처럼 100%를 넘어 막대도 읽을 수 없었다.
+ * 마이너스 항목은 비율 0 + negative 표시(막대에서 빠지고 범례에 '제외'). 음수가 없으면 결과는 이전과 같다.
+ */
+export function MonthlyFlowChart({
+  data,
+  monthlyTarget,
+  isMobile,
+}: {
+  data: { label: string; 수입: number; 지출: number; 저축: number; 순저축: number }[];
+  monthlyTarget: number | null;
+  isMobile: boolean;
+}) {
+  return (
+    <ResponsiveContainer width="100%" height="100%">
+      <ComposedChart data={data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
+        <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+        <XAxis dataKey="label" tickFormatter={(label) => formatXAxisLabel(label, isMobile)} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
+        <YAxis yAxisId="amount" tickFormatter={axisMoney} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} width={64} />
+        <Tooltip
+          formatter={(value, name) => [`₩${formatNumber(Number(value) || 0)}`, String(name)]}
+          contentStyle={tooltipStyle}
+        />
+        {monthlyTarget != null && (
+          <ReferenceLine yAxisId="amount" y={monthlyTarget} stroke={COLOR_YELLOW} strokeDasharray="4 3" strokeWidth={1.5} />
+        )}
+        <Bar {...DRAW} yAxisId="amount" dataKey="수입"   fill={COLOR_MINT}   radius={[4,4,0,0]} maxBarSize={28} />
+        <Bar {...DRAW} yAxisId="amount" dataKey="지출"   fill={COLOR_CORAL}  radius={[4,4,0,0]} maxBarSize={28} />
+        <Bar {...DRAW} yAxisId="amount" dataKey="저축"   fill={COLOR_BLUE}   radius={[4,4,0,0]} maxBarSize={28} />
+        <Line {...DRAW} yAxisId="amount" type="monotone" dataKey="순저축" stroke={COLOR_PURPLE} strokeWidth={2} strokeDasharray="5 4" dot={{ r: 3, fill: COLOR_PURPLE }} />
+      </ComposedChart>
+    </ResponsiveContainer>
+  );
+}
+
+export function WeekdayChart({ data }: { data: AnalyticsResult['dowPattern'] }) {
+  return (
+    <ResponsiveContainer width="100%" height="100%">
+      <ComposedChart data={data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
+        <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+        <XAxis dataKey="day" tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
+        <YAxis tickFormatter={axisMoney} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} width={64} />
+        <Tooltip
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          formatter={((v: any, n: string) => [`₩${formatNumber(Number(v) || 0)}`, n]) as any}
+          contentStyle={tooltipStyle}
+          itemStyle={{ color: 'var(--text-primary)' }}
+        />
+        <Bar {...DRAW} dataKey="amount" name="지출" radius={[4, 4, 0, 0]} maxBarSize={40}>
+          {data.map((entry) => (
+            <Cell
+              key={entry.day}
+              fill={entry.day === '토' || entry.day === '일' ? COLOR_CORAL : COLOR_BLUE}
+            />
+          ))}
+        </Bar>
+      </ComposedChart>
+    </ResponsiveContainer>
+  );
+}
+
+export function CategoryTrendsChart({ trends, isMobile }: { trends: AnalyticsResult['categoryTrends']; isMobile: boolean }) {
+  return (
+    <ResponsiveContainer width="100%" height="100%">
+      <ComposedChart data={trends.data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
+        <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+        <XAxis dataKey="label" tickFormatter={(label) => formatXAxisLabel(label, isMobile)} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} padding={{ left: 24, right: 24 }} />
+        <YAxis tickFormatter={axisMoney} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} width={64} />
+        <Tooltip
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          formatter={((v: any, n: string) => [`₩${formatNumber(Number(v) || 0)}`, n]) as any}
+          contentStyle={tooltipStyle}
+        />
+        {trends.categories.map((cat, i) => (
+          <Line {...DRAW}
+            key={cat.id}
+            type="monotone"
+            dataKey={cat.name}
+            stroke={cat.color ?? CATEGORY_FALLBACK_COLORS[i % CATEGORY_FALLBACK_COLORS.length]}
+            strokeWidth={2}
+            dot={{ r: 3, fill: cat.color ?? CATEGORY_FALLBACK_COLORS[i % CATEGORY_FALLBACK_COLORS.length] }}
+            activeDot={{ r: 4 }}
+          />
+        ))}
+        {trends.data.some((d) => '기타' in d) && (
+          <Line {...DRAW} type="monotone" dataKey="기타" stroke="var(--text-muted)" strokeWidth={1.5} strokeDasharray="4 3" dot={{ r: 2 }} />
+        )}
+      </ComposedChart>
+    </ResponsiveContainer>
+  );
+}
+
+export function SavingsFlowChart({ data }: { data: { label: string; amount: number; cumulative: number }[] }) {
+  return (
+    <ResponsiveContainer width="100%" height="100%">
+      <ComposedChart data={data} margin={{ top: 5, right: 2, left: 2, bottom: 5 }}>
+        <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.3} />
+        <XAxis
+          dataKey="label"
+          tick={{ fontSize: 12, fill: 'var(--text-muted)' }}
+          axisLine={{ stroke: 'var(--border)' }}
+          tickLine={false}
+        />
+        <YAxis
+          yAxisId="left"
+          width={44}
+          tick={{ fontSize: 12, fill: 'var(--accent-mint)' }}
+          axisLine={false}
+          tickLine={false}
+          tickFormatter={axisMoney}
+        />
+        <YAxis
+          yAxisId="right"
+          orientation="right"
+          width={44}
+          tick={{ fontSize: 12, fill: 'var(--accent-blue)' }}
+          axisLine={false}
+          tickLine={false}
+          tickFormatter={axisMoney}
+        />
+        <Tooltip
+          contentStyle={tooltipStyle}
+          labelStyle={{ color: 'var(--text-secondary)', marginBottom: '4px' }}
+          formatter={(value: number | undefined, name: string | undefined) => {
+            const label = name === 'amount' ? '월 저축' : '누적';
+            return [`₩${formatNumber(value ?? 0)}`, label];
+          }}
+        />
+        <Bar {...DRAW}
+          yAxisId="left"
+          dataKey="amount"
+          fill="var(--accent-mint)"
+          opacity={0.7}
+          radius={[4, 4, 0, 0]}
+          barSize={data.length > 6 ? 20 : 32}
+        />
+        <Line {...DRAW}
+          yAxisId="right"
+          type="monotone"
+          dataKey="cumulative"
+          stroke="var(--accent-blue)"
+          strokeWidth={2}
+          dot={{ fill: 'var(--accent-blue)', r: 3 }}
+          activeDot={{ r: 5 }}
+        />
+      </ComposedChart>
+    </ResponsiveContainer>
+  );
+}
+
+export function YearFlowChart({ data }: { data: object[] }) {
+  return (
+    <ResponsiveContainer width="100%" height="100%">
+      {/* 12개월 × 3계열을 막대로 그리면 모바일에서 막대가 실선처럼 가늘어진다 → 곡선 3개로 흐름을 본다 */}
+      <LineChart data={data} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+        <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
+        <XAxis
+          dataKey="label"
+          interval={0}
+          tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
+          axisLine={false}
+          tickLine={false}
+        />
+        <YAxis
+          tickFormatter={axisMoney}
+          tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
+          axisLine={false}
+          tickLine={false}
+          width={60}
+        />
+        <Tooltip
+          cursor={{ stroke: 'var(--border)' }}
+          contentStyle={tooltipStyle}
+          formatter={(value, name) => [formatCurrency(Number(value ?? 0)), String(name)]}
+        />
+        {/* 아직 오지 않은 달은 null이라 선이 거기서 끊긴다(connectNulls 기본 false) — 0으로 떨어지지 않게 */}
+        {[
+          ['수입', COLOR_MINT],
+          ['지출', COLOR_CORAL],
+          ['저축', COLOR_BLUE],
+        ].map(([key, color]) => (
+          <Line {...DRAW}
+            key={key}
+            type="monotone"
+            dataKey={key}
+            stroke={color}
+            strokeWidth={2}
+            dot={{ r: 2.5, fill: color, strokeWidth: 0 }}
+            activeDot={{ r: 4, stroke: color, strokeWidth: 2, fill: 'var(--bg-card)' }}
+          />
+        ))}
+      </LineChart>
+    </ResponsiveContainer>
+  );
+}
+
+export function AssetDeltaChart({ data }: { data: { label: string; delta: number }[] }) {
+  return (
+    <ResponsiveContainer width="100%" height="100%">
+      <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+        <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
+        <XAxis
+          dataKey="label"
+          tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
+          axisLine={false}
+          tickLine={false}
+        />
+        <YAxis
+          tickFormatter={axisMoney}
+          tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
+          axisLine={false}
+          tickLine={false}
+          width={56}
+        />
+        <Tooltip
+          cursor={{ fill: 'var(--bg-card-hover)' }}
+          contentStyle={tooltipStyle}
+          // Bar에 fill이 없고 Cell로만 색을 주면 항목 색이 비어 Recharts 기본 #000이 된다 → 다크 모드에서 묻힘
+          itemStyle={{ color: 'var(--text-primary)' }}
+          formatter={(value) => [formatSignedCurrency(Number(value ?? 0)), '증감']}
+        />
+        <ReferenceLine y={0} stroke="var(--border)" />
+        <Bar {...DRAW} dataKey="delta" radius={[4, 4, 0, 0]} maxBarSize={36}>
+          {data.map((row) => (
+            <Cell key={row.label} fill={row.delta >= 0 ? COLOR_MINT : COLOR_CORAL} />
+          ))}
+        </Bar>
+      </BarChart>
+    </ResponsiveContainer>
+  );
+}
+
+export interface AssetTrendSnapshot {
+  month: string;
+  cashKrw: number;
+  investmentKrw: number;
+  savingsKrw: number;
+  otherKrw: number;
+  totalAssetKrw: number;
+}
+
+export function AssetTrendChart({ snapshots }: { snapshots: AssetTrendSnapshot[] }) {
+  const chartData = snapshots.map((snapshot) => ({
+    label: `${Number(snapshot.month.split('-')[1])}월`,
+    현금: snapshot.cashKrw,
+    투자: snapshot.investmentKrw,
+    저축: snapshot.savingsKrw,
+    기타: snapshot.otherKrw,
+    총자산: snapshot.totalAssetKrw,
+  }));
+
+  return (
+    <ResponsiveContainer width="100%" height="100%">
+      <AreaChart data={chartData} margin={{ top: 12, right: 10, left: 0, bottom: 0 }}>
+        <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
+        <XAxis dataKey="label" tick={{ fill: 'var(--text-muted)', fontSize: 12 }} axisLine={false} tickLine={false} tickMargin={8} />
+        <YAxis tickFormatter={axisMoney} tick={{ fill: 'var(--text-muted)', fontSize: 12 }} axisLine={false} tickLine={false} width={56} />
+        <Tooltip
+          contentStyle={tooltipStyle}
+          formatter={(value, name) => [money(Number(value ?? 0)), String(name)]}
+        />
+        <Area {...DRAW} type="monotone" dataKey="현금" stackId="asset" stroke={COLORS.cash} fill={COLORS.cash} fillOpacity={0.55} />
+        <Area {...DRAW} type="monotone" dataKey="투자" stackId="asset" stroke={COLORS.investment} fill={COLORS.investment} fillOpacity={0.55} />
+        <Area {...DRAW} type="monotone" dataKey="저축" stackId="asset" stroke={COLORS.savings} fill={COLORS.savings} fillOpacity={0.55} />
+        <Area {...DRAW} type="monotone" dataKey="기타" stackId="asset" stroke={COLORS.other} fill={COLORS.other} fillOpacity={0.45} />
+      </AreaChart>
+    </ResponsiveContainer>
+  );
+}
+
+interface DailyExpensePoint {
+  day: number;
+  cumulativeAmount: number;
+  budgetPaceKrw: number | null;
+}
+
+export function ExpenseCumulativeChart({ data, hasBudget }: { data: DailyExpensePoint[]; hasBudget: boolean }) {
+  const trend = linearRegression(data.map((point) => ({ x: point.day, y: point.cumulativeAmount })));
+  const chartData = data.map((point) => ({
+    label: `${point.day}일`,
+    spent: point.cumulativeAmount,
+    pace: point.budgetPaceKrw,
+    trend: trend ? Math.max(0, trend.slope * point.day + trend.intercept) : undefined,
+  }));
+  const firstPoint = data[0];
+  const lastPoint = data[data.length - 1];
+  const ariaLabel =
+    firstPoint && lastPoint
+      ? `일별 누적 소비 그래프. ${firstPoint.day}일 ${money(firstPoint.cumulativeAmount)}에서 ${lastPoint.day}일 ${money(lastPoint.cumulativeAmount)}`
+      : '일별 누적 소비 그래프';
+
+  return (
+    <div className="h-full" role="img" aria-label={ariaLabel}>
+      <ResponsiveContainer width="100%" height="100%">
+        <ComposedChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <defs>
+            <linearGradient id="expenseCumulativeGradient" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0%" stopColor={COLORS.expense} stopOpacity={0.34} />
+              <stop offset="100%" stopColor={COLORS.expense} stopOpacity={0.04} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
+          <XAxis
+            dataKey="label"
+            tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
+            axisLine={false}
+            tickLine={false}
+            minTickGap={16}
+          />
+          <YAxis
+            tickFormatter={axisMoney}
+            tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
+            axisLine={false}
+            tickLine={false}
+            width={56}
+            domain={[0, 'dataMax']}
+          />
+          <Tooltip
+            contentStyle={tooltipStyle}
+	            formatter={(value, name) => [
+	              money(Number(value ?? 0)),
+	              name === 'pace' ? '고정비 반영 페이스' : name === 'trend' ? '선형 추세선' : '누적 소비',
+	            ]}
+          />
+          <Area {...DRAW}
+            type="monotone"
+            dataKey="spent"
+            name="spent"
+            stroke={COLORS.expense}
+            strokeWidth={2.5}
+            fill="url(#expenseCumulativeGradient)"
+            dot={data.length === 1 ? { r: 4, fill: COLORS.expense, strokeWidth: 0 } : false}
+            activeDot={{ r: 5, stroke: COLORS.expense, strokeWidth: 2, fill: 'var(--bg-card)' }}
+          />
+          {hasBudget && (
+            <Line {...DRAW}
+              type="linear"
+              dataKey="pace"
+              name="pace"
+              stroke="var(--accent-yellow)"
+              strokeWidth={1.8}
+              strokeDasharray="5 4"
+              dot={false}
+              activeDot={{ r: 4, stroke: 'var(--accent-yellow)', strokeWidth: 2, fill: 'var(--bg-card)' }}
+            />
+          )}
+          {trend && (
+            <Line {...DRAW}
+              type="linear"
+              dataKey="trend"
+              name="trend"
+              stroke={COLORS.trend}
+              strokeWidth={1.8}
+              strokeDasharray="2 3"
+              dot={false}
+              activeDot={{ r: 4, stroke: COLORS.trend, strokeWidth: 2, fill: 'var(--bg-card)' }}
+            />
+          )}
+        </ComposedChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+export function InvestmentBalanceChart({ data }: { data: { date: string; totalEquityKrw: number }[] }) {
+  const chartData = data.map((point) => ({
+    date: point.date,
+    label: dayLabel(point.date),
+    value: point.totalEquityKrw,
+  }));
+  const firstPoint = data[0];
+  const lastPoint = data[data.length - 1];
+  const ariaLabel =
+    firstPoint && lastPoint
+      ? `투자 잔고 변화 그래프. ${firstPoint.date} ${money(firstPoint.totalEquityKrw)}에서 ${lastPoint.date} ${money(lastPoint.totalEquityKrw)}`
+      : '투자 잔고 변화 그래프';
+
+  return (
+    <div className="h-full" role="img" aria-label={ariaLabel}>
+      <ResponsiveContainer width="100%" height="100%">
+        <AreaChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <defs>
+            <linearGradient id="investmentBalanceGradient" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0%" stopColor={COLORS.investment} stopOpacity={0.38} />
+              <stop offset="100%" stopColor={COLORS.investment} stopOpacity={0.04} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
+          <XAxis
+            dataKey="label"
+            tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
+            axisLine={false}
+            tickLine={false}
+            minTickGap={16}
+          />
+          <YAxis
+            tickFormatter={axisMoney}
+            tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
+            axisLine={false}
+            tickLine={false}
+            width={56}
+            domain={['dataMin', 'dataMax']}
+          />
+          <Tooltip
+            contentStyle={tooltipStyle}
+            formatter={(value) => [money(Number(value ?? 0)), '투자 잔고']}
+          />
+          <Area {...DRAW}
+            type="monotone"
+            dataKey="value"
+            name="투자 잔고"
+            stroke={COLORS.investment}
+            strokeWidth={2.5}
+            fill="url(#investmentBalanceGradient)"
+            dot={data.length === 1 ? { r: 4, fill: COLORS.investment, strokeWidth: 0 } : false}
+            activeDot={{ r: 5, stroke: COLORS.investment, strokeWidth: 2, fill: 'var(--bg-card)' }}
+          />
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}

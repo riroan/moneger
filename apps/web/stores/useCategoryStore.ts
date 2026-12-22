@@ -27,7 +27,8 @@ export const useCategoryStore = create<CategoryStore>((set) => ({
       const response = await fetch(`/api/categories?userId=${userId}`);
       const data = await response.json();
 
-      if (data.success && data.data.length > 0) {
+      if (!data.success) return; // 불러오기 실패를 '카테고리 없음'으로 읽고 기본값을 만들지 않는다
+      if (data.data.length > 0) {
         set({ categories: data.data });
       } else {
         // 카테고리가 없으면 기본 카테고리 생성

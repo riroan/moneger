@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { YearFlowChart } from '@/components/charts';
 import { MdBarChart, MdEmojiEvents, MdInsights, MdCategory, MdPayments, MdSavings, MdShowChart } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { useAppStore } from '@/stores';
@@ -10,6 +10,8 @@ import { getGoalIcon } from '@/components/savings/constants';
 import type { YearReviewCategory, YearReviewResult } from '@/lib/services/year-review.service';
 import { MdChevronLeft } from 'react-icons/md';
 import { MdChevronRight } from 'react-icons/md';
+import { useApi } from '@/lib/client/api';
+import { LoadError, PageSkeleton } from '@/components/common';
 
 const COLOR_INCOME = 'var(--accent-mint)';
 const COLOR_EXPENSE = 'var(--accent-coral)';
@@ -129,15 +131,6 @@ function Highlight({ label, value, sub }: { label: string; value: string; sub?: 
   );
 }
 
-/** 차트 축 눈금: `1,600만` / `1.2억` */
-function axisMoney(value: number): string {
-  const abs = Math.abs(value);
-  const sign = value < 0 ? '-' : '';
-  if (abs >= 100000000) return `${sign}${Number((abs / 100000000).toFixed(1))}억`;
-  if (abs >= 10000) return `${sign}${Math.round(abs / 10000).toLocaleString('ko-KR')}만`;
-  return `${sign}${Math.round(abs)}`;
-}
-
 function formatShortDate(iso: string): string {
   // 서버가 UTC로 준다. 표시만 KST로.
   const kst = new Date(new Date(iso).getTime() + 9 * 60 * 60 * 1000);
@@ -148,35 +141,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
   const isMobile = useAppStore((state) => state.isMobile);
   const thisYear = new Date().getFullYear();
   const [year, setYear] = useState(thisYear);
-  const [data, setData] = useState<YearReviewResult | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!userId) return;
-    let cancelled = false;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- loading/error reset for fetch
-    setLoading(true);
-    setError(null);
-
-    fetch(`/api/analytics/year?year=${year}`)
-      .then((res) => res.json())
-      .then((res) => {
-        if (cancelled) return;
-        if (res.success) setData(res.data);
-        else setError(res.error ?? '데이터를 불러오지 못했습니다');
-      })
-      .catch(() => {
-        if (!cancelled) setError('데이터를 불러오지 못했습니다');
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [userId, year]);
+  const { data = null, isLoading, isStale, error, refetch } = useApi<YearReviewResult>(userId ? `/api/analytics/year?year=${year}` : null, { keepPrevious: true });
 
   const isEmpty = data !== null && data.highlights.transactionCount === 0;
   const period = data && data.isCurrentYear ? `1–${data.endMonth}월` : '1–12월';
@@ -192,7 +157,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
     : [];
 
   return (
-    <div className="space-y-4 animate-[fadeIn_0.5s_ease-out]">
+    <div className="space-y-4 animate-[fadeIn_0.2s_ease-out]">
       {/* 모바일은 두 줄: 제목 / 이동 컨트롤. 한 줄에 몰면 글자가 큰 기기에서 제목이 잘린다 */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="hidden sm:flex items-center gap-3">
@@ -230,20 +195,16 @@ export default function YearReviewPage({ userId }: { userId: string }) {
         </div>
       </div>
 
-      {error && (
-        <div className="rounded-lg border border-accent-coral/30 bg-accent-coral/10 px-4 py-3 text-sm text-accent-coral">
-          {error}
-        </div>
-      )}
-
-      {loading && !data ? (
-        <div className="h-[220px] animate-pulse rounded-[16px] bg-bg-secondary sm:rounded-[20px]" />
-      ) : !data ? null : isEmpty ? (
+      {isLoading ? (
+        <PageSkeleton heroRows={3} rows={3} />
+      ) : !data ? (
+        <LoadError message={error ?? ''} onRetry={refetch} />
+      ) : isEmpty ? (
         <section className={CARD}>
           <p className="py-10 text-center text-sm text-text-muted">{year}년에 기록된 거래가 없습니다</p>
         </section>
       ) : (
-        <div className={`space-y-4 transition-opacity ${loading ? 'opacity-60' : ''}`}>
+        <div className={`space-y-4 transition-opacity ${isStale ? 'opacity-60' : ''}`}>
           {/* ① 총계 */}
           <section className={CARD}>
             <div className="flex items-baseline justify-between gap-2">
@@ -307,53 +268,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
               월별 흐름
             </h2>
             <div className="mt-4 h-[200px] min-w-0 sm:h-[260px]">
-              <ResponsiveContainer width="100%" height="100%">
-                {/* 12개월 × 3계열을 막대로 그리면 모바일에서 막대가 실선처럼 가늘어진다 → 곡선 3개로 흐름을 본다 */}
-                <LineChart data={chartData} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
-                  <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
-                  <XAxis
-                    dataKey="label"
-                    interval={0}
-                    tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    tickFormatter={axisMoney}
-                    tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
-                    axisLine={false}
-                    tickLine={false}
-                    width={60}
-                  />
-                  <Tooltip
-                    cursor={{ stroke: 'var(--border)' }}
-                    contentStyle={{
-                      backgroundColor: 'var(--bg-card)',
-                      border: '1px solid var(--border)',
-                      borderRadius: '8px',
-                      color: 'var(--text-primary)',
-                      fontSize: '12px',
-                    }}
-                    formatter={(value, name) => [formatCurrency(Number(value ?? 0)), String(name)]}
-                  />
-                  {/* 아직 오지 않은 달은 null이라 선이 거기서 끊긴다(connectNulls 기본 false) — 0으로 떨어지지 않게 */}
-                  {[
-                    ['수입', COLOR_INCOME],
-                    ['지출', COLOR_EXPENSE],
-                    ['저축', COLOR_SAVINGS],
-                  ].map(([key, color]) => (
-                    <Line
-                      key={key}
-                      type="monotone"
-                      dataKey={key}
-                      stroke={color}
-                      strokeWidth={2}
-                      dot={{ r: 2.5, fill: color, strokeWidth: 0 }}
-                      activeDot={{ r: 4, stroke: color, strokeWidth: 2, fill: 'var(--bg-card)' }}
-                    />
-                  ))}
-                </LineChart>
-              </ResponsiveContainer>
+              <YearFlowChart data={chartData} />
             </div>
             <div className="mt-3 flex items-center justify-center gap-4 text-xs text-text-muted">
               {[

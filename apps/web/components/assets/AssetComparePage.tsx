@@ -437,7 +437,7 @@ export default function AssetComparePage({ userId }: { userId: string }) {
 
   if (monthsError) {
     return (
-      <div className="space-y-6 animate-[fadeIn_0.4s_ease-out]">
+      <div className="space-y-6 animate-[fadeIn_0.2s_ease-out]">
         {headerRow()}
         <section className={CARD}>
           <div className="text-base font-semibold text-text-primary">비교할 수 있는 달을 불러오지 못했습니다</div>
@@ -452,7 +452,7 @@ export default function AssetComparePage({ userId }: { userId: string }) {
 
   if (!months) {
     return (
-      <div className="space-y-6 animate-[fadeIn_0.4s_ease-out]">
+      <div className="space-y-6 animate-[fadeIn_0.2s_ease-out]">
         {headerRow(
           <div className="ml-auto flex items-center gap-2">
             <div className="h-11 w-32 animate-pulse rounded-xl bg-bg-secondary" />
@@ -471,7 +471,7 @@ export default function AssetComparePage({ userId }: { userId: string }) {
 
   if (months.length < 2) {
     return (
-      <div className="space-y-6 animate-[fadeIn_0.4s_ease-out]">
+      <div className="space-y-6 animate-[fadeIn_0.2s_ease-out]">
         {headerRow()}
         <section className={`${CARD} py-10 text-center`}>
           <div className="text-base font-semibold text-text-primary">비교할 월간 기록이 아직 부족합니다</div>
@@ -544,7 +544,7 @@ export default function AssetComparePage({ userId }: { userId: string }) {
     : [];
 
   return (
-    <div className="space-y-6 animate-[fadeIn_0.4s_ease-out]">
+    <div className="space-y-6 animate-[fadeIn_0.2s_ease-out]">
       {headerRow(picker)}
 
       {error ? (

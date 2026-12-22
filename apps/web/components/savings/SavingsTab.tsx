@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { formatNumber, formatDateOnly } from '@/utils/formatters';
 import { formatCurrency } from '@moneger/shared';
@@ -11,7 +11,9 @@ import { MdExpandMore } from 'react-icons/md';
 import { FaPlus, FaGift, FaHeartbeat, FaStar, FaRegStar } from 'react-icons/fa';
 import { MdSavings, MdTrendingUp, MdHome, MdDirectionsCar, MdSchool, MdFlight, MdDevices, MdEdit, MdDelete, MdCalendarToday, MdCheckCircle } from 'react-icons/md';
 import ConfirmModal from '@/components/settings/ConfirmModal';
-import { SummaryHero } from '@/components/common';
+import { LoadError, PageSkeleton, SummaryHero } from '@/components/common';
+import { useApi } from '@/lib/client/api';
+import { useMutate } from '@/hooks/useMutate';
 
 const AddSavingsGoalModal = dynamic(() => import('./AddSavingsGoalModal'), { ssr: false });
 const EditSavingsGoalModal = dynamic(() => import('./EditSavingsGoalModal'), { ssr: false });
@@ -62,9 +64,36 @@ const GOAL_ICON_MAP: Record<string, React.ComponentType<{ className?: string }>>
   savings: MdSavings,
 };
 
+interface BrokerageOverview {
+  connections?: { accounts?: { savingsGoalId: string | null; totalEquityKrw: string | null }[] }[];
+}
+
+/**
+ * 목표별 연결 증권 평가액(goalId → 평가액 합).
+ * key가 있으면 "연결됨", hasValue=false면 "동기화 중"(아직 유효 스냅샷 없음).
+ */
+function valuationsByGoal(overview: BrokerageOverview | undefined) {
+  const byGoal: Record<string, { marketValueKrw: number; hasValue: boolean }> = {};
+  for (const account of (overview?.connections ?? []).flatMap((connection) => connection.accounts ?? [])) {
+    if (!account.savingsGoalId) continue;
+    const equity = Number(account.totalEquityKrw ?? 0);
+    const entry = byGoal[account.savingsGoalId] ?? { marketValueKrw: 0, hasValue: false };
+    if (Number.isFinite(equity) && equity > 0) {
+      entry.marketValueKrw += equity;
+      entry.hasValue = true;
+    }
+    byGoal[account.savingsGoalId] = entry;
+  }
+  return byGoal;
+}
+
 export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
-  const [savingsGoals, setSavingsGoals] = useState<SavingsGoal[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { data, isLoading, error, refetch: fetchSavingsGoals } = useApi<SavingsGoal[]>('/api/savings');
+  const savingsGoals = data ?? [];
+  // 연결된 증권 계좌의 평가액은 보조 정보 — 실패해도 목표 카드는 정상 표시
+  const { data: brokerage, refetch: fetchGoalValuations } = useApi<BrokerageOverview>('/api/brokerage/overview');
+  const goalValuations = useMemo(() => valuationsByGoal(brokerage), [brokerage]);
+  const mutate = useMutate();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDepositModalOpen, setIsDepositModalOpen] = useState(false);
@@ -72,64 +101,12 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
   const [depositGoal, setDepositGoal] = useState<SavingsGoal | null>(null);
   const [deleteTargetGoal, setDeleteTargetGoal] = useState<SavingsGoal | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  // 연결된 증권 계좌의 평가액(goalId → { 평가액 합, 유효 스냅샷 여부 }).
-  // key가 있으면 "연결됨", hasValue=false면 "동기화 중"(아직 유효 스냅샷 없음).
-  const [goalValuations, setGoalValuations] = useState<
-    Record<string, { marketValueKrw: number; hasValue: boolean }>
-  >({});
   // 입금 내역 아코디언: 펼친 목표 + "더보기"로 추가 로드된 페이지(goalId별).
   const [expandedGoals, setExpandedGoals] = useState<Set<string>>(new Set());
   const [moreByGoal, setMoreByGoal] = useState<Record<string, DepositPage>>({});
   // 전역 저축 입금 모달(조회/삭제). 아코디언 항목 탭 → 이 모달을 연다.
   const openSavingsTransactionModal = useModalStore((s) => s.openSavingsTransactionModal);
   const isSavingsTxModalOpen = useModalStore((s) => s.isSavingsTransactionModalOpen);
-
-  const fetchSavingsGoals = useCallback(async () => {
-    try {
-      const response = await fetch(`/api/savings`);
-      if (response.ok) {
-        const data = await response.json();
-        setSavingsGoals(data.data || []);
-      }
-    } catch (error) {
-      console.error('Failed to fetch savings goals:', error instanceof Error ? error.message : 'Unknown error');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [userId]);
-
-  // 증권 연동 평가액을 목표별로 집계. /api/brokerage/overview를 단일 소스로 재사용.
-  const fetchGoalValuations = useCallback(async () => {
-    try {
-      const response = await fetch(`/api/brokerage/overview`);
-      if (!response.ok) return;
-      const data = await response.json();
-      const accounts: Array<{ savingsGoalId: string | null; totalEquityKrw: string | null }> =
-        (data.data?.connections ?? []).flatMap(
-          (connection: { accounts?: Array<{ savingsGoalId: string | null; totalEquityKrw: string | null }> }) =>
-            connection.accounts ?? []
-        );
-      const byGoal: Record<string, { marketValueKrw: number; hasValue: boolean }> = {};
-      for (const account of accounts) {
-        if (!account.savingsGoalId) continue;
-        const equity = Number(account.totalEquityKrw ?? 0);
-        const entry = byGoal[account.savingsGoalId] ?? { marketValueKrw: 0, hasValue: false };
-        if (Number.isFinite(equity) && equity > 0) {
-          entry.marketValueKrw += equity;
-          entry.hasValue = true;
-        }
-        byGoal[account.savingsGoalId] = entry; // key 존재 = 연결됨
-      }
-      setGoalValuations(byGoal);
-    } catch {
-      // 평가액은 보조 정보 — 실패해도 목표 카드는 정상 표시.
-    }
-  }, [userId]);
-
-  useEffect(() => {
-    fetchSavingsGoals();
-    fetchGoalValuations();
-  }, [fetchSavingsGoals, fetchGoalValuations]);
 
   // 전역 저축 입금 모달이 닫히면(삭제 등 변경 가능) 목표·평가액을 다시 불러 동기화.
   // recentDeposits가 /api/savings에 embed돼 있어 이 한 번으로 모든 목표의 최근 입금·합계가 갱신된다.
@@ -207,20 +184,12 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
     targetYear: number;
     targetMonth: number;
   }) => {
-    try {
-      const response = await fetch('/api/savings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(goalData),
-      });
-
-      if (response.ok) {
-        await fetchSavingsGoals();
-        onDataChange?.();
-      }
-    } catch (error) {
-      console.error('Failed to add savings goal:', error instanceof Error ? error.message : 'Unknown error');
+    const saved = await mutate('/api/savings', 'POST', goalData, '목표를 추가하지 못했습니다');
+    if (saved) {
+      await fetchSavingsGoals();
+      onDataChange?.();
     }
+    return saved;
   };
 
   const handleEditGoal = async (goalData: {
@@ -232,35 +201,21 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
     targetMonth: number;
     brokerageAccountIds: string[];
   }) => {
-    try {
-      const response = await fetch(`/api/savings/${goalData.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(goalData),
-      });
-
-      if (response.ok) {
-        await Promise.all([fetchSavingsGoals(), fetchGoalValuations()]);
-        onDataChange?.();
-      }
-    } catch (error) {
-      console.error('Failed to update savings goal:', error instanceof Error ? error.message : 'Unknown error');
+    const saved = await mutate(`/api/savings/${goalData.id}`, 'PUT', goalData, '목표를 수정하지 못했습니다');
+    if (saved) {
+      await Promise.all([fetchSavingsGoals(), fetchGoalValuations()]);
+      onDataChange?.();
     }
+    return saved;
   };
 
   const handleDeleteGoal = async (id: string) => {
-    try {
-      const response = await fetch(`/api/savings/${id}`, {
-        method: 'DELETE',
-      });
-
-      if (response.ok) {
-        await fetchSavingsGoals();
-        onDataChange?.();
-      }
-    } catch (error) {
-      console.error('Failed to delete savings goal:', error instanceof Error ? error.message : 'Unknown error');
+    const saved = await mutate(`/api/savings/${id}`, 'DELETE', undefined, '목표를 삭제하지 못했습니다');
+    if (saved) {
+      await fetchSavingsGoals();
+      onDataChange?.();
     }
+    return saved;
   };
 
   const handleGoalClick = (goal: SavingsGoal) => {
@@ -275,42 +230,21 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
   };
 
   const handleDeposit = async (goalId: string, amount: number) => {
-    try {
-      const response = await fetch(`/api/savings/${goalId}/deposit`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          amount,
-        }),
-      });
-
-      if (response.ok) {
-        await fetchSavingsGoals();
-        onDataChange?.();
-      }
-    } catch (error) {
-      console.error('Failed to deposit:', error instanceof Error ? error.message : 'Unknown error');
+    const saved = await mutate(`/api/savings/${goalId}/deposit`, 'POST', { amount }, '저축을 기록하지 못했습니다');
+    if (saved) {
+      await fetchSavingsGoals();
+      onDataChange?.();
     }
+    return saved;
   };
 
   const handleTogglePrimary = async (e: React.MouseEvent, goalId: string, currentIsPrimary: boolean) => {
     e.stopPropagation();
 
-    try {
-      const response = await fetch(`/api/savings/${goalId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          isPrimary: !currentIsPrimary,
-        }),
-      });
-
-      if (response.ok) {
-        await fetchSavingsGoals();
-        onDataChange?.();
-      }
-    } catch (error) {
-      console.error('Failed to toggle primary goal:', error instanceof Error ? error.message : 'Unknown error');
+    const saved = await mutate(`/api/savings/${goalId}`, 'PATCH', { isPrimary: !currentIsPrimary }, '대표 목표를 바꾸지 못했습니다');
+    if (saved) {
+      await fetchSavingsGoals();
+      onDataChange?.();
     }
   };
 
@@ -320,8 +254,11 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
     return GOAL_ICON_MAP[iconName] || MdSavings;
   };
 
+  if (isLoading) return <PageSkeleton heroRows={1} rows={3} />;
+  if (!data) return <LoadError message={error ?? ''} onRetry={fetchSavingsGoals} />;
+
   return (
-    <div className="animate-[fadeIn_0.5s_ease-out]">
+    <div className="animate-[fadeIn_0.2s_ease-out]">
       <SummaryHero
         label="총 저축액"
         value={formatCurrency(totalSavings)}
@@ -364,11 +301,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
             )}
           </div>
 
-          {isLoading ? (
-            <div className="text-center text-text-muted py-8 text-sm">
-              로딩 중...
-            </div>
-          ) : savingsGoals.length > 0 ? (
+          {savingsGoals.length > 0 ? (
             <div className="flat-list flex flex-col gap-3">
               {savingsGoals.map((goal) => {
                 const IconComponent = getIconComponent(goal.icon);
@@ -663,8 +596,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
           if (!deleteTargetGoal) return;
           setIsDeleting(true);
           try {
-            await handleDeleteGoal(deleteTargetGoal.id);
-            setDeleteTargetGoal(null);
+            if (await handleDeleteGoal(deleteTargetGoal.id)) setDeleteTargetGoal(null);
           } finally {
             setIsDeleting(false);
           }

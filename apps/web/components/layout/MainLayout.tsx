@@ -1,31 +1,45 @@
 'use client';
 
-import { useEffect, ReactNode } from 'react';
-import { usePathname } from 'next/navigation';
+import { useEffect, useState, ReactNode } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { useAuthStore, useAppStore, useModalStore, useCategoryStore, useTransactionStore } from '@/stores';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { useTransactionHandlers } from '@/hooks/useTransactionHandlers';
 import { usePlan } from '@/hooks';
-import { LockedFeature } from '@/components/common';
+import { LockedFeature, PageSkeleton } from '@/components/common';
+import { refreshMountedApi } from '@/lib/client/api';
 import type { Feature } from '@/lib/entitlements';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import FAB from '@/components/layout/FAB';
 import BottomNav from './BottomNav';
 
-const TransactionModal = dynamic(() => import('@/components/modals/TransactionModal'), { ssr: false });
-const EditTransactionModal = dynamic(() => import('@/components/modals/EditTransactionModal'), { ssr: false });
+const loadTransactionModal = () => import('@/components/modals/TransactionModal');
+const loadEditTransactionModal = () => import('@/components/modals/EditTransactionModal');
+const TransactionModal = dynamic(loadTransactionModal, { ssr: false });
+const EditTransactionModal = dynamic(loadEditTransactionModal, { ssr: false });
 const DeleteConfirmModal = dynamic(() => import('@/components/modals/DeleteConfirmModal'), { ssr: false });
 const EditSavingsTransactionModal = dynamic(() => import('@/components/savings/EditSavingsTransactionModal'), { ssr: false });
+
+/** 시트는 처음 열 때 만든다 — 열지도 않은 시트 네 개의 코드를 첫 화면과 함께 받지 않는다 */
+function useOpenedOnce(isOpen: boolean) {
+  const [opened, setOpened] = useState(isOpen);
+  if (isOpen && !opened) setOpened(true);
+  return opened;
+}
 
 interface MainLayoutProps {
   children: ReactNode;
   requiredFeature?: Feature;
+  /** 세션·요금제를 확인하는 동안의 모습 */
+  skeleton?: ReactNode;
 }
 
-export default function MainLayout({ children, requiredFeature }: MainLayoutProps) {
+export default function MainLayout({ children, requiredFeature, skeleton = <PageSkeleton /> }: MainLayoutProps) {
   const pathname = usePathname();
+  const router = useRouter();
+  const isHome = pathname === '/';
 
   // Auth store
   const { userId, userName, userEmail, isLoading: isAuthLoading, fetchSession, logout } = useAuthStore();
@@ -54,12 +68,14 @@ export default function MainLayout({ children, requiredFeature }: MainLayoutProp
   const fetchCategories = useCategoryStore((state) => state.fetchCategories);
 
   // Hooks
-  const { refreshData } = useDashboardData();
+  const { refreshData } = useDashboardData({ load: isHome });
   const { plan, features, isLoading: isPlanLoading } = usePlan(userId);
+  // 세션이나 요금제를 아직 모르면 뼈대만 — 머리글과 탭 바는 처음부터 제자리에 있다
+  const isBooting = !userId || isPlanLoading;
 
   // 요금제 게이트: requiredFeature가 있고 권한이 없으면 잠금 화면을 보여준다.
-  const isLocked = !!requiredFeature && !isPlanLoading && !features.includes(requiredFeature);
-  const showChildren = !requiredFeature || (!isPlanLoading && features.includes(requiredFeature));
+  const isLocked = !!requiredFeature && !isBooting && !features.includes(requiredFeature);
+  const showChildren = requiredFeature ? !isBooting && features.includes(requiredFeature) : !!userId;
 
   const { handleSubmitTransaction, handleEditTransaction, handleDeleteTransaction, handleDeleteSavingsTransaction } =
     useTransactionHandlers({
@@ -74,6 +90,21 @@ export default function MainLayout({ children, requiredFeature }: MainLayoutProp
     fetchCategories(userId);
   }, [userId, categories.length, isCategoriesLoading, isTransactionModalOpen, isEditModalOpen, fetchCategories]);
 
+  const mountTransactionModal = useOpenedOnce(isTransactionModalOpen);
+  const mountEditModal = useOpenedOnce(isEditModalOpen);
+  const mountDeleteConfirm = useOpenedOnce(isDeleteConfirmOpen);
+  const mountSavingsModal = useOpenedOnce(isSavingsTransactionModalOpen);
+
+  // 가장 자주 여는 두 시트는 화면이 뜬 뒤 미리 받아 둔다
+  useEffect(() => {
+    if (!userId) return;
+    const id = window.setTimeout(() => {
+      void loadTransactionModal();
+      void loadEditTransactionModal();
+    }, 1500);
+    return () => window.clearTimeout(id);
+  }, [userId]);
+
   const showFab =
     pathname !== '/savings' &&
     pathname !== '/groups' &&
@@ -86,6 +117,36 @@ export default function MainLayout({ children, requiredFeature }: MainLayoutProp
   useEffect(() => {
     fetchSession();
   }, [fetchSession]);
+
+  useEffect(() => {
+    if (!isAuthLoading && !userId && !isHome) router.push('/');
+  }, [isAuthLoading, userId, isHome, router]);
+
+  // 홈 화면 앱은 며칠씩 떠 있다 — 1분 넘게 숨어 있다가 돌아오면 숫자를 새로 받는다
+  useEffect(() => {
+    if (!userId) return;
+    let hiddenAt = 0;
+    let wasThisMonth = false;
+    const isThisMonth = () => {
+      const now = new Date();
+      const shown = useAppStore.getState().currentDate;
+      return shown.getFullYear() === now.getFullYear() && shown.getMonth() === now.getMonth();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenAt = Date.now();
+        wasThisMonth = isThisMonth();
+      } else if (hiddenAt && Date.now() - hiddenAt > 60_000) {
+        fetchSession();
+        refreshMountedApi();
+        // 이번 달을 보다가 달이 바뀐 채 돌아왔으면 새 달로
+        if (wasThisMonth && !isThisMonth()) goToMonth(new Date().getFullYear(), new Date().getMonth());
+        else if (isHome) refreshData();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [userId, isHome, fetchSession, refreshData, goToMonth]);
 
   // Check mobile on mount and resize
   useEffect(() => {
@@ -106,8 +167,7 @@ export default function MainLayout({ children, requiredFeature }: MainLayoutProp
     };
   }, [isTransactionModalOpen, isEditModalOpen, isDeleteConfirmOpen, isSavingsTransactionModalOpen]);
 
-  if (isAuthLoading) return null;
-  if (!userId) return null;
+  if (!isAuthLoading && !userId) return null;
 
   return (
     <>
@@ -125,12 +185,14 @@ export default function MainLayout({ children, requiredFeature }: MainLayoutProp
           onMonthSelect={goToMonth}
           onLogout={logout}
           oldestDate={oldestTransactionDate}
-          showDatePicker={pathname === '/'}
+          showDatePicker={isHome}
+          isBooting={!userId}
           plan={plan}
           features={features}
         />
 
         <main>
+          {isBooting && !showChildren && skeleton}
           {isLocked && requiredFeature && <LockedFeature feature={requiredFeature} />}
           {showChildren && children}
         </main>
@@ -140,7 +202,7 @@ export default function MainLayout({ children, requiredFeature }: MainLayoutProp
 
       <FAB onClick={openTransactionModal} visible={showFab} />
       <BottomNav
-        features={features}
+        features={isBooting ? undefined : features}
         plan={plan}
         userName={userName}
         userEmail={userEmail}
@@ -148,40 +210,44 @@ export default function MainLayout({ children, requiredFeature }: MainLayoutProp
         onLogout={logout}
       />
 
-      <TransactionModal
-        isOpen={isTransactionModalOpen}
-        onClose={useModalStore.getState().closeTransactionModal}
-        onSubmit={handleSubmitTransaction}
-        categories={categories}
-        userId={userId}
-        isSubmitting={isSubmitting}
-      />
+      {userId && (
+        <>
+          {mountTransactionModal && <TransactionModal
+            isOpen={isTransactionModalOpen}
+            onClose={useModalStore.getState().closeTransactionModal}
+            onSubmit={handleSubmitTransaction}
+            categories={categories}
+            userId={userId}
+            isSubmitting={isSubmitting}
+          />}
 
-      <EditTransactionModal
-        isOpen={isEditModalOpen}
-        transaction={editingTransaction}
-        onClose={useModalStore.getState().closeEditModal}
-        onSubmit={handleEditTransaction}
-        onDelete={openDeleteConfirm}
-        categories={categories}
-        userId={userId}
-        isSubmitting={isSubmitting}
-      />
+          {mountEditModal && <EditTransactionModal
+            isOpen={isEditModalOpen}
+            transaction={editingTransaction}
+            onClose={useModalStore.getState().closeEditModal}
+            onSubmit={handleEditTransaction}
+            onDelete={openDeleteConfirm}
+            categories={categories}
+            userId={userId}
+            isSubmitting={isSubmitting}
+          />}
 
-      <DeleteConfirmModal
-        isOpen={isDeleteConfirmOpen}
-        onClose={useModalStore.getState().closeDeleteConfirm}
-        onConfirm={handleDeleteTransaction}
-        isSubmitting={isSubmitting}
-      />
+          {mountDeleteConfirm && <DeleteConfirmModal
+            isOpen={isDeleteConfirmOpen}
+            onClose={useModalStore.getState().closeDeleteConfirm}
+            onConfirm={handleDeleteTransaction}
+            isSubmitting={isSubmitting}
+          />}
 
-      <EditSavingsTransactionModal
-        isOpen={isSavingsTransactionModalOpen}
-        transaction={editingTransaction}
-        onClose={useModalStore.getState().closeSavingsTransactionModal}
-        onDelete={handleDeleteSavingsTransaction}
-        isSubmitting={isSubmitting}
-      />
+          {mountSavingsModal && <EditSavingsTransactionModal
+            isOpen={isSavingsTransactionModalOpen}
+            transaction={editingTransaction}
+            onClose={useModalStore.getState().closeSavingsTransactionModal}
+            onDelete={handleDeleteSavingsTransaction}
+            isSubmitting={isSubmitting}
+          />}
+        </>
+      )}
     </>
   );
 }

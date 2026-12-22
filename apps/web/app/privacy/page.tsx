@@ -72,7 +72,7 @@ export default function PrivacyPage() {
         </header>
 
         {/* Page Title */}
-        <div className="text-center mb-8 animate-[fadeInUp_0.5s_ease-out]">
+        <div className="text-center mb-8">
           <h1 className="text-2xl sm:text-3xl font-bold text-text-primary mb-4">
             개인정보 처리방침
           </h1>
@@ -82,7 +82,7 @@ export default function PrivacyPage() {
         </div>
 
         {/* Intro */}
-        <div className="p-6 bg-white rounded-3xl shadow-lg mb-8 text-base text-slate-600 animate-[fadeInUp_0.6s_ease-out]">
+        <div className="p-6 bg-white rounded-3xl shadow-lg mb-8 text-base text-slate-600">
           <p>
             MONEGER(이하 &quot;서비스&quot;)는 이용자의 개인정보를 중요시하며, 「개인정보 보호법」을 준수합니다.
             본 개인정보 처리방침을 통해 이용자의 개인정보가 어떻게 수집·이용되고 보호되는지 안내드립니다.
@@ -260,7 +260,7 @@ export default function PrivacyPage() {
 
 function Section({ num, title, children }: { num: number; title: string; children: React.ReactNode }) {
   return (
-    <section className="mb-8 animate-[fadeInUp_0.7s_ease-out]">
+    <section className="mb-8">
       <h2 className="text-lg font-semibold text-text-primary mb-4 pb-3 border-b border-white/10 flex items-center gap-3">
         <span className="inline-flex items-center justify-center w-7 h-7 bg-gradient-to-br from-accent-mint to-accent-blue rounded-lg text-sm text-white">
           {num}

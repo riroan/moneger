@@ -1,0 +1,139 @@
+'use client';
+
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+
+/**
+ * 화면용 GET 캐시. 다시 온 화면은 지난 데이터를 바로 보여 주고, 뒤에서 새로 받아 바뀐 것만 갈아 끼운다.
+ * 금융 데이터라 메모리에만 둔다(새로고침·로그아웃하면 사라진다). 저장(localStorage·서비스워커)하지 않는다.
+ */
+interface Entry {
+  data?: unknown;
+  /** 같은 응답이면 다시 그리지 않으려고 비교하는 원문 */
+  raw?: string;
+  error: string | null;
+}
+
+const entries = new Map<string, Entry>();
+const inflight = new Map<string, Promise<void>>();
+const listeners = new Map<string, Set<() => void>>();
+
+const DEFAULT_ERROR = '불러오지 못했습니다';
+
+function write(url: string, entry: Entry) {
+  entries.set(url, entry);
+  listeners.get(url)?.forEach((notify) => notify());
+}
+
+/** 받아서 캐시에 넣는다. force면 진행 중인 요청이 있어도 새로 받는다(저장 직후 — 앞 요청은 저장 전 값이다). */
+export function loadApi(url: string, { force = false }: { force?: boolean } = {}): Promise<void> {
+  const running = inflight.get(url);
+  if (running && !force) return running;
+
+  const isLatest = () => inflight.get(url) === promise;
+  const promise: Promise<void> = (async () => {
+    // promise 변수가 잡힌 뒤에 이어가도록 한 틱 미룬다
+    await Promise.resolve();
+    try {
+      const res = await fetch(url);
+      const json = await res.json().catch(() => null);
+      if (!json || json.success === false || res.ok === false) throw new Error(json?.error || DEFAULT_ERROR);
+      if (!isLatest()) return;
+      const raw = JSON.stringify(json.data);
+      const prev = entries.get(url);
+      if (prev?.raw === raw && !prev.error) return;
+      write(url, { data: json.data, raw, error: null });
+    } catch (error) {
+      if (!isLatest()) return;
+      // 네트워크가 끊기면 TypeError('Failed to fetch') — 영어 원문을 보여 주지 않는다
+      const message = error instanceof TypeError || !(error instanceof Error) ? '인터넷 연결을 확인해주세요' : error.message;
+      write(url, { ...entries.get(url), error: message });
+    } finally {
+      if (isLatest()) inflight.delete(url);
+    }
+  })();
+  inflight.set(url, promise);
+  return promise;
+}
+
+/** 이미 아는 값을 넣어 둔다(예: 지난번 요금제) */
+export function primeApi(url: string, data: unknown) {
+  if (entries.has(url)) return;
+  write(url, { data, raw: JSON.stringify(data), error: null });
+}
+
+/** 직접 받은 응답을 넣어 둔다 — 목록 첫 페이지처럼 data 말고도 필요한 응답 */
+export function putApi(url: string, data: unknown) {
+  write(url, { data, error: null });
+}
+
+export function peekApi<T>(url: string): T | undefined {
+  return entries.get(url)?.data as T | undefined;
+}
+
+/** 지금 화면이 보고 있는 것을 모두 새로 받는다 — 내역이 바뀌면 고정비·그룹·계좌 숫자도 같이 바뀐다 */
+export function refreshMountedApi() {
+  listeners.forEach((set, url) => {
+    if (set.size > 0) void loadApi(url, { force: true });
+  });
+}
+
+/** 로그아웃·계정 전환: 앞 사람 데이터를 남기지 않는다 */
+export function clearApiCache() {
+  entries.clear();
+  inflight.clear();
+  listeners.forEach((set) => set.forEach((notify) => notify()));
+}
+
+export interface ApiState<T> {
+  data: T | undefined;
+  /** 보여 줄 데이터가 하나도 없을 때만 true — 갱신 중에는 지난 데이터를 그대로 둔다 */
+  isLoading: boolean;
+  /** keepPrevious일 때, 새 주소의 답이 오기 전 앞 데이터를 보여 주는 중 */
+  isStale: boolean;
+  error: string | null;
+  refetch: () => Promise<void>;
+}
+
+const noSubscribe = () => () => {};
+
+/** keepPrevious: 달·기간을 바꿀 때 뼈대로 돌아가지 않고 앞 화면을 흐리게 남긴다 */
+export function useApi<T>(url: string | null, { keepPrevious = false }: { keepPrevious?: boolean } = {}): ApiState<T> {
+  const subscribe = useCallback(
+    (notify: () => void) => {
+      if (!url) return noSubscribe();
+      let set = listeners.get(url);
+      if (!set) listeners.set(url, (set = new Set()));
+      set.add(notify);
+      return () => {
+        set.delete(notify);
+      };
+    },
+    [url]
+  );
+  const entry = useSyncExternalStore(
+    subscribe,
+    () => (url ? entries.get(url) : undefined),
+    () => undefined
+  );
+
+  useEffect(() => {
+    if (url) void loadApi(url);
+  }, [url]);
+
+  const refetch = useCallback(() => (url ? loadApi(url, { force: true }) : Promise.resolve()), [url]);
+
+  const fresh = entry?.data as T | undefined;
+  const error = entry?.error ?? null;
+  const [previous, setPrevious] = useState<T | undefined>(undefined);
+  if (keepPrevious && fresh !== undefined && fresh !== previous) setPrevious(fresh);
+
+  const isStale = keepPrevious && url !== null && fresh === undefined && !error && previous !== undefined;
+  const data = fresh ?? (isStale ? previous : undefined);
+  return {
+    data,
+    isLoading: url !== null && data === undefined && !error,
+    isStale,
+    error,
+    refetch,
+  };
+}

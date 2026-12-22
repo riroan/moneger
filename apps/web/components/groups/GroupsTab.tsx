@@ -9,9 +9,11 @@ import TransactionItem from '@/components/transactions/TransactionItem';
 import { FaPlus } from 'react-icons/fa';
 import { MdFolder, MdFlight, MdHome, MdCelebration, MdWork, MdSchool, MdShoppingBag, MdFavorite, MdEdit, MdDelete } from 'react-icons/md';
 import type { TransactionWithCategory } from '@/types';
-import { SummaryHero } from '@/components/common';
+import { ListSkeleton, LoadError, PageSkeleton, SummaryHero } from '@/components/common';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { pressable } from '@/lib/utils/pressable';
+import { useApi } from '@/lib/client/api';
+import { useMutate } from '@/hooks/useMutate';
 
 const AddGroupModal = dynamic(() => import('./AddGroupModal'), { ssr: false });
 const EditGroupModal = dynamic(() => import('./EditGroupModal'), { ssr: false });
@@ -60,8 +62,9 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
     return () => window.removeEventListener('resize', check);
   }, []);
 
-  const [groups, setGroups] = useState<GroupSummary[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { data: groupData, isLoading, error, refetch: fetchGroups } = useApi<GroupSummary[]>('/api/groups');
+  const groups = useMemo(() => groupData ?? [], [groupData]);
+  const mutate = useMutate();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -71,24 +74,6 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
   const [selectedDetail, setSelectedDetail] = useState<GroupSummary | null>(null);
   const [detailTransactions, setDetailTransactions] = useState<TransactionWithCategory[]>([]);
   const [isDetailLoading, setIsDetailLoading] = useState(false);
-
-  const fetchGroups = useCallback(async () => {
-    try {
-      const response = await fetch(`/api/groups`);
-      if (response.ok) {
-        const data = await response.json();
-        setGroups(data.data || []);
-      }
-    } catch (error) {
-      console.error('Failed to fetch groups:', error instanceof Error ? error.message : 'Unknown error');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [userId]);
-
-  useEffect(() => {
-    fetchGroups();
-  }, [fetchGroups]);
 
   // 데스크톱에서 그룹 선택 시 상세 로드
   const fetchDetail = useCallback(async (groupId: string) => {
@@ -124,13 +109,8 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
 
   // 거래 변경 시 그룹 데이터 갱신
   useEffect(() => {
-    if (transactionVersion > 0) {
-      fetchGroups();
-      if (selectedGroupId) {
-        fetchDetail(selectedGroupId);
-      }
-    }
-  }, [transactionVersion, fetchGroups, fetchDetail, selectedGroupId]);
+    if (transactionVersion > 0 && selectedGroupId) fetchDetail(selectedGroupId);
+  }, [transactionVersion, fetchDetail, selectedGroupId]);
 
   // 첫 그룹 자동 선택 (데스크톱)
   useEffect(() => {
@@ -149,57 +129,32 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
   };
 
   const handleAddGroup = async (groupData: { name: string; description?: string; icon?: string; color?: string }) => {
-    try {
-      const response = await fetch('/api/groups', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(groupData),
-      });
-
-      if (response.ok) {
-        await fetchGroups();
-        onDataChange?.();
-      }
-    } catch (error) {
-      console.error('Failed to add group:', error instanceof Error ? error.message : 'Unknown error');
+    const saved = await mutate('/api/groups', 'POST', groupData, '그룹을 만들지 못했습니다');
+    if (saved) {
+      await fetchGroups();
+      onDataChange?.();
     }
+    return saved;
   };
 
   const handleEditGroup = async (groupData: { id: string; name: string; description?: string; icon?: string; color?: string }) => {
-    try {
-      const response = await fetch(`/api/groups/${groupData.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(groupData),
-      });
-
-      if (response.ok) {
-        await fetchGroups();
-        if (selectedGroupId === groupData.id) {
-          await fetchDetail(groupData.id);
-        }
-        onDataChange?.();
-      }
-    } catch (error) {
-      console.error('Failed to update group:', error instanceof Error ? error.message : 'Unknown error');
+    const saved = await mutate(`/api/groups/${groupData.id}`, 'PATCH', groupData, '그룹을 수정하지 못했습니다');
+    if (saved) {
+      await fetchGroups();
+      if (selectedGroupId === groupData.id) await fetchDetail(groupData.id);
+      onDataChange?.();
     }
+    return saved;
   };
 
   const handleDeleteGroup = async (id: string) => {
-    try {
-      const response = await fetch(`/api/groups/${id}`, {
-        method: 'DELETE',
-      });
-
-      if (response.ok) {
-        setSelectedGroupId(null);
-        setSelectedDetail(null);
-        setDetailTransactions([]);
-        await fetchGroups();
-        onDataChange?.();
-      }
-    } catch (error) {
-      console.error('Failed to delete group:', error instanceof Error ? error.message : 'Unknown error');
+    const saved = await mutate(`/api/groups/${id}`, 'DELETE', undefined, '그룹을 삭제하지 못했습니다');
+    if (saved) {
+      setSelectedGroupId(null);
+      setSelectedDetail(null);
+      setDetailTransactions([]);
+      await fetchGroups();
+      onDataChange?.();
     }
   };
 
@@ -225,8 +180,11 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
 
   const selectedGroup = useMemo(() => groups.find((g) => g.id === selectedGroupId), [groups, selectedGroupId]);
 
+  if (isLoading) return <PageSkeleton heroRows={0} rows={3} />;
+  if (!groupData) return <LoadError message={error ?? ''} onRetry={fetchGroups} />;
+
   return (
-    <div className="animate-[fadeIn_0.5s_ease-out]">
+    <div className="animate-[fadeIn_0.2s_ease-out]">
       <SummaryHero
         label="그룹에서 쓴 돈"
         value={formatCurrency(totalExpense)}
@@ -263,9 +221,7 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
             )}
           </div>
 
-          {isLoading ? (
-            <div className="text-center text-text-muted py-8 text-sm">로딩 중...</div>
-          ) : groups.length > 0 ? (
+          {groups.length > 0 ? (
             <div className="flat-list flex flex-col gap-2">
               {groups.map((group) => {
                 const IconComponent = getIconComponent(group.icon);
@@ -378,7 +334,7 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
                             </div>
                           )}
                           {isDetailLoading ? (
-                            <div className="text-center text-text-muted py-4 text-xs">로딩 중...</div>
+                            <ListSkeleton rows={2} />
                           ) : detailTransactions.length > 0 ? (
                             <div className="flex flex-col divide-y divide-[var(--border)]">
                               {detailTransactions.slice(0, 5).map((tx) => (
@@ -514,7 +470,7 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
                   </h3>
 
                   {isDetailLoading ? (
-                    <div className="text-center text-text-muted py-8 text-sm">로딩 중...</div>
+                    <ListSkeleton rows={5} />
                   ) : detailTransactions.length > 0 ? (
                     <div className="flex flex-col divide-y divide-[var(--border)]">
                       {detailTransactions.map((tx) => (

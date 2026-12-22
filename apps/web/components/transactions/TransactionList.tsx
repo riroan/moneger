@@ -4,6 +4,7 @@ import { forwardRef, useMemo } from 'react';
 import TransactionItem from './TransactionItem';
 import { formatNumber } from '@/utils/formatters';
 import type { TransactionWithCategory } from '@/types';
+import { ListSkeleton } from '@/components/common';
 
 interface TransactionListProps {
   transactions: TransactionWithCategory[];
@@ -71,9 +72,7 @@ const TransactionList = forwardRef<HTMLDivElement, TransactionListProps>(
 
     if (transactions.length === 0 && isLoading) {
       return (
-        <div className="text-center text-text-muted py-8">
-          로딩 중...
-        </div>
+        <ListSkeleton rows={6} />
       );
     }
 
@@ -113,9 +112,7 @@ const TransactionList = forwardRef<HTMLDivElement, TransactionListProps>(
 
           {/* 로딩 인디케이터 */}
           {isLoading && transactions.length > 0 && (
-            <div className="text-center text-text-muted py-4">
-              로딩 중...
-            </div>
+            <ListSkeleton rows={2} />
           )}
         </div>
       );
@@ -136,9 +133,7 @@ const TransactionList = forwardRef<HTMLDivElement, TransactionListProps>(
 
         {/* 로딩 인디케이터 */}
         {isLoading && transactions.length > 0 && (
-          <div className="text-center text-text-muted py-4">
-            로딩 중...
-          </div>
+          <ListSkeleton rows={2} />
         )}
       </div>
     );

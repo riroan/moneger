@@ -4,6 +4,7 @@ import { memo } from 'react';
 import { formatNumber } from '@/utils/formatters';
 import { CurrencyDisplay } from '@/components/transactions/TransactionItem';
 import { MdToday } from 'react-icons/md';
+import { Skeleton } from '@/components/common';
 
 interface TodaySummary {
   date: string;
@@ -36,11 +37,13 @@ const DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
 
 function TodaySummaryCard({ data, isLoading, onAdd }: TodaySummaryCardProps) {
   if (isLoading) {
+    // 빈 상태('오늘 거래 내역이 없습니다')와 같은 높이
     return (
-      <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-pulse p-4">
-        <div className="h-5 bg-bg-secondary rounded w-1/3 mb-3" />
-        <div className="h-8 bg-bg-secondary rounded w-1/2 mb-2" />
-        <div className="h-4 bg-bg-secondary rounded w-1/4" />
+      <div className="rounded-[16px] border border-[var(--border)] bg-bg-card p-4 sm:rounded-[20px]">
+        <div className="flex min-h-11 items-center">
+          <Skeleton className="h-6 w-36" />
+        </div>
+        <Skeleton className="my-0.5 h-4 w-44" />
       </div>
     );
   }
@@ -58,7 +61,7 @@ function TodaySummaryCard({ data, isLoading, onAdd }: TodaySummaryCardProps) {
 
   return (
     <div
-      className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-[fadeIn_0.6s_ease-out] p-4"
+      className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-[fadeIn_0.2s_ease-out] p-4"
     >
       <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <h2 className="flex items-center gap-2 text-base sm:text-lg font-semibold text-text-primary">

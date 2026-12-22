@@ -1,8 +1,7 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import dynamic from 'next/dynamic';
-import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 import { formatNumber, formatDateOnly } from '@/utils/formatters';
 import { FaPlus } from 'react-icons/fa';
 import { MdEventRepeat, MdEdit, MdDelete, MdHistory, MdExpandMore, MdPieChart, MdSchedule, MdCheckCircle, MdAccessTime, MdPause, MdPlayArrow } from 'react-icons/md';
@@ -10,8 +9,10 @@ import { RECURRING_EXPENSE_LIMITS } from '@/lib/constants';
 import { useModalStore } from '@/stores';
 import type { TransactionWithCategory } from '@/types';
 import ConfirmModal from '@/components/settings/ConfirmModal';
-import { SummaryHero } from '@/components/common';
+import { Donut, LoadError, PageSkeleton, SummaryHero } from '@/components/common';
 import { formatCurrency } from '@moneger/shared';
+import { useApi } from '@/lib/client/api';
+import { useMutate } from '@/hooks/useMutate';
 
 const AddRecurringModal = dynamic(() => import('./AddRecurringModal'), { ssr: false });
 const EditRecurringModal = dynamic(() => import('./EditRecurringModal'), { ssr: false });
@@ -78,9 +79,10 @@ interface RecurringTabProps {
 }
 
 export default function RecurringTab({ userId, onDataChange }: RecurringTabProps) {
-  const [expenses, setExpenses] = useState<RecurringExpense[]>([]);
-  const [summary, setSummary] = useState<RecurringSummary | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const { data, isLoading, error, refetch } = useApi<RecurringExpense[]>('/api/recurring');
+  const { data: summary, refetch: refetchSummary } = useApi<RecurringSummary>('/api/recurring/summary');
+  const expenses = data ?? [];
+  const mutate = useMutate();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedExpense, setSelectedExpense] = useState<RecurringExpense | null>(null);
@@ -91,40 +93,23 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
   const openEditModal = useModalStore((s) => s.openEditModal);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const fetchData = useCallback(async () => {
-    try {
-      const [expensesRes, summaryRes] = await Promise.all([
-        fetch(`/api/recurring`),
-        fetch(`/api/recurring/summary`),
-      ]);
-      const expensesJson = await expensesRes.json();
-      const summaryJson = await summaryRes.json();
-      if (expensesJson.success) setExpenses(expensesJson.data);
-      if (summaryJson.success) setSummary(summaryJson.data);
-    } catch {
-      // ignore
-    } finally {
-      setIsLoading(false);
-    }
-  }, [userId]);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  const fetchData = async () => {
+    await Promise.all([refetch(), refetchSummary()]);
+  };
 
   const handleDelete = async (id: string) => {
-    await fetch(`/api/recurring/${id}`, { method: 'DELETE' });
-    fetchData();
-    onDataChange?.();
+    const deleted = await mutate(`/api/recurring/${id}`, 'DELETE', undefined, '고정비를 삭제하지 못했습니다');
+    if (deleted) {
+      await fetchData();
+      onDataChange?.();
+    }
+    return deleted;
   };
 
   const handleToggleActive = async (expense: RecurringExpense) => {
-    await fetch(`/api/recurring/${expense.id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ isActive: !expense.isActive }),
-    });
-    fetchData();
+    const saved = await mutate(`/api/recurring/${expense.id}`, 'PUT', { isActive: !expense.isActive }, '고정비 상태를 바꾸지 못했습니다');
+    if (!saved) return;
+    await fetchData();
     onDataChange?.();
   };
 
@@ -174,8 +159,11 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
   const processedThisMonth = summary?.processedThisMonth || 0;
   const remainingTotal = summary?.remainingTotal || 0;
 
+  if (isLoading) return <PageSkeleton heroRows={1} rows={4} />;
+  if (!data) return <LoadError message={error ?? ''} onRetry={fetchData} />;
+
   return (
-    <div className="animate-[fadeIn_0.5s_ease-out]">
+    <div className="animate-[fadeIn_0.2s_ease-out]">
       <SummaryHero
         label="이번 달 남은 고정비"
         value={activeCount === 0 ? '-' : formatCurrency(remainingTotal)}
@@ -208,9 +196,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
             </button>
           </div>
 
-          {isLoading ? (
-            <div className="text-center text-text-muted py-8 text-sm">로딩 중...</div>
-          ) : expenses.length > 0 ? (
+          {expenses.length > 0 ? (
             <div className="flat-list flex flex-col gap-3">
               {sortedExpenses.map((expense) => (
                 <div
@@ -431,42 +417,12 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                 <>
                   {/* Donut Chart */}
                   <div className="flex justify-center items-center relative mb-4 h-[180px]">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart style={{ outline: 'none' }}>
-                        <Pie
-                          data={activeExpenses.map((e, i) => ({
-                            name: e.description,
-                            value: e.amount,
-                            color: itemColor(i),
-                          }))}
-                          cx="50%"
-                          cy="50%"
-                          innerRadius={hoveredIndex !== null ? 42 : 45}
-                          outerRadius={75}
-                          paddingAngle={2}
-                          dataKey="value"
-                          startAngle={90}
-                          endAngle={-270}
-                          isAnimationActive={false}
-                          onMouseEnter={(_, index) => setHoveredIndex(index)}
-                          onMouseLeave={() => setHoveredIndex(null)}
-                        >
-                          {activeExpenses.map((e, i) => (
-                            <Cell
-                              key={e.id}
-                              fill={itemColor(i)}
-                              opacity={hoveredIndex === null || hoveredIndex === i ? 0.9 : 0.4}
-                              style={{
-                                cursor: 'pointer',
-                                transition: 'all 0.2s ease',
-                                transform: hoveredIndex === i ? 'scale(1.05)' : 'scale(1)',
-                                transformOrigin: 'center',
-                              }}
-                            />
-                          ))}
-                        </Pie>
-                      </PieChart>
-                    </ResponsiveContainer>
+                    <Donut
+                      slices={activeExpenses.map((e, i) => ({ id: e.id, value: e.amount, color: itemColor(i) }))}
+                      size={166}
+                      activeIndex={hoveredIndex}
+                      onActiveChange={setHoveredIndex}
+                    />
                     <div className="absolute inset-0 flex items-center justify-center flex-col pointer-events-none">
                       {hoveredIndex !== null && activeExpenses[hoveredIndex] ? (
                         <>
@@ -605,8 +561,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
           if (!deleteTargetExpense) return;
           setIsDeleting(true);
           try {
-            await handleDelete(deleteTargetExpense.id);
-            setDeleteTargetExpense(null);
+            if (await handleDelete(deleteTargetExpense.id)) setDeleteTargetExpense(null);
           } finally {
             setIsDeleting(false);
           }
@@ -627,7 +582,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
         expense={selectedExpense}
         onClose={() => { setIsEditModalOpen(false); setSelectedExpense(null); }}
         onSave={() => { fetchData(); onDataChange?.(); }}
-        onDelete={(id) => { handleDelete(id); setIsEditModalOpen(false); setSelectedExpense(null); }}
+        onDelete={handleDelete}
       />
     </div>
   );

@@ -5,6 +5,9 @@ import dynamic from 'next/dynamic';
 import { useAppStore, useTransactionStore, useCategoryStore, useAuthStore, useModalStore } from '@/stores';
 import { useFilterHandlers } from '@/hooks/useFilterHandlers';
 import { usePlan } from '@/hooks';
+import { useApi } from '@/lib/client/api';
+import { readHomeLayout, writeHomeLayout } from '@/lib/client/homeLayout';
+import { ListSkeleton, LoadError } from '@/components/common';
 import HomeHero from '@/components/dashboard/HomeHero';
 import SummaryCards from '@/components/dashboard/SummaryCards';
 import TodaySummaryCard from '@/components/dashboard/TodaySummaryCard';
@@ -19,7 +22,7 @@ import type { TransactionWithCategory, CategoryChartData } from '@/types';
 
 // 동적 임포트로 번들 최적화
 const CategoryChart = dynamic(() => import('@/components/dashboard/CategoryChart'), {
-  loading: () => <div className="text-center text-text-muted py-8">차트 로딩 중...</div>,
+  loading: () => <div className="h-[200px]" />,
 });
 
 // DailyCalendarView 동적 임포트 및 프리로드
@@ -37,6 +40,8 @@ interface DailyBalanceData {
   savings: number;
   balance: number;
 }
+
+type DailyBalanceResponse = Omit<DailyBalanceData, 'date'> & { date: string };
 
 interface DashboardTabProps {
   onTransactionClick: (tx: TransactionWithCategory) => void;
@@ -74,46 +79,22 @@ export default function DashboardTab({
   const { handleCategoryClick, handleIncomeClick, handleExpenseClick, handleBalanceClick } = useFilterHandlers();
 
   const [chartViewMode, setChartViewMode] = useState<ChartViewMode>('category');
-  const [calendarData, setCalendarData] = useState<DailyBalanceData[]>([]);
-  const [isLoadingCalendar, setIsLoadingCalendar] = useState(false);
-
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth() + 1;
 
-  // DailyCalendarView 컴포넌트 프리로드 (대시보드 로드 시)
+  // 달력 코드는 화면이 한가할 때 미리, 달력 데이터는 달력을 열었을 때만
   useEffect(() => {
-    dailyCalendarViewImport();
+    const id = window.setTimeout(() => void dailyCalendarViewImport(), 2000);
+    return () => window.clearTimeout(id);
   }, []);
 
-  // 달력 데이터 프리페치 (월 변경 시 자동 갱신)
-  useEffect(() => {
-    if (!userId) return;
-
-    let cancelled = false;
-    const showLoading = chartViewMode === 'calendar';
-    if (showLoading) setIsLoadingCalendar(true);
-
-    fetch(`/api/daily-balance?year=${year}&month=${month}`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (!cancelled && data.data) {
-          setCalendarData(
-            data.data.map((d: { date: string; income: number; expense: number; savings: number; balance: number }) => ({
-              ...d,
-              date: new Date(d.date),
-            }))
-          );
-        }
-      })
-      .catch(console.error)
-      .finally(() => {
-        if (!cancelled) setIsLoadingCalendar(false);
-      });
-
-    return () => { cancelled = true; };
-    // chartViewMode는 fetch 트리거가 아닌 로딩 표시 여부만 결정하므로 의존성에서 제외
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId, year, month]);
+  const { data: dailyBalances, isLoading: isLoadingCalendar } = useApi<DailyBalanceResponse[]>(
+    userId && chartViewMode === 'calendar' ? `/api/daily-balance?year=${year}&month=${month}` : null
+  );
+  const calendarData: DailyBalanceData[] = useMemo(
+    () => (dailyBalances ?? []).map((d) => ({ ...d, date: new Date(d.date) })),
+    [dailyBalances]
+  );
 
   const totalIncome = summary?.summary?.totalIncome || 0;
   const totalExpense = summary?.summary?.totalExpense || 0;
@@ -133,9 +114,22 @@ export default function DashboardTab({
     [summary?.categories, categories]
   );
 
+  const [layout] = useState(readHomeLayout);
+  const hasBudget = summary ? (summary.budget?.amount ?? 0) > 0 : null;
+  useEffect(() => {
+    if (hasBudget !== null) writeHomeLayout({ hasBudget });
+  }, [hasBudget]);
+
+  // 못 불러온 것을 ₩0으로 보여 주지 않는다
+  if (!isLoadingSummary && summary === null) {
+    return <LoadError message="내역을 불러오지 못했습니다" onRetry={() => window.location.reload()} />;
+  }
+
   return (
     <>
       <HomeHero
+        isLoading={isLoadingSummary}
+        reserveBudget={layout.hasBudget}
         balance={summary?.summary?.balance || 0}
         lastMonthBalance={lastMonthBalance}
         totalIncome={totalIncome}
@@ -151,6 +145,7 @@ export default function DashboardTab({
         onSavingsClick={onViewSavings}
       />
       <SummaryCards
+        isLoading={isLoadingSummary}
         totalIncome={totalIncome}
         totalExpense={totalExpense}
         balance={summary?.summary?.balance || 0}
@@ -199,7 +194,7 @@ export default function DashboardTab({
 
         {/* 가운데: 차트/캘린더 */}
         <div
-          className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-[fadeIn_0.6s_ease-out_0.3s_backwards] order-3 p-4 lg:order-2"
+          className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-[fadeIn_0.2s_ease-out] order-3 p-4 lg:order-2"
         >
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2">
@@ -258,7 +253,7 @@ export default function DashboardTab({
           )}
 
           <div
-            className="order-2 lg:order-none bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-[fadeIn_0.6s_ease-out_0.3s_backwards] p-4"
+            className="order-2 lg:order-none bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-[fadeIn_0.2s_ease-out] p-4"
           >
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2">
@@ -273,7 +268,7 @@ export default function DashboardTab({
             </div>
             <div className="flex flex-col divide-y divide-[var(--border)]">
               {isLoadingTransactions ? (
-                <div className="text-center text-text-muted py-6">로딩 중...</div>
+                <ListSkeleton rows={5} />
               ) : recentTransactions.length > 0 ? (
                 recentTransactions.slice(0, isMobile ? 5 : 10).map((tx) => (
                   <TransactionItem key={tx.id} transaction={tx} onClick={() => onTransactionClick(tx)} />
