@@ -9,7 +9,8 @@ import TransactionItem from '@/components/transactions/TransactionItem';
 import { FaPlus } from 'react-icons/fa';
 import { MdFolder, MdFlight, MdHome, MdCelebration, MdWork, MdSchool, MdShoppingBag, MdFavorite, MdEdit, MdDelete } from 'react-icons/md';
 import type { TransactionWithCategory } from '@/types';
-import { ListSkeleton, LoadError, PageSkeleton, SummaryHero } from '@/components/common';
+import { ListSkeleton, LoadError, PageSkeleton, StatRows, SummaryHero } from '@/components/common';
+import ConfirmModal from '@/components/settings/ConfirmModal';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { pressable } from '@/lib/utils/pressable';
 import { useApi } from '@/lib/client/api';
@@ -68,6 +69,7 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // 데스크톱: 선택된 그룹 상세
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
@@ -267,72 +269,43 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
                     {/* 모바일 아코디언 상세 */}
                     {isAccordionExpanded && (
                       <div className="mt-2 animate-[fadeIn_0.2s_ease-out]">
-                        {/* 요약 */}
-                        <div className="grid grid-cols-3 gap-2 mb-3">
-                          <div className="bg-bg-secondary rounded-[10px] p-2.5 text-center">
-                            <p className="text-xs text-text-muted mb-0.5">수입</p>
-                            <p className="text-xs font-bold text-accent-mint">₩{formatNumber(group.totalIncome)}</p>
-                          </div>
-                          <div className="bg-bg-secondary rounded-[10px] p-2.5 text-center">
-                            <p className="text-xs text-text-muted mb-0.5">지출</p>
-                            <p className="text-xs font-bold text-accent-coral">₩{formatNumber(group.totalExpense)}</p>
-                          </div>
-                          <div className="bg-bg-secondary rounded-[10px] p-2.5 text-center">
-                            <p className="text-xs text-text-muted mb-0.5">합계</p>
-                            <p className={`text-xs font-bold ${group.netAmount >= 0 ? 'text-accent-mint' : 'text-accent-coral'}`}>
-                              {group.netAmount >= 0 ? '+' : '-'}₩{formatNumber(Math.abs(group.netAmount))}
-                            </p>
-                          </div>
-                        </div>
+                        {/* 요약: 지출뿐이면 바로 위 줄과 같은 말이라 생략 */}
+                        {group.totalIncome > 0 && (
+                          <StatRows
+                            className="mb-3"
+                            items={[
+                              { label: '수입', value: `₩${formatNumber(group.totalIncome)}`, tone: 'text-accent-mint' },
+                              { label: '지출', value: `₩${formatNumber(group.totalExpense)}`, tone: 'text-accent-coral' },
+                              { label: '합계', value: formatSignedCurrency(group.netAmount) },
+                            ]}
+                          />
+                        )}
 
                         {/* 거래 내역 */}
-                        <div className="bg-bg-secondary rounded-[10px] p-3">
-                          <div className="flex items-center justify-between mb-2">
+                        <div className="pb-2">
+                          <div className="flex items-center justify-between">
                             <p className="text-xs font-semibold text-text-secondary">거래 내역 ({group.transactionCount}건)</p>
-                            <div className="flex gap-2">
+                            <div className="-mr-2 flex">
                               <button aria-label="그룹 수정"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   setIsEditModalOpen(true);
                                 }}
-                                className="text-text-muted hover:text-text-secondary cursor-pointer"
+                                className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] text-text-muted hover:text-text-secondary cursor-pointer"
                               >
-                                <MdEdit className="text-sm" />
+                                <MdEdit className="text-lg" />
                               </button>
                               <button aria-label="그룹 삭제"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   setShowDeleteConfirm(true);
                                 }}
-                                className="text-accent-coral hover:opacity-80 cursor-pointer"
+                                className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] text-text-muted hover:text-accent-coral cursor-pointer"
                               >
-                                <MdDelete className="text-sm" />
+                                <MdDelete className="text-lg" />
                               </button>
                             </div>
                           </div>
-                          {showDeleteConfirm && selectedGroupId === group.id && (
-                            <div className="p-2.5 bg-accent-coral/10 border border-accent-coral/30 rounded-lg mb-2">
-                              <p className="text-xs text-accent-coral mb-2">그룹을 삭제하면 거래의 그룹 연결이 해제됩니다.</p>
-                              <div className="flex gap-2">
-                                <button
-                                  onClick={(e) => { e.stopPropagation(); setShowDeleteConfirm(false); }}
-                                  className="flex-1 py-1.5 rounded-md bg-bg-card text-text-secondary text-xs cursor-pointer"
-                                >
-                                  취소
-                                </button>
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleDeleteGroup(group.id);
-                                    setShowDeleteConfirm(false);
-                                  }}
-                                  className="flex-1 py-1.5 rounded-md bg-accent-coral text-bg-primary text-xs cursor-pointer"
-                                >
-                                  삭제
-                                </button>
-                              </div>
-                            </div>
-                          )}
                           {isDetailLoading ? (
                             <ListSkeleton rows={2} />
                           ) : detailTransactions.length > 0 ? (
@@ -418,49 +391,18 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
                     </div>
                   </div>
 
-                  {/* 삭제 확인 */}
-                  {showDeleteConfirm && (
-                    <div className="p-3 bg-accent-coral/10 border border-accent-coral/30 rounded-xl mb-4">
-                      <p className="text-xs text-accent-coral mb-2">
-                        그룹을 삭제하면 거래의 그룹 연결이 해제됩니다. (거래 자체는 삭제되지 않습니다)
-                      </p>
-                      <div className="flex gap-2">
-                        <button
-                          onClick={() => setShowDeleteConfirm(false)}
-                          className="flex-1 py-2 rounded-lg bg-bg-secondary text-text-secondary text-xs cursor-pointer"
-                        >
-                          취소
-                        </button>
-                        <button
-                          onClick={() => {
-                            handleDeleteGroup(selectedDetail.id);
-                            setShowDeleteConfirm(false);
-                          }}
-                          className="flex-1 py-2 rounded-lg bg-accent-coral text-bg-primary text-xs cursor-pointer"
-                        >
-                          삭제
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
                   {/* 요약 */}
-                  <div className="grid grid-cols-3 gap-3">
-                    <div className="bg-bg-secondary rounded-[12px] p-3">
-                      <p className="text-xs text-text-muted mb-1">수입</p>
-                      <p className="text-base font-bold text-accent-mint">₩{formatNumber(selectedDetail.totalIncome)}</p>
-                    </div>
-                    <div className="bg-bg-secondary rounded-[12px] p-3">
-                      <p className="text-xs text-text-muted mb-1">지출</p>
-                      <p className="text-base font-bold text-accent-coral">₩{formatNumber(selectedDetail.totalExpense)}</p>
-                    </div>
-                    <div className="bg-bg-secondary rounded-[12px] p-3">
-                      <p className="text-xs text-text-muted mb-1">합계</p>
-                      <p className={`text-base font-bold ${selectedDetail.netAmount >= 0 ? 'text-accent-mint' : 'text-accent-coral'}`}>
-                        {selectedDetail.netAmount >= 0 ? '+' : '-'}₩{formatNumber(Math.abs(selectedDetail.netAmount))}
-                      </p>
-                    </div>
-                  </div>
+                  <StatRows
+                    items={[
+                      ...(selectedDetail.totalIncome > 0
+                        ? [{ label: '수입', value: `₩${formatNumber(selectedDetail.totalIncome)}`, tone: 'text-accent-mint' }]
+                        : []),
+                      { label: '지출', value: `₩${formatNumber(selectedDetail.totalExpense)}`, tone: 'text-accent-coral' },
+                      ...(selectedDetail.totalIncome > 0
+                        ? [{ label: '합계', value: formatSignedCurrency(selectedDetail.netAmount) }]
+                        : []),
+                    ]}
+                  />
                 </div>
 
                 {/* 거래 내역 */}
@@ -505,6 +447,22 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
           onAdd={handleAddGroup}
         />
       )}
+
+      <ConfirmModal
+        isOpen={showDeleteConfirm && !!selectedGroup}
+        title={`'${selectedGroup?.name ?? ''}' 그룹을 삭제할까요?`}
+        message="거래 내역은 그대로 남고 그룹 표시만 사라집니다."
+        confirmText="삭제"
+        isLoading={isDeleting}
+        onConfirm={async () => {
+          if (!selectedGroup) return;
+          setIsDeleting(true);
+          await handleDeleteGroup(selectedGroup.id);
+          setIsDeleting(false);
+          setShowDeleteConfirm(false);
+        }}
+        onCancel={() => setShowDeleteConfirm(false)}
+      />
 
       {isEditModalOpen && selectedGroup && (
         <EditGroupModal

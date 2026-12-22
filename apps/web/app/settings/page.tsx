@@ -298,8 +298,10 @@ export default function SettingsPage() {
     });
 
     const data = await response.json();
-    if (data.success) {
-      setBudgets(prev => {
+    if (!response.ok || !data.success) {
+      throw new Error(data.error || '예산을 저장하지 못했습니다');
+    }
+    setBudgets(prev => {
         const existing = prev.findIndex(b => b.categoryId === editingBudgetCategory.id);
         if (existing >= 0) {
           const updated = [...prev];
@@ -308,7 +310,6 @@ export default function SettingsPage() {
         }
         return [...prev, data.data];
       });
-    }
   };
 
   const handleDeleteBudget = async () => {
@@ -342,8 +343,10 @@ export default function SettingsPage() {
     });
 
     const data = await response.json();
-    if (data.success) {
-      setBudgets(prev => {
+    if (!response.ok || !data.success) {
+      throw new Error(data.error || '소비 예산을 저장하지 못했습니다');
+    }
+    setBudgets(prev => {
         const existing = prev.findIndex(b => b.categoryId == null);
         if (existing >= 0) {
           const updated = [...prev];
@@ -352,7 +355,6 @@ export default function SettingsPage() {
         }
         return [...prev, data.data];
       });
-    }
   };
 
   const handleDeleteTotalBudget = async () => {

@@ -1,5 +1,6 @@
 'use client';
 
+import { useToast } from '@/contexts/ToastContext';
 import { useState, useEffect } from 'react';
 import { formatNumber } from '@/utils/formatters';
 import { getIconComponent } from './constants';
@@ -36,6 +37,7 @@ export default function BudgetEditModal({
   onDelete,
 }: BudgetEditModalProps) {
   const [budgetAmount, setBudgetAmount] = useState('');
+  const { showToast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -57,6 +59,9 @@ export default function BudgetEditModal({
     try {
       await onSave(amount);
       onClose();
+    } catch (e) {
+      // 전에는 실패해도 안내 없이 끝났다 — 입력은 그대로 두고 알린다
+      showToast(e instanceof Error && e.message ? e.message : '예산을 저장하지 못했습니다', 'error');
     } finally {
       setIsSaving(false);
     }
@@ -69,6 +74,8 @@ export default function BudgetEditModal({
     try {
       await onDelete();
       onClose();
+    } catch (e) {
+      showToast(e instanceof Error && e.message ? e.message : '예산을 지우지 못했습니다', 'error');
     } finally {
       setIsDeleting(false);
     }

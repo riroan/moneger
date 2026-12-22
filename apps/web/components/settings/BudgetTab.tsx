@@ -6,7 +6,7 @@ import { useOutsideClick } from '@/hooks';
 import type { Category, Budget } from '@/types';
 import { FaCreditCard } from 'react-icons/fa';
 import { getIconComponent } from './constants';
-import { pressable } from '@/lib/utils/pressable';
+import SettingsRow from './SettingsRow';
 import { MdChevronLeft } from 'react-icons/md';
 import { MdChevronRight } from 'react-icons/md';
 import { ListSkeleton } from '@/components/common';
@@ -112,57 +112,30 @@ export default function BudgetTab({
   }, 0);
   const effectiveTotalBudget = totalBudget?.amount ?? (hasDefaultExpenseBudget ? defaultExpenseBudget : categoryBudgetTotal);
 
+  const won = (amount: number) => `₩${formatNumber(amount)}`;
+  const isLoading = isLoadingBudgets || isLoadingCategories;
+
   return (
     <div>
-      <h2 className="hidden md:block text-xl font-bold text-text-primary mb-1.5">
-        예산
-      </h2>
-      <p className="text-sm sm:text-base text-text-secondary mb-4">
-        카테고리별 월 예산을 설정합니다. 예산을 설정하면 대시보드에서 사용량을 확인할 수 있습니다.
-      </p>
+      <h2 className="mb-4 hidden text-xl font-bold text-text-primary md:block">예산</h2>
 
-      <div className="bg-bg-card border border-[var(--border)] rounded-[14px] sm:rounded-[16px] p-4 mb-4">
-        <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2 mb-4">
-          <FaCreditCard className="text-base sm:text-lg text-accent-coral" /> 기본 예산
-        </h2>
-
-        {isLoadingBudgets || isLoadingCategories ? (
-          <ListSkeleton rows={3} />
+      <section className="mb-4 rounded-[16px] border border-[var(--border)] bg-bg-card px-4 py-2 sm:rounded-[20px]">
+        {isLoading ? (
+          <ListSkeleton rows={1} />
         ) : (
-          <button
-            type="button"
-            className="w-full bg-bg-secondary rounded-[12px] sm:rounded-[14px] cursor-pointer transition-all hover:bg-bg-card-hover focus-visible:outline-2 focus-visible:outline-accent-blue p-4 text-left"
+          <SettingsRow
+            title="기본 소비예산"
+            sub={hasDefaultExpenseBudget ? '모든 달에 적용' : '없으면 카테고리 예산을 더해 씁니다'}
+            value={hasDefaultExpenseBudget ? won(defaultExpenseBudget) : '미설정'}
+            isUnset={!hasDefaultExpenseBudget}
             onClick={onOpenDefaultBudgetModal}
-          >
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="text-sm sm:text-base font-medium">기본 소비예산</div>
-                <div className="text-xs text-text-muted mt-0.5">
-                  {hasDefaultExpenseBudget ? '모든 월 공통 적용' : '없으면 카테고리 합산 적용'}
-                </div>
-              </div>
-              <span className="text-xs text-text-muted shrink-0">설정 →</span>
-            </div>
-            <div className="border-t border-[var(--border)] mt-3 pt-3 text-right">
-              {hasDefaultExpenseBudget ? (
-                <span className="text-lg sm:text-xl font-bold text-accent-mint">
-                  <span className="mr-px">₩</span>{formatNumber(defaultExpenseBudget)}
-                </span>
-              ) : categoryBudgetTotal > 0 ? (
-                <span className="text-lg sm:text-xl font-bold text-text-primary">
-                  <span className="mr-px">₩</span>{formatNumber(categoryBudgetTotal)}
-                </span>
-              ) : (
-                <span className="text-sm sm:text-base text-text-muted">미설정</span>
-              )}
-            </div>
-          </button>
+          />
         )}
-      </div>
+      </section>
 
-      <div className="bg-bg-card border border-[var(--border)] rounded-[14px] sm:rounded-[16px] p-4 mb-4">
-        <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2 mb-4">
-          <FaCreditCard className="text-base sm:text-lg text-accent-coral" /> 월별 예산
+      <section className="mb-4 rounded-[16px] border border-[var(--border)] bg-bg-card p-4 pb-2 sm:rounded-[20px]">
+        <h2 className="mb-3 flex items-center gap-2 text-base font-semibold sm:text-lg">
+          <FaCreditCard aria-hidden className="text-base text-accent-coral" /> 월별 예산
         </h2>
 
         <div ref={budgetDatePickerRef} className="flex items-center justify-center bg-bg-card border border-[var(--border)] rounded-xl relative select-none py-2 px-3 mb-3 gap-2">
@@ -173,12 +146,14 @@ export default function BudgetTab({
           >
             <MdChevronLeft aria-hidden className="text-2xl" />
           </button>
-          <span
+          <button
+            type="button"
             onClick={handleBudgetDatePickerToggle}
-            className="text-sm sm:text-base font-semibold min-w-[80px] sm:min-w-[120px] text-center cursor-pointer"
+            aria-expanded={isBudgetDatePickerOpen}
+            className="min-w-[96px] text-center text-sm font-semibold tabular-nums cursor-pointer sm:min-w-[120px] sm:text-base"
           >
             {formatYearMonth(budgetDate)}
-          </span>
+          </button>
           <button aria-label="다음 달"
             onClick={handleBudgetNextMonth}
             disabled={isBudgetNextMonthDisabled()}
@@ -241,112 +216,65 @@ export default function BudgetTab({
           )}
         </div>
 
-        {isLoadingBudgets || isLoadingCategories ? (
-          <ListSkeleton rows={3} />
+        {isLoading ? (
+          <ListSkeleton rows={6} />
         ) : (
-          <button
-            type="button"
-            className="w-full bg-bg-secondary rounded-[12px] sm:rounded-[14px] cursor-pointer transition-all hover:bg-bg-card-hover focus-visible:outline-2 focus-visible:outline-accent-blue p-4 text-left"
-            onClick={onOpenTotalBudgetModal}
-          >
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="text-sm sm:text-base font-medium">월 소비 예산</div>
-                <div className="text-xs text-text-muted mt-0.5">
-                  {totalBudget
-                    ? '이 달만 덮어쓰기'
-                    : hasDefaultExpenseBudget
-                      ? '기본 소비예산 적용'
-                      : categoryBudgetTotal > 0
-                        ? '카테고리 합산 적용'
-                        : '예산 없음'}
-                </div>
-              </div>
-              <span className="text-xs text-text-muted shrink-0">설정 →</span>
-            </div>
-            <div className="border-t border-[var(--border)] mt-3 pt-3 text-right">
-              {effectiveTotalBudget > 0 ? (
-                <span className="text-lg sm:text-xl font-bold text-accent-mint">
-                  <span className="mr-px">₩</span>{formatNumber(effectiveTotalBudget)}
-                </span>
-              ) : (
-                <span className="text-sm sm:text-base text-text-muted">미설정</span>
+          <>
+            <SettingsRow
+              title="이 달 소비예산"
+              sub={
+                totalBudget
+                  ? '이 달만 따로 정함'
+                  : hasDefaultExpenseBudget
+                    ? '기본 소비예산'
+                    : categoryBudgetTotal > 0
+                      ? '카테고리 예산 합계'
+                      : undefined
+              }
+              value={effectiveTotalBudget > 0 ? won(effectiveTotalBudget) : '미설정'}
+              isUnset={effectiveTotalBudget <= 0}
+              onClick={onOpenTotalBudgetModal}
+            />
+
+            <div className="mt-2 flex items-baseline justify-between gap-3 border-t border-[var(--border)] pb-1 pt-4">
+              <h3 className="text-sm font-semibold text-text-primary sm:text-base">카테고리별</h3>
+              {categoryBudgetTotal > 0 && (
+                <span className="whitespace-nowrap text-xs tabular-nums text-text-muted">합계 {won(categoryBudgetTotal)}</span>
               )}
             </div>
-          </button>
+
+            {expenseCategories.length === 0 ? (
+              <p className="py-6 text-center text-sm text-text-muted">지출 카테고리가 없습니다</p>
+            ) : (
+              <div className="divide-y divide-[var(--border)]">
+                {expenseCategories.map((category) => {
+                  const budget = getBudgetForCategory(category.id);
+                  const amount = budget?.amount ?? category.defaultBudget ?? 0;
+                  const isUnset = budget == null && amount <= 0;
+                  return (
+                    <SettingsRow
+                      key={category.id}
+                      title={category.name}
+                      sub={
+                        budget == null
+                          ? isUnset ? undefined : '기본 예산'
+                          : category.defaultBudget
+                            ? `이 달만 · 기본 ${won(category.defaultBudget)}`
+                            : '이 달만'
+                      }
+                      value={isUnset ? '미설정' : won(amount)}
+                      isUnset={isUnset}
+                      icon={getIconComponent(category.icon)}
+                      color={category.color}
+                      onClick={() => onOpenBudgetModal(category)}
+                    />
+                  );
+                })}
+              </div>
+            )}
+          </>
         )}
-
-        <div className="mt-4 border-t border-[var(--border)] pt-4">
-          <h3 className="text-sm sm:text-base font-semibold flex items-center gap-2 mb-3 text-text-primary">
-            카테고리별 월 예산
-          </h3>
-
-          {isLoadingBudgets || isLoadingCategories ? (
-            <ListSkeleton rows={3} />
-          ) : expenseCategories.length === 0 ? (
-            <div className="text-center text-text-muted py-8 text-sm">지출 카테고리가 없습니다</div>
-          ) : (
-            <div className="flex flex-col gap-3">
-              {expenseCategories.map(category => {
-                const budget = getBudgetForCategory(category.id);
-                const hasMonthlyBudget = budget != null;
-                const hasDefaultBudget = category.defaultBudget != null && category.defaultBudget > 0;
-                const effectiveBudget = hasMonthlyBudget
-                  ? budget.amount
-                  : category.defaultBudget ?? 0;
-                const IconComponent = getIconComponent(category.icon);
-
-                return (
-                  <div
-                    key={category.id}
-                    className="bg-bg-secondary rounded-[12px] sm:rounded-[14px] cursor-pointer transition-all hover:bg-bg-card-hover focus-visible:outline-2 focus-visible:outline-accent-blue p-4"
-                    {...pressable(() => onOpenBudgetModal(category))}
-                  >
-                    {/* 상단: 아이콘, 카테고리명, 기본예산, 설정 버튼 */}
-                    <div className="flex items-center">
-                      <div
-                        className="w-10 h-10 sm:w-12 sm:h-12 rounded-[10px] sm:rounded-[12px] flex items-center justify-center text-lg sm:text-xl mr-3"
-                        style={{ backgroundColor: `${category.color || '#888888'}20`, color: category.color || '#888888' }}
-                      >
-                        <IconComponent />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-sm sm:text-base font-medium [overflow-wrap:anywhere]">{category.name}</div>
-                        {hasDefaultBudget && (
-                          <div className="text-xs text-text-muted mt-0.5">
-                            기본 <span className="mr-px">₩</span>{formatNumber(category.defaultBudget || 0)}
-                          </div>
-                        )}
-                      </div>
-                      <span className="text-xs text-text-muted">설정 →</span>
-                    </div>
-
-                    {/* 하단: 예산 금액 */}
-                    <div className="border-t border-[var(--border)] mt-3 pt-3">
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="text-xs text-text-muted">
-                          {hasMonthlyBudget ? '월별 설정' : hasDefaultBudget ? '기본 적용' : '예산 없음'}
-                        </span>
-                        {hasMonthlyBudget ? (
-                          <span className="text-lg sm:text-xl font-bold text-accent-mint">
-                            <span className="mr-px">₩</span>{formatNumber(budget.amount)}
-                          </span>
-                        ) : hasDefaultBudget ? (
-                          <span className="text-lg sm:text-xl font-bold text-text-primary">
-                            <span className="mr-px">₩</span>{formatNumber(effectiveBudget)}
-                          </span>
-                        ) : (
-                          <span className="text-sm sm:text-base text-text-muted">미설정</span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </div>
+      </section>
     </div>
   );
 }
