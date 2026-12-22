@@ -95,7 +95,7 @@ export default function GroupDropdown({ userId, selectedId, onSelect }: GroupDro
       </label>
       <div className="relative">
         <div
-          className="w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] text-text-primary focus-within:border-accent-mint transition-colors flex items-center py-3.5 px-4"
+          className="w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] text-text-primary focus-within:border-accent-mint transition-colors flex items-center pl-4"
         >
           {selectedGroup && !isOpen && (() => {
             const IconComponent = GROUP_ICON_MAP[selectedGroup.icon || 'folder'] || MdFolder;
@@ -111,13 +111,13 @@ export default function GroupDropdown({ userId, selectedId, onSelect }: GroupDro
             value={isOpen ? search : (selectedGroup?.name || '')}
             onChange={(e) => setSearch(e.target.value)}
             onFocus={() => setIsOpen(true)}
-            className="flex-1 bg-transparent outline-none text-base text-text-primary placeholder:text-text-muted"
+            className="h-[52px] min-w-0 flex-1 bg-transparent outline-none text-base text-text-primary placeholder:text-text-muted"
           />
           {selectedGroup && !isOpen && (
             <button aria-label="그룹 선택 해제"
               type="button"
               onClick={handleClear}
-              className="ml-1 text-text-muted hover:text-text-secondary transition-colors cursor-pointer"
+              className="-mr-2 flex h-[52px] w-11 shrink-0 items-center justify-center text-text-muted hover:text-text-secondary transition-colors cursor-pointer"
             >
               <MdClose className="text-base" />
             </button>
@@ -128,7 +128,7 @@ export default function GroupDropdown({ userId, selectedId, onSelect }: GroupDro
               setIsOpen(!isOpen);
               if (isOpen) setSearch('');
             }}
-            className="ml-1 text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+            className="flex h-[52px] w-12 shrink-0 items-center justify-center text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
           >
             <svg
               width="16"

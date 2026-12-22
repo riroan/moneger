@@ -45,7 +45,7 @@ export default function CategoryDropdown({
       </label>
       <div className="relative">
         <div
-          className={`w-full bg-bg-secondary border rounded-[12px] text-text-primary focus-within:border-accent-mint transition-colors flex items-center py-3.5 px-4 ${
+          className={`w-full bg-bg-secondary border rounded-[12px] text-text-primary focus-within:border-accent-mint transition-colors flex items-center pl-4 ${
             error
               ? 'border-accent-coral focus-within:border-accent-coral'
               : 'border-[var(--border)]'
@@ -70,12 +70,12 @@ export default function CategoryDropdown({
             value={isOpen ? search : (selectedCategory?.name || '')}
             onChange={(e) => setSearch(e.target.value)}
             onFocus={open}
-            className="flex-1 bg-transparent outline-none text-base text-text-primary placeholder:text-text-muted"
+            className="h-[52px] min-w-0 flex-1 bg-transparent outline-none text-base text-text-primary placeholder:text-text-muted"
           />
           <button aria-label="카테고리 목록 열기" aria-expanded={isOpen}
             type="button"
             onClick={toggle}
-            className="ml-2 text-text-secondary hover:text-text-primary transition-colors"
+            className="flex h-[52px] w-12 shrink-0 items-center justify-center text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
           >
             <svg
               width="16"

@@ -306,8 +306,8 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                           setIsEditModalOpen(true);
                         }}
                         className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] text-text-muted hover:bg-bg-card hover:text-text-secondary transition-colors cursor-pointer"
-                        title="편집"
-                        aria-label={`${expense.description} 편집`}
+                        title="수정"
+                        aria-label={`${expense.description} 수정`}
                       >
                         <MdEdit className="text-lg" />
                       </button>

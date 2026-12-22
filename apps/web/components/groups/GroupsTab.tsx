@@ -17,8 +17,7 @@ import { useApi } from '@/lib/client/api';
 import { useGroupTransactions } from '@/hooks/useGroupTransactions';
 import { useMutate } from '@/hooks/useMutate';
 
-const AddGroupModal = dynamic(() => import('./AddGroupModal'), { ssr: false });
-const EditGroupModal = dynamic(() => import('./EditGroupModal'), { ssr: false });
+const GroupFormSheet = dynamic(() => import('./GroupFormSheet'), { ssr: false });
 
 const MAX_GROUPS = 20;
 
@@ -427,11 +426,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
 
       {/* 모달 */}
       {isAddModalOpen && (
-        <AddGroupModal
-          isOpen={isAddModalOpen}
-          onClose={() => setIsAddModalOpen(false)}
-          onAdd={handleAddGroup}
-        />
+        <GroupFormSheet onClose={() => setIsAddModalOpen(false)} onSave={handleAddGroup} />
       )}
 
       <ConfirmModal
@@ -451,11 +446,10 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
       />
 
       {isEditModalOpen && selectedGroup && (
-        <EditGroupModal
-          isOpen={isEditModalOpen}
-          onClose={() => setIsEditModalOpen(false)}
-          onEdit={handleEditGroup}
+        <GroupFormSheet
           group={selectedGroup}
+          onClose={() => setIsEditModalOpen(false)}
+          onSave={(form) => handleEditGroup({ id: selectedGroup.id, ...form })}
         />
       )}
     </div>

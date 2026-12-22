@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import ColorSwatches from '@/components/common/ColorSwatches';
 import { ICON_LIST, ICON_MAP, ICON_LABELS, COLOR_LIST, resolveIconId } from './constants';
 import { CurrencyInput } from '@/components/common';
 import { useEscapeKey, useBottomSheet } from '@/hooks';
@@ -184,22 +185,7 @@ export default function CategoryFormModal({
             <p id="category-form-modal-group-2" className="block text-sm font-medium text-text-secondary mb-2">
               색상
             </p>
-            <div role="group" aria-labelledby="category-form-modal-group-2" className="grid grid-cols-6 gap-2">
-              {COLOR_LIST.map((color) => (
-                <button
-                  key={color.value}
-                  type="button"
-                  onClick={() => setCategoryColor(color.value)}
-                  className={`w-full aspect-square rounded-[10px] transition-all cursor-pointer ${
-                    categoryColor === color.value
-                      ? 'ring-2 ring-white ring-offset-2 ring-offset-bg-card scale-110'
-                      : 'hover:scale-105'
-                  }`}
-                  style={{ backgroundColor: color.value }}
-                  title={color.name}
-                />
-              ))}
-            </div>
+            <ColorSwatches columns={6} labelledBy="category-form-modal-group-2" options={COLOR_LIST} value={categoryColor} onChange={setCategoryColor} />
           </div>
 
           {/* Default Budget (Expense only) */}

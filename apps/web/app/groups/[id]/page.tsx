@@ -16,7 +16,7 @@ import { MdArrowBack, MdEdit, MdDelete, MdFolder, MdFlight, MdHome, MdCelebratio
 import dynamic from 'next/dynamic';
 import type { TransactionWithCategory } from '@/types';
 
-const EditGroupModal = dynamic(() => import('@/components/groups/EditGroupModal'), { ssr: false });
+const GroupFormSheet = dynamic(() => import('@/components/groups/GroupFormSheet'), { ssr: false });
 
 const GROUP_ICON_MAP: Record<string, React.ComponentType<{ className?: string; style?: React.CSSProperties }>> = {
   folder: MdFolder,
@@ -198,11 +198,10 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
 
       {/* 수정 모달 */}
       {isEditModalOpen && group && (
-        <EditGroupModal
-          isOpen={isEditModalOpen}
-          onClose={() => setIsEditModalOpen(false)}
-          onEdit={handleEditGroup}
+        <GroupFormSheet
           group={group}
+          onClose={() => setIsEditModalOpen(false)}
+          onSave={(form) => handleEditGroup({ id: group.id, ...form })}
         />
       )}
     </MainLayout>

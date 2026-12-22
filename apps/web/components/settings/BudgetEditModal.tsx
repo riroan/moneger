@@ -188,7 +188,7 @@ export default function BudgetEditModal({
             type="button"
             onClick={handleDelete}
             disabled={isSaving || isDeleting}
-            className="w-full text-sm text-text-muted hover:text-accent-coral transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed mb-4 text-left"
+            className="min-h-11 w-full text-sm text-text-muted hover:text-accent-coral transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed mb-2 text-left"
           >
             {isDeleting ? '삭제 중...' : isDefaultTotalBudget ? '기본값 삭제' : '월별 설정 삭제'}
           </button>

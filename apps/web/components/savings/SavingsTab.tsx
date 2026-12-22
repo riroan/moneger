@@ -360,7 +360,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                         <p className="text-xs sm:text-sm mt-0.5 tabular-nums">
                           {goal.isExpired ? (
                             <span className="text-text-muted">
-                              {goal.progressPercent >= 100 ? '목표를 채웠습니다' : '편집에서 목표일을 늘릴 수 있습니다'}
+                              {goal.progressPercent >= 100 ? '목표를 채웠습니다' : '수정에서 목표일을 늘릴 수 있습니다'}
                             </span>
                           ) : goal.thisMonthSavings >= goal.monthlyTarget ? (
                             <span className="font-medium text-accent-mint">이번 달 완료!</span>
@@ -424,8 +424,8 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                         <button
                           onClick={() => handleGoalClick(goal)}
                           className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] text-text-muted hover:bg-bg-card hover:text-text-secondary transition-colors cursor-pointer"
-                          title="편집"
-                          aria-label={`${goal.name} 편집`}
+                          title="수정"
+                          aria-label={`${goal.name} 수정`}
                         >
                           <MdEdit className="text-base" />
                         </button>
