@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { startTransition, useCallback, useEffect, useMemo, useOptimistic, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { Segmented } from '@/components/common';
@@ -826,7 +826,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
   const maxExpenseCategoryAmount = Math.max(1, ...expenseCategories.map((category) => category.amount));
   return (
     // 달을 바꾸는 동안 앞 달 숫자를 새 달 것으로 읽지 않게 흐리게 둔다
-    <div className={`space-y-4 animate-[fadeIn_0.2s_ease-out] ${isStale ? 'opacity-50' : ''}`} aria-busy={isStale}>
+    <div className={`space-y-4 animate-[fadeIn_0.2s_ease-out] ${isStale ? '[&>*:not(:first-child)]:opacity-50' : ''}`} aria-busy={isStale}>
       {/* 모바일은 두 줄: 제목 / 이동 컨트롤. 한 줄에 몰면 좁은 화면(확대 보기 375px)에서 제목이 '자산 …'으로 잘린다 */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="hidden sm:flex items-center gap-3">
@@ -846,26 +846,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
             <span className="sm:hidden" aria-hidden>연간</span>
             <span className="sr-only sm:hidden">연간 보기</span>
           </Link>
-          <div className="flex flex-1 items-center justify-between bg-bg-card border border-[var(--border)] rounded-xl relative select-none py-2 px-3 gap-1 sm:flex-none sm:justify-start sm:gap-2">
-            <button
-              className="tap-target text-text-secondary hover:text-text-primary transition-colors text-sm sm:text-lg cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-              aria-label="이전 달"
-              onClick={() => setMonth((value) => moveMonth(value, -1))}
-            >
-              <MdChevronLeft aria-hidden className="text-2xl" />
-            </button>
-            <span className="min-w-[76px] sm:min-w-[120px] text-center text-sm font-semibold text-text-secondary sm:text-base">
-              {fullMonthLabel(month)}
-            </span>
-            <button
-              className="tap-target text-text-secondary hover:text-text-primary transition-colors text-sm sm:text-lg cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-              aria-label="다음 달"
-              disabled={month >= currentMonthKey()}
-              onClick={() => setMonth((value) => moveMonth(value, 1))}
-            >
-              <MdChevronRight aria-hidden className="text-2xl" />
-            </button>
-          </div>
+          <MonthStepper month={month} onChange={setMonth} />
         </div>
       </div>
 
@@ -1623,6 +1604,39 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           </section>
         )}
       </section>
+    </div>
+  );
+}
+
+/** 달 이름을 먼저 바꾸고 리포트는 뒤이어 그린다 */
+function MonthStepper({ month, onChange }: { month: string; onChange: (next: (month: string) => string) => void }) {
+  const [shown, setShown] = useOptimistic(month);
+  const move = (delta: number) =>
+    startTransition(() => {
+      setShown((value) => moveMonth(value, delta));
+      onChange((value) => moveMonth(value, delta));
+    });
+
+  return (
+    <div className="flex flex-1 items-center justify-between bg-bg-card border border-[var(--border)] rounded-xl relative select-none py-2 px-3 gap-1 sm:flex-none sm:justify-start sm:gap-2">
+      <button
+        className="tap-target text-text-secondary hover:text-text-primary transition-colors text-sm sm:text-lg cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+        aria-label="이전 달"
+        onClick={() => move(-1)}
+      >
+        <MdChevronLeft aria-hidden className="text-2xl" />
+      </button>
+      <span className="min-w-[76px] sm:min-w-[120px] text-center text-sm font-semibold text-text-secondary sm:text-base">
+        {fullMonthLabel(shown)}
+      </span>
+      <button
+        className="tap-target text-text-secondary hover:text-text-primary transition-colors text-sm sm:text-lg cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+        aria-label="다음 달"
+        disabled={shown >= currentMonthKey()}
+        onClick={() => move(1)}
+      >
+        <MdChevronRight aria-hidden className="text-2xl" />
+      </button>
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import { startTransition, useOptimistic } from 'react';
+
 interface SegmentedProps<T extends string | number> {
   /** 무엇을 고르는지(스크린리더용) */
   label: string;
@@ -8,8 +10,19 @@ interface SegmentedProps<T extends string | number> {
   className?: string;
 }
 
-/** 둘~넷 중 하나 고르기. 화면마다 칩·그라디언트·테두리로 달랐던 것을 하나로 — 고른 것은 색과 굵기로 함께 보인다. */
+/**
+ * 누른 것을 먼저 칠하고, 무거운 내용(차트·긴 목록)은 뒤이어 그린다 — 한꺼번에 그리면 버튼이 눌리지 않은 것처럼 보였다.
+ *
+ * 둘~넷 중 하나 고르기. 화면마다 칩·그라디언트·테두리로 달랐던 것을 하나로 — 고른 것은 색과 굵기로 함께 보인다.
+ */
 export default function Segmented<T extends string | number>({ label, options, value, onChange, className = '' }: SegmentedProps<T>) {
+  const [picked, setPicked] = useOptimistic(value);
+  const pick = (next: T) =>
+    startTransition(() => {
+      setPicked(next);
+      onChange(next);
+    });
+
   return (
     <div
       role="group"
@@ -20,10 +33,10 @@ export default function Segmented<T extends string | number>({ label, options, v
         <button
           key={option.value}
           type="button"
-          aria-pressed={value === option.value}
-          onClick={() => onChange(option.value)}
+          aria-pressed={picked === option.value}
+          onClick={() => pick(option.value)}
           className={`min-h-10 whitespace-nowrap rounded-[8px] px-2 text-sm transition-colors cursor-pointer ${
-            value === option.value
+            picked === option.value
               ? `font-semibold ${option.tone ?? 'bg-accent-blue/20 text-accent-blue'}`
               : 'font-medium text-text-secondary hover:bg-bg-card-hover'
           }`}
