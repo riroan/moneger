@@ -195,32 +195,25 @@ export async function getTransactionSummary(userId: string, year: number, month:
   const prevMonth = month === 1 ? 12 : month - 1;
   const { startDate: prevMonthStart, endDate: prevMonthEnd } = getMonthRangeKST(prevYear, prevMonth);
 
-  // 1. DB 집계 데이터 조회
-  const agg = await fetchMonthlyAggregations(userId, startDate, endDate, currentYear, currentMonth, prevMonthStart, prevMonthEnd);
-
-  // 2. 기본 금액 계산
-  // 생활 계좌 잔액을 맞춘 적이 있으면 그 기준점만큼 옮긴다(월초 이월분·월말 잔액 각각 그 시점 기준)
-  const [offsetAtStart, offsetAtEnd, balanceAdjustment] = await Promise.all([
+  // 서로 기다릴 이유가 없는 조회는 한꺼번에 — 홈을 열고 내역을 저장할 때마다 부르는 곳이라 왕복 한 번이 그대로 보인다
+  const aggPromise = fetchMonthlyAggregations(userId, startDate, endDate, currentYear, currentMonth, prevMonthStart, prevMonthEnd);
+  const [
+    agg,
+    categoryList,
+    offsetAtStart,
+    offsetAtEnd,
+    balanceAdjustment,
+    expenseCategories,
+    budgets,
+    userBudgetSetting,
+  ] = await Promise.all([
+    aggPromise,
+    // 카테고리 통계 + 예산 조합 (이 달에 쓴 카테고리를 알아야 한다)
+    aggPromise.then((rows) => buildCategoryStats(userId, startDate, endDate, rows.categoryStats, rows.prevCategoryStats)),
+    // 생활 계좌 잔액을 맞춘 적이 있으면 그 기준점만큼 옮긴다(월초 이월분·월말 잔액 각각 그 시점 기준)
     getLivingOffsetAt(userId, new Date(startDate.getTime() - 1)),
     getLivingOffsetAt(userId, endDate),
     getAccountAdjustmentTotal(userId, startDate, endDate, { livingOnly: true }),
-  ]);
-  const carryOverBalance =
-    (agg.previousIncomeAgg._sum.amount || 0) -
-    (agg.previousExpenseAgg._sum.amount || 0) -
-    (agg.previousSavingsAgg._sum.amount || 0) +
-    offsetAtStart;
-
-  const totalIncome = agg.incomeAgg._sum.amount || 0;
-  const totalExpense = agg.expenseAgg._sum.amount || 0;
-  const monthlySavingsAmount = agg.monthlySavingsAgg._sum.amount || 0;
-  const monthlySavingsCount = agg.monthlySavingsAgg._count || 0;
-
-  // 3. 카테고리 통계 + 예산 조합
-  const categoryList = await buildCategoryStats(userId, startDate, endDate, agg.categoryStats, agg.prevCategoryStats);
-
-  // 4. 예산 계산
-  const [expenseCategories, budgets, userBudgetSetting] = await Promise.all([
     prisma.category.findMany({
       where: { userId, deletedAt: null, type: 'EXPENSE' },
       select: { id: true, defaultBudget: true },
@@ -238,6 +231,20 @@ export async function getTransactionSummary(userId: string, year: number, month:
       select: { defaultExpenseBudget: true },
     }),
   ]);
+
+  // 1. 기본 금액 계산
+  const carryOverBalance =
+    (agg.previousIncomeAgg._sum.amount || 0) -
+    (agg.previousExpenseAgg._sum.amount || 0) -
+    (agg.previousSavingsAgg._sum.amount || 0) +
+    offsetAtStart;
+
+  const totalIncome = agg.incomeAgg._sum.amount || 0;
+  const totalExpense = agg.expenseAgg._sum.amount || 0;
+  const monthlySavingsAmount = agg.monthlySavingsAgg._sum.amount || 0;
+  const monthlySavingsCount = agg.monthlySavingsAgg._count || 0;
+
+  // 2. 예산 계산
   const monthlyBudget = calculateEffectiveMonthlyBudget(expenseCategories, budgets, userBudgetSetting?.defaultExpenseBudget);
   const budgetUsed = totalExpense;
   const budgetRemaining = Math.max(0, monthlyBudget - budgetUsed);
@@ -245,11 +252,11 @@ export async function getTransactionSummary(userId: string, year: number, month:
     ? Math.min(100, Math.round((budgetUsed / monthlyBudget) * 100))
     : 0;
 
-  // 5. 거래 건수
+  // 3. 거래 건수
   const incomeCount = agg.transactionCounts.find((t) => t.type === 'INCOME')?._count || 0;
   const expenseCount = agg.transactionCounts.find((t) => t.type === 'EXPENSE')?._count || 0;
 
-  // 6. 저축 목표 요약
+  // 4. 저축 목표 요약
   const totalSavingsTarget = agg.activeSavingsData.reduce((sum, goal) => sum + goal.targetAmount, 0);
   const primaryGoal = agg.activeSavingsData.find((goal) => goal.isPrimary);
 

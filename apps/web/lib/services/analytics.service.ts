@@ -59,64 +59,63 @@ export async function getAnalytics(userId: string, months: number): Promise<Anal
     savingsGoalId: null,
   };
 
-  // 전체 병렬 조회
-  const [
-    monthlyResults,
-    categoryRows,
-    allExpenses,
-    primaryGoal,
-  ] = await Promise.all([
-    // 1. 월별 수입/지출/저축
-    Promise.all(
-      monthList.map(async ({ year, month }) => {
-        const { startDate, endDate } = getMonthRangeKST(year, month);
-        const whereBase = { userId, deletedAt: null, date: { gte: startDate, lte: endDate } };
-
-        const [incomeAgg, expenseAgg, savingsAgg] = await Promise.all([
-          prisma.transaction.aggregate({ where: { ...whereBase, type: 'INCOME' }, _sum: { amount: true } }),
-          prisma.transaction.aggregate({ where: { ...whereBase, type: 'EXPENSE', savingsGoalId: null }, _sum: { amount: true } }),
-          prisma.transaction.aggregate({ where: { ...whereBase, savingsGoalId: { not: null } }, _sum: { amount: true } }),
-        ]);
-
-        return {
-          year, month,
-          income: incomeAgg._sum.amount ?? 0,
-          expense: expenseAgg._sum.amount ?? 0,
-          savingsDeposit: savingsAgg._sum.amount ?? 0,
-          net: (incomeAgg._sum.amount ?? 0) - (expenseAgg._sum.amount ?? 0) - (savingsAgg._sum.amount ?? 0),
-        };
-      })
-    ),
-
-    // 2. 카테고리별 월간 지출
-    Promise.all(
-      monthList.map(({ year, month }) => {
-        const { startDate, endDate } = getMonthRangeKST(year, month);
-        return prisma.transaction.groupBy({
-          by: ['categoryId'],
-          where: { ...expenseWhereBase, date: { gte: startDate, lte: endDate }, categoryId: { not: null } },
-          _sum: { amount: true },
-        });
-      })
-    ),
-
-    // 3. 전체 기간 지출 (요일 패턴 + 상위 건 + 고정/변동용)
+  // 월마다 합계를 따로 물으면 12개월에 48번을 오간다 → 기간 내역을 두 번에 받아 여기서 달별로 나눈다
+  const [allExpenses, incomeAndSavings, primaryGoal] = await Promise.all([
+    // 1. 전체 기간 지출 (월별 합계·카테고리 + 요일 패턴 + 상위 건 + 고정/변동용)
     prisma.transaction.findMany({
       where: { ...expenseWhereBase, date: { gte: periodStart, lte: periodEnd } },
       select: {
-        id: true, amount: true, description: true, date: true,
-
+        id: true, amount: true, description: true, date: true, categoryId: true,
         category: { select: { name: true, color: true } },
       },
       orderBy: { amount: 'desc' },
     }),
 
-    // 4. primary 저축 목표
+    // 2. 전체 기간 수입·저축 (저축은 거래 유형과 무관하게 목표가 있는 것 전부)
+    prisma.transaction.findMany({
+      where: {
+        userId,
+        deletedAt: null,
+        date: { gte: periodStart, lte: periodEnd },
+        OR: [{ type: 'INCOME' }, { savingsGoalId: { not: null } }],
+      },
+      select: { amount: true, date: true, type: true, savingsGoalId: true },
+    }),
+
+    // 3. primary 저축 목표
     prisma.savingsGoal.findFirst({
       where: { userId, isPrimary: true, deletedAt: null },
       select: { targetAmount: true, currentAmount: true, targetYear: true, targetMonth: true },
     }),
   ]);
+
+  const byMonth = new Map(
+    monthList.map(({ year, month }) => [
+      `${year}-${month}`,
+      { income: 0, expense: 0, savingsDeposit: 0, byCategory: new Map<string, number>() },
+    ])
+  );
+  const bucketOf = (date: Date) => {
+    const { year, month } = getKSTDateParts(date);
+    return byMonth.get(`${year}-${month}`);
+  };
+  for (const tx of allExpenses) {
+    const bucket = bucketOf(tx.date);
+    if (!bucket) continue;
+    bucket.expense += tx.amount;
+    if (tx.categoryId) bucket.byCategory.set(tx.categoryId, (bucket.byCategory.get(tx.categoryId) ?? 0) + tx.amount);
+  }
+  for (const tx of incomeAndSavings) {
+    const bucket = bucketOf(tx.date);
+    if (!bucket) continue;
+    if (tx.type === 'INCOME') bucket.income += tx.amount;
+    if (tx.savingsGoalId) bucket.savingsDeposit += tx.amount;
+  }
+  const monthlyResults = monthList.map(({ year, month }) => {
+    const { income, expense, savingsDeposit } = byMonth.get(`${year}-${month}`)!;
+    return { year, month, income, expense, savingsDeposit, net: income - expense - savingsDeposit };
+  });
+  const categoryRows = monthList.map(({ year, month }) => byMonth.get(`${year}-${month}`)!.byCategory);
 
   // 평균 계산
   const nonEmptyMonths = monthlyResults.filter((r) => r.income > 0 || r.expense > 0);
@@ -139,9 +138,8 @@ export async function getAnalytics(userId: string, months: number): Promise<Anal
   // 카테고리 트렌드
   const totalByCategory = new Map<string, number>();
   categoryRows.forEach((monthRows) => {
-    monthRows.forEach((row) => {
-      const id = row.categoryId!;
-      totalByCategory.set(id, (totalByCategory.get(id) ?? 0) + (row._sum.amount ?? 0));
+    monthRows.forEach((amount, id) => {
+      totalByCategory.set(id, (totalByCategory.get(id) ?? 0) + amount);
     });
   });
 
@@ -160,7 +158,7 @@ export async function getAnalytics(userId: string, months: number): Promise<Anal
 
   const categoryTrendData: Record<string, number | string>[] = monthList.map(({ year, month }, i) => {
     const label = `${year}년 ${month}월`;
-    const rowMap = new Map(categoryRows[i].map((r) => [r.categoryId!, r._sum.amount ?? 0]));
+    const rowMap = categoryRows[i];
     const entry: Record<string, number | string> = { label };
     top5Ids.forEach((id) => {
       const cat = orderedCategories.find((c) => c.id === id);

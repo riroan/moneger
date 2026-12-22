@@ -28,24 +28,28 @@ describe('analytics.service', () => {
   });
 
   describe('getAnalytics', () => {
-    it('월별 분석/카테고리 추이/요일 패턴에서 저축 거래를 일반 지출과 분리해야 함', async () => {
-      (prisma.transaction.aggregate as jest.Mock)
-        .mockResolvedValueOnce({ _sum: { amount: 1000000 } }) // income
-        .mockResolvedValueOnce({ _sum: { amount: 300000 } }) // expense excluding savings
-        .mockResolvedValueOnce({ _sum: { amount: 200000 } }); // savings
+    const byQuery = (expenses: unknown[], incomeAndSavings: unknown[]) =>
+      (prisma.transaction.findMany as jest.Mock).mockImplementation(async ({ where }) =>
+        where.type === 'EXPENSE' ? expenses : incomeAndSavings
+      );
 
-      (prisma.transaction.groupBy as jest.Mock).mockResolvedValueOnce([
-        { categoryId: 'cat-food', _sum: { amount: 300000 } },
-      ]);
-      (prisma.transaction.findMany as jest.Mock).mockResolvedValueOnce([
-        {
-          id: 'tx-expense-1',
-          amount: 300000,
-          description: '식비',
-          date: new Date('2024-03-02T00:00:00Z'),
-          category: { name: '식비', color: '#EF4444' },
-        },
-      ]);
+    it('월별 분석/카테고리 추이/요일 패턴에서 저축 거래를 일반 지출과 분리해야 함', async () => {
+      byQuery(
+        [
+          {
+            id: 'tx-expense-1',
+            amount: 300000,
+            description: '식비',
+            date: new Date('2024-03-02T00:00:00Z'),
+            categoryId: 'cat-food',
+            category: { name: '식비', color: '#EF4444' },
+          },
+        ],
+        [
+          { amount: 1000000, date: new Date('2024-03-01T00:00:00Z'), type: 'INCOME', savingsGoalId: null },
+          { amount: 200000, date: new Date('2024-03-05T00:00:00Z'), type: 'EXPENSE', savingsGoalId: 'goal-1' },
+        ]
+      );
       (prisma.savingsGoal.findFirst as jest.Mock).mockResolvedValueOnce(null);
       (prisma.category.findMany as jest.Mock).mockResolvedValueOnce([
         { id: 'cat-food', name: '식비', color: '#EF4444' },
@@ -68,32 +72,6 @@ describe('analytics.service', () => {
         { id: 'cat-food', name: '식비', color: '#EF4444' },
       ]);
 
-      const aggregateCalls = (prisma.transaction.aggregate as jest.Mock).mock.calls;
-      expect(aggregateCalls[1][0]).toEqual(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            type: 'EXPENSE',
-            savingsGoalId: null,
-          }),
-        })
-      );
-      expect(aggregateCalls[2][0]).toEqual(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            savingsGoalId: { not: null },
-          }),
-        })
-      );
-
-      expect(prisma.transaction.groupBy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            type: 'EXPENSE',
-            savingsGoalId: null,
-            categoryId: { not: null },
-          }),
-        })
-      );
       expect(prisma.transaction.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
@@ -102,6 +80,28 @@ describe('analytics.service', () => {
           }),
         })
       );
+      expect(prisma.transaction.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ OR: [{ type: 'INCOME' }, { savingsGoalId: { not: null } }] }),
+        })
+      );
+    });
+
+    it('달은 한국 시간으로 나눈다 — 매월 1일 0~9시 내역이 지난달로 가지 않는다', async () => {
+      const at = (date: string, amount: number) => ({
+        id: date,
+        amount,
+        description: null,
+        date: new Date(date),
+        categoryId: null,
+        category: null,
+      });
+      byQuery([at('2024-02-29T14:59:59Z', 1000), at('2024-02-29T15:00:00Z', 2000)], []);
+      (prisma.savingsGoal.findFirst as jest.Mock).mockResolvedValueOnce(null);
+
+      const result = await getAnalytics('user-1', 2);
+
+      expect(result.months.map(({ month, expense }) => [month, expense])).toEqual([[2, 1000], [3, 2000]]);
     });
   });
 });

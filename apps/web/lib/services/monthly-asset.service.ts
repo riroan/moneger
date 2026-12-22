@@ -3,7 +3,7 @@ import { getKSTDateParts, getMonthRangeKST } from '@/lib/date-utils';
 import { accountName } from '@/lib/utils/account-name';
 import { calculateEffectiveMonthlyBudget } from './budget-calculation';
 import { getLoanBalanceAt } from './loan.service';
-import { getAccountAdjustmentTotal, getLivingOffsetAt, getStorageTotalsAt } from './account.service';
+import { getAccountAdjustmentTotal, getCashBalanceAt, getStorageTotalsAt } from './account.service';
 import {
   buildMonthWindow,
   formatMonthKey,
@@ -221,28 +221,7 @@ function kstDateKey(date: Date): string {
   return `${parts.year}-${String(parts.month).padStart(2, '0')}-${String(parts.day).padStart(2, '0')}`;
 }
 
-// 메인 대시보드의 "잔액"과 동일: 월말까지 누적 수입 − 누적 소비(저축 제외) − 누적 저축 이체
-async function getCashAt(userId: string, monthEnd: Date): Promise<number> {
-  const [incomeAgg, expenseAgg, savingsAgg] = await Promise.all([
-    prisma.transaction.aggregate({
-      where: { userId, deletedAt: null, date: { lte: monthEnd }, type: 'INCOME' },
-      _sum: { amount: true },
-    }),
-    prisma.transaction.aggregate({
-      where: { userId, deletedAt: null, date: { lte: monthEnd }, type: 'EXPENSE', savingsGoalId: null },
-      _sum: { amount: true },
-    }),
-    prisma.transaction.aggregate({
-      where: { userId, deletedAt: null, date: { lte: monthEnd }, savingsGoalId: { not: null } },
-      _sum: { amount: true },
-    }),
-  ]);
-  const raw = (incomeAgg._sum.amount ?? 0) - (expenseAgg._sum.amount ?? 0) - (savingsAgg._sum.amount ?? 0);
-  // 생활 계좌 잔액을 맞춘 적이 있으면 그 기준점으로 옮긴다(없으면 0)
-  return raw + (await getLivingOffsetAt(userId, monthEnd));
-}
-
-// 저축 목표들의 monthEnd 시점 잔액 합. 단, 증권 계좌에 연결되어 투자 평가액(investmentKrw)으로
+// 저축 목표별 monthEnd 시점 잔액. 합칠 때(computeSnapshot)는, 증권 계좌에 연결되어 투자 평가액(investmentKrw)으로
 // 이미 카운트되는 목표(excludedGoalIds)는 원금을 제외해 이중계상을 막는다.
 // 연결됐지만 유효 스냅샷이 없는 목표는 excludedGoalIds에 없으므로 원금 fallback으로 합산된다.
 //
@@ -253,17 +232,13 @@ async function getCashAt(userId: string, monthEnd: Date): Promise<number> {
 //
 // 한계: 거래로 남지 않은 변동은 되돌릴 수 없다. currentAmount를 사후에 수동 편집했다면
 // 그 편집분이 과거 달에도 소급 반영되어 역산이 어긋난다(거래 이력이 진실의 원천일 때만 정확).
-async function getSavingsTotalAt(
-  userId: string,
-  monthEnd: Date,
-  excludedGoalIds: Set<string>
-): Promise<number> {
+async function getSavingsBalancesAt(userId: string, monthEnd: Date): Promise<{ goalId: string; balance: number }[]> {
   const [goals, laterDeposits] = await Promise.all([
     prisma.savingsGoal.findMany({
       where: { userId, deletedAt: null },
       select: { id: true, currentAmount: true },
     }),
-    // getCashAt과 같은 기준(type 무관, savingsGoalId 있는 거래 전부)이라 잔차 항등식이 유지된다.
+    // rawCashFlow와 같은 기준(type 무관, savingsGoalId 있는 거래 전부)이라 잔차 항등식이 유지된다.
     prisma.transaction.groupBy({
       by: ['savingsGoalId'],
       where: { userId, deletedAt: null, savingsGoalId: { not: null }, date: { gt: monthEnd } },
@@ -272,13 +247,7 @@ async function getSavingsTotalAt(
   ]);
 
   const laterByGoal = new Map(laterDeposits.map((row) => [row.savingsGoalId, row._sum.amount ?? 0]));
-  return goals.reduce(
-    (sum, goal) =>
-      excludedGoalIds.has(goal.id)
-        ? sum
-        : sum + goal.currentAmount - (laterByGoal.get(goal.id) ?? 0),
-    0
-  );
+  return goals.map((goal) => ({ goalId: goal.id, balance: goal.currentAmount - (laterByGoal.get(goal.id) ?? 0) }));
 }
 
 // 연결된 저축 목표별 증권 평가액 집계.
@@ -616,21 +585,25 @@ async function computeSnapshot(
   userId: string,
   monthKey: Date,
   investmentChangeKrw: number | null = null,
-  sourceStatus = 'computed'
+  sourceStatus = 'computed',
+  /** 부르는 쪽도 같은 달 투자 내역이 필요하면 한 번만 읽어 나눠 쓴다 */
+  sharedInvestment?: ReturnType<typeof getInvestmentAt>
 ): Promise<MonthlyAssetSnapshotData> {
   const { year, month } = ymFromMonthKey(monthKey);
   const monthEnd = kstMonthEndUTC(year, month);
-  const [cash, other, liability, investment, flow, storage] = await Promise.all([
-    getCashAt(userId, monthEnd),
+  const [cash, other, liability, investment, flow, storage, savingsBalances] = await Promise.all([
+    // 메인 대시보드의 "잔액"과 동일: 월말까지 누적 수입 − 소비 − 저축 이체 + 생활 계좌 맞춤
+    getCashBalanceAt(userId, monthEnd),
     getOtherAssetsAt(userId, monthKey),
     getLoanBalanceAt(userId, monthEnd),
-    getInvestmentAt(userId, monthEnd),
+    sharedInvestment ?? getInvestmentAt(userId, monthEnd),
     getMonthlyFlow(userId, monthKey),
     getStorageTotalsAt(userId, monthEnd),
+    getSavingsBalancesAt(userId, monthEnd),
   ]);
   // 투자 평가액·보관 계좌 잔액으로 카운트되는 연결 목표는 savings 총합에서 제외(이중계상 방지).
   const excludedGoalIds = new Set([...linkedGoalValuations(investment.accounts).keys(), ...storage.linkedGoalIds]);
-  const savings = await getSavingsTotalAt(userId, monthEnd, excludedGoalIds);
+  const savings = savingsBalances.reduce((sum, goal) => (excludedGoalIds.has(goal.goalId) ? sum : sum + goal.balance), 0);
 
   // 보관 계좌: 입출금·파킹은 현금, 예금·적금은 저축, 기타는 기타 칸
   const cashKrw = roundWon(cash + storage.cash);
@@ -714,8 +687,10 @@ export async function upsertMonthlyAssetSnapshot(
   const prevMonthKey = previousMonth(monthKey);
   const prevYm = ymFromMonthKey(prevMonthKey);
   const currentYm = ymFromMonthKey(monthKey);
-  const prevInvestment = await getInvestmentAt(userId, kstMonthEndUTC(prevYm.year, prevYm.month));
-  const currentInvestment = await getInvestmentAt(userId, kstMonthEndUTC(currentYm.year, currentYm.month));
+  const [prevInvestment, currentInvestment] = await Promise.all([
+    getInvestmentAt(userId, kstMonthEndUTC(prevYm.year, prevYm.month)),
+    getInvestmentAt(userId, kstMonthEndUTC(currentYm.year, currentYm.month)),
+  ]);
   const investmentChangeKrw = currentInvestment.totalKrw - prevInvestment.totalKrw;
   const computed = await computeSnapshot(userId, monthKey, investmentChangeKrw, sourceStatus);
   if (dryRun) return computed;
@@ -781,14 +756,12 @@ export async function getComparableSnapshot(
   return row ? snapshotFromRow(row) : null;
 }
 
-export async function getMonthlyAssetReport(
+/** 월별 스냅샷(오래된 순). 저장된 달은 그대로, 이번 달과 저장 안 된 달은 계산한다 */
+async function loadSnapshots(
   userId: string,
-  endMonthKey: Date,
-  range = DEFAULT_RANGE,
-  options: MonthlyAssetReportOptions = {}
-): Promise<MonthlyAssetReport> {
-  const safeRange = Math.min(Math.max(range, 1), MAX_RANGE);
-  const monthKeys = buildMonthWindow(endMonthKey, safeRange);
+  monthKeys: Date[],
+  endInvestment?: ReturnType<typeof getInvestmentAt>
+): Promise<MonthlyAssetSnapshotData[]> {
   const storedRows = await prisma.monthlyAssetSnapshot.findMany({
     where: { userId, month: { in: monthKeys } },
   });
@@ -799,10 +772,11 @@ export async function getMonthlyAssetReport(
   const currentMonthKey = formatMonthKey(kstMonthKey(new Date()));
 
   const snapshots = await Promise.all(
-    monthKeys.map(async (monthKey) => {
+    monthKeys.map(async (monthKey, i) => {
       const key = formatMonthKey(monthKey);
-      if (key === currentMonthKey) return computeSnapshot(userId, monthKey);
-      return storedByMonth.get(key) ?? computeSnapshot(userId, monthKey);
+      const stored = key === currentMonthKey ? undefined : storedByMonth.get(key);
+      const isEnd = i === monthKeys.length - 1;
+      return stored ?? computeSnapshot(userId, monthKey, null, 'computed', isEnd ? endInvestment : undefined);
     })
   );
 
@@ -810,13 +784,40 @@ export async function getMonthlyAssetReport(
     if (snapshots[i].investmentChangeKrw != null) continue;
     snapshots[i].investmentChangeKrw = i > 0 ? snapshots[i].investmentKrw - snapshots[i - 1].investmentKrw : null;
   }
+  return snapshots;
+}
 
-  const current = snapshots[snapshots.length - 1];
-  const previous = snapshots.length > 1 ? snapshots[snapshots.length - 2] : null;
-  const detail =
-    options.detail === 'summary'
-      ? await getCurrentMonthReportSummary(userId, endMonthKey, current, previous)
-      : await getCurrentMonthReportDetail(userId, endMonthKey, current, previous);
+function lastTwo(snapshots: MonthlyAssetSnapshotData[]) {
+  return { current: snapshots[snapshots.length - 1], previous: snapshots[snapshots.length - 2] ?? null };
+}
+
+export async function getMonthlyAssetReport(
+  userId: string,
+  endMonthKey: Date,
+  range = DEFAULT_RANGE,
+  options: MonthlyAssetReportOptions = {}
+): Promise<MonthlyAssetReport> {
+  const safeRange = Math.min(Math.max(range, 1), MAX_RANGE);
+  const monthKeys = buildMonthWindow(endMonthKey, safeRange);
+  // 상세는 앞뒤 달 숫자가 마지막에만 필요하다 — 스냅샷을 다 만들 때까지 기다리지 않고 나란히 읽는다
+  const endYm = ymFromMonthKey(endMonthKey);
+  let snapshots: MonthlyAssetSnapshotData[];
+  let detail: MonthlyAssetReport['report'];
+  if (options.detail === 'summary') {
+    const snapshotsPromise = loadSnapshots(userId, monthKeys);
+    [snapshots, detail] = await Promise.all([
+      snapshotsPromise,
+      getCurrentMonthReportSummary(userId, endMonthKey, snapshotsPromise),
+    ]);
+  } else {
+    const endInvestment = getInvestmentAt(userId, kstMonthEndUTC(endYm.year, endYm.month));
+    const snapshotsPromise = loadSnapshots(userId, monthKeys, endInvestment);
+    [snapshots, detail] = await Promise.all([
+      snapshotsPromise,
+      getCurrentMonthReportDetail(userId, endMonthKey, snapshotsPromise, endInvestment),
+    ]);
+  }
+  const { current, previous } = lastTwo(snapshots);
 
   return {
     months: snapshots.map((snapshot) => snapshot.month),
@@ -834,14 +835,13 @@ export async function getMonthlyAssetReport(
 async function getCurrentMonthReportSummary(
   userId: string,
   monthKey: Date,
-  current: MonthlyAssetSnapshotData,
-  previous: MonthlyAssetSnapshotData | null
+  snapshotsPromise: Promise<MonthlyAssetSnapshotData[]>
 ): Promise<MonthlyAssetReport['report']> {
   const { year, month } = ymFromMonthKey(monthKey);
   const { startDate, endDate } = getMonthRangeKST(year, month);
-  const previousExpense = previous?.monthlyExpenseKrw ?? 0;
 
-  const [categories, budgets, userBudgetSetting, averageExpense] = await Promise.all([
+  const [snapshots, categories, budgets, userBudgetSetting, averageExpense] = await Promise.all([
+    snapshotsPromise,
     prisma.category.findMany({
       where: { userId, deletedAt: null, type: 'EXPENSE' },
       select: { id: true, defaultBudget: true },
@@ -863,6 +863,8 @@ async function getCurrentMonthReportSummary(
     }),
     getRecentAverageMonthlyExpense(userId, monthKey, 3),
   ]);
+  const { current, previous } = lastTwo(snapshots);
+  const previousExpense = previous?.monthlyExpenseKrw ?? 0;
 
   const totalBudget = calculateEffectiveMonthlyBudget(categories, budgets, userBudgetSetting?.defaultExpenseBudget);
 
@@ -895,14 +897,14 @@ async function getCurrentMonthReportSummary(
 async function getCurrentMonthReportDetail(
   userId: string,
   monthKey: Date,
-  current: MonthlyAssetSnapshotData,
-  previous: MonthlyAssetSnapshotData | null
+  snapshotsPromise: Promise<MonthlyAssetSnapshotData[]>,
+  endInvestment: ReturnType<typeof getInvestmentAt>
 ): Promise<MonthlyAssetReport['report']> {
   const { year, month } = ymFromMonthKey(monthKey);
   const { startDate, endDate } = getMonthRangeKST(year, month);
-  const previousExpense = previous?.monthlyExpenseKrw ?? 0;
 
   const [
+    snapshots,
     investment,
     dailyBalances,
     dailyExpenseAmounts,
@@ -917,7 +919,8 @@ async function getCurrentMonthReportDetail(
     accountAdjustmentKrw,
     averageExpense,
   ] = await Promise.all([
-    getInvestmentAt(userId, kstMonthEndUTC(year, month)),
+    snapshotsPromise,
+    endInvestment,
     getInvestmentDailyBalances(userId, startDate, endDate),
     getDailyExpenseAmounts(userId, startDate, endDate),
     getRecurringExpenseAmountsByDay(userId, year, month),
@@ -1002,6 +1005,8 @@ async function getCurrentMonthReportDetail(
     getAccountAdjustmentTotal(userId, startDate, endDate),
     getRecentAverageMonthlyExpense(userId, monthKey, 3),
   ]);
+  const { current, previous } = lastTwo(snapshots);
+  const previousExpense = previous?.monthlyExpenseKrw ?? 0;
 
   const categoryMap = new Map(categories.map((category) => [category.id, category]));
   const budgetByCategory = new Map(budgets.map((budget) => [budget.categoryId, budget.amount]));
@@ -1095,8 +1100,17 @@ async function getCurrentMonthReportDetail(
 
 async function getRecentAverageMonthlyExpense(userId: string, endMonthKey: Date, count: number): Promise<number> {
   const monthKeys = buildMonthWindow(endMonthKey, count);
-  const expenses = await Promise.all(monthKeys.map((monthKey) => getMonthlyFlow(userId, monthKey)));
-  const nonZero = expenses.map((flow) => flow.expense).filter((expense) => expense > 0);
+  const rows = await Promise.all(
+    monthKeys.map((monthKey) => {
+      const { year, month } = ymFromMonthKey(monthKey);
+      const { startDate, endDate } = getMonthRangeKST(year, month);
+      return prisma.transaction.aggregate({
+        where: { userId, deletedAt: null, date: { gte: startDate, lte: endDate }, type: 'EXPENSE', savingsGoalId: null },
+        _sum: { amount: true },
+      });
+    })
+  );
+  const nonZero = rows.map((row) => row._sum.amount ?? 0).filter((expense) => expense > 0);
   if (nonZero.length === 0) return 0;
   return nonZero.reduce((sum, expense) => sum + expense, 0) / nonZero.length;
 }

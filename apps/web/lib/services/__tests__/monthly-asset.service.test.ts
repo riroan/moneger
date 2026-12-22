@@ -118,15 +118,16 @@ describe('getMonthlyAssetReport', () => {
       { id: 'cat-life', name: '생활', color: '#10b981', defaultBudget: 300000 },
       { id: 'cat-culture', name: '문화', color: '#6366f1', defaultBudget: 150000 },
     ]);
-    (prisma.transaction.groupBy as jest.Mock)
-      .mockResolvedValueOnce([]) // computeSnapshot의 저축 역산(monthEnd 이후 이체) 조회
-      .mockResolvedValueOnce([
-        { categoryId: 'cat-food', _sum: { amount: 400000 } },
-        { categoryId: 'cat-traffic', _sum: { amount: 120000 } },
-        { categoryId: 'cat-life', _sum: { amount: 250000 } },
-        { categoryId: 'cat-culture', _sum: { amount: 90000 } },
-      ])
-      .mockResolvedValueOnce([]);
+    (prisma.transaction.groupBy as jest.Mock).mockImplementation(async ({ by }) =>
+      by[0] === 'categoryId'
+        ? [
+            { categoryId: 'cat-food', _sum: { amount: 400000 } },
+            { categoryId: 'cat-traffic', _sum: { amount: 120000 } },
+            { categoryId: 'cat-life', _sum: { amount: 250000 } },
+            { categoryId: 'cat-culture', _sum: { amount: 90000 } },
+          ]
+        : []
+    );
 
     const report = await getMonthlyAssetReport('user-1', endMonthKey, 1);
 

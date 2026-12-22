@@ -108,14 +108,14 @@ describe('summary.service', () => {
       ]);
 
       // budget.findMany (called by buildCategoryStats for category budgets + overall budget)
-      (prisma.budget.findMany as jest.Mock)
-        .mockResolvedValueOnce([ // category budgets
-          { id: 'budget-1', categoryId: 'cat-1', amount: 500000 },
-          { id: 'budget-overall', categoryId: null, amount: 2000000 },
-        ])
-        .mockResolvedValueOnce([ // overall budget
-          { id: 'budget-overall', categoryId: null, amount: 2000000 },
-        ]);
+      (prisma.budget.findMany as jest.Mock).mockImplementation(async ({ where }) =>
+        where.OR
+          ? [ // category budgets
+              { id: 'budget-1', categoryId: 'cat-1', amount: 500000 },
+              { id: 'budget-overall', categoryId: null, amount: 2000000 },
+            ]
+          : [{ id: 'budget-overall', categoryId: null, amount: 2000000 }] // overall budget
+      );
     };
 
     it('월별 거래 요약을 반환해야 함', async () => {

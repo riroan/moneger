@@ -129,15 +129,37 @@ export async function getActiveSavingsGoalsWithProgress(userId: string) {
   const { startDate: thisMonthStart, endDate: thisMonthEnd } = getMonthRangeKST(currentYear, currentMonth);
 
   const goalIds = activeGoals.map((goal) => goal.id);
-  const thisMonthTransactions = await prisma.transaction.groupBy({
-    by: ['savingsGoalId'],
-    where: {
-      savingsGoalId: { in: goalIds },
-      date: { gte: thisMonthStart, lte: thisMonthEnd },
-      deletedAt: null,
-    },
-    _sum: { amount: true },
-  });
+  const [thisMonthTransactions, recentLists, depositCounts] = await Promise.all([
+    prisma.transaction.groupBy({
+      by: ['savingsGoalId'],
+      where: {
+        savingsGoalId: { in: goalIds },
+        date: { gte: thisMonthStart, lte: thisMonthEnd },
+        deletedAt: null,
+      },
+      _sum: { amount: true },
+    }),
+    // 목표별 최근 입금 5개 (아코디언 첫 페이지 embed). 입금 = EXPENSE + savingsGoalId.
+    // 편집/삭제 모달(EditSavingsTransactionModal)이 받는 TransactionWithCategory 형태로 shape.
+    // 결정적 정렬(date desc, id desc)로 동일 날짜 입금도 안정적.
+    Promise.all(
+      goalIds.map((goalId) =>
+        prisma.transaction.findMany({
+          where: { savingsGoalId: goalId, type: 'EXPENSE', deletedAt: null },
+          orderBy: [{ date: 'desc' }, { id: 'desc' }],
+          take: 5,
+          select: { id: true, amount: true, type: true, description: true, date: true, savingsGoalId: true },
+        })
+      )
+    ),
+    // 목표별 전체 입금 건수 (회차 번호 계산용). 입금 목록은 date desc 정렬이므로
+    // 표시 인덱스 i의 회차 = depositCount - i (가장 오래된 입금이 1회차).
+    prisma.transaction.groupBy({
+      by: ['savingsGoalId'],
+      where: { savingsGoalId: { in: goalIds }, type: 'EXPENSE', deletedAt: null },
+      _count: { _all: true },
+    }),
+  ]);
 
   const thisMonthSavingsMap = new Map<string, number>();
   thisMonthTransactions.forEach((t) => {
@@ -146,19 +168,6 @@ export async function getActiveSavingsGoalsWithProgress(userId: string) {
     }
   });
 
-  // 목표별 최근 입금 5개 (아코디언 첫 페이지 embed). 입금 = EXPENSE + savingsGoalId.
-  // 편집/삭제 모달(EditSavingsTransactionModal)이 받는 TransactionWithCategory 형태로 shape.
-  // 결정적 정렬(date desc, id desc)로 동일 날짜 입금도 안정적.
-  const recentLists = await Promise.all(
-    goalIds.map((goalId) =>
-      prisma.transaction.findMany({
-        where: { savingsGoalId: goalId, type: 'EXPENSE', deletedAt: null },
-        orderBy: [{ date: 'desc' }, { id: 'desc' }],
-        take: 5,
-        select: { id: true, amount: true, type: true, description: true, date: true, savingsGoalId: true },
-      })
-    )
-  );
   const recentByGoal = new Map(
     goalIds.map((goalId, i) => [
       goalId,
@@ -175,13 +184,6 @@ export async function getActiveSavingsGoalsWithProgress(userId: string) {
     ])
   );
 
-  // 목표별 전체 입금 건수 (회차 번호 계산용). 입금 목록은 date desc 정렬이므로
-  // 표시 인덱스 i의 회차 = depositCount - i (가장 오래된 입금이 1회차).
-  const depositCounts = await prisma.transaction.groupBy({
-    by: ['savingsGoalId'],
-    where: { savingsGoalId: { in: goalIds }, type: 'EXPENSE', deletedAt: null },
-    _count: { _all: true },
-  });
   const depositCountByGoal = new Map(
     depositCounts.map((d) => [d.savingsGoalId, d._count._all])
   );
