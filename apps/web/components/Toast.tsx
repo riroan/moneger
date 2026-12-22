@@ -82,6 +82,7 @@ function ToastItem({ id, message, type, action, onRemove }: ToastItemProps) {
         <button
           type="button"
           onClick={() => {
+            if (isLeaving) return; // 사라지는 동안 두 번 눌러도 한 번만
             action.onClick();
             setIsLeaving(true);
           }}

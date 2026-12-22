@@ -159,6 +159,18 @@ export async function getStorageTotalsAt(userId: string, at: Date) {
   return { ...totals, linkedGoalIds };
 }
 
+/**
+ * 기간 안에 '확인한 잔액'으로 계좌 합계가 바뀐 폭 — 잔액 맞추기 차이 + 새로 등록한 계좌의 첫 잔액.
+ * 자산 변화 원인에서 수입·소비로 설명되지 않는 몫 중 계좌 때문인 부분을 떼어 보여 주는 데 쓴다.
+ */
+export async function getAccountAdjustmentTotal(userId: string, startDate: Date, endDate: Date): Promise<number> {
+  const rows = await prisma.accountBalance.findMany({
+    where: { userId, date: { gte: startDate, lte: endDate }, account: { deletedAt: null } },
+    select: { amount: true, computedAmount: true },
+  });
+  return Math.round(rows.reduce((sum, r) => sum + r.amount - (r.computedAmount ?? 0), 0));
+}
+
 // ─── 목록·쓰기 ────────────────────────────────────────────────────────────────
 
 export interface AccountView {

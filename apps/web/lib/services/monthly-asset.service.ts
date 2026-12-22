@@ -3,7 +3,7 @@ import { getKSTDateParts, getMonthRangeKST } from '@/lib/date-utils';
 import { accountName } from '@/lib/utils/account-name';
 import { calculateEffectiveMonthlyBudget } from './budget-calculation';
 import { getLoanBalanceAt } from './loan.service';
-import { getLivingOffsetAt, getStorageTotalsAt } from './account.service';
+import { getAccountAdjustmentTotal, getLivingOffsetAt, getStorageTotalsAt } from './account.service';
 import {
   buildMonthWindow,
   formatMonthKey,
@@ -128,6 +128,8 @@ export interface MonthlyAssetReport {
     expenseBudgetUsedPercent: number | null;
     expenseMomPercent: number | null;
     savingsRate: number | null;
+    /** 이 달 계좌 잔액 맞추기·새 계좌 등록으로 바뀐 자산 (상세 리포트에서만) */
+    accountAdjustmentKrw?: number;
     emergencyMonths: number | null;
     dailyExpenses: MonthlyDailyExpense[];
     recentExpenses: MonthlyRecentExpense[];
@@ -915,6 +917,7 @@ async function getCurrentMonthReportDetail(
     userBudgetSetting,
     savingsGoals,
     savingsDepositRows,
+    accountAdjustmentKrw,
   ] = await Promise.all([
     getInvestmentAt(userId, kstMonthEndUTC(year, month)),
     getInvestmentDailyBalances(userId, startDate, endDate),
@@ -998,6 +1001,7 @@ async function getCurrentMonthReportDetail(
       },
       _sum: { amount: true },
     }),
+    getAccountAdjustmentTotal(userId, startDate, endDate),
   ]);
 
   const categoryMap = new Map(categories.map((category) => [category.id, category]));
@@ -1068,6 +1072,7 @@ async function getCurrentMonthReportDetail(
     expenseBudgetKrw: roundWon(totalBudget),
     expenseBudgetUsedPercent: totalBudget > 0 ? Math.round((current.monthlyExpenseKrw / totalBudget) * 100) : null,
     expenseMomPercent: previous ? percentDelta(current.monthlyExpenseKrw, previousExpense) : null,
+    accountAdjustmentKrw,
     savingsRate: current.monthlyIncomeKrw > 0 ? Number(((current.monthlySavingsKrw / current.monthlyIncomeKrw) * 100).toFixed(1)) : null,
     emergencyMonths: averageExpense > 0 ? Number((current.cashKrw / averageExpense).toFixed(1)) : null,
     dailyExpenses,

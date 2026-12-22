@@ -115,18 +115,14 @@ export async function getActiveSavingsGoalsWithProgress(userId: string) {
   // 서버 시간대(UTC)로 보면 매월 1일 0~9시에 '이번 달'이 지난달이 된다
   const { year: currentYear, month: currentMonth } = getKSTDateParts(now);
 
-  // 목표일이 지나지 않은 목표만 조회
-  const activeGoals = await prisma.savingsGoal.findMany({
-    where: {
-      userId,
-      deletedAt: null,
-      OR: [
-        { targetYear: { gt: currentYear } },
-        { targetYear: currentYear, targetMonth: { gte: currentMonth } },
-      ],
-    },
+  // 목표일이 지난 목표도 함께 준다. 빼면 화면에서 사라져 연장·삭제할 길이 없는데 저축 합계와 자산에는 계속 잡힌다.
+  const isExpired = (goal: { targetYear: number; targetMonth: number }) =>
+    goal.targetYear < currentYear || (goal.targetYear === currentYear && goal.targetMonth < currentMonth);
+  const allGoals = await prisma.savingsGoal.findMany({
+    where: { userId, deletedAt: null },
     orderBy: { createdAt: 'desc' },
   });
+  const activeGoals = [...allGoals.filter((g) => !isExpired(g)), ...allGoals.filter(isExpired)];
 
   // 이번 달 저축 금액 조회
   const { startDate: thisMonthStart, endDate: thisMonthEnd } = getMonthRangeKST(currentYear, currentMonth);
@@ -204,7 +200,9 @@ export async function getActiveSavingsGoalsWithProgress(userId: string) {
     );
 
     const remainingAmount = Math.max(0, goal.targetAmount - goal.currentAmount);
-    const monthlyTarget = Math.ceil(remainingAmount / remainingMonths);
+    // 목표일이 지났으면 '이번 달 필요 금액'이 의미가 없다(남은 금액 전부가 이번 달 몫으로 나온다)
+    const expired = isExpired(goal);
+    const monthlyTarget = expired ? 0 : Math.ceil(remainingAmount / remainingMonths);
     const thisMonthSavings = thisMonthSavingsMap.get(goal.id) || 0;
     const monthlyRequired = Math.max(0, monthlyTarget - thisMonthSavings);
     const progressPercent = goal.targetAmount > 0
@@ -229,6 +227,7 @@ export async function getActiveSavingsGoalsWithProgress(userId: string) {
       targetYear: goal.targetYear,
       targetMonth: goal.targetMonth,
       isPrimary: goal.isPrimary,
+      isExpired: expired,
       recentDeposits: recentByGoal.get(goal.id) ?? [],
       depositCount: depositCountByGoal.get(goal.id) ?? 0,
     };

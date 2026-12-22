@@ -166,6 +166,7 @@ interface AssetReport {
     expenseBudgetUsedPercent: number | null;
     expenseMomPercent: number | null;
     savingsRate: number | null;
+    accountAdjustmentKrw?: number;
     emergencyMonths: number | null;
     dailyExpenses: DailyExpense[];
     expenseCategories?: ExpenseCategoryReport[];
@@ -669,10 +670,12 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
     previousSnapshot && previousSnapshot.investmentKrw > 0 ? (investmentChange / previousSnapshot.investmentKrw) * 100 : null;
   const netOperatingFlow = current.monthlyIncomeKrw - current.monthlyExpenseKrw;
   const afterSavingsCashFlow = netOperatingFlow - current.monthlySavingsKrw;
+  const accountAdjustment = data.report.accountAdjustmentKrw ?? 0;
+  // 저축은 현금 → 저축으로 자리를 옮긴 돈이라 총자산을 바꾸지 않는다. 원인에 넣으면 같은 금액이 '기타'에서 빠져 나온다.
   const otherAdjustment =
     current.totalMomDelta == null
       ? null
-      : current.totalMomDelta - (netOperatingFlow + current.monthlySavingsKrw + investmentChange);
+      : current.totalMomDelta - (netOperatingFlow + investmentChange + accountAdjustment);
   const changeDrivers =
     current.totalMomDelta == null
       ? []
@@ -694,14 +697,6 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
             icon: <MdSouthEast />,
           },
           {
-            key: 'savings',
-            label: '저축',
-            description: '저축 목표로 이동한 금액',
-            value: current.monthlySavingsKrw,
-            color: COLORS.savings,
-            icon: <MdOutlineSavings />,
-          },
-          {
             key: 'investment',
             label: '투자 변동',
             description: '증권 자산 평가금액 변화',
@@ -709,10 +704,22 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
             color: COLORS.investment,
             icon: <MdShowChart />,
           },
+          ...(accountAdjustment !== 0
+            ? [
+                {
+                  key: 'account',
+                  label: '계좌 잔액 맞춤',
+                  description: '잔액 맞추기 차이와 새로 등록한 계좌',
+                  value: accountAdjustment,
+                  color: COLORS.savings,
+                  icon: <MdOutlineSavings />,
+                },
+              ]
+            : []),
           {
             key: 'other',
-            label: '기타/보정',
-            description: '현금 스냅샷 차이 및 기타 자산 변화',
+            label: '기타',
+            description: '위 항목으로 설명되지 않는 차이',
             value: otherAdjustment ?? 0,
             color: COLORS.other,
             icon: <MdEdit />,
@@ -1107,7 +1114,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
               <h2 className="text-base font-semibold text-text-muted">자산 변화 원인</h2>
               <p className="mt-1 text-sm text-text-muted">
                 {strongestDriver
-                  ? `${strongestDriver.label}이 이번 달 변화에서 가장 크게 작용했습니다`
+                  ? `가장 크게 작용한 요인은 '${strongestDriver.label}'입니다`
                   : '전월 데이터가 쌓이면 변화 원인을 분해합니다'}
               </p>
             </div>

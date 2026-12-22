@@ -30,6 +30,8 @@ interface SavingsGoal {
   monthlyTarget: number;
   thisMonthSavings: number;
   isPrimary: boolean;
+  /** 목표일이 지난 목표 — 연장하거나 정리하도록 표시한다 */
+  isExpired?: boolean;
   recentDeposits: TransactionWithCategory[];
   depositCount: number;
 }
@@ -441,6 +443,11 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                           {goal.isPrimary && (
                             <span className="text-xs text-amber-400 font-medium shrink-0">대표</span>
                           )}
+                          {goal.isExpired && (
+                            <span className="text-xs font-medium rounded-lg px-2 py-0.5 bg-accent-yellow/20 text-accent-yellow shrink-0">
+                              목표일 지남
+                            </span>
+                          )}
                           {isLinked && (
                             <span className="text-xs font-medium rounded-lg px-2 py-0.5 bg-accent-blue/20 text-accent-blue shrink-0">
                               연동
@@ -518,7 +525,11 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                           <MdDelete className="text-base" />
                         </button>
                       </div>
-                      {goal.thisMonthSavings >= goal.monthlyTarget ? (
+                      {goal.isExpired ? (
+                        <p className="text-right text-xs sm:text-sm text-text-muted mt-2">
+                          {goal.progressPercent >= 100 ? '목표를 채웠어요' : '편집에서 목표일을 늘릴 수 있어요'}
+                        </p>
+                      ) : goal.thisMonthSavings >= goal.monthlyTarget ? (
                         <p className="text-right text-xs sm:text-sm font-medium text-accent-mint mt-2 tabular-nums">
                           이번 달 완료!
                         </p>
@@ -612,9 +623,9 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
               </h2>
             </div>
 
-            {savingsGoals.length > 0 ? (
+            {savingsGoals.some((goal) => !goal.isExpired) ? (
               <div className="flex flex-col gap-2">
-                {savingsGoals.map((goal) => {
+                {savingsGoals.filter((goal) => !goal.isExpired).map((goal) => {
                   const IconComponent = getIconComponent(goal.icon);
                   const progress = goal.monthlyTarget > 0
                     ? Math.min(Math.round((goal.thisMonthSavings / goal.monthlyTarget) * 100), 100)
@@ -644,7 +655,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                           className={`h-full rounded-full transition-all duration-300 ${
                             isComplete ? 'bg-accent-mint' : progress >= 50 ? 'bg-accent-blue' : 'bg-text-muted'
                           }`}
-                          style={{ width: `${Math.max(progress, goal.thisMonthSavings > 0 ? 2 : 0)}%` }}
+                          style={{ width: `${isComplete ? 100 : Math.max(progress, goal.thisMonthSavings > 0 ? 2 : 0)}%` }}
                         />
                       </div>
                       <div className="flex items-center justify-between overflow-hidden">
