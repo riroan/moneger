@@ -350,22 +350,32 @@ export function AssetTrendChart({ snapshots }: { snapshots: AssetTrendSnapshot[]
     총자산: snapshot.totalAssetKrw,
   }));
 
+  const first = snapshots[0];
+  const last = snapshots[snapshots.length - 1];
+  const ariaLabel =
+    first && last ? `총자산 추이 그래프. ${chartData[0].label} ${money(first.totalAssetKrw)}에서 ${chartData[chartData.length - 1].label} ${money(last.totalAssetKrw)}` : '총자산 추이 그래프';
+
   return (
-    <ResponsiveContainer width="100%" height="100%">
-      <AreaChart data={chartData} margin={{ top: 12, right: 10, left: 0, bottom: 0 }}>
-        <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
-        <XAxis dataKey="label" tick={{ fill: 'var(--text-muted)', fontSize: 12 }} axisLine={false} tickLine={false} tickMargin={8} />
-        <YAxis tickFormatter={axisMoney} tick={{ fill: 'var(--text-muted)', fontSize: 12 }} axisLine={false} tickLine={false} width={56} />
-        <Tooltip
-          contentStyle={tooltipStyle}
-          formatter={(value, name) => [money(Number(value ?? 0)), String(name)]}
-        />
-        <Area {...DRAW} type="monotone" dataKey="현금" stackId="asset" stroke={COLORS.cash} fill={COLORS.cash} fillOpacity={0.55} />
-        <Area {...DRAW} type="monotone" dataKey="투자" stackId="asset" stroke={COLORS.investment} fill={COLORS.investment} fillOpacity={0.55} />
-        <Area {...DRAW} type="monotone" dataKey="저축" stackId="asset" stroke={COLORS.savings} fill={COLORS.savings} fillOpacity={0.55} />
-        <Area {...DRAW} type="monotone" dataKey="기타" stackId="asset" stroke={COLORS.other} fill={COLORS.other} fillOpacity={0.45} />
-      </AreaChart>
-    </ResponsiveContainer>
+    <div className="h-full" role="img" aria-label={ariaLabel}>
+      <ResponsiveContainer width="100%" height="100%">
+        {/* sign: 마이너스 현금은 0 아래에, 나머지는 0 위에 쌓는다 — 그냥 쌓으면 위 칸들이 0 아래로 끌려와 겹친다 */}
+        <ComposedChart stackOffset="sign" data={chartData} margin={{ top: 12, right: 10, left: 0, bottom: 0 }}>
+          <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
+          <XAxis dataKey="label" tick={{ fill: 'var(--text-muted)', fontSize: 12 }} axisLine={false} tickLine={false} tickMargin={8} />
+          <YAxis tickFormatter={axisMoney} tick={{ fill: 'var(--text-muted)', fontSize: 12 }} axisLine={false} tickLine={false} width={56} />
+          <Tooltip
+            contentStyle={tooltipStyle}
+            formatter={(value, name) => [money(Number(value ?? 0)), String(name)]}
+          />
+          <Area {...DRAW} type="monotone" dataKey="현금" stackId="asset" stroke={COLORS.cash} fill={COLORS.cash} fillOpacity={0.55} />
+          <Area {...DRAW} type="monotone" dataKey="투자" stackId="asset" stroke={COLORS.investment} fill={COLORS.investment} fillOpacity={0.55} />
+          <Area {...DRAW} type="monotone" dataKey="저축" stackId="asset" stroke={COLORS.savings} fill={COLORS.savings} fillOpacity={0.55} />
+          <Area {...DRAW} type="monotone" dataKey="기타" stackId="asset" stroke={COLORS.other} fill={COLORS.other} fillOpacity={0.45} />
+          <ReferenceLine y={0} stroke="var(--text-muted)" strokeOpacity={0.5} />
+          <Line {...DRAW} type="monotone" dataKey="총자산" stroke="var(--text-primary)" strokeWidth={2} dot={false} />
+        </ComposedChart>
+      </ResponsiveContainer>
+    </div>
   );
 }
 

@@ -264,3 +264,4 @@ bg-accent-blue/20 text-accent-blue font-medium rounded-lg px-2.5 py-1
 | 2026-12-22 | 누른 것은 바로 칠한다 | `Segmented`와 달 이동은 고른 상태를 먼저 그리고 차트·목록은 뒤이어 그린다(`useOptimistic` + `startTransition`). 새 고르기 컨트롤도 같은 방식으로. |
 | 2026-12-22 | 약관 화면도 토큰으로 | 흰 상자와 emerald·amber 색이 박혀 있어 다크에서 표를 읽을 수 없었다. 두 화면의 틀을 `components/legal/LegalPage`로 모았다(문구는 그대로). 대출·위시리스트·그룹 시트의 파란 단색 주 버튼도 mint → blue로. |
 | 2026-12-22 | 색 고르기는 `ColorSwatches` | 고른 색을 흰 테두리로만 표시해 라이트에서 안 보였다. 본문색 테두리 + 체크, 색 이름을 읽어 준다. 그룹 만들기·수정은 `GroupFormSheet` 하나로(공용 `Sheet`). '편집'은 모두 '수정'으로. |
+| 2026-12-22 | 총자산 추이에 총자산 선과 범례 | 색의 뜻을 눌러 봐야 알았고, 현금이 마이너스인 달엔 칸들이 0 아래로 끌려가 겹쳤다. 마이너스는 0 아래에 따로 쌓고(`stackOffset="sign"`) 합계는 선으로 그린다. |
