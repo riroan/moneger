@@ -26,6 +26,7 @@ import {
 import { FaPiggyBank } from 'react-icons/fa';
 import { usePlan } from '@/hooks';
 import { useApi } from '@/lib/client/api';
+import { assetReportUrl, currentMonthKey } from '@/lib/client/asset-report-url';
 import { brokerName } from '@/lib/utils/broker-name';
 
 interface AssetsPageProps {
@@ -220,7 +221,6 @@ const INSET = 'mt-5 max-sm:border-t max-sm:border-[var(--border)] max-sm:pt-5 sm
 const ICON_BTN =
   'inline-flex h-11 min-w-11 items-center justify-center rounded-xl border border-[var(--border)] bg-bg-card px-3 text-text-secondary transition-colors hover:bg-bg-card-hover hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer';
 
-const REPORT_RANGE_MONTHS = 6;
 
 // charts.tsx와 같은 뜻으로: 저축 blue · 투자 purple · 지출 coral · 현금 mint
 const COLORS = {
@@ -314,11 +314,6 @@ function moveMonth(month: string, delta: number): string {
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
-function currentMonthKey(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-}
-
 function daysInMonth(month: string): number {
   const [year, rawMonth] = month.split('-').map(Number);
   return new Date(year, rawMonth, 0).getDate();
@@ -397,7 +392,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
   const [selectedReport, setSelectedReport] = useState<'expense' | 'savings' | 'investment'>('expense');
   const [selectedInvestmentBroker, setSelectedInvestmentBroker] = useState('ALL');
   const { data = null, isLoading, isStale, error, refetch: fetchReport } = useApi<AssetReport>(
-    `/api/assets/monthly-report?month=${month}&range=${REPORT_RANGE_MONTHS}`,
+    assetReportUrl(month),
     { keepPrevious: true }
   );
   const [aiSummary, setAiSummary] = useState<AiSummaryResult | null>(null);

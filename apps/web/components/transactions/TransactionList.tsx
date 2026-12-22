@@ -1,6 +1,6 @@
 'use client';
 
-import { forwardRef, useMemo } from 'react';
+import { forwardRef, memo, useMemo } from 'react';
 import TransactionItem from './TransactionItem';
 import { formatNumber } from '@/utils/formatters';
 import type { TransactionWithCategory } from '@/types';
@@ -41,6 +41,36 @@ function DayTotals({ transactions }: { transactions: TransactionWithCategory[] }
     </span>
   );
 }
+
+interface DayGroupProps {
+  date: string;
+  transactions: TransactionWithCategory[];
+  onTransactionClick: (transaction: TransactionWithCategory) => void;
+}
+
+/** 다음 쪽을 붙이거나 필터를 누를 때 내용이 그대로인 날은 다시 그리지 않는다 — 200줄쯤 내리면 눈에 띄게 느렸다 */
+const DayGroup = memo(
+  function DayGroup({ date, transactions, onTransactionClick }: DayGroupProps) {
+    return (
+      <div>
+        <div className="flex items-baseline justify-between gap-3 border-b border-[var(--border)] pb-2 text-xs">
+          <h3 className="font-semibold text-text-secondary">{formatDateHeader(date)}</h3>
+          <DayTotals transactions={transactions} />
+        </div>
+        <div className="flex flex-col divide-y divide-[var(--border)]">
+          {transactions.map((tx) => (
+            <TransactionItem key={tx.id} transaction={tx} onClick={() => onTransactionClick(tx)} timeOnly />
+          ))}
+        </div>
+      </div>
+    );
+  },
+  (prev, next) =>
+    prev.date === next.date &&
+    prev.onTransactionClick === next.onTransactionClick &&
+    prev.transactions.length === next.transactions.length &&
+    prev.transactions.every((tx, i) => tx === next.transactions[i])
+);
 
 const TransactionList = forwardRef<HTMLDivElement, TransactionListProps>(
   ({ transactions, isLoading, hasMore = false, emptyMessage = '거래 내역이 없습니다', onTransactionClick, showDateHeaders = false }, ref) => {
@@ -89,22 +119,7 @@ const TransactionList = forwardRef<HTMLDivElement, TransactionListProps>(
       return (
         <div className="flex flex-col gap-5">
           {groupedTransactions.map((group) => (
-            <div key={group.date}>
-              <div className="flex items-baseline justify-between gap-3 border-b border-[var(--border)] pb-2 text-xs">
-                <h3 className="font-semibold text-text-secondary">{formatDateHeader(group.date)}</h3>
-                <DayTotals transactions={group.transactions} />
-              </div>
-              <div className="flex flex-col divide-y divide-[var(--border)]">
-                {group.transactions.map((tx) => (
-                  <TransactionItem
-                    key={tx.id}
-                    transaction={tx}
-                    onClick={() => onTransactionClick(tx)}
-                    timeOnly
-                  />
-                ))}
-              </div>
-            </div>
+            <DayGroup key={group.date} date={group.date} transactions={group.transactions} onTransactionClick={onTransactionClick} />
           ))}
 
           {/* 무한 스크롤 트리거 */}

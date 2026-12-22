@@ -8,7 +8,9 @@ import { useDashboardData } from '@/hooks/useDashboardData';
 import { useTransactionHandlers } from '@/hooks/useTransactionHandlers';
 import { usePlan } from '@/hooks';
 import { LockedFeature, PageSkeleton } from '@/components/common';
-import { refreshMountedApi } from '@/lib/client/api';
+import { loadApi, peekApi, refreshMountedApi } from '@/lib/client/api';
+import { assetReportUrl, currentMonthKey } from '@/lib/client/asset-report-url';
+import { prefetchTransactions } from '@/hooks/useTransactions';
 import type { Feature } from '@/lib/entitlements';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
@@ -109,6 +111,19 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
       window.clearTimeout(chartsId);
     };
   }, [userId]);
+
+  // 홈이 다 뜨고 쉬는 동안, 다음에 누를 두 탭(내역·자산)의 첫 데이터를 받아 둔다. 데이터 절약 모드에선 하지 않는다
+  const hasAssets = features.includes('ASSETS');
+  useEffect(() => {
+    if (!userId || !isHome) return;
+    if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    const id = window.setTimeout(() => {
+      void prefetchTransactions(userId);
+      const url = assetReportUrl(currentMonthKey());
+      if (hasAssets && !peekApi(url)) void loadApi(url);
+    }, 2000);
+    return () => window.clearTimeout(id);
+  }, [userId, isHome, hasAssets]);
 
   // Initialize auth on mount
   useEffect(() => {

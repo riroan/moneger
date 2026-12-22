@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { peekApi, putApi } from '@/lib/client/api';
+import { useAuthStore } from '@/stores/useAuthStore';
 import type { TransactionWithCategory } from '@/types';
 
 interface DateRange {
@@ -45,6 +46,29 @@ interface TransactionPage {
   nextCursor: string | null;
   hasMore: boolean;
   totals: TransactionTotals | null;
+}
+
+const toPage = (json: Partial<TransactionPage> & Pick<TransactionPage, 'data'>): TransactionPage => ({
+  data: json.data,
+  nextCursor: json.nextCursor ?? null,
+  hasMore: !!json.hasMore,
+  totals: json.totals ?? null,
+});
+
+/** 필터를 건드리지 않은 첫 화면의 주소. 아래 params가 만드는 것과 같아야 한다 */
+const DEFAULT_QUERY = '/api/transactions?sort=recent&includeSavings=true';
+
+/** 홈이 다 뜬 뒤 미리 받아 두면 '내역' 탭이 누르자마자 채워진다. 실패해도 들어갈 때 다시 받는다 */
+export async function prefetchTransactions(userId: string) {
+  if (peekApi(DEFAULT_QUERY)) return;
+  try {
+    const json = await (await fetch(`${DEFAULT_QUERY}&limit=${PAGE_SIZE}&withTotals=true`)).json();
+    // 받는 사이 로그아웃하거나 계정을 바꿨으면 앞 사람 내역이다
+    if (!json.success || useAuthStore.getState().userId !== userId || peekApi(DEFAULT_QUERY)) return;
+    putApi(DEFAULT_QUERY, toPage(json));
+  } catch {
+    // 미리 받기는 덤이다
+  }
 }
 
 export function useTransactions({
@@ -104,7 +128,7 @@ export function useTransactions({
       if (controller.signal.aborted) return;
       if (!json.success) throw new Error(json.error || '내역을 불러오지 못했습니다');
       setError(null);
-      onSuccess({ data: json.data, nextCursor: json.nextCursor ?? null, hasMore: !!json.hasMore, totals: json.totals ?? null });
+      onSuccess(toPage(json));
     } catch (cause) {
       if (controller.signal.aborted) return;
       setError(cause instanceof TypeError || !(cause instanceof Error) ? '인터넷 연결을 확인해주세요' : cause.message);
