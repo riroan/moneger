@@ -24,6 +24,7 @@ export const GET = authenticatedHandler('fetch transactions', async (request, { 
     userId,
     year: searchParams.get('year') ? parseInt(searchParams.get('year')!) : undefined,
     month: searchParams.get('month') ? parseInt(searchParams.get('month')!) : undefined,
+    day: searchParams.get('day') ? parseInt(searchParams.get('day')!) : undefined,
     type: searchParams.get('type') as TransactionType | undefined,
     categoryIds: searchParams.getAll('categoryId'),
     search: searchParams.get('search') || undefined,

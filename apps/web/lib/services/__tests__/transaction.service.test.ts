@@ -321,6 +321,15 @@ describe('transaction.service', () => {
   });
 
   describe('getTransactions', () => {
+    it('day를 주면 KST 하루로 좁힌다', async () => {
+      (prisma.transaction.findMany as jest.Mock).mockResolvedValue([]);
+      await getTransactions({ userId: 'u1', year: 2026, month: 12, day: 1 });
+      expect((prisma.transaction.findMany as jest.Mock).mock.calls.at(-1)[0].where.date).toEqual({
+        gte: new Date('2026-11-30T15:00:00.000Z'),
+        lte: new Date('2026-12-01T14:59:59.999Z'),
+      });
+    });
+
     const mockTransactions = [mockTransaction];
 
     it('거래 목록을 조회해야 함', async () => {

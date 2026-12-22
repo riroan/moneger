@@ -3,8 +3,9 @@
 import { useState, use } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore, useModalStore } from '@/stores';
-import { LoadError, PageSkeleton, StatRows } from '@/components/common';
+import { ListSkeleton, LoadError, PageSkeleton, StatRows } from '@/components/common';
 import { useApi } from '@/lib/client/api';
+import { useGroupTransactions } from '@/hooks/useGroupTransactions';
 import { useMutate } from '@/hooks/useMutate';
 import { formatSignedCurrency } from '@moneger/shared';
 import ConfirmModal from '@/components/settings/ConfirmModal';
@@ -47,9 +48,8 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
   const mutate = useMutate();
   const { openEditModal, openSavingsTransactionModal } = useModalStore();
   const { data: group, isLoading, error, refetch } = useApi<GroupDetail>(userId ? `/api/groups/${id}` : null);
-  const { data: transactions = [], refetch: refetchTransactions } = useApi<TransactionWithCategory[]>(
-    userId ? `/api/transactions?groupId=${id}&limit=100` : null
-  );
+  const { transactions, isLoading: isLoadingTransactions, isLoadingMore, refetch: refetchTransactions, loadMore } =
+    useGroupTransactions(userId ? id : null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -152,7 +152,9 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
             거래 내역 <span className="text-text-muted font-normal text-sm">({group.transactionCount}건)</span>
           </h2>
 
-          {transactions.length > 0 ? (
+          {isLoadingTransactions ? (
+            <ListSkeleton rows={5} />
+          ) : transactions.length > 0 ? (
             <div className="flex flex-col divide-y divide-[var(--border)]">
               {transactions.map((tx) => (
                 <TransactionItem
@@ -161,6 +163,16 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
                   onClick={() => handleTransactionClick(tx)}
                 />
               ))}
+              {group.transactionCount > transactions.length && (
+                <button
+                  type="button"
+                  onClick={loadMore}
+                  disabled={isLoadingMore}
+                  className="min-h-11 text-sm text-text-secondary hover:text-text-primary transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {isLoadingMore ? '불러오는 중...' : `더 보기 (${transactions.length}/${group.transactionCount})`}
+                </button>
+              )}
             </div>
           ) : (
             <div className="text-center text-text-muted py-8 text-sm">

@@ -2,7 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { TransactionType, Prisma } from '@prisma/client';
 import { updateDailyBalanceInTransaction } from './daily-balance.service';
 import { CATEGORY_SELECT } from '@/lib/prisma-selects';
-import { getMonthRangeKST, getKSTDayStartUTC, getKSTDayEndUTC, getKSTDateParts } from '@/lib/date-utils';
+import { getDayRangeKST, getMonthRangeKST, getKSTDayStartUTC, getKSTDayEndUTC, getKSTDateParts } from '@/lib/date-utils';
 import { PAGINATION } from '@/lib/constants';
 
 interface CreateTransactionInput {
@@ -29,6 +29,8 @@ interface GetTransactionsInput {
   userId: string;
   year?: number;
   month?: number;
+  /** year·month와 함께 쓰면 그날 하루만(홈 달력) */
+  day?: number;
   type?: TransactionType;
   categoryIds?: string[];
   search?: string;
@@ -236,7 +238,7 @@ function buildTransactionWhere(input: GetTransactionsInput): Prisma.TransactionW
       lte: getMonthRangeKST(input.endYear, input.endMonth).endDate,
     };
   } else if (year && month) {
-    const { startDate, endDate } = getMonthRangeKST(year, month);
+    const { startDate, endDate } = input.day ? getDayRangeKST(year, month, input.day) : getMonthRangeKST(year, month);
     where.date = { gte: startDate, lte: endDate };
   }
 

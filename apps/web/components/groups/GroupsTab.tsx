@@ -14,6 +14,7 @@ import ConfirmModal from '@/components/settings/ConfirmModal';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { pressable } from '@/lib/utils/pressable';
 import { useApi } from '@/lib/client/api';
+import { useGroupTransactions } from '@/hooks/useGroupTransactions';
 import { useMutate } from '@/hooks/useMutate';
 
 const AddGroupModal = dynamic(() => import('./AddGroupModal'), { ssr: false });
@@ -87,11 +88,13 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
   const selectedGroupId = pickedGroupId ?? (isDesktop ? groups[0]?.id ?? null : null);
   // 주소마다 캐시되므로, 빠르게 옮겨 다녀도 앞 그룹의 답이 지금 그룹 자리에 오지 않는다
   const {
-    data: detailTransactions = [],
+    transactions: detailTransactions,
     isLoading: isDetailLoading,
+    isLoadingMore,
     error: detailError,
     refetch: refetchDetail,
-  } = useApi<TransactionWithCategory[]>(selectedGroupId ? `/api/transactions?groupId=${selectedGroupId}&limit=100` : null);
+    loadMore,
+  } = useGroupTransactions(selectedGroupId);
 
   const handleGroupClick = (group: GroupSummary) => {
     if (!isDesktop) {
@@ -172,7 +175,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
       />
 
       {/* 마스터-디테일 레이아웃 (데스크톱) / 목록만 (모바일) */}
-      <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-4">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[340px_1fr]">
         {/* 왼쪽: 그룹 목록 */}
         <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
           <div className="flex items-center justify-between mb-4">
@@ -395,6 +398,16 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
                           onClick={() => handleTransactionClick(tx)}
                         />
                       ))}
+                      {selectedGroup.transactionCount > detailTransactions.length && (
+                        <button
+                          type="button"
+                          onClick={loadMore}
+                          disabled={isLoadingMore}
+                          className="min-h-11 text-sm text-text-secondary hover:text-text-primary transition-colors cursor-pointer disabled:opacity-50"
+                        >
+                          {isLoadingMore ? '불러오는 중...' : `더 보기 (${detailTransactions.length}/${selectedGroup.transactionCount})`}
+                        </button>
+                      )}
                     </div>
                   ) : (
                     <div className="text-center text-text-muted py-8 text-sm">

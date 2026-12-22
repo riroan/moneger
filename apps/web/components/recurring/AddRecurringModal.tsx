@@ -1,25 +1,26 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { MdKeyboardArrowDown } from 'react-icons/md';
 import { CurrencyInput } from '@/components/common';
 import { useOutsideClickWithRef, useEscapeKey, useBottomSheet } from '@/hooks';
 import CategoryDropdown from '@/components/forms/CategoryDropdown';
 import type { Category } from '@/types';
+import { useApi } from '@/lib/client/api';
 
 interface AddRecurringModalProps {
   isOpen: boolean;
-  userId: string;
   onClose: () => void;
   onSave: () => void;
 }
 
-export default function AddRecurringModal({ isOpen, userId, onClose, onSave }: AddRecurringModalProps) {
+export default function AddRecurringModal({ isOpen, onClose, onSave }: AddRecurringModalProps) {
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
   const [dayOfMonth, setDayOfMonth] = useState(1);
   const [categoryId, setCategoryId] = useState('');
-  const [categories, setCategories] = useState<Category[]>([]);
+  // 앞서 받아 둔 목록이 있으면 여는 즉시 보인다
+  const { data: categories = [] } = useApi<Category[]>(isOpen ? '/api/categories' : null);
   const [isSaving, setIsSaving] = useState(false);
 
   const [descriptionError, setDescriptionError] = useState('');
@@ -37,20 +38,6 @@ export default function AddRecurringModal({ isOpen, userId, onClose, onSave }: A
 
   const closeDayDropdown = useCallback(() => setIsDayOpen(false), []);
   useOutsideClickWithRef(dayRef, closeDayDropdown);
-
-  const fetchCategories = useCallback(async () => {
-    try {
-      const res = await fetch(`/api/categories`);
-      const json = await res.json();
-      if (json.data) setCategories(json.data);
-    } catch { /* ignore */ }
-  }, [userId]);
-
-  useEffect(() => {
-    if (isOpen) {
-      fetchCategories();
-    }
-  }, [isOpen, fetchCategories]);
 
   const resetForm = () => {
     setDescription('');

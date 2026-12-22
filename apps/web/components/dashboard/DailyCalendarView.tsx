@@ -1,10 +1,12 @@
 'use client';
 
-import { useMemo, useState, useEffect, memo } from 'react';
+import { useMemo, useState, memo } from 'react';
 import { getHolidayDaysInMonth } from '@/lib/korean-holidays';
+import { shortMoney } from '@moneger/shared';
 import { formatNumber } from '@/utils/formatters';
 import { useAppStore, useAuthStore } from '@/stores';
 import TransactionItem from '@/components/transactions/TransactionItem';
+import { useApi } from '@/lib/client/api';
 import type { TransactionWithCategory } from '@/types';
 import { ListSkeleton } from '@/components/common';
 
@@ -26,6 +28,19 @@ interface DailyCalendarViewProps {
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
+/** 날짜 칸은 65px 안팎이라 100만 원부터는 '452만'으로 줄인다. 정확한 금액은 고른 날 아래에 나온다 */
+const cellAmount = (amount: number) => (amount >= 1_000_000 ? shortMoney(amount) : formatNumber(amount));
+
+/** 화면엔 점·금액으로만 보이는 것을 화면 읽기 기능에 말로 전한다 */
+function dayLabel(month: number, data: DailyData, day: number) {
+  const parts = [
+    data.income > 0 && `수입 ${formatNumber(data.income)}원`,
+    data.expense > 0 && `지출 ${formatNumber(data.expense)}원`,
+    (data.savings || 0) > 0 && `저축 ${formatNumber(data.savings)}원`,
+  ].filter(Boolean);
+  return [`${month}월 ${day}일`, ...parts].join(', ');
+}
+
 function DailyCalendarView({
   data,
   year,
@@ -35,8 +50,6 @@ function DailyCalendarView({
 }: DailyCalendarViewProps) {
   const isMobile = useAppStore((state) => state.isMobile);
   const userId = useAuthStore((state) => state.userId);
-  const [monthTransactions, setMonthTransactions] = useState<TransactionWithCategory[]>([]);
-  const [isLoadingTransactions, setIsLoadingTransactions] = useState(false);
 
   // 현재 월이면 오늘 날짜, 아니면 1일을 기본값으로
   const today = new Date();
@@ -112,44 +125,15 @@ function DailyCalendarView({
     return data.find((d) => new Date(d.date).getDate() === selectedDay) || null;
   }, [data, selectedDay]);
 
-  // 월별 거래 내역 로드 (한 번만)
-  useEffect(() => {
-    if (!userId) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- clear stale data on logout
-      setMonthTransactions([]);
-      return;
-    }
-
-    let cancelled = false;
-    setIsLoadingTransactions(true);
-
-    fetch(`/api/transactions?year=${year}&month=${month}&limit=100`)
-      .then((res) => res.json())
-      .then((res) => {
-        if (!cancelled && res.data) {
-          setMonthTransactions(res.data);
-        }
-      })
-      .catch(console.error)
-      .finally(() => {
-        if (!cancelled) setIsLoadingTransactions(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [userId, year, month]);
-
-  // 선택된 날짜의 거래 필터링 (메모이제이션)
-  const dayTransactions = useMemo(() => {
-    return monthTransactions.filter((tx: TransactionWithCategory) => {
-      const txDate = new Date(tx.date);
-      const txDay = txDate.getDate();
-      const txMonth = txDate.getMonth() + 1;
-      const txYear = txDate.getFullYear();
-      return txDay === selectedDay && txMonth === month && txYear === year;
-    });
-  }, [monthTransactions, selectedDay, month, year]);
+  // 고른 날짜 하루만 받는다. 전에는 한 달치를 100건까지만 받아, 많이 쓴 달의 앞쪽 날짜가 비어 보였다
+  const {
+    data: dayTransactions = [],
+    isLoading: isLoadingTransactions,
+    error: dayError,
+    refetch: refetchDay,
+  } = useApi<TransactionWithCategory[]>(
+    userId ? `/api/transactions?year=${year}&month=${month}&day=${selectedDay}&includeSavings=true&limit=100` : null
+  );
 
   if (isLoading) {
     return (
@@ -193,10 +177,13 @@ function DailyCalendarView({
               const isSelected = selectedDay === day;
 
               return (
-                <div
+                <button
                   key={dayIndex}
+                  type="button"
                   onClick={() => setSelectedDay(day)}
-                  className={`rounded-lg sm:rounded-xl transition-colors cursor-pointer sm:min-h-[95px] min-h-[44px] py-1.5 px-1 ${
+                  aria-pressed={isSelected}
+                  aria-label={dayLabel(month, dayData, day)}
+                  className={`flex min-w-0 flex-col items-stretch justify-start rounded-lg sm:rounded-xl transition-colors cursor-pointer sm:min-h-[95px] min-h-[44px] py-1.5 px-1 ${
                     isSelected
                       ? 'bg-accent-blue/20 ring-1 ring-accent-blue'
                       : isToday
@@ -243,7 +230,7 @@ function DailyCalendarView({
                             <div className="w-2 h-2 rounded-full bg-accent-coral" />
                           )}
                           {hasSavings && (
-                            <div className="w-2 h-2 rounded-full bg-cyan-500" />
+                            <div className="w-2 h-2 rounded-full bg-accent-blue" />
                           )}
                         </>
                       )}
@@ -253,22 +240,22 @@ function DailyCalendarView({
                     <div className="flex flex-col items-center gap-px">
                       {hasIncome && (
                         <div className="text-xs font-medium truncate w-full text-center text-accent-mint">
-                          +{formatNumber(dayData.income)}
+                          +{cellAmount(dayData.income)}
                         </div>
                       )}
                       {hasExpense && (
                         <div className="text-xs font-medium truncate w-full text-center text-accent-coral">
-                          -{formatNumber(dayData.expense)}
+                          -{cellAmount(dayData.expense)}
                         </div>
                       )}
                       {hasSavings && (
-                        <div className="text-xs font-medium truncate w-full text-center text-cyan-600">
-                          ₩{formatNumber(dayData.savings)}
+                        <div className="text-xs font-medium truncate w-full text-center text-accent-blue">
+                          ₩{cellAmount(dayData.savings)}
                         </div>
                       )}
                     </div>
                   )}
-                </div>
+                </button>
               );
             })}
           </div>
@@ -285,10 +272,14 @@ function DailyCalendarView({
           </span>
           {selectedDayData && (
             <div className="flex flex-wrap gap-2 sm:gap-3 text-xs">
-              <span className="text-accent-mint">+{formatNumber(selectedDayData.income)}</span>
-              <span className="text-accent-coral">-{formatNumber(selectedDayData.expense)}</span>
+              {selectedDayData.income > 0 && (
+                <span className="text-accent-mint">+{formatNumber(selectedDayData.income)}</span>
+              )}
+              {selectedDayData.expense > 0 && (
+                <span className="text-accent-coral">-{formatNumber(selectedDayData.expense)}</span>
+              )}
               {(selectedDayData.savings || 0) > 0 && (
-                <span className="text-cyan-600">₩{formatNumber(selectedDayData.savings)}</span>
+                <span className="text-accent-blue">₩{formatNumber(selectedDayData.savings)}</span>
               )}
             </div>
           )}
@@ -298,6 +289,13 @@ function DailyCalendarView({
         <div className="flex flex-col divide-y divide-[var(--border)]">
           {isLoadingTransactions ? (
             <ListSkeleton rows={3} />
+          ) : dayError && dayTransactions.length === 0 ? (
+            <div role="alert" className="flex flex-col items-center gap-1 py-3 text-sm text-text-secondary">
+              <p>{dayError}</p>
+              <button type="button" onClick={refetchDay} className="min-h-11 px-4 font-medium text-accent-blue cursor-pointer">
+                다시 시도
+              </button>
+            </div>
           ) : dayTransactions.length > 0 ? (
             dayTransactions.map((tx) => (
               <TransactionItem

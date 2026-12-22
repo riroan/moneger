@@ -573,14 +573,12 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
       {/* 모달 */}
       <AddRecurringModal
         isOpen={isAddModalOpen}
-        userId={userId}
         onClose={() => setIsAddModalOpen(false)}
         onSave={() => { fetchData(); onDataChange?.(); }}
       />
 
       <EditRecurringModal
         isOpen={isEditModalOpen}
-        userId={userId}
         expense={selectedExpense}
         onClose={() => { setIsEditModalOpen(false); setSelectedExpense(null); }}
         onSave={() => { fetchData(); onDataChange?.(); }}

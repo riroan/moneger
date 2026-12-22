@@ -8,6 +8,7 @@ import { useOutsideClickWithRef, useEscapeKey, useBottomSheet } from '@/hooks';
 import CategoryDropdown from '@/components/forms/CategoryDropdown';
 import type { Category } from '@/types';
 import ConfirmModal from '@/components/settings/ConfirmModal';
+import { useApi } from '@/lib/client/api';
 
 interface RecurringExpense {
   id: string;
@@ -23,19 +24,19 @@ interface RecurringExpense {
 
 interface EditRecurringModalProps {
   isOpen: boolean;
-  userId: string;
   expense: RecurringExpense | null;
   onClose: () => void;
   onSave: () => void;
   onDelete: (id: string) => Promise<boolean>;
 }
 
-export default function EditRecurringModal({ isOpen, userId, expense, onClose, onSave, onDelete }: EditRecurringModalProps) {
+export default function EditRecurringModal({ isOpen, expense, onClose, onSave, onDelete }: EditRecurringModalProps) {
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
   const [dayOfMonth, setDayOfMonth] = useState(1);
   const [categoryId, setCategoryId] = useState('');
-  const [categories, setCategories] = useState<Category[]>([]);
+  // 앞서 받아 둔 목록이 있으면 여는 즉시 보인다
+  const { data: categories = [] } = useApi<Category[]>(isOpen ? '/api/categories' : null);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
@@ -57,17 +58,8 @@ export default function EditRecurringModal({ isOpen, userId, expense, onClose, o
   const closeDayDropdown = useCallback(() => setIsDayOpen(false), []);
   useOutsideClickWithRef(dayRef, closeDayDropdown);
 
-  const fetchCategories = useCallback(async () => {
-    try {
-      const res = await fetch(`/api/categories`);
-      const json = await res.json();
-      if (json.data) setCategories(json.data);
-    } catch { /* ignore */ }
-  }, [userId]);
-
   useEffect(() => {
     if (isOpen && expense) {
-      fetchCategories();
       setDescription(expense.description);
       setAmount(expense.amount.toString());
       setDayOfMonth(expense.dayOfMonth);
@@ -75,7 +67,7 @@ export default function EditRecurringModal({ isOpen, userId, expense, onClose, o
       setDescriptionError('');
       setAmountError('');
     }
-  }, [isOpen, expense, fetchCategories]);
+  }, [isOpen, expense]);
 
   const handleClose = () => {
     setIsDayOpen(false);

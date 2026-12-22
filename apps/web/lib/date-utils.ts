@@ -19,6 +19,12 @@ import { KST_OFFSET_MS, toKST } from '@moneger/shared';
 
 const KST_OFFSET_HOURS = 9;
 
+/** KST 기준 하루의 시작·끝 */
+export function getDayRangeKST(year: number, month: number, day: number): { startDate: Date; endDate: Date } {
+  const start = Date.UTC(year, month - 1, day) - KST_OFFSET_HOURS * 60 * 60 * 1000;
+  return { startDate: new Date(start), endDate: new Date(start + 24 * 60 * 60 * 1000 - 1) };
+}
+
 /**
  * KST 기준 월의 시작과 끝을 UTC로 변환하여 반환
  */
