@@ -26,6 +26,7 @@ import {
 import { FaPiggyBank } from 'react-icons/fa';
 import { usePlan } from '@/hooks';
 import { useApi } from '@/lib/client/api';
+import { brokerName } from '@/lib/utils/broker-name';
 
 interface AssetsPageProps {
   userId: string;
@@ -1216,7 +1217,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
               />
               <ReportLine
                 label="하루 사용 가능"
-                value={remainingDailyBudget == null ? '-' : money(remainingDailyBudget)}
+                value={remainingDailyBudget == null ? '-' : money(Math.max(remainingDailyBudget, 0))}
                 valueClass={positiveGoodClass(remainingDailyBudget)}
                 bordered={false}
               />
@@ -1447,43 +1448,18 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
             )}
 
             {brokerStats.length > 0 && (
-              <div className="mt-5 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  aria-pressed={activeInvestmentBroker === 'ALL'}
-                  className={`min-h-11 rounded-xl border px-4 py-2 text-sm font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70 cursor-pointer ${
-                    activeInvestmentBroker === 'ALL'
-                      ? 'border-accent-blue/60 bg-accent-blue/15 text-text-primary'
-                      : 'border-[var(--border)] bg-bg-primary text-text-muted hover:bg-bg-card-hover hover:text-text-primary'
-                  }`}
-                  onClick={() => setSelectedInvestmentBroker('ALL')}
-                >
-                  전체
-                </button>
-                {brokerStats.map((stat) => {
-                  const active = activeInvestmentBroker === stat.broker;
-                  return (
-                    <button
-                      key={stat.broker}
-                      type="button"
-                      aria-pressed={active}
-                      className={`min-h-11 rounded-xl border px-4 py-2 text-sm font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70 cursor-pointer ${
-                        active
-                          ? 'border-accent-blue/60 bg-accent-blue/15 text-text-primary'
-                          : 'border-[var(--border)] bg-bg-primary text-text-muted hover:bg-bg-card-hover hover:text-text-primary'
-                      }`}
-                      onClick={() => setSelectedInvestmentBroker(stat.broker)}
-                    >
-                      {stat.broker}
-                    </button>
-                  );
-                })}
-              </div>
+              <Segmented
+                label="증권사"
+                options={[{ value: 'ALL', label: '전체' }, ...brokerStats.map((stat) => ({ value: stat.broker, label: brokerName(stat.broker) }))]}
+                value={activeInvestmentBroker}
+                onChange={setSelectedInvestmentBroker}
+                className="mt-4 sm:max-w-sm"
+              />
             )}
 
             <div className="mt-5 grid gap-3 text-sm sm:grid-cols-4">
               <ReportLine
-                label={activeInvestmentBroker === 'ALL' ? '평가금액' : `${activeInvestmentBroker} 평가금액`}
+                label="평가금액"
                 value={money(visibleInvestmentTotalKrw)}
                 bordered={false}
               />
@@ -1523,7 +1499,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                 <div>
                   <div className="text-sm font-bold text-text-primary">한달간 투자 잔고</div>
                   <div className="mt-1 text-xs font-semibold text-text-muted">
-                    {activeInvestmentBroker === 'ALL' ? '전체' : activeInvestmentBroker} · 일별 스냅샷 · 현금 포함
+                    {activeInvestmentBroker === 'ALL' ? '전체' : brokerName(activeInvestmentBroker)} · 일별 스냅샷 · 현금 포함
                   </div>
                 </div>
                 <div className="text-right">
@@ -1550,7 +1526,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
               <div className="mb-3 flex items-center justify-between gap-3">
                 <div className="text-sm font-bold text-text-primary">월말 보유 종목</div>
                 <div className="text-xs font-semibold text-text-muted">
-                  {activeInvestmentBroker === 'ALL' ? '전체' : activeInvestmentBroker} · 평가금액순
+                  {activeInvestmentBroker === 'ALL' ? '전체' : brokerName(activeInvestmentBroker)} · 평가금액순
                 </div>
               </div>
               {visibleInvestmentPositions.length === 0 ? (
@@ -1562,21 +1538,24 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                   <div className="flex flex-col gap-4 md:hidden">
                     {groupPositionsByBroker(visibleInvestmentPositions).map((group) => (
                       <div key={group.broker}>
-                        <div className="mb-2 text-xs font-bold text-text-muted">{group.broker}</div>
-                        <div className="flex flex-col gap-2">
+                        <div className="mb-2 text-xs font-bold text-text-muted">{brokerName(group.broker)}</div>
+                        <div className="divide-y divide-[var(--border)]">
                           {group.positions.map((position) => (
                             <div
                               key={`${position.accountId}-${position.symbol}`}
-                              className="rounded-xl border border-[var(--border)] bg-bg-card px-3 py-3"
+                              className="py-3"
                             >
-                              <div className="flex items-start justify-between gap-3">
-                                <div className="font-bold text-text-primary">{position.symbol}</div>
-                                <div className="shrink-0 text-right font-bold tabular-nums text-text-primary">
+                              <div className="flex items-baseline justify-between gap-3 text-sm">
+                                <div className="font-medium text-text-primary [overflow-wrap:anywhere]">{position.name || position.symbol}</div>
+                                <div className="shrink-0 whitespace-nowrap text-right font-semibold tabular-nums text-text-primary">
                                   {money(position.marketValueKrw)}
                                 </div>
                               </div>
                               <div className="mt-1 flex items-center justify-between gap-3 text-xs">
-                                <div className="tabular-nums text-text-muted">{quantity(position.quantity)}주</div>
+                                <div className="tabular-nums text-text-muted">
+                                  {position.name && position.name !== position.symbol ? `${position.symbol} · ` : ''}
+                                  {quantity(position.quantity)}주
+                                </div>
                                 <div className={`shrink-0 text-right tabular-nums font-semibold ${signedAmountClass(position.unrealizedPnlKrw)}`}>
                                   {formatSignedCurrency(position.unrealizedPnlKrw)} ({percent(position.pnlRate == null ? null : position.pnlRate * 100)})
                                 </div>
@@ -1618,7 +1597,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                               <td className="px-4 py-3">
                                 <div className="font-semibold text-text-secondary">{position.accountName}</div>
                                 <div className="mt-0.5 text-xs text-text-muted">
-                                  {position.broker} · {position.snapshotDate}
+                                  {brokerName(position.broker)} · {position.snapshotDate}
                                 </div>
                               </td>
                               <td className="px-4 py-3 text-right tabular-nums font-semibold text-text-secondary">
