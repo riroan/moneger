@@ -449,10 +449,10 @@ export default function FilterPanel({
           </div>
         </div>
 
-        {/* 정기 지출 */}
+        {/* 고정비 */}
         <div className="mb-4">
           <p id="filter-panel-group-6" className="text-sm text-text-muted mb-2 flex items-center gap-1.5">
-            <MdEventRepeat className="text-sm text-accent-coral" /> 정기 지출
+            <MdEventRepeat className="text-sm text-accent-coral" /> 고정비
           </p>
           <div role="group" aria-labelledby="filter-panel-group-6" className="grid grid-cols-3 gap-2">
             {[

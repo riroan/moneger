@@ -7,6 +7,7 @@ import { CurrencyInput } from '@/components/common';
 import { useOutsideClickWithRef, useEscapeKey, useBottomSheet } from '@/hooks';
 import CategoryDropdown from '@/components/forms/CategoryDropdown';
 import type { Category } from '@/types';
+import ConfirmModal from '@/components/settings/ConfirmModal';
 
 interface RecurringExpense {
   id: string;
@@ -44,7 +45,6 @@ export default function EditRecurringModal({ isOpen, userId, expense, onClose, o
 
   // Escape: 삭제 확인이 열려 있으면 그것만 닫고, 아니면 모달 닫기
   useEscapeKey(isOpen && !isDeleteConfirmOpen, onClose);
-  useEscapeKey(isOpen && isDeleteConfirmOpen, () => setIsDeleteConfirmOpen(false));
 
   // 지출일 드롭다운
   const [isDayOpen, setIsDayOpen] = useState(false);
@@ -162,7 +162,7 @@ export default function EditRecurringModal({ isOpen, userId, expense, onClose, o
       >
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-xl sm:text-2xl font-bold text-text-primary">
-            정기 지출 수정
+            고정비 수정
           </h2>
           <button aria-label="닫기"
             type="button"
@@ -186,7 +186,7 @@ export default function EditRecurringModal({ isOpen, userId, expense, onClose, o
               if (e.target.value.trim()) setDescriptionError('');
             }}
             placeholder="예: 월세, Netflix, 보험료"
-            className={`w-full bg-bg-secondary border rounded-[12px] text-base text-text-primary focus:outline-none focus:border-accent-coral transition-colors py-3.5 px-4 ${
+            className={`w-full bg-bg-secondary border rounded-[12px] text-base text-text-primary focus:outline-none focus:border-accent-mint transition-colors py-3.5 px-4 ${
               descriptionError ? 'border-accent-coral' : 'border-[var(--border)]'
             }`}
           />
@@ -230,7 +230,7 @@ export default function EditRecurringModal({ isOpen, userId, expense, onClose, o
                 }
                 setIsDayOpen(!isDayOpen);
               }}
-              className="w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] text-text-primary focus:outline-none focus:border-accent-coral transition-colors cursor-pointer flex items-center justify-between py-3.5 px-4"
+              className="w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] text-text-primary focus:outline-none focus:border-accent-mint transition-colors cursor-pointer flex items-center justify-between py-3.5 px-4"
             >
               <span>매월 {dayOfMonth}일</span>
               <MdKeyboardArrowDown className={`text-lg text-text-muted transition-transform ${isDayOpen ? 'rotate-180' : ''}`} />
@@ -296,44 +296,23 @@ export default function EditRecurringModal({ isOpen, userId, expense, onClose, o
         </div>
       </div>
 
-      {/* 삭제 확인 모달 */}
-      {isDeleteConfirmOpen && (
-        <div
-          className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-[250] animate-[fadeIn_0.2s_ease-out]"
-          onClick={() => setIsDeleteConfirmOpen(false)}
-        >
-          <div
-            className="bg-bg-card border border-[var(--border)] rounded-[20px] w-full max-w-sm animate-[fadeInUp_0.3s_ease-out] p-6 m-5"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 className="text-lg font-bold text-text-primary mb-3">
-              정기 지출 삭제
-            </h3>
-            <p className="text-sm text-text-secondary mb-5">
+      {/* 바깥 오버레이의 '눌러서 닫기'로 번지지 않게 감싼다 */}
+      <div onClick={(e) => e.stopPropagation()}>
+        <ConfirmModal
+          isOpen={isDeleteConfirmOpen}
+          title="고정비 삭제"
+          message={
+            <>
               &apos;{expense?.description}&apos;을(를) 삭제하시겠습니까?<br />
               이미 생성된 거래 내역은 유지됩니다.
-            </p>
-            <div className="flex gap-3">
-              <button
-                type="button"
-                onClick={() => setIsDeleteConfirmOpen(false)}
-                className="flex-1 bg-bg-secondary text-text-primary rounded-[12px] font-medium hover:bg-bg-card-hover transition-colors cursor-pointer p-3"
-                disabled={isDeleting}
-              >
-                취소
-              </button>
-              <button
-                type="button"
-                onClick={handleDeleteConfirm}
-                disabled={isDeleting}
-                className="flex-1 bg-accent-coral text-white rounded-[12px] font-medium hover:opacity-90 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed p-3"
-              >
-                {isDeleting ? '삭제 중...' : '삭제'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+            </>
+          }
+          confirmText="삭제"
+          isLoading={isDeleting}
+          onCancel={() => setIsDeleteConfirmOpen(false)}
+          onConfirm={handleDeleteConfirm}
+        />
+      </div>
     </div>
   );
 }

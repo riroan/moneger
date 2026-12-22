@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useEscapeKey } from '@/hooks';
+import { useDialogFocus, useEscapeKey } from '@/hooks';
 import { useAuthStore } from '@/stores/useAuthStore';
 
 interface DeleteAccountModalProps {
@@ -63,6 +63,9 @@ export default function DeleteAccountModal({ isOpen, userId, onClose }: DeleteAc
     onClose();
   };
 
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(panelRef, isOpen, isOpen);
+
   if (!isOpen) return null;
 
   return (
@@ -71,7 +74,12 @@ export default function DeleteAccountModal({ isOpen, userId, onClose }: DeleteAc
       onClick={handleClose}
     >
       <div
-        className="bg-bg-card border border-accent-coral/50 rounded-[24px] w-full max-w-md animate-[fadeInUp_0.3s_ease-out] p-8 m-5"
+        ref={panelRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label="계정 삭제"
+        className="outline-none bg-bg-card border border-accent-coral/50 rounded-[24px] w-full max-w-md animate-[fadeInUp_0.3s_ease-out] p-8 m-5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex justify-between items-center mb-3">

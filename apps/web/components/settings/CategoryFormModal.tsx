@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { ICON_LIST, ICON_MAP, ICON_LABELS, COLOR_LIST } from './constants';
+import { ICON_LIST, ICON_MAP, ICON_LABELS, COLOR_LIST, resolveIconId } from './constants';
 import { CurrencyInput } from '@/components/common';
 import { useEscapeKey, useBottomSheet } from '@/hooks';
 import type { Category } from '@/types';
@@ -48,7 +48,7 @@ export default function CategoryFormModal({
       if (mode === 'edit' && initialCategory) {
         setCategoryName(initialCategory.name);
         setCategoryType(initialCategory.type);
-        setCategoryIcon(initialCategory.icon || 'money');
+        setCategoryIcon(resolveIconId(initialCategory.icon) ?? 'money');
         setCategoryColor(initialCategory.color || '#6366F1');
         setCategoryDefaultBudget(initialCategory.defaultBudget ? initialCategory.defaultBudget.toString() : '');
       } else {
@@ -158,6 +158,7 @@ export default function CategoryFormModal({
               카테고리 이름
             </label>
             <input id="category-form-modal-1"
+              maxLength={20}
               type="text"
               value={categoryName}
               onChange={(e) => {

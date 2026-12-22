@@ -108,10 +108,11 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
       : 0;
   const peakMonth = months.reduce((max, m) => (m.expense > max.expense ? m : max), months[0]);
   const recentN = months.slice(-selectedMonths);
-  const savingsTrend =
-    recentN.length >= 2
-      ? recentN[recentN.length - 1].savingsDeposit >= recentN[0].savingsDeposit ? '상승' : '하락'
-      : '-';
+  // 기록이 없는데 '상승 중'·'흑자'라고 하지 않는다
+  const hasRecords = months.some((m) => m.income > 0 || m.expense > 0 || m.savingsDeposit > 0);
+  const savingsDelta =
+    recentN.length >= 2 ? recentN[recentN.length - 1].savingsDeposit - recentN[0].savingsDeposit : 0;
+  const savingsTrend = savingsDelta > 0 ? '상승' : savingsDelta < 0 ? '하락' : '-';
   const avgSavingsRate =
     months.filter((m) => m.income > 0).reduce((sum, m) => sum + m.savingsDeposit / m.income * 100, 0) /
     (months.filter((m) => m.income > 0).length || 1);
@@ -131,7 +132,7 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
             ) : expenseDiff < 0 ? (
               <span className="text-accent-mint">평균 대비 {expenseDiff}% ↘</span>
             ) : (
-              <span className="text-text-muted">평균과 동일</span>
+              <span className="text-text-muted">{hasRecords ? '평균과 동일' : '기록 없음'}</span>
             )}
           </div>
         </div>
@@ -139,7 +140,7 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
         <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
           <div className="text-xs text-text-muted mb-1">최고 지출 월</div>
           <div className="text-base sm:text-lg font-bold text-text-primary whitespace-nowrap overflow-hidden">₩{formatNumber(peakMonth.expense)}</div>
-          <div className="text-xs text-text-muted mt-1">{peakMonth.year}년 {peakMonth.month}월</div>
+          <div className="text-xs text-text-muted mt-1">{peakMonth.expense > 0 ? `${peakMonth.year}년 ${peakMonth.month}월` : '기록 없음'}</div>
         </div>
 
         <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
@@ -151,18 +152,18 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
             ) : savingsTrend === '하락' ? (
               <span className="text-accent-coral">하락 중 ↘</span>
             ) : (
-              <span className="text-text-muted">-</span>
+              <span className="text-text-muted">{hasRecords ? '변화 없음' : '기록 없음'}</span>
             )}
           </div>
         </div>
 
         <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
           <div className="text-xs text-text-muted mb-1">{selectedMonths}개월 누적 순저축</div>
-          <div className={`text-base sm:text-lg font-bold whitespace-nowrap overflow-hidden ${totalNet >= 0 ? 'text-accent-mint' : 'text-accent-coral'}`}>
+          <div className={`text-base sm:text-lg font-bold whitespace-nowrap overflow-hidden ${!hasRecords ? 'text-text-muted' : totalNet >= 0 ? 'text-accent-mint' : 'text-accent-coral'}`}>
             {formatSignedCurrency(totalNet)}
           </div>
           <div className="text-xs text-text-muted mt-1">
-            {totalNet >= 0 ? '흑자' : '적자'}
+            {!hasRecords ? '기록 없음' : totalNet >= 0 ? '흑자' : '적자'}
           </div>
         </div>
       </div>

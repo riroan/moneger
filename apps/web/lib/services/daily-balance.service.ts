@@ -61,11 +61,19 @@ async function computeAndUpsertDailyBalance(
   const savings = daySavingsAgg._sum.amount || 0;
   const balance = prevBalance + income - expense - savings;
 
-  await client.dailyBalance.upsert({
-    where: { userId_date: { userId, date: dateForDB } },
-    update: { balance, income, expense, savings },
-    create: { userId, date: dateForDB, balance, income, expense, savings },
-  });
+  const upsert = () =>
+    client.dailyBalance.upsert({
+      where: { userId_date: { userId, date: dateForDB } },
+      update: { balance, income, expense, savings },
+      create: { userId, date: dateForDB, balance, income, expense, savings },
+    });
+  try {
+    await upsert();
+  } catch (error) {
+    // 같은 날 첫 내역 둘이 동시에 들어오면 둘 다 '없음 → 생성'으로 가 한쪽이 유니크 오류가 난다. 이제 행이 있으니 한 번 더.
+    if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')) throw error;
+    await upsert();
+  }
 
   // 이 날의 잔액이 바뀌면 이후 날짜의 잔액도 전부 같은 폭으로 밀린다.
   // 과거 날짜로 거래를 넣거나 고칠 때 "현재 잔액"이 옛 값에 머무는 것을 막는다.

@@ -23,6 +23,8 @@ import {
   MdPets,
   MdStar,
   MdInventory,
+  MdPhoneIphone,
+  MdAccountBalance,
 } from 'react-icons/md';
 import { IconType } from 'react-icons';
 
@@ -52,6 +54,8 @@ export const ICON_MAP: Record<string, IconType> = {
   music: MdMusicNote,
   fitness: MdFitnessCenter,
   pet: MdPets,
+  phone: MdPhoneIphone,
+  bank: MdAccountBalance,
 };
 
 // 아이콘 선택 버튼의 접근 가능한 이름(스크린리더). 아이콘만 있는 버튼이라 이름이 없으면 '버튼'으로만 읽힌다.
@@ -60,6 +64,7 @@ export const ICON_LABELS: Record<string, string> = {
   game: '게임', movie: '영화', cart: '장바구니', money: '돈', card: '카드', hospital: '병원',
   book: '책', flight: '비행기', gift: '선물', cafe: '카페', food: '음식', person: '사람',
   heart: '하트', bag: '쇼핑백', payment: '결제', music: '음악', fitness: '운동', pet: '반려동물',
+  phone: '휴대폰', bank: '은행',
 };
 
 // 아이콘 ID 목록 (DB에 저장되는 값)
@@ -81,10 +86,22 @@ export const COLOR_LIST = [
   { name: '회색', value: '#6B7280' },
 ];
 
+// 가입할 때 만들어 주는 기본 카테고리는 한동안 이모지로 저장됐다. 화면은 아이콘 ID만 알아서
+// 기본 카테고리가 전부 '$'로 보였다 — 이미 저장된 이모지도 맞는 아이콘으로 바꿔 읽는다.
+const EMOJI_TO_ICON: Record<string, string> = {
+  '🍽': 'restaurant', '🚗': 'car', '🛍': 'bag', '🎬': 'movie', '🏥': 'hospital', '🏠': 'home', '📱': 'phone',
+  '💳': 'card', '🏦': 'bank', '💸': 'payment', '💰': 'money', '💵': 'payment', '🎁': 'gift', '💎': 'star',
+};
+
+/** 저장된 값(아이콘 ID 또는 예전 이모지)을 아이콘 ID로. 모르는 값이면 null */
+export const resolveIconId = (icon: string | null | undefined): string | null => {
+  if (!icon) return null;
+  if (ICON_MAP[icon]) return icon;
+  return EMOJI_TO_ICON[icon.replace(/\uFE0F/g, '')] ?? null;
+};
+
 // 아이콘 ID로 React Icon 컴포넌트 가져오기
-export const getIconComponent = (iconId: string | null | undefined): IconType => {
-  if (!iconId || !ICON_MAP[iconId]) {
-    return MdAttachMoney; // 기본 아이콘
-  }
-  return ICON_MAP[iconId];
+export const getIconComponent = (icon: string | null | undefined): IconType => {
+  const id = resolveIconId(icon);
+  return id ? ICON_MAP[id] : MdAttachMoney; // 기본 아이콘
 };

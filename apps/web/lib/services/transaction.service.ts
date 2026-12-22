@@ -344,7 +344,8 @@ export async function getTransactionTotals(input: GetTransactionsInput) {
  */
 export async function getRecentTransactions(userId: string, limit = 5) {
   return prisma.transaction.findMany({
-    where: { userId, deletedAt: null },
+    // '최근'이라 앞날로 미리 적어 둔 내역은 뺀다(전체 내역에는 나온다)
+    where: { userId, deletedAt: null, date: { lte: getKSTDayEndUTC(new Date()) } },
     include: { category: { select: CATEGORY_SELECT } },
     orderBy: TRANSACTION_ORDER_BY.recent,
     take: limit,

@@ -5,6 +5,7 @@ import { formatNumber, formatDate } from '@/utils/formatters';
 import { MdSavings } from 'react-icons/md';
 import { useEscapeKey, useBottomSheet } from '@/hooks';
 import type { TransactionWithCategory } from '@/types';
+import ConfirmModal from '@/components/settings/ConfirmModal';
 
 interface EditSavingsTransactionModalProps {
   isOpen: boolean;
@@ -45,7 +46,6 @@ function EditSavingsTransactionModalContent({
 }) {
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   useEscapeKey(!isDeleteConfirmOpen, onClose);
-  useEscapeKey(isDeleteConfirmOpen, () => setIsDeleteConfirmOpen(false));
   const sheetRef = useBottomSheet(onClose, { trapActive: !isDeleteConfirmOpen });
 
   const handleDelete = () => {
@@ -143,44 +143,23 @@ function EditSavingsTransactionModalContent({
         </div>
       </div>
 
-      {/* 삭제 확인 모달 */}
-      {isDeleteConfirmOpen && (
-        <div
-          className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-[250] animate-[fadeIn_0.2s_ease-out]"
-          onClick={() => setIsDeleteConfirmOpen(false)}
-        >
-          <div
-            className="bg-bg-card border border-[var(--border)] rounded-[20px] w-full max-w-sm animate-[fadeInUp_0.3s_ease-out] p-6 m-5"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 className="text-lg font-bold text-text-primary mb-3">
-              저축 내역 삭제
-            </h3>
-            <p className="text-sm text-text-secondary mb-5">
+      {/* 바깥 오버레이의 '눌러서 닫기'로 번지지 않게 감싼다 */}
+      <div onClick={(e) => e.stopPropagation()}>
+        <ConfirmModal
+          isOpen={isDeleteConfirmOpen}
+          title="저축 내역 삭제"
+          message={
+            <>
               이 저축 내역을 삭제하시겠습니까?<br />
               저축 목표의 금액에서 {formatNumber(transaction.amount)}원이 차감됩니다.
-            </p>
-            <div className="flex gap-3">
-              <button
-                type="button"
-                onClick={() => setIsDeleteConfirmOpen(false)}
-                className="flex-1 bg-bg-secondary text-text-primary rounded-[12px] font-medium hover:bg-bg-card-hover transition-colors cursor-pointer p-3"
-                disabled={isSubmitting}
-              >
-                취소
-              </button>
-              <button
-                type="button"
-                onClick={handleDeleteConfirm}
-                disabled={isSubmitting}
-                className="flex-1 bg-accent-coral text-white rounded-[12px] font-medium hover:opacity-90 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed p-3"
-              >
-                {isSubmitting ? '삭제 중...' : '삭제'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+            </>
+          }
+          confirmText="삭제"
+          isLoading={isSubmitting}
+          onCancel={() => setIsDeleteConfirmOpen(false)}
+          onConfirm={handleDeleteConfirm}
+        />
+      </div>
     </div>
   );
 }

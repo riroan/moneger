@@ -76,53 +76,33 @@ export default function TransactionForm({
       )}
 
       {/* Transaction Type Toggle */}
-      {mode === 'add' ? (
-        <div className="flex gap-3">
-          <button
-            type="button"
-            onClick={() => setters.setType('EXPENSE')}
-            className={`flex-1 rounded-[12px] font-medium transition-all cursor-pointer p-3.5 ${
-              formState.type === 'EXPENSE'
-                ? 'bg-gradient-to-br from-accent-coral to-accent-yellow text-bg-primary'
-                : 'bg-bg-secondary text-text-secondary hover:bg-bg-card-hover'
-            }`}
-          >
-            💳 지출
-          </button>
-          <button
-            type="button"
-            onClick={() => setters.setType('INCOME')}
-            className={`flex-1 rounded-[12px] font-medium transition-all cursor-pointer p-3.5 ${
-              formState.type === 'INCOME'
-                ? 'bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary'
-                : 'bg-bg-secondary text-text-secondary hover:bg-bg-card-hover'
-            }`}
-          >
-            💼 수입
-          </button>
-        </div>
-      ) : (
-        <div className="flex rounded-[14px] bg-bg-secondary p-1.5">
-          <div
-            className={`flex-1 rounded-[10px] font-medium transition-all p-2.5 text-center ${
-              formState.type === 'EXPENSE'
-                ? 'bg-gradient-to-br from-accent-coral to-accent-yellow text-bg-primary shadow-lg'
-                : 'text-text-secondary opacity-50'
-            }`}
-          >
-            지출
-          </div>
-          <div
-            className={`flex-1 rounded-[10px] font-medium transition-all p-2.5 text-center ${
-              formState.type === 'INCOME'
-                ? 'bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary shadow-lg'
-                : 'text-text-secondary opacity-50'
-            }`}
-          >
-            수입
-          </div>
-        </div>
-      )}
+      {/* 수정에서도 바꿀 수 있다 — 전에는 토글처럼 생겼는데 눌리지 않았다. 종류를 바꾸면 카테고리는 다시 고른다 */}
+      <div className="flex gap-3">
+        <button
+          type="button"
+          aria-pressed={formState.type === 'EXPENSE'}
+          onClick={() => setters.setType('EXPENSE')}
+          className={`flex-1 rounded-[12px] font-medium transition-all cursor-pointer p-3.5 ${
+            formState.type === 'EXPENSE'
+              ? 'bg-gradient-to-br from-accent-coral to-accent-yellow text-bg-primary'
+              : 'bg-bg-secondary text-text-secondary hover:bg-bg-card-hover'
+          }`}
+        >
+          💳 지출
+        </button>
+        <button
+          type="button"
+          aria-pressed={formState.type === 'INCOME'}
+          onClick={() => setters.setType('INCOME')}
+          className={`flex-1 rounded-[12px] font-medium transition-all cursor-pointer p-3.5 ${
+            formState.type === 'INCOME'
+              ? 'bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary'
+              : 'bg-bg-secondary text-text-secondary hover:bg-bg-card-hover'
+          }`}
+        >
+          💼 수입
+        </button>
+      </div>
 
       {/* Date Input — 대부분 오늘·어제 기록이라 달력을 열지 않고 고르는 버튼을 붙인다 */}
       <div>
@@ -171,6 +151,7 @@ export default function TransactionForm({
         <input id="transaction-form-2"
           type="text"
           placeholder="예: 점심 식사, 월급 등"
+          maxLength={100}
           value={formState.description}
           onChange={(e) => setters.setDescription(e.target.value)}
           className={`w-full bg-bg-secondary border rounded-[12px] text-base text-text-primary focus:outline-none transition-colors py-3.5 px-4 ${

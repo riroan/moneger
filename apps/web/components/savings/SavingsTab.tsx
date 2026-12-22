@@ -10,6 +10,7 @@ import type { TransactionWithCategory } from '@/types';
 import { MdExpandMore } from 'react-icons/md';
 import { FaPlus, FaGift, FaHeartbeat, FaStar, FaRegStar } from 'react-icons/fa';
 import { MdSavings, MdTrendingUp, MdHome, MdDirectionsCar, MdSchool, MdFlight, MdDevices, MdEdit, MdDelete, MdCalendarToday, MdCheckCircle } from 'react-icons/md';
+import ConfirmModal from '@/components/settings/ConfirmModal';
 
 const AddSavingsGoalModal = dynamic(() => import('./AddSavingsGoalModal'), { ssr: false });
 const EditSavingsGoalModal = dynamic(() => import('./EditSavingsGoalModal'), { ssr: false });
@@ -188,6 +189,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
 
   const totalSavings = savingsGoals.reduce((sum, goal) => sum + goal.currentAmount, 0);
   const totalTarget = savingsGoals.reduce((sum, goal) => sum + goal.targetAmount, 0);
+  const activeGoalCount = savingsGoals.filter((goal) => !goal.isExpired).length;
   // 각 목표별 남은 금액의 합 (초과 달성 시 0)
   const totalMonthlyRemaining = savingsGoals.reduce(
     (sum, goal) => sum + Math.max(0, goal.monthlyTarget - goal.thisMonthSavings),
@@ -342,7 +344,9 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
           className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4 sm:p-5 col-span-2 order-last sm:order-none sm:col-span-1"
         >
           <p className="text-xs sm:text-sm text-text-secondary mb-1.5">이번 달 저축</p>
-          {totalMonthlyRemaining === 0 ? (
+          {activeGoalCount === 0 ? (
+            <p className="text-base min-[360px]:text-xl sm:text-3xl font-bold text-text-muted">-</p>
+          ) : totalMonthlyRemaining === 0 ? (
             <p className="text-base min-[360px]:text-xl sm:text-3xl font-bold tabular-nums whitespace-nowrap text-accent-mint">
               목표 달성!
             </p>
@@ -353,7 +357,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
             </p>
           )}
           <p className="text-xs text-text-muted mt-1">
-            {savingsGoals.length}개 목표 기준
+            {activeGoalCount === 0 ? '진행 중인 목표가 없습니다' : `${activeGoalCount}개 목표 기준`}
           </p>
         </div>
 
@@ -681,52 +685,29 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
         </div>
       </div>
 
-      {/* 삭제 확인 모달 */}
-      {deleteTargetGoal && (
-        <div
-          className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-[200] animate-[fadeIn_0.2s_ease-out]"
-          onClick={() => setDeleteTargetGoal(null)}
-        >
-          <div
-            className="bg-bg-card border border-[var(--border)] rounded-[20px] w-full max-w-sm animate-[fadeInUp_0.3s_ease-out] p-6 m-5"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 className="text-lg font-bold text-text-primary mb-3">
-              저축 목표 삭제
-            </h3>
-            <p className="text-sm text-text-secondary mb-5">
-              &apos;{deleteTargetGoal.name}&apos;을(를) 삭제하시겠습니까?<br />
-              이 작업은 되돌릴 수 없습니다.
-            </p>
-            <div className="flex gap-3">
-              <button
-                type="button"
-                onClick={() => setDeleteTargetGoal(null)}
-                className="flex-1 bg-bg-secondary text-text-primary rounded-[12px] font-medium hover:bg-bg-card-hover transition-colors cursor-pointer p-3"
-                disabled={isDeleting}
-              >
-                취소
-              </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  setIsDeleting(true);
-                  try {
-                    await handleDeleteGoal(deleteTargetGoal.id);
-                    setDeleteTargetGoal(null);
-                  } finally {
-                    setIsDeleting(false);
-                  }
-                }}
-                disabled={isDeleting}
-                className="flex-1 bg-accent-coral text-white rounded-[12px] font-medium hover:opacity-90 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed p-3"
-              >
-                {isDeleting ? '삭제 중...' : '삭제'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmModal
+        isOpen={deleteTargetGoal !== null}
+        title="저축 목표 삭제"
+        message={
+          <>
+            &apos;{deleteTargetGoal?.name}&apos;을(를) 삭제하시겠습니까?<br />
+            저축한 내역은 남지만 이 목표의 금액은 저축 합계에서 빠집니다. 되돌릴 수 없습니다.
+          </>
+        }
+        confirmText="삭제"
+        isLoading={isDeleting}
+        onCancel={() => setDeleteTargetGoal(null)}
+        onConfirm={async () => {
+          if (!deleteTargetGoal) return;
+          setIsDeleting(true);
+          try {
+            await handleDeleteGoal(deleteTargetGoal.id);
+            setDeleteTargetGoal(null);
+          } finally {
+            setIsDeleting(false);
+          }
+        }}
+      />
 
       {/* 저축 목표 추가 모달 */}
       <AddSavingsGoalModal

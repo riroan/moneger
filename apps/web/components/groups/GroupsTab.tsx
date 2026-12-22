@@ -374,15 +374,15 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
                                   e.stopPropagation();
                                   setShowDeleteConfirm(true);
                                 }}
-                                className="text-red-400 hover:text-red-300 cursor-pointer"
+                                className="text-accent-coral hover:opacity-80 cursor-pointer"
                               >
                                 <MdDelete className="text-sm" />
                               </button>
                             </div>
                           </div>
                           {showDeleteConfirm && selectedGroupId === group.id && (
-                            <div className="p-2.5 bg-red-500/10 border border-red-500/30 rounded-lg mb-2">
-                              <p className="text-xs text-red-400 mb-2">그룹을 삭제하면 거래의 그룹 연결이 해제됩니다.</p>
+                            <div className="p-2.5 bg-accent-coral/10 border border-accent-coral/30 rounded-lg mb-2">
+                              <p className="text-xs text-accent-coral mb-2">그룹을 삭제하면 거래의 그룹 연결이 해제됩니다.</p>
                               <div className="flex gap-2">
                                 <button
                                   onClick={(e) => { e.stopPropagation(); setShowDeleteConfirm(false); }}
@@ -396,7 +396,7 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
                                     handleDeleteGroup(group.id);
                                     setShowDeleteConfirm(false);
                                   }}
-                                  className="flex-1 py-1.5 rounded-md bg-red-500 text-white text-xs cursor-pointer"
+                                  className="flex-1 py-1.5 rounded-md bg-accent-coral text-white text-xs cursor-pointer"
                                 >
                                   삭제
                                 </button>
@@ -481,17 +481,17 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
                       </button>
                       <button aria-label="그룹 삭제"
                         onClick={() => setShowDeleteConfirm(true)}
-                        className="w-9 h-9 rounded-xl bg-bg-secondary flex items-center justify-center cursor-pointer hover:bg-red-500/20 transition-colors"
+                        className="w-9 h-9 rounded-xl bg-bg-secondary flex items-center justify-center cursor-pointer hover:bg-accent-coral/20 transition-colors"
                       >
-                        <MdDelete className="text-lg text-red-400" />
+                        <MdDelete className="text-lg text-accent-coral" />
                       </button>
                     </div>
                   </div>
 
                   {/* 삭제 확인 */}
                   {showDeleteConfirm && (
-                    <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-xl mb-4">
-                      <p className="text-xs text-red-400 mb-2">
+                    <div className="p-3 bg-accent-coral/10 border border-accent-coral/30 rounded-xl mb-4">
+                      <p className="text-xs text-accent-coral mb-2">
                         그룹을 삭제하면 거래의 그룹 연결이 해제됩니다. (거래 자체는 삭제되지 않습니다)
                       </p>
                       <div className="flex gap-2">
@@ -506,7 +506,7 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
                             handleDeleteGroup(selectedDetail.id);
                             setShowDeleteConfirm(false);
                           }}
-                          className="flex-1 py-2 rounded-lg bg-red-500 text-white text-xs cursor-pointer"
+                          className="flex-1 py-2 rounded-lg bg-accent-coral text-white text-xs cursor-pointer"
                         >
                           삭제
                         </button>

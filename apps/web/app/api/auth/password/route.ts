@@ -30,6 +30,10 @@ export const PATCH = authenticatedHandler('change password', async (request, { u
     return errorResponse('현재 비밀번호가 일치하지 않습니다', 401);
   }
 
+  if (user.password && currentPassword === newPassword) {
+    return errorResponse('현재 비밀번호와 다른 비밀번호를 입력해주세요', 400);
+  }
+
   const hashedNewPassword = await hashPassword(newPassword);
 
   await prisma.user.update({

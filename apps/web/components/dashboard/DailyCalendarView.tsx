@@ -238,10 +238,10 @@ function DailyCalendarView({
                         /* 일부만 있을 때: 개별 점들 */
                         <>
                           {hasIncome && (
-                            <div className="w-2 h-2 rounded-full bg-emerald-500" />
+                            <div className="w-2 h-2 rounded-full bg-accent-mint" />
                           )}
                           {hasExpense && (
-                            <div className="w-2 h-2 rounded-full bg-red-500" />
+                            <div className="w-2 h-2 rounded-full bg-accent-coral" />
                           )}
                           {hasSavings && (
                             <div className="w-2 h-2 rounded-full bg-cyan-500" />
@@ -253,12 +253,12 @@ function DailyCalendarView({
                     /* PC: 금액 표시 */
                     <div className="flex flex-col items-center gap-px">
                       {hasIncome && (
-                        <div className="text-xs font-medium truncate w-full text-center text-emerald-600">
+                        <div className="text-xs font-medium truncate w-full text-center text-accent-mint">
                           +{formatNumber(dayData.income)}
                         </div>
                       )}
                       {hasExpense && (
-                        <div className="text-xs font-medium truncate w-full text-center text-red-600">
+                        <div className="text-xs font-medium truncate w-full text-center text-accent-coral">
                           -{formatNumber(dayData.expense)}
                         </div>
                       )}
@@ -286,8 +286,8 @@ function DailyCalendarView({
           </span>
           {selectedDayData && (
             <div className="flex flex-wrap gap-2 sm:gap-3 text-xs">
-              <span className="text-emerald-600">+{formatNumber(selectedDayData.income)}</span>
-              <span className="text-red-600">-{formatNumber(selectedDayData.expense)}</span>
+              <span className="text-accent-mint">+{formatNumber(selectedDayData.income)}</span>
+              <span className="text-accent-coral">-{formatNumber(selectedDayData.expense)}</span>
               {(selectedDayData.savings || 0) > 0 && (
                 <span className="text-cyan-600">₩{formatNumber(selectedDayData.savings)}</span>
               )}

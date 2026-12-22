@@ -133,7 +133,7 @@ export default function AddRecurringModal({ isOpen, userId, onClose, onSave }: A
       >
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-xl sm:text-2xl font-bold text-text-primary">
-            정기 지출 추가
+            고정비 추가
           </h2>
           <button aria-label="닫기"
             type="button"
@@ -157,7 +157,7 @@ export default function AddRecurringModal({ isOpen, userId, onClose, onSave }: A
               if (e.target.value.trim()) setDescriptionError('');
             }}
             placeholder="예: 월세, Netflix, 보험료"
-            className={`w-full bg-bg-secondary border rounded-[12px] text-base text-text-primary focus:outline-none focus:border-accent-coral transition-colors py-3.5 px-4 ${
+            className={`w-full bg-bg-secondary border rounded-[12px] text-base text-text-primary focus:outline-none focus:border-accent-mint transition-colors py-3.5 px-4 ${
               descriptionError ? 'border-accent-coral' : 'border-[var(--border)]'
             }`}
             autoFocus
@@ -197,7 +197,7 @@ export default function AddRecurringModal({ isOpen, userId, onClose, onSave }: A
                 }
                 setIsDayOpen(!isDayOpen);
               }}
-              className="w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] text-text-primary focus:outline-none focus:border-accent-coral transition-colors cursor-pointer flex items-center justify-between py-3.5 px-4"
+              className="w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] text-text-primary focus:outline-none focus:border-accent-mint transition-colors cursor-pointer flex items-center justify-between py-3.5 px-4"
             >
               <span>매월 {dayOfMonth}일</span>
               <MdKeyboardArrowDown className={`text-lg text-text-muted transition-transform ${isDayOpen ? 'rotate-180' : ''}`} />

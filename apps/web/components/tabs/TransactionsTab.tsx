@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useEffect, useMemo } from 'react';
+import { useRef, useEffect, useMemo, useState } from 'react';
 import { useAuthStore, useTransactionStore, useCategoryStore, useModalStore } from '@/stores';
 import { useTransactions } from '@/hooks/useTransactions';
 import FilterPanel from '@/components/transactions/FilterPanel';
@@ -105,10 +105,30 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
   }, [allTransactions]);
   const allTransactionsSummary = serverTotals ?? loadedSummary;
   const totalCount = serverTotals?.count ?? allTransactions.length;
+  // 100억 이상이면 좁은 화면 2열에 안 들어가 숫자 중간에서 줄이 바뀐다 → 한 줄에 하나씩
+  const hasLongAmount = [
+    allTransactionsSummary.totalIncome,
+    allTransactionsSummary.totalExpense,
+    allTransactionsSummary.balance,
+  ].some((v) => Math.abs(v) >= 10_000_000_000);
+  const hasFilter =
+    searchKeyword !== '' || filterType !== 'ALL' || filterCategories.length > 0 || amountRange !== null || dateRange !== null || recurringFilter !== 'all';
+  // 필터 패널 안의 체크·입력 상태까지 비우도록 새로 마운트한다
+  const [filterResetKey, setFilterResetKey] = useState(0);
+  const resetFilters = () => {
+    setFilterType('ALL');
+    setFilterCategories([]);
+    setSearchKeyword('');
+    setDateRange(null);
+    setAmountRange(null);
+    setRecurringFilter('all');
+    setFilterResetKey((k) => k + 1);
+  };
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] animate-[fadeIn_0.5s_ease-out] gap-4">
       <FilterPanel
+        key={filterResetKey}
         filterType={filterType}
         setFilterType={setFilterType}
         filterCategories={filterCategories}
@@ -138,14 +158,14 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
         </h2>
 
         {/* Summary Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+        <div className={`grid ${hasLongAmount ? 'grid-cols-1 min-[400px]:grid-cols-2' : 'grid-cols-2'} sm:grid-cols-4 gap-2 sm:gap-3`}>
           <div
             className="bg-bg-secondary rounded-[12px] border border-[var(--border)] text-right p-3"
           >
             <p className="text-xs text-text-muted mb-1">
               수입
             </p>
-            <p className="text-sm sm:text-base font-bold text-accent-mint">
+            <p className="text-sm sm:text-base font-bold tabular-nums whitespace-nowrap text-accent-mint">
               {formatSignedCurrency(allTransactionsSummary.totalIncome)}
             </p>
           </div>
@@ -155,7 +175,7 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
             <p className="text-xs text-text-muted mb-1">
               지출
             </p>
-            <p className="text-sm sm:text-base font-bold text-accent-coral">
+            <p className="text-sm sm:text-base font-bold tabular-nums whitespace-nowrap text-accent-coral">
               {formatSignedCurrency(-allTransactionsSummary.totalExpense)}
             </p>
           </div>
@@ -165,7 +185,7 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
             <p className="text-xs text-text-muted mb-1">
               저축
             </p>
-            <p className="text-sm sm:text-base font-bold text-accent-blue">
+            <p className="text-sm sm:text-base font-bold tabular-nums whitespace-nowrap text-accent-blue">
               ₩{allTransactionsSummary.totalSavings.toLocaleString()}
             </p>
           </div>
@@ -175,9 +195,8 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
             <p className="text-xs text-text-muted mb-1">
               합계
             </p>
-            <p className="text-sm sm:text-base font-bold text-accent-purple">
-              {allTransactionsSummary.balance >= 0 ? '+' : '-'}₩
-              {Math.abs(allTransactionsSummary.balance).toLocaleString()}
+            <p className="text-sm sm:text-base font-bold tabular-nums whitespace-nowrap text-accent-purple">
+              {formatSignedCurrency(allTransactionsSummary.balance)}
             </p>
           </div>
         </div>
@@ -190,15 +209,22 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
           transactions={allTransactions}
           isLoading={isLoadingAllTransactions}
           hasMore={hasMoreTransactions}
-          emptyMessage={
-            searchKeyword || filterType !== 'ALL' || filterCategories.length > 0 || amountRange !== null
-              ? '검색 결과가 없습니다'
-              : '거래 내역이 없습니다'
-          }
+          emptyMessage={hasFilter ? '검색 결과가 없습니다' : '거래 내역이 없습니다'}
           onTransactionClick={onTransactionClick}
           // 날짜순일 때만 날짜별로 묶는다(금액순이면 날짜가 섞여 머리글이 의미 없음)
           showDateHeaders={sortOrder === 'recent' || sortOrder === 'oldest'}
         />
+        {hasFilter && totalCount === 0 && !isLoadingAllTransactions && (
+          <div className="flex justify-center pb-4">
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="min-h-11 rounded-[10px] bg-bg-secondary px-4 text-sm font-medium text-text-secondary hover:bg-bg-card-hover transition-colors cursor-pointer"
+            >
+              필터 초기화
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

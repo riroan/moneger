@@ -9,6 +9,7 @@ import { MdEventRepeat, MdEdit, MdDelete, MdHistory, MdExpandMore, MdPieChart, M
 import { RECURRING_EXPENSE_LIMITS } from '@/lib/constants';
 import { useModalStore } from '@/stores';
 import type { TransactionWithCategory } from '@/types';
+import ConfirmModal from '@/components/settings/ConfirmModal';
 
 const AddRecurringModal = dynamic(() => import('./AddRecurringModal'), { ssr: false });
 const EditRecurringModal = dynamic(() => import('./EditRecurringModal'), { ssr: false });
@@ -162,6 +163,10 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
 
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
+  // 쓰는 중인 것 먼저, 다음 결제일이 가까운 순 — 아래 '다가오는 지출'과 같은 순서
+  const sortedExpenses = [...expenses].sort(
+    (a, b) => Number(b.isActive) - Number(a.isActive) || a.nextDueDate.localeCompare(b.nextDueDate)
+  );
   const totalMonthly = summary?.totalMonthly || 0;
   const activeCount = summary?.activeCount || 0;
   const processedThisMonth = summary?.processedThisMonth || 0;
@@ -206,7 +211,9 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
         {/* 남은 고정비 */}
         <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] sm:col-span-2 lg:col-span-1 p-4 sm:p-5">
           <p className="text-xs sm:text-sm text-text-secondary mb-1.5">남은 고정비</p>
-          {(summary?.remainingTotal ?? 0) === 0 ? (
+          {activeCount === 0 ? (
+            <p className="text-lg min-[360px]:text-xl sm:text-3xl font-bold text-text-muted">-</p>
+          ) : (summary?.remainingTotal ?? 0) === 0 ? (
             <p className="text-lg min-[360px]:text-xl sm:text-3xl font-bold tabular-nums whitespace-nowrap text-accent-mint">
               모두 처리!
             </p>
@@ -216,7 +223,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
             </p>
           )}
           <p className="text-xs text-text-muted mt-1">
-            이번 달 미처리 금액
+            {activeCount === 0 ? '등록된 고정비가 없습니다' : '이번 달 미처리 금액'}
           </p>
         </div>
       </div>
@@ -242,7 +249,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
             <div className="text-center text-text-muted py-8 text-sm">로딩 중...</div>
           ) : expenses.length > 0 ? (
             <div className="flex flex-col gap-3">
-              {expenses.map((expense) => (
+              {sortedExpenses.map((expense) => (
                 <div
                   key={expense.id}
                   className={`bg-bg-secondary hover:bg-bg-card-hover rounded-[14px] transition-colors p-4 ${
@@ -308,19 +315,18 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                           );
                         })()}
                       </div>
-                      <p className="text-xs text-text-muted mt-0.5">
-                        {/* 줄이 갈리면 구분점 없이 두 줄, 한 줄이면 간격으로 나눈다 */}
-                        <span className="whitespace-nowrap mr-2">매월 {expense.dayOfMonth}일</span>{' '}
-                        <span className="whitespace-nowrap">다음 {new Date(expense.nextDueDate).toLocaleDateString('ko-KR')}</span>
-                      </p>
                     </div>
                     <p className="shrink-0 whitespace-nowrap text-lg sm:text-2xl font-bold text-accent-coral tabular-nums">
                       <span className="mr-0.5">₩</span>{formatNumber(expense.amount)}
                     </p>
                   </div>
 
-                  {/* 하단: 이력(선택) + 일시정지/편집/삭제(44px 터치 영역) */}
-                  <div className="flex items-center gap-2 mt-3 pt-3 border-t border-[var(--border)]">
+                  {/* 하단 한 줄: 결제일 + 이력(선택) + 일시정지/편집/삭제(44px 터치 영역) */}
+                  <div className="flex items-center gap-2 mt-1 -mb-2 -mr-2">
+                    <p className="text-xs text-text-muted">
+                      <span className="whitespace-nowrap mr-2">매월 {expense.dayOfMonth}일</span>{' '}
+                      <span className="whitespace-nowrap">다음 {new Date(expense.nextDueDate).toLocaleDateString('ko-KR')}</span>
+                    </p>
                     {expense.history.length > 0 && (
                       <button
                         onClick={() => setExpandedHistoryId(expandedHistoryId === expense.id ? null : expense.id)}
@@ -620,52 +626,29 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
         </div>
       </div>
 
-      {/* 삭제 확인 모달 */}
-      {deleteTargetExpense && (
-        <div
-          className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-[200] animate-[fadeIn_0.2s_ease-out]"
-          onClick={() => setDeleteTargetExpense(null)}
-        >
-          <div
-            className="bg-bg-card border border-[var(--border)] rounded-[20px] w-full max-w-sm animate-[fadeInUp_0.3s_ease-out] p-6 m-5"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 className="text-lg font-bold text-text-primary mb-3">
-              고정비 삭제
-            </h3>
-            <p className="text-sm text-text-secondary mb-5">
-              &apos;{deleteTargetExpense.description}&apos;을(를) 삭제하시겠습니까?<br />
-              이미 생성된 거래 내역은 유지됩니다.
-            </p>
-            <div className="flex gap-3">
-              <button
-                type="button"
-                onClick={() => setDeleteTargetExpense(null)}
-                className="flex-1 bg-bg-secondary text-text-primary rounded-[12px] font-medium hover:bg-bg-card-hover transition-colors cursor-pointer p-3"
-                disabled={isDeleting}
-              >
-                취소
-              </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  setIsDeleting(true);
-                  try {
-                    await handleDelete(deleteTargetExpense.id);
-                    setDeleteTargetExpense(null);
-                  } finally {
-                    setIsDeleting(false);
-                  }
-                }}
-                disabled={isDeleting}
-                className="flex-1 bg-accent-coral text-white rounded-[12px] font-medium hover:opacity-90 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed p-3"
-              >
-                {isDeleting ? '삭제 중...' : '삭제'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmModal
+        isOpen={deleteTargetExpense !== null}
+        title="고정비 삭제"
+        message={
+          <>
+            &apos;{deleteTargetExpense?.description}&apos;을(를) 삭제하시겠습니까?<br />
+            이미 생성된 거래 내역은 유지됩니다.
+          </>
+        }
+        confirmText="삭제"
+        isLoading={isDeleting}
+        onCancel={() => setDeleteTargetExpense(null)}
+        onConfirm={async () => {
+          if (!deleteTargetExpense) return;
+          setIsDeleting(true);
+          try {
+            await handleDelete(deleteTargetExpense.id);
+            setDeleteTargetExpense(null);
+          } finally {
+            setIsDeleting(false);
+          }
+        }}
+      />
 
       {/* 모달 */}
       <AddRecurringModal

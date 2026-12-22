@@ -192,6 +192,11 @@ p, span, h1, h2, h3, h4, h5, h6, a, button, input, textarea, label {
   to { opacity: 1; }
 }
 
+/* 시트·확인창이 떠 있으면 + 버튼을 감춘다 — 화면이 직접 여는 시트에선 '추가' 버튼 위에 겹쳐 있었다 */
+body:has([aria-modal='true']) .fab {
+  visibility: hidden;
+}
+
 /* 보이는 크기는 그대로 두고 터치 영역만 44×44로 넓힌다(KRDS 버튼·WCAG 2.5.5 권장 44px).
    '전체보기 →' 같은 글자 버튼·작은 화살표용. 버튼끼리 붙어 있으면 넓힌 영역이 겹치므로
    아이콘 버튼 묶음은 실제 크기를 키우는 쪽을 쓴다. */

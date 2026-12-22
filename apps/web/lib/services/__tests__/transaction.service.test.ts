@@ -474,7 +474,8 @@ describe('transaction.service', () => {
       const result = await getRecentTransactions('user-1', 5);
 
       expect(prisma.transaction.findMany).toHaveBeenCalledWith({
-        where: { userId: 'user-1', deletedAt: null },
+        // 앞날로 미리 적어 둔 내역은 '최근'이 아니다
+        where: { userId: 'user-1', deletedAt: null, date: { lte: expect.any(Date) } },
         include: { category: { select: expect.any(Object) } },
         orderBy: [{ date: 'desc' }, { id: 'desc' }],
         take: 5,

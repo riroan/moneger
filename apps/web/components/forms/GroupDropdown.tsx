@@ -64,7 +64,7 @@ export default function GroupDropdown({ userId, selectedId, onSelect }: GroupDro
           그룹 <span className="text-text-muted font-normal">(선택)</span>
         </p>
         <div className="w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] py-3.5 px-4">
-          <span className="text-sm text-text-muted">/groups 에서 그룹을 먼저 만들어주세요</span>
+          <span className="text-sm text-text-muted">메뉴의 &lsquo;그룹&rsquo;에서 먼저 만들어주세요</span>
         </div>
       </div>
     );

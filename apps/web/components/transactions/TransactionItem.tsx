@@ -53,8 +53,8 @@ function TransactionItem({ transaction: tx, onClick, timeOnly = false }: Transac
           {isRecurring && (
             <span
               className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-bg-card flex items-center justify-center text-accent-coral"
-              title="정기 지출"
-              aria-label="정기 지출"
+              title="고정비"
+              aria-label="고정비"
             >
               <MdEventRepeat className="text-xs" />
             </span>
@@ -74,13 +74,13 @@ function TransactionItem({ transaction: tx, onClick, timeOnly = false }: Transac
             </div>
           </div>
           {/* 하단: 시간 + 카테고리 */}
-          <div className="flex items-center justify-between text-xs sm:text-sm text-text-muted">
-            <span className="tabular-nums">{timeOnly ? formatDate(tx.date).split(' ')[1] : formatDate(tx.date)}</span>
-            <span className="inline-flex items-center gap-1">
+          <div className="flex items-center justify-between gap-3 text-xs sm:text-sm text-text-muted">
+            <span className="shrink-0 tabular-nums">{timeOnly ? formatDate(tx.date).split(' ')[1] : formatDate(tx.date)}</span>
+            <span className="inline-flex min-w-0 items-center gap-1">
               {isRecurring && !isSavings && (
-                <span className="text-xs font-medium bg-accent-coral/15 text-accent-coral px-1.5 py-0.5 rounded-full">정기</span>
+                <span className="shrink-0 text-xs font-medium bg-accent-coral/15 text-accent-coral px-1.5 py-0.5 rounded-full">정기</span>
               )}
-              {isSavings ? '저축' : (tx.category?.name || '미분류')}
+              <span className="truncate">{isSavings ? '저축' : (tx.category?.name || '미분류')}</span>
             </span>
           </div>
         </div>

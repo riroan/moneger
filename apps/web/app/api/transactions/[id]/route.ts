@@ -50,6 +50,10 @@ export const PATCH = authenticatedHandlerWithParams<{ id: string }>('update tran
     return errorResponse('Invalid group', 400);
   }
 
+  if (typeof description === 'string' && description.length > 191) {
+    return errorResponse('내용이 너무 깁니다', 400);
+  }
+
   if (date && Number.isNaN(new Date(date).getTime())) {
     return errorResponse('Invalid date', 400);
   }

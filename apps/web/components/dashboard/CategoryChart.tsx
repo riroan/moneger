@@ -172,11 +172,11 @@ function CategoryChart({
                       <CurrencyDisplay amount={`₩${formatNumber(category.amount)}`} />
                     </span>
                     {category.prevTotal === undefined ? (
-                      <span className="text-xs font-medium px-1 py-0.5 rounded bg-blue-500/15 text-blue-400">신규</span>
+                      <span className="text-xs font-medium px-1 py-0.5 rounded bg-accent-blue/15 text-accent-blue">신규</span>
                     ) : category.changePercent !== undefined && category.changePercent >= 3 ? (
-                      <span className="text-xs font-medium px-1 py-0.5 rounded bg-red-500/15 text-red-400">{category.changePercent}% ↗</span>
+                      <span className="text-xs font-medium px-1 py-0.5 rounded bg-accent-coral/15 text-accent-coral">{category.changePercent}% ↗</span>
                     ) : category.changePercent !== undefined && category.changePercent <= -3 ? (
-                      <span className="text-xs font-medium px-1 py-0.5 rounded bg-emerald-500/15 text-emerald-400">{Math.abs(category.changePercent)}% ↘</span>
+                      <span className="text-xs font-medium px-1 py-0.5 rounded bg-accent-mint/15 text-accent-mint">{Math.abs(category.changePercent)}% ↘</span>
                     ) : (
                       <span className="text-xs text-text-muted">→</span>
                     )}

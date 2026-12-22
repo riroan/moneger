@@ -5,6 +5,7 @@ import { formatNumber } from '@/utils/formatters';
 import { CurrencyDisplay } from '@/components/transactions/TransactionItem';
 import { formatSignedCurrency } from '@moneger/shared';
 import { FaMoneyBillWave, FaCreditCard, FaWallet, FaChartLine } from 'react-icons/fa';
+import { pressable } from '@/lib/utils/pressable';
 
 // 아이콘 컴포넌트를 밖에서 정의하여 재생성 방지
 const IncomeIcon = <FaMoneyBillWave className="text-white text-base sm:text-2xl" />;
@@ -107,8 +108,8 @@ function SummaryCards({
         return (
           <div
             key={card.type}
-            onClick={handleClick}
-            className={`bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] relative overflow-hidden transition-all hover:translate-y-[-4px] hover:shadow-[0_20px_40px_rgba(0,0,0,0.3)] animate-[fadeInUp_0.6s_ease-out_backwards] cursor-pointer p-3 pb-4 sm:pt-6 sm:px-4 sm:pb-5`}
+            {...(handleClick && pressable(handleClick))}
+            className={`bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] relative overflow-hidden transition-all hover:translate-y-[-4px] hover:shadow-[0_20px_40px_rgba(0,0,0,0.3)] animate-[fadeInUp_0.6s_ease-out_backwards] cursor-pointer focus-visible:outline-2 focus-visible:outline-accent-blue p-3 pb-4 sm:pt-6 sm:px-4 sm:pb-5`}
             style={{ animationDelay: `${(i + 1) * 100}ms` }}
           >
             {/* 모바일: 그리드 [아이콘 라벨] / 금액 / 뱃지 — 내용 래퍼를 contents로 풀어 라벨이 아이콘 옆에 온다.
@@ -126,7 +127,16 @@ function SummaryCards({
                 <p className="text-text-secondary text-sm sm:mb-1">
                   {card.label}
                 </p>
-                <p className="col-span-2 text-text-primary text-base min-[360px]:text-lg sm:text-xl font-bold tracking-tight tabular-nums whitespace-nowrap sm:mb-1">
+                {/* 카드가 overflow-hidden이라 긴 금액은 뒷자리가 조용히 잘려 다른 숫자로 읽힌다 — 길면 글자를 줄인다 */}
+                <p
+                  className={`col-span-2 text-text-primary font-bold tracking-tight tabular-nums whitespace-nowrap sm:text-xl sm:mb-1 ${
+                    card.amount.length >= 15
+                      ? 'text-xs min-[360px]:text-sm'
+                      : card.amount.length >= 13
+                        ? 'text-sm min-[360px]:text-base'
+                        : 'text-base min-[360px]:text-lg'
+                  }`}
+                >
                   <CurrencyDisplay amount={card.amount} />
                 </p>
                 <div
