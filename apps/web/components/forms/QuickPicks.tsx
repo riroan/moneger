@@ -46,7 +46,7 @@ export default function QuickPicks({ onPick, current }: QuickPicksProps) {
   return (
     <div>
       <div className="mb-2 text-sm font-medium text-text-secondary">최근 기록</div>
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] sm:pb-2 sm:[scrollbar-width:thin]">
         {picks.map((pick) => {
           const active = isSame(pick, current);
           return (

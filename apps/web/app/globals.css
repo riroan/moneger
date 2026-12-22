@@ -369,3 +369,34 @@ input[type="number"]:focus::-webkit-outer-spin-button {
 .animate-pulse-gold {
   animation: pulse-gold 2s ease-in-out infinite;
 }
+
+/* 시트·모달의 취소/저장 줄. 내용이 길어 스크롤돼도 늘 바닥에 보인다(KRDS 모달: 푸터는 항상 보이게).
+   음수 여백으로 시트 안쪽 여백(홈 바 포함)까지 덮어, 아래로 지나가는 내용이 비치지 않게 한다.
+   --sheet-pad는 sm 이상에서 그 모달의 안쪽 여백과 같아야 한다(p-6 기본, p-8은 sheet-footer-lg). */
+@layer components {
+  .sheet-footer {
+    --sheet-pad: 1.25rem;
+    --sheet-pad-bottom: calc(1.25rem + env(safe-area-inset-bottom));
+    position: sticky;
+    bottom: calc(-1 * var(--sheet-pad-bottom));
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin: 0 calc(-1 * var(--sheet-pad)) calc(-1 * var(--sheet-pad-bottom));
+    padding: 0.75rem var(--sheet-pad) var(--sheet-pad-bottom);
+    border-top: 1px solid var(--border);
+    background: var(--bg-card);
+  }
+  @media (min-width: 640px) {
+    .sheet-footer {
+      --sheet-pad: 1.5rem;
+      --sheet-pad-bottom: 1.5rem;
+      padding-top: 1rem;
+    }
+    .sheet-footer-lg {
+      --sheet-pad: 2rem;
+      --sheet-pad-bottom: 2rem;
+    }
+  }
+}

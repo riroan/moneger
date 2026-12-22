@@ -185,7 +185,7 @@ export default function DepositModal({ isOpen, goal, onClose, onDeposit }: Depos
         )}
 
         {/* 버튼 */}
-        <div className="flex gap-3">
+        <div className="sheet-footer sheet-footer-lg">
           <button
             type="button"
             onClick={onClose}

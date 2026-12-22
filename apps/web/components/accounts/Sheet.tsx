@@ -17,11 +17,14 @@ export default function Sheet({
   onClose,
   children,
   footer,
+  error,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
   footer: ReactNode;
+  /** 저장 실패 이유 — 늘 보이는 버튼 줄 위에 */
+  error?: string;
 }) {
   useEscapeKey(true, onClose);
   const sheetRef = useBottomSheet(onClose);
@@ -51,7 +54,14 @@ export default function Sheet({
           </button>
         </div>
         {children}
-        <div className="flex gap-3 mt-6">{footer}</div>
+        <div className="sheet-footer mt-6">
+          {error && (
+            <p role="alert" className="basis-full text-sm text-accent-coral">
+              {error}
+            </p>
+          )}
+          {footer}
+        </div>
       </div>
     </div>
   );

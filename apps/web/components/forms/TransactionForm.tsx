@@ -173,9 +173,8 @@ export default function TransactionForm({
         onSelect={setters.setGroup}
       />
 
-      {/* Action Buttons — 시트 하단에 고정. 작은 화면에선 폼이 길어 '추가'까지 스크롤해야 했다(KRDS 모달: 푸터는 항상 보이게).
-          음수 여백·음수 bottom으로 시트 좌우·하단 패딩(홈 바 영역 포함)까지 덮어 아래로 지나가는 내용이 비치지 않게 한다. */}
-      <div className="sticky -bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-10 -mx-5 -mb-[calc(1.25rem+env(safe-area-inset-bottom))] flex gap-3 border-t border-[var(--border)] bg-bg-card px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:mb-0 sm:mt-2 sm:border-0 sm:p-0">
+      {/* Action Buttons — 시트 하단에 고정. 작은 화면에선 폼이 길어 '추가'까지 스크롤해야 했다 */}
+      <div className="sheet-footer sheet-footer-lg">
         <button
           type="button"
           onClick={handleCancel}

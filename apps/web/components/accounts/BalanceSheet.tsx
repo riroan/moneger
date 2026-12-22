@@ -51,6 +51,7 @@ export default function BalanceSheet({ account, onClose, onSaved, onAddTransacti
 
   return (
     <Sheet
+      error={error}
       title={title}
       onClose={onClose}
       footer={
@@ -115,7 +116,6 @@ export default function BalanceSheet({ account, onClose, onSaved, onAddTransacti
         </div>
       )}
 
-      {error && <p role="alert" className="text-xs text-accent-coral mt-4">{error}</p>}
     </Sheet>
   );
 }

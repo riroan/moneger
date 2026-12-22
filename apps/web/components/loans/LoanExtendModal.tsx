@@ -64,7 +64,7 @@ export default function LoanExtendModal({ loan, onClose, onSaved }: LoanExtendMo
       <div
         ref={sheetRef}
         tabIndex={-1}
-        className="bg-bg-card border border-[var(--border)] sheet rounded-t-[24px] sm:rounded-[24px] border-b-0 sm:border-b w-full max-w-md animate-[slideUp_0.25s_ease-out] sm:animate-[fadeInUp_0.3s_ease-out] px-5 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 sm:m-5"
+        className="bg-bg-card border border-[var(--border)] sheet rounded-t-[24px] sm:rounded-[24px] border-b-0 sm:border-b w-full max-w-md max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto overflow-x-hidden animate-[slideUp_0.25s_ease-out] sm:animate-[fadeInUp_0.3s_ease-out] px-5 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 sm:m-5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-2">
@@ -109,9 +109,8 @@ export default function LoanExtendModal({ loan, onClose, onSaved }: LoanExtendMo
           />
         </div>
 
-        {error && <p className="text-xs text-accent-coral mb-4">{error}</p>}
-
-        <div className="flex gap-3">
+        <div className="sheet-footer">
+          {error && <p role="alert" className="basis-full text-sm text-accent-coral">{error}</p>}
           <button
             type="button"
             onClick={onClose}

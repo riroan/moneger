@@ -76,6 +76,7 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
   return (
     <>
       <Sheet
+        error={error}
         title={isEdit ? '계좌 수정' : isLiving ? '생활 계좌 등록' : '계좌 추가'}
         onClose={onClose}
         footer={
@@ -211,7 +212,6 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
           </div>
         )}
 
-        {error && <p role="alert" className="text-xs text-accent-coral mt-4">{error}</p>}
       </Sheet>
       {account && (
         <ConfirmModal

@@ -460,7 +460,7 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
         </div>
 
         {/* 버튼 */}
-        <div className="flex gap-3">
+        <div className="sheet-footer sheet-footer-lg">
           <button
             type="button"
             onClick={handleClose}

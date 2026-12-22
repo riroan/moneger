@@ -68,6 +68,7 @@ export default function TransferSheet({ accounts, defaultToId, onClose, onSaved 
 
   return (
     <Sheet
+      error={error}
       title="계좌 이체"
       onClose={onClose}
       footer={
@@ -144,7 +145,6 @@ export default function TransferSheet({ accounts, defaultToId, onClose, onSaved 
         />
       </div>
 
-      {error && <p role="alert" className="text-xs text-accent-coral mt-4">{error}</p>}
     </Sheet>
   );
 }

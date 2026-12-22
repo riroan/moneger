@@ -155,9 +155,8 @@ export default function LoanFormModal({ loan, onClose, onSaved }: LoanFormModalP
           />
         </div>
 
-        {error && <p className="text-xs text-accent-coral mb-4">{error}</p>}
-
-        <div className="flex gap-3">
+        <div className="sheet-footer">
+          {error && <p role="alert" className="basis-full text-sm text-accent-coral">{error}</p>}
           <button
             type="button"
             onClick={onClose}

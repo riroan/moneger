@@ -113,7 +113,7 @@ export default function CategoryFormModal({
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        className="bg-bg-card border border-[var(--border)] sheet rounded-t-[24px] sm:rounded-[24px] border-b-0 sm:border-b w-full max-w-md max-h-[92dvh] sm:max-h-[90vh] flex flex-col animate-[slideUp_0.25s_ease-out] sm:animate-[fadeInUp_0.3s_ease-out] sm:m-5 pt-5 sm:pt-0"
+        className="bg-bg-card border border-[var(--border)] sheet rounded-t-[24px] sm:rounded-[24px] border-b-0 sm:border-b w-full max-w-md max-h-[92dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-[slideUp_0.25s_ease-out] sm:animate-[fadeInUp_0.3s_ease-out] sm:m-5 pt-5 sm:pt-0"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex justify-between items-center flex-shrink-0 pt-0 px-5 mb-4 sm:pt-8 sm:px-8 sm:mb-6">
@@ -205,7 +205,7 @@ export default function CategoryFormModal({
           )}
 
           {/* Action Buttons */}
-          <div className="sticky -bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-10 -mx-5 -mb-[calc(1.25rem+env(safe-area-inset-bottom))] flex gap-3 border-t border-[var(--border)] bg-bg-card px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:mb-0 sm:border-0 sm:p-0">
+          <div className="sheet-footer sheet-footer-lg">
             <button
               type="button"
               onClick={handleClose}
