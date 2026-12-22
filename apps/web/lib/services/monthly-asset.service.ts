@@ -12,6 +12,7 @@ import {
   previousMonth,
   ymFromMonthKey,
 } from '@/lib/utils/asset-month';
+import { latestSnapshotWhere } from './brokerage-latest';
 
 const DEFAULT_RANGE = 6;
 const MAX_RANGE = 12;
@@ -313,12 +314,13 @@ async function getOtherAssetsAt(userId: string, monthKey: Date): Promise<number>
 }
 
 async function getInvestmentAt(userId: string, monthEnd: Date) {
-  const rows = await prisma.brokerageSnapshot.findMany({
-    where: {
-      date: { lte: monthEnd },
-      account: { connection: { userId, deletedAt: null } },
-    },
-    orderBy: [{ accountId: 'asc' }, { date: 'desc' }, { createdAt: 'desc' }],
+  const latestWhere = await latestSnapshotWhere({
+    date: { lte: monthEnd },
+    account: { connection: { userId, deletedAt: null } },
+  });
+  const rows = latestWhere === null ? [] : await prisma.brokerageSnapshot.findMany({
+    where: latestWhere,
+    orderBy: { accountId: 'asc' },
     select: {
       accountId: true,
       date: true,
@@ -356,11 +358,6 @@ async function getInvestmentAt(userId: string, monthEnd: Date) {
     },
   });
 
-  const latestByAccount = new Map<string, (typeof rows)[number]>();
-  for (const row of rows) {
-    if (!latestByAccount.has(row.accountId)) latestByAccount.set(row.accountId, row);
-  }
-
   let totalKrw = 0;
   let unrealizedPnlKrw = 0;
   let topPosition: {
@@ -374,7 +371,7 @@ async function getInvestmentAt(userId: string, monthEnd: Date) {
   const snapshotDates = new Set<string>();
   let snapshotDate: string | null = null;
 
-  for (const row of latestByAccount.values()) {
+  for (const row of rows) {
     const rowSnapshotDate = dateKey(row.date);
     snapshotDates.add(rowSnapshotDate);
     if (!snapshotDate || rowSnapshotDate > snapshotDate) snapshotDate = rowSnapshotDate;
@@ -918,6 +915,7 @@ async function getCurrentMonthReportDetail(
     savingsGoals,
     savingsDepositRows,
     accountAdjustmentKrw,
+    averageExpense,
   ] = await Promise.all([
     getInvestmentAt(userId, kstMonthEndUTC(year, month)),
     getInvestmentDailyBalances(userId, startDate, endDate),
@@ -1002,13 +1000,13 @@ async function getCurrentMonthReportDetail(
       _sum: { amount: true },
     }),
     getAccountAdjustmentTotal(userId, startDate, endDate),
+    getRecentAverageMonthlyExpense(userId, monthKey, 3),
   ]);
 
   const categoryMap = new Map(categories.map((category) => [category.id, category]));
   const budgetByCategory = new Map(budgets.map((budget) => [budget.categoryId, budget.amount]));
   const totalBudget = calculateEffectiveMonthlyBudget(categories, budgets, userBudgetSetting?.defaultExpenseBudget);
   const dailyExpenses = buildDailyExpenses(year, month, dailyExpenseAmounts, totalBudget, fixedExpenseByDay);
-  const averageExpense = await getRecentAverageMonthlyExpense(userId, monthKey, 3);
   const depositByGoal = new Map(
     savingsDepositRows
       .filter((row) => row.savingsGoalId != null)

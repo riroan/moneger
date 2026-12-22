@@ -7,6 +7,7 @@ import {
   getFlowBetween,
   type MonthlyAssetSnapshotData,
 } from './monthly-asset.service';
+import { latestSnapshotWhere } from './brokerage-latest';
 
 /**
  * 두 달을 대조해 "얼마나 / 왜 / 어디서" 달라졌는지 계산한다.
@@ -167,17 +168,18 @@ async function otherItemRanking(userId: string, fromMonthKey: Date, toMonthKey: 
  * 연결을 빼면 이미 freeze된 investmentKrw와 순위합이 어긋나기 때문이다.
  */
 async function investmentAccountsAt(userId: string, monthEnd: Date) {
-  const rows = await prisma.brokerageSnapshot.findMany({
-    where: {
-      date: { lte: monthEnd },
-      account: {
-        connection: {
-          userId,
-          OR: [{ deletedAt: null }, { deletedAt: { gt: monthEnd } }],
-        },
+  const latestWhere = await latestSnapshotWhere({
+    date: { lte: monthEnd },
+    account: {
+      connection: {
+        userId,
+        OR: [{ deletedAt: null }, { deletedAt: { gt: monthEnd } }],
       },
     },
-    orderBy: [{ accountId: 'asc' }, { date: 'desc' }, { createdAt: 'desc' }],
+  });
+  const rows = latestWhere === null ? [] : await prisma.brokerageSnapshot.findMany({
+    where: latestWhere,
+    orderBy: { accountId: 'asc' },
     select: {
       accountId: true,
       totalEquityKrw: true,
@@ -189,7 +191,6 @@ async function investmentAccountsAt(userId: string, monthEnd: Date) {
 
   const latest = new Map<string, { name: string; deleted: boolean; amountKrw: number }>();
   for (const row of rows) {
-    if (latest.has(row.accountId)) continue;
     latest.set(row.accountId, {
       name: accountName(row.account),
       deleted: row.account.connection.deletedAt != null,

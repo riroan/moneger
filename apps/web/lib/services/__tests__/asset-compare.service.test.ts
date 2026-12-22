@@ -9,7 +9,11 @@ jest.mock('@/lib/prisma', () => ({
     category: { findMany: jest.fn() },
     savingsGoal: { findMany: jest.fn() },
     assetSnapshot: { findMany: jest.fn() },
-    brokerageSnapshot: { findMany: jest.fn() },
+    brokerageSnapshot: {
+      findMany: jest.fn(),
+      // 계좌별 최신 날짜. 어떤 행이 오는지는 각 테스트의 findMany가 정한다
+      groupBy: jest.fn(async () => [{ accountId: 'acc-1', _max: { date: new Date('2026-01-31') } }]),
+    },
     monthlyAssetSnapshot: { findUnique: jest.fn(), findMany: jest.fn() },
   },
 }));
@@ -291,7 +295,7 @@ describe('compareMonths 계좌 순위', () => {
 
     await compare();
 
-    const [fromCall, toCall] = (prisma.brokerageSnapshot.findMany as jest.Mock).mock.calls;
+    const [fromCall, toCall] = (prisma.brokerageSnapshot.groupBy as jest.Mock).mock.calls;
     expect(fromCall[0].where.account.connection.OR).toEqual([
       { deletedAt: null },
       { deletedAt: { gt: getMonthRangeKST(2026, 1).endDate } },

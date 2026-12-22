@@ -12,7 +12,11 @@ jest.mock('@/lib/prisma', () => ({
     savingsGoal: { findMany: jest.fn() },
     assetSnapshot: { aggregate: jest.fn() },
     loan: { aggregate: jest.fn() },
-    brokerageSnapshot: { findMany: jest.fn() },
+    brokerageSnapshot: {
+      findMany: jest.fn(),
+      // 계좌별 최신 날짜. 어떤 행이 오는지는 각 테스트의 findMany가 정한다
+      groupBy: jest.fn(async () => [{ accountId: 'acc-1', _max: { date: new Date('2026-01-31') } }]),
+    },
     category: { findMany: jest.fn() },
     budget: { findMany: jest.fn() },
     user: { findUnique: jest.fn() },
