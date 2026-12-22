@@ -94,9 +94,12 @@ const ACTION_BTN =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-bg-secondary px-3 py-2 text-xs font-medium text-text-secondary transition-colors hover:bg-bg-card-hover hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer';
 const PRIMARY_BTN =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-accent-blue/20 px-3 py-2 text-xs font-semibold text-accent-blue transition-colors hover:bg-accent-blue/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer';
+/** 화면에 하나뿐인 주 버튼 */
+const MAIN_BTN =
+  'inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-[12px] bg-gradient-to-br from-accent-mint to-accent-blue px-4 text-sm font-semibold text-bg-primary transition-all hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer';
 const FIELD =
   'w-full rounded-lg border border-[var(--border)] bg-bg-secondary px-3 py-2.5 text-base text-text-primary placeholder:text-text-muted outline-none transition-colors focus:border-accent-blue';
-const LABEL = 'block text-xs font-medium text-text-secondary mb-1.5';
+const LABEL = 'block text-sm font-medium text-text-secondary mb-1.5';
 
 function percent(v: string | null): string {
   if (v == null) return '-';
@@ -506,7 +509,7 @@ function PortfolioHeader({
         value={formatCurrency(Number(data?.totalEquityKrw ?? 0))}
         sub={
           <>
-            {formatDateTime(summary.latest)} 기준 · {summary.positions}개 종목
+            {summary.hasConnections ? `${formatDateTime(summary.latest)} 기준 · ${summary.positions}개 종목` : '연결한 증권사가 없습니다'}
             {summary.errorCount > 0 && <span className="text-accent-coral"> · 연결 오류 {summary.errorCount}곳</span>}
           </>
         }
@@ -545,7 +548,7 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
         <BrokerChip broker="KIS" />
         <BrokerChip broker="TOSS" />
       </div>
-      <button type="button" className={`${PRIMARY_BTN} mt-6 w-full max-w-xs`} onClick={onAdd}>
+      <button type="button" className={`${MAIN_BTN} mt-6 w-full max-w-xs flex-none`} onClick={onAdd}>
         <FaPlus />
         증권사 연결
       </button>
@@ -1247,23 +1250,17 @@ function AddConnectionForm({
             서버 암호화 저장
           </div>
         </div>
-        <div className="inline-flex rounded-lg bg-bg-secondary p-1">
-          {(['TOSS', 'KIS'] as const).map((item) => {
-            const disabled = connectedBrokers.has(item);
-            return (
-              <BrokerSelectButton
-                key={item}
-                broker={item}
-                selected={broker === item}
-                disabled={disabled}
-                onSelect={() => {
-                  setBroker(item);
-                  setMsg(null);
-                }}
-              />
-            );
-          })}
-        </div>
+        {availableBrokers.length > 1 && (
+          <Segmented
+            label="연결할 증권사"
+            options={availableBrokers.map((item) => ({ value: item, label: brokerName(item) }))}
+            value={broker}
+            onChange={(next) => {
+              setBroker(next);
+              setMsg(null);
+            }}
+          />
+        )}
       </div>
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -1294,46 +1291,25 @@ function AddConnectionForm({
       </div>
 
       {msg && (
-        <div className={`mt-3 text-xs ${msg.kind === 'ok' ? 'text-accent-mint' : 'text-accent-coral'}`}>
+        <div role="status" className={`mt-3 text-sm ${msg.kind === 'ok' ? 'text-accent-mint' : 'text-accent-coral'}`}>
           {msg.text}
         </div>
       )}
 
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <button type="button" className={ACTION_BTN} disabled={busy || !filled} onClick={test}>
-          <FaCheckCircle />
+      <div className="mt-5 flex gap-3">
+        <button
+          type="button"
+          className="min-h-12 flex-1 rounded-[12px] bg-bg-secondary px-4 text-sm font-medium text-text-primary transition-colors hover:bg-bg-card-hover disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+          disabled={busy || !filled}
+          onClick={test}
+        >
           연결 테스트
         </button>
-        <button type="button" className={PRIMARY_BTN} disabled={busy || !filled} onClick={save}>
+        <button type="button" className={MAIN_BTN} disabled={busy || !filled} onClick={save}>
           {busy ? '처리 중' : '저장'}
         </button>
       </div>
     </section>
-  );
-}
-
-function BrokerSelectButton({
-  broker,
-  selected,
-  disabled,
-  onSelect,
-}: {
-  broker: Broker;
-  selected: boolean;
-  disabled: boolean;
-  onSelect: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-        selected ? 'bg-accent-blue/20 text-accent-blue' : 'text-text-muted hover:text-text-secondary'
-      }`}
-      onClick={onSelect}
-    >
-      {brokerName(broker)}
-    </button>
   );
 }
 

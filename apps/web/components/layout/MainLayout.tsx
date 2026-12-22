@@ -103,6 +103,8 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
     const id = window.setTimeout(() => {
       void TransactionModal.preload().catch(() => {});
       void EditTransactionModal.preload().catch(() => {});
+      void EditSavingsTransactionModal.preload().catch(() => {});
+      void DeleteConfirmModal.preload().catch(() => {});
       // 시트 안 내용도 — 열린 뒤에 채워지면 누르려던 칸이 밀린다
       if (!peekApi(QUICK_PICKS_URL)) void loadApi(QUICK_PICKS_URL);
       if (hasGroups && !peekApi('/api/groups')) void loadApi('/api/groups');
