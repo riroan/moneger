@@ -9,7 +9,7 @@ export const LABEL = 'block text-sm font-medium text-text-secondary mb-2';
 export const SECONDARY_BTN =
   'flex-1 min-h-11 bg-bg-secondary text-text-primary rounded-[12px] font-medium hover:bg-bg-card-hover transition-colors cursor-pointer disabled:opacity-50 p-3.5';
 export const PRIMARY_BTN =
-  'flex-1 min-h-11 bg-accent-blue text-bg-primary rounded-[12px] font-medium hover:shadow-lg transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed p-3.5';
+  'flex-1 min-h-11 bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary rounded-[12px] font-medium hover:shadow-lg transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed p-3.5';
 
 /** 계좌 화면의 입력 시트 — 다른 입력 모달과 같은 모양(모바일 바텀시트, 위쪽 끌어 닫기, 초점 가두기) */
 export default function Sheet({

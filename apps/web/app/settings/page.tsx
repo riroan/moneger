@@ -408,13 +408,8 @@ export default function SettingsPage() {
     setDefaultExpenseBudget(null);
   };
 
-  if (isLoading) {
-    return (
-      <div className="mx-auto max-w-[1400px] p-4">
-        <PageSkeleton heroRows={0} rows={4} />
-      </div>
-    );
-  }
+  // 세션을 확인하는 동안에도 머리글·탭·하단 바는 제자리에 — 첫 HTML부터 보인다
+  const isBooting = isLoading || !userId;
 
   const getBudgetForCategory = (categoryId: string) => {
     return budgets.find(b => b.categoryId === categoryId);
@@ -445,6 +440,7 @@ export default function SettingsPage() {
           userEmail={userEmail}
           onLogout={handleLogout}
           showDatePicker={false}
+          isBooting={!userId}
           plan={plan}
           features={features}
         />
@@ -497,7 +493,9 @@ export default function SettingsPage() {
 
           {/* Content */}
           <main className="flex-1 animate-[fadeIn_0.2s_ease-out]">
-            {activeTab === 'account' && userId && (
+            {isBooting && <PageSkeleton heroRows={0} rows={4} />}
+
+            {activeTab === 'account' && !isBooting && (
               <AccountTab
                 userName={userName}
                 userEmail={userEmail}
@@ -506,7 +504,7 @@ export default function SettingsPage() {
               />
             )}
 
-            {activeTab === 'category' && (
+            {activeTab === 'category' && !isBooting && (
               <CategoryTab
                 categories={categories}
                 isLoading={isLoadingCategories}
@@ -515,7 +513,7 @@ export default function SettingsPage() {
               />
             )}
 
-            {activeTab === 'budget' && (
+            {activeTab === 'budget' && !isBooting && (
               <BudgetTab
                 categories={categories}
                 budgets={budgets}
@@ -537,7 +535,7 @@ export default function SettingsPage() {
       </div>
 
       <BottomNav
-        features={features}
+        features={isBooting ? undefined : features}
         plan={plan}
         userName={userName}
         userEmail={userEmail}

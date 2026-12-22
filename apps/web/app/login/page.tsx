@@ -238,15 +238,11 @@ export default function LoginPage() {
     }
   };
 
-  // 인증 확인 중에는 아무것도 표시하지 않음
-  if (!isAuthChecked) {
-    return <div className="min-h-screen bg-bg-primary" />;
-  }
-
+  // 세션 확인을 기다리지 않고 첫 HTML부터 폼을 보인다. 지난번에 로그인돼 있던 사람은 곧 홈으로 가므로 확인 전까지 가린다(.boot-landing)
   return (
-    <div className="min-h-screen bg-bg-primary flex items-center justify-center px-3 sm:px-4 py-4 sm:py-8 overflow-x-hidden">
+    <div className={`${isAuthChecked ? '' : 'boot-landing '}min-h-screen bg-bg-primary flex items-center justify-center px-3 sm:px-4 py-4 sm:py-8 overflow-x-hidden`}>
       <div
-        className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[24px] w-full max-w-[calc(100vw-24px)] sm:max-w-md animate-[fadeIn_0.5s_ease-out] py-5 px-4"
+        className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[24px] w-full max-w-[calc(100vw-24px)] sm:max-w-md py-5 px-4"
       >
         {/* Logo */}
         <div className="flex items-center justify-center mb-5">
@@ -340,7 +336,7 @@ export default function LoginPage() {
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+                className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
                 aria-label={showPassword ? '비밀번호 숨기기' : '비밀번호 보기'}
               >
                 {showPassword ? (
@@ -391,7 +387,7 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPasswordConfirm(!showPasswordConfirm)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+                  className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
                   aria-label={showPasswordConfirm ? '비밀번호 숨기기' : '비밀번호 보기'}
                 >
                   {showPasswordConfirm ? (
@@ -481,7 +477,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary font-semibold text-sm rounded-[8px] sm:rounded-[12px] transition-all hover:shadow-[0_8px_32px_var(--glow-mint)] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer p-2.5 mt-1"
+            className="w-full bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary font-semibold text-sm rounded-[8px] sm:rounded-[12px] transition-all hover:shadow-[0_8px_32px_var(--glow-mint)] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer min-h-11 p-2.5 mt-1"
           >
             {isLoading ? '처리 중...' : isSignup ? '회원가입' : '로그인'}
           </button>
@@ -495,7 +491,7 @@ export default function LoginPage() {
         </div>
         <a
           href="/api/auth/google"
-          className="flex items-center justify-center gap-2 w-full bg-bg-secondary border border-[var(--border)] hover:bg-bg-card-hover text-text-primary font-semibold text-sm rounded-[8px] sm:rounded-[12px] transition-colors p-2.5"
+          className="flex items-center justify-center gap-2 w-full bg-bg-secondary border border-[var(--border)] hover:bg-bg-card-hover text-text-primary font-semibold text-sm rounded-[8px] sm:rounded-[12px] transition-colors min-h-11 p-2.5"
         >
           <FcGoogle className="text-lg" />
           Google로 계속하기
@@ -524,7 +520,7 @@ export default function LoginPage() {
               setAgreePrivacy(false);
               setAgreementError('');
             }}
-            className="text-xs sm:text-sm text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+            className="min-h-11 text-sm text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
           >
             {isSignup ? '이미 계정이 있으신가요? ' : '계정이 없으신가요? '}
             <span className="text-accent-mint font-medium">

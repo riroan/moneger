@@ -386,7 +386,7 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
                         onClick={() => setShowDeleteConfirm(true)}
                         className="w-9 h-9 rounded-xl bg-bg-secondary flex items-center justify-center cursor-pointer hover:bg-accent-coral/20 transition-colors"
                       >
-                        <MdDelete className="text-lg text-accent-coral" />
+                        <MdDelete className="text-lg text-text-secondary" />
                       </button>
                     </div>
                   </div>
