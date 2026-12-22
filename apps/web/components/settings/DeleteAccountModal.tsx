@@ -83,7 +83,7 @@ export default function DeleteAccountModal({ isOpen, userId, onClose }: DeleteAc
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex justify-between items-center mb-3">
-          <h2 className="text-lg font-bold text-accent-coral">계정 삭제</h2>
+          <h2 className="text-lg font-bold text-accent-coral">계정을 삭제할까요?</h2>
           <button aria-label="닫기"
             type="button"
             onClick={handleClose}
@@ -93,8 +93,7 @@ export default function DeleteAccountModal({ isOpen, userId, onClose }: DeleteAc
           </button>
         </div>
         <p className="mb-6 text-sm leading-6 text-text-secondary [word-break:keep-all]">
-          정말로 계정을 삭제하시겠습니까?<br />
-          모든 데이터가 영구적으로 삭제되며, 이 작업은 되돌릴 수 없습니다.
+          모든 데이터가 영구적으로 삭제됩니다. 되돌릴 수 없습니다.
         </p>
 
         {hasPassword && (

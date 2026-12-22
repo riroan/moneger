@@ -45,7 +45,7 @@ export default function ConfirmModal({
         className="outline-none bg-bg-card border border-[var(--border)] rounded-[20px] w-full max-w-sm animate-[fadeIn_0.2s_ease-out] p-5 sm:p-6 m-5"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="text-lg font-bold text-text-primary">{title}</h2>
+        <h2 className="text-lg font-bold leading-7 text-text-primary [overflow-wrap:anywhere] [word-break:keep-all]">{title}</h2>
         <div className="mt-2 mb-6 text-sm leading-6 text-text-secondary [overflow-wrap:anywhere] [word-break:keep-all]">{message}</div>
 
         <div className="flex gap-3">

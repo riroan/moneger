@@ -582,13 +582,8 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
 
       <ConfirmModal
         isOpen={deleteTargetGoal !== null}
-        title="저축 목표 삭제"
-        message={
-          <>
-            &apos;{deleteTargetGoal?.name}&apos; 목표를 삭제할까요?<br />
-            저축한 내역은 남지만 이 목표의 금액은 저축 합계에서 빠집니다. 되돌릴 수 없습니다.
-          </>
-        }
+        title={`'${deleteTargetGoal?.name ?? ''}' 목표를 삭제할까요?`}
+        message="저축한 내역은 남지만 이 목표의 금액은 저축 합계에서 빠집니다. 되돌릴 수 없습니다."
         confirmText="삭제"
         isLoading={isDeleting}
         onCancel={() => setDeleteTargetGoal(null)}

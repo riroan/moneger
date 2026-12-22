@@ -564,13 +564,8 @@ export default function SettingsPage() {
       {/* Delete Category Confirmation Modal */}
       <ConfirmModal
         isOpen={isDeleteCategoryConfirmOpen && !!editingCategory}
-        title="카테고리 삭제"
-        message={
-          <>
-            &apos;{editingCategory?.name}&apos; 카테고리를 삭제할까요?<br />
-            이 작업은 되돌릴 수 없습니다.
-          </>
-        }
+        title={`'${editingCategory?.name ?? ''}' 카테고리를 삭제할까요?`}
+        message="되돌릴 수 없습니다."
         confirmText="삭제"
         isLoading={isSubmitting}
         onConfirm={handleDeleteCategory}

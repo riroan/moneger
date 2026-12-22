@@ -63,6 +63,12 @@ function getDaysUntilDue(nextDueDate: string): number {
   return Math.round(diffMs / (1000 * 60 * 60 * 24));
 }
 
+/** 올해면 '12월 20일', 해가 바뀌면 '2027년 1월 1일' */
+function nextDueLabel(nextDueDate: string): string {
+  const [year, month, day] = nextDueDate.split('T')[0].split('-').map(Number);
+  return `${year === new Date().getFullYear() ? '' : `${year}년 `}${month}월 ${day}일`;
+}
+
 interface RecurringSummary {
   balance: number;
   remainingTotal: number;
@@ -265,16 +271,17 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                         })()}
                       </div>
                     </div>
-                    <p className="shrink-0 whitespace-nowrap text-lg sm:text-2xl font-bold text-accent-coral tabular-nums">
-                      <span className="mr-0.5">₩</span>{formatNumber(expense.amount)}
+                    {/* 이 목록은 전부 지출이라 색이 알려 주는 게 없다 — 빨강은 '지남·오늘' 배지에만 */}
+                    <p className="shrink-0 whitespace-nowrap text-base sm:text-lg font-semibold text-text-primary tabular-nums">
+                      ₩{formatNumber(expense.amount)}
                     </p>
                   </div>
 
                   {/* 하단 한 줄: 결제일 + 이력(선택) + 일시정지/편집/삭제(44px 터치 영역) */}
                   <div className="flex items-center gap-2 mt-1 -mb-2 -mr-2">
                     <p className="text-xs text-text-muted">
-                      <span className="whitespace-nowrap mr-2">매월 {expense.dayOfMonth}일</span>{' '}
-                      <span className="whitespace-nowrap">다음 {new Date(expense.nextDueDate).toLocaleDateString('ko-KR')}</span>
+                      <span className="whitespace-nowrap sm:mr-2">매월 {expense.dayOfMonth}일</span>{' '}
+                      <span className="hidden whitespace-nowrap sm:inline">다음 {nextDueLabel(expense.nextDueDate)}</span>
                     </p>
                     {expense.history.length > 0 && (
                       <button
@@ -289,7 +296,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                         onClick={() => handleToggleActive(expense)}
                         className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] text-text-muted hover:bg-bg-card hover:text-text-secondary transition-colors cursor-pointer"
                         title={expense.isActive ? '일시정지' : '재개'}
-                        aria-label={expense.isActive ? '일시정지' : '재개'}
+                        aria-label={`${expense.description} ${expense.isActive ? '일시정지' : '재개'}`}
                       >
                         {expense.isActive ? <MdPause className="text-lg" /> : <MdPlayArrow className="text-lg" />}
                       </button>
@@ -300,7 +307,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                         }}
                         className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] text-text-muted hover:bg-bg-card hover:text-text-secondary transition-colors cursor-pointer"
                         title="편집"
-                        aria-label="편집"
+                        aria-label={`${expense.description} 편집`}
                       >
                         <MdEdit className="text-lg" />
                       </button>
@@ -308,7 +315,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                         onClick={() => setDeleteTargetExpense(expense)}
                         className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] text-text-muted hover:bg-bg-card hover:text-accent-coral transition-colors cursor-pointer"
                         title="삭제"
-                        aria-label="삭제"
+                        aria-label={`${expense.description} 삭제`}
                       >
                         <MdDelete className="text-lg" />
                       </button>
@@ -470,7 +477,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                               <p className="text-xs text-text-muted">₩{formatNumber(e.amount)}/월</p>
                             </div>
                           </div>
-                          <p className="text-sm sm:text-base font-semibold text-accent-coral ml-2 shrink-0">
+                          <p className="text-sm sm:text-base font-semibold text-text-primary tabular-nums ml-2 shrink-0">
                             {pct}%
                           </p>
                         </div>
@@ -547,13 +554,8 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
 
       <ConfirmModal
         isOpen={deleteTargetExpense !== null}
-        title="고정비 삭제"
-        message={
-          <>
-            &apos;{deleteTargetExpense?.description}&apos; 고정비를 삭제할까요?<br />
-            이미 생성된 거래 내역은 유지됩니다.
-          </>
-        }
+        title={`'${deleteTargetExpense?.description ?? ''}' 고정비를 삭제할까요?`}
+        message="이미 생성된 거래 내역은 그대로 남습니다."
         confirmText="삭제"
         isLoading={isDeleting}
         onCancel={() => setDeleteTargetExpense(null)}

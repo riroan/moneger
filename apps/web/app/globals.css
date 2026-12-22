@@ -226,6 +226,10 @@ html:not([data-signed-in]) .boot-app {
   .flat-list > .flat-row + .flat-row {
     border-top: 1px solid var(--border);
   }
+  /* 카드 여백과 항목 여백이 겹쳐 목록 끝만 두 배로 벌어졌다 */
+  .flat-list > .flat-row:last-child {
+    padding-bottom: 0;
+  }
   /* 항목 배경이 카드와 같아졌으니 그 안의 버튼·배지는 한 단계 어둡게 */
   .flat-row .bg-bg-card {
     background: var(--bg-secondary);

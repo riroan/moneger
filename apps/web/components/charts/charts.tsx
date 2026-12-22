@@ -304,6 +304,7 @@ export function AssetDeltaChart({ data }: { data: { label: string; delta: number
           tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
           axisLine={false}
           tickLine={false}
+          interval="equidistantPreserveStart"
         />
         <YAxis
           tickFormatter={axisMoney}

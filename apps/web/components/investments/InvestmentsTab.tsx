@@ -15,6 +15,8 @@ import {
 } from 'react-icons/fa';
 import { MdAccountBalance } from 'react-icons/md';
 import { useApi } from '@/lib/client/api';
+import { useMutate } from '@/hooks/useMutate';
+import ConfirmModal from '@/components/settings/ConfirmModal';
 import { brokerName } from '@/lib/utils/broker-name';
 import { Donut, LoadError, PageSkeleton, Segmented, SummaryHero, type HeroStat } from '@/components/common';
 
@@ -283,16 +285,24 @@ export default function InvestmentsTab({ userId }: InvestmentsTabProps) {
     }
   }, [userId, fetchOverview]);
 
-  const handleDelete = useCallback(
-    async (connectionId: string) => {
-      if (!confirm('이 증권사 연결을 삭제할까요? 자격증명은 즉시 삭제되고 과거 스냅샷은 보존됩니다.')) {
-        return;
-      }
-      await fetch(`/api/brokerage/connections/${connectionId}`, { method: 'DELETE' });
-      await fetchOverview();
-    },
-    [userId, fetchOverview]
-  );
+  const [deleteConnectionId, setDeleteConnectionId] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const mutate = useMutate();
+  const handleDelete = async () => {
+    if (!deleteConnectionId) return;
+    setIsDeleting(true);
+    const deleted = await mutate(
+      `/api/brokerage/connections/${deleteConnectionId}`,
+      'DELETE',
+      undefined,
+      '증권사 연결을 삭제하지 못했습니다'
+    );
+    setIsDeleting(false);
+    if (!deleted) return;
+    setDeleteConnectionId(null);
+    await fetchOverview();
+  };
+  const deleteTarget = data?.connections.find((c) => c.id === deleteConnectionId);
 
   const summary = useMemo(() => {
     const connections = data?.connections ?? [];
@@ -351,6 +361,16 @@ export default function InvestmentsTab({ userId }: InvestmentsTabProps) {
         }}
       />}
 
+      <ConfirmModal
+        isOpen={!!deleteTarget}
+        title={`${deleteTarget ? brokerName(deleteTarget.broker) : ''} 연결을 삭제할까요?`}
+        message="저장된 연결 정보(앱 키)는 바로 지워집니다. 지금까지 모은 자산 기록은 남습니다."
+        confirmText="삭제"
+        isLoading={isDeleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteConnectionId(null)}
+      />
+
       {error && (
         <div className="rounded-[12px] border border-accent-coral/30 bg-accent-coral/10 px-4 py-3 text-sm text-accent-coral">
           {error}
@@ -403,7 +423,7 @@ export default function InvestmentsTab({ userId }: InvestmentsTabProps) {
                 connection={selectedConnection}
                 syncingId={syncingId}
                 onSync={handleSync}
-                onDelete={handleDelete}
+                onDelete={setDeleteConnectionId}
                 onRename={handleRename}
                 displayCurrency={displayCurrency}
                 onToggleCurrency={() => setDisplayCurrency((c) => (c === 'KRW' ? 'USD' : 'KRW'))}

@@ -147,13 +147,8 @@ function EditSavingsTransactionModalContent({
       <div onClick={(e) => e.stopPropagation()}>
         <ConfirmModal
           isOpen={isDeleteConfirmOpen}
-          title="저축 내역 삭제"
-          message={
-            <>
-              이 저축 내역을 삭제할까요?<br />
-              저축 목표의 금액에서 {formatNumber(transaction.amount)}원이 차감됩니다.
-            </>
-          }
+          title="이 저축 내역을 삭제할까요?"
+          message={`저축 목표의 금액에서 ₩${formatNumber(transaction.amount)}이 빠집니다.`}
           confirmText="삭제"
           isLoading={isSubmitting}
           onCancel={() => setIsDeleteConfirmOpen(false)}

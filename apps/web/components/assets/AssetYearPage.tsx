@@ -33,7 +33,6 @@ const NAV_BTN =
 
 /** 표의 좁은 칸용 부호 축약 금액: +1,206만 / -296만 / 0 */
 function signedShort(value: number): string {
-  if (value === 0) return '0';
   return `${value > 0 ? '+' : '-'}${shortMoney(Math.abs(value))}`;
 }
 
@@ -187,7 +186,7 @@ export default function AssetYearPage({ userId }: { userId: string }) {
           <section className={CARD}>
             <h2 className="text-base font-semibold text-text-primary sm:text-lg">월별 자산 증감</h2>
             <p className="mt-1 text-xs text-text-muted">
-              그 달에 자산이 얼마나 늘고 줄었는지. 누적 추이는 소비 분석에서 볼 수 있습니다.
+              한 달 동안 늘거나 줄어든 금액입니다.
             </p>
             <div className="mt-4 h-[240px] min-w-0 sm:h-[300px]">
               <AssetDeltaChart data={deltaChart} />
@@ -223,26 +222,26 @@ export default function AssetYearPage({ userId }: { userId: string }) {
 
           <section className={CARD}>
             <h2 className="mb-4 text-base font-semibold text-text-primary sm:text-lg">월별 자산</h2>
-            <div className="-mx-1 overflow-x-auto">
+            <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-[var(--border)] text-xs text-text-muted">
-                    <th scope="col" className="py-2 pl-1 text-left font-medium">월</th>
+                    <th scope="col" className="py-2 text-left font-medium">월</th>
                     <th scope="col" className="py-2 text-right font-medium">총자산</th>
-                    <th scope="col" className="py-2 pr-1 text-right font-medium">전월 대비</th>
+                    <th scope="col" className="py-2 text-right font-medium">전월 대비</th>
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((row) => (
                     <tr key={row.month} className="border-b border-[var(--border)] last:border-0">
-                      <th scope="row" className="py-2.5 pl-1 text-left font-normal text-text-secondary">
+                      <th scope="row" className="py-2.5 text-left font-normal text-text-secondary">
                         {monthNumber(row.month)}월
                       </th>
                       <td className="py-2.5 text-right tabular-nums text-text-primary">
                         {formatCurrency(row.total)}
                       </td>
                       <td
-                        className={`py-2.5 pr-1 text-right tabular-nums ${
+                        className={`py-2.5 text-right tabular-nums ${
                           row.momDelta === null || row.momDelta === 0
                             ? 'text-text-muted'
                             : row.momDelta >= 0
@@ -250,8 +249,8 @@ export default function AssetYearPage({ userId }: { userId: string }) {
                               : 'text-accent-coral'
                         }`}
                       >
-                        {row.momDelta === null ? (
-                          '—'
+                        {row.momDelta === null || row.momDelta === 0 ? (
+                          '-'
                         ) : (
                           <>
                             {/* '더 큰 텍스트'(320px)에선 전체 금액이 카드 폭을 넘어 셋째 열이 잘린다 → 모바일은 축약 */}

@@ -3,12 +3,14 @@
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { FaPlus } from 'react-icons/fa';
-import { MdOutlineAccountBalance } from 'react-icons/md';
+import { MdDelete, MdEdit, MdOutlineAccountBalance } from 'react-icons/md';
 import { formatCurrency } from '@moneger/shared';
 import { dateOnly, daysUntilMaturity, formatRemaining } from '@/lib/utils/loan';
 import type { Loan } from './types';
 import { LoadError, PageSkeleton, SummaryHero } from '@/components/common';
 import { useApi } from '@/lib/client/api';
+import { useMutate } from '@/hooks/useMutate';
+import ConfirmModal from '@/components/settings/ConfirmModal';
 
 const LoanFormModal = dynamic(() => import('./LoanFormModal'), { ssr: false });
 const LoanExtendModal = dynamic(() => import('./LoanExtendModal'), { ssr: false });
@@ -32,23 +34,18 @@ export default function LoansTab() {
   const [formLoan, setFormLoan] = useState<Loan | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [extendLoan, setExtendLoan] = useState<Loan | null>(null);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [error, setError] = useState('');
+  const [deleteLoan, setDeleteLoan] = useState<Loan | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const mutate = useMutate();
 
-  const handleDelete = async (id: string) => {
-    setError('');
-    try {
-      const res = await fetch(`/api/loans/${id}`, { method: 'DELETE' });
-      if (!res.ok) {
-        const json = await res.json();
-        setError(json.error || '삭제하지 못했습니다');
-        return;
-      }
-      setConfirmDeleteId(null);
-      fetchData();
-    } catch {
-      setError('삭제하지 못했습니다');
-    }
+  const handleDelete = async () => {
+    if (!deleteLoan) return;
+    setIsDeleting(true);
+    const deleted = await mutate(`/api/loans/${deleteLoan.id}`, 'DELETE', undefined, '대출을 삭제하지 못했습니다');
+    setIsDeleting(false);
+    if (!deleted) return;
+    setDeleteLoan(null);
+    fetchData();
   };
 
   if (isLoading) return <PageSkeleton heroRows={1} rows={3} />;
@@ -93,8 +90,6 @@ export default function LoansTab() {
             <FaPlus className="text-xs" /> 추가
           </button>
         </div>
-
-        {error && <p className="text-xs text-accent-coral mb-3">{error}</p>}
 
         {loans.length === 0 ? (
           <p className="text-sm text-text-muted py-8 text-center">
@@ -151,7 +146,7 @@ export default function LoansTab() {
                       onClick={() => setExtendLoan(loan)}
                       className="text-sm text-text-muted hover:text-text-secondary bg-bg-card hover:bg-bg-card-hover rounded-lg transition-colors min-h-11 px-3.5 cursor-pointer"
                     >
-                      연장
+                      만기 연장
                     </button>
                     <button
                       type="button"
@@ -159,36 +154,21 @@ export default function LoansTab() {
                         setFormLoan(loan);
                         setIsFormOpen(true);
                       }}
-                      className="text-sm text-text-muted hover:text-text-secondary bg-bg-card hover:bg-bg-card-hover rounded-lg transition-colors min-h-11 px-3.5 cursor-pointer"
+                      title="수정"
+                      aria-label={`${loan.name} 수정`}
+                      className="ml-auto inline-flex h-11 w-11 items-center justify-center rounded-[10px] text-text-muted hover:bg-bg-card-hover hover:text-text-secondary transition-colors cursor-pointer"
                     >
-                      수정
+                      <MdEdit className="text-lg" />
                     </button>
-                    {confirmDeleteId === loan.id ? (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(loan.id)}
-                          className="text-sm text-accent-coral bg-accent-coral/15 rounded-lg transition-colors min-h-11 px-3.5 cursor-pointer"
-                        >
-                          정말 삭제
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteId(null)}
-                          className="text-xs text-text-muted hover:text-text-secondary transition-colors py-1.5 px-1.5 cursor-pointer"
-                        >
-                          취소
-                        </button>
-                      </>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDeleteId(loan.id)}
-                        className="text-sm text-text-muted hover:text-accent-coral bg-bg-card hover:bg-bg-card-hover rounded-lg transition-colors min-h-11 px-3.5 cursor-pointer"
-                      >
-                        삭제
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => setDeleteLoan(loan)}
+                      title="삭제"
+                      aria-label={`${loan.name} 삭제`}
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] text-text-muted hover:bg-bg-card-hover hover:text-accent-coral transition-colors cursor-pointer"
+                    >
+                      <MdDelete className="text-lg" />
+                    </button>
                   </div>
                 </div>
               );
@@ -207,6 +187,16 @@ export default function LoansTab() {
           }}
         />
       )}
+
+      <ConfirmModal
+        isOpen={!!deleteLoan}
+        title={`'${deleteLoan?.name ?? ''}' 대출을 삭제할까요?`}
+        message="연장 이력도 함께 삭제되고, 순자산 계산에서 빠집니다."
+        confirmText="삭제"
+        isLoading={isDeleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteLoan(null)}
+      />
 
       {extendLoan && (
         <LoanExtendModal

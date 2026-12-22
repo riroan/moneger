@@ -94,7 +94,7 @@ describe('TodaySummaryCard', () => {
       savings: { total: 0, count: 0 },
     };
     render(<TodaySummaryCard data={emptyData} isLoading={false} onAdd={onAdd} />);
-    fireEvent.click(screen.getByRole('button', { name: '+ 내역 추가' }));
+    fireEvent.click(screen.getByRole('button', { name: '오늘 내역 추가' }));
     expect(onAdd).toHaveBeenCalled();
   });
 
