@@ -153,7 +153,7 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
         <div className="flex items-center gap-3 mb-4">
           <button aria-label="그룹 목록으로"
             onClick={() => router.push('/groups')}
-            className="tap-target w-9 h-9 rounded-xl bg-bg-card border border-[var(--border)] flex items-center justify-center cursor-pointer hover:bg-bg-card-hover transition-colors"
+            className="tap-target hidden sm:flex w-9 h-9 rounded-xl bg-bg-card border border-[var(--border)] items-center justify-center cursor-pointer hover:bg-bg-card-hover transition-colors"
           >
             <MdArrowBack className="text-lg text-text-secondary" />
           </button>
@@ -166,9 +166,9 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
           </div>
 
           <div className="flex-1 min-w-0">
-            <h1 className="text-lg font-bold text-text-primary truncate">{group.name}</h1>
+            <h1 className="text-lg font-bold text-text-primary break-words">{group.name}</h1>
             {group.description && (
-              <p className="text-xs text-text-muted truncate">{group.description}</p>
+              <p className="text-xs text-text-muted [overflow-wrap:anywhere]">{group.description}</p>
             )}
           </div>
 
@@ -236,7 +236,7 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
           </h2>
 
           {transactions.length > 0 ? (
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col divide-y divide-[var(--border)]">
               {transactions.map((tx) => (
                 <TransactionItem
                   key={tx.id}

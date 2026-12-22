@@ -296,7 +296,7 @@ function DailyCalendarView({
         </div>
 
         {/* 거래 내역 */}
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col divide-y divide-[var(--border)]">
           {isLoadingTransactions ? (
             <div className="text-center text-text-muted py-4 text-sm">로딩 중...</div>
           ) : dayTransactions.length > 0 ? (

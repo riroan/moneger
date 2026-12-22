@@ -132,7 +132,7 @@ function CommittedSpendingCard({ onManage }: CommittedSpendingCardProps) {
         </div>
         {nextAlert && (
           <div className="flex items-center justify-between gap-2 mt-1.5">
-            <span className="text-text-muted truncate">다음 · {nextAlert.description}</span>
+            <span className="text-text-muted [overflow-wrap:anywhere]">다음 · {nextAlert.description}</span>
             <span className="shrink-0 tabular-nums">
               <span className="mr-px">₩</span>{formatNumber(nextAlert.amount)}
               <span className="text-accent-coral font-medium ml-1.5">

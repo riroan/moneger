@@ -83,9 +83,9 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
 
   return (
     <div>
-      <h1 className="text-xl sm:text-2xl font-bold text-text-primary mb-1.5">
+      <h2 className="hidden md:block text-2xl font-bold text-text-primary mb-1.5">
         계정
-      </h1>
+      </h2>
       <p className="text-sm sm:text-base text-text-secondary mb-4">
         계정 정보를 확인하고 관리합니다.
       </p>

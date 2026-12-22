@@ -4,9 +4,10 @@ import { useRef, useEffect, useMemo, useState } from 'react';
 import { useAuthStore, useTransactionStore, useCategoryStore, useModalStore } from '@/stores';
 import { useTransactions } from '@/hooks/useTransactions';
 import FilterPanel from '@/components/transactions/FilterPanel';
+import TransactionsToolbar, { type ActiveFilter } from '@/components/transactions/TransactionsToolbar';
 import TransactionList from '@/components/transactions/TransactionList';
 import { MdReceipt } from 'react-icons/md';
-import { formatSignedCurrency } from '@moneger/shared';
+import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import type { TransactionWithCategory } from '@/types';
 
 interface TransactionsTabProps {
@@ -105,14 +106,37 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
   }, [allTransactions]);
   const allTransactionsSummary = serverTotals ?? loadedSummary;
   const totalCount = serverTotals?.count ?? allTransactions.length;
-  // 100억 이상이면 좁은 화면 2열에 안 들어가 숫자 중간에서 줄이 바뀐다 → 한 줄에 하나씩
-  const hasLongAmount = [
-    allTransactionsSummary.totalIncome,
-    allTransactionsSummary.totalExpense,
-    allTransactionsSummary.balance,
-  ].some((v) => Math.abs(v) >= 10_000_000_000);
   const hasFilter =
     searchKeyword !== '' || filterType !== 'ALL' || filterCategories.length > 0 || amountRange !== null || dateRange !== null || recurringFilter !== 'all';
+  const monthText = (year: number, month: number) => `${year}.${month + 1}`;
+  const activeFilters: ActiveFilter[] = [
+    ...(dateRange
+      ? [{
+          key: 'date',
+          label:
+            dateRange.startYear === dateRange.endYear && dateRange.startMonth === dateRange.endMonth
+              ? `${dateRange.startYear}년 ${dateRange.startMonth + 1}월`
+              : `${monthText(dateRange.startYear, dateRange.startMonth)}~${monthText(dateRange.endYear, dateRange.endMonth)}`,
+          onRemove: () => setDateRange(null),
+        }]
+      : []),
+    ...filterCategories.map((id) => ({
+      key: id,
+      label: categories.find((c) => c.id === id)?.name ?? '카테고리',
+      onRemove: () => setFilterCategories(filterCategories.filter((c) => c !== id)),
+    })),
+    ...(amountRange ? [{ key: 'amount', label: '금액 범위', onRemove: () => setAmountRange(null) }] : []),
+    ...(recurringFilter !== 'all'
+      ? [{ key: 'recurring', label: recurringFilter === 'only' ? '고정비만' : '고정비 제외', onRemove: () => setRecurringFilter('all') }]
+      : []),
+    ...(sortOrder !== 'recent'
+      ? [{
+          key: 'sort',
+          label: { recent: '최근 순', oldest: '오래된 순', expensive: '금액 높은 순', cheapest: '금액 낮은 순' }[sortOrder],
+          onRemove: () => setSortOrder('recent'),
+        }]
+      : []),
+  ];
   // 필터 패널 안의 체크·입력 상태까지 비우도록 새로 마운트한다
   const [filterResetKey, setFilterResetKey] = useState(0);
   const resetFilters = () => {
@@ -127,6 +151,18 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] animate-[fadeIn_0.5s_ease-out] gap-4">
+      <TransactionsToolbar
+        searchKeyword={searchKeyword}
+        onSearch={setSearchKeyword}
+        filterType={filterType}
+        onFilterType={(type) => {
+          setFilterType(type);
+          // 종류를 바꾸면 반대편 카테고리 조건은 결과가 늘 0건이다
+          if (type !== 'ALL') setFilterCategories(filterCategories.filter((id) => categories.find((c) => c.id === id)?.type === type));
+        }}
+        activeFilters={activeFilters}
+        onOpenFilters={() => setIsFilterOpen(true)}
+      />
       <FilterPanel
         key={filterResetKey}
         filterType={filterType}
@@ -147,59 +183,45 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
         setAmountRange={setAmountRange}
         recurringFilter={recurringFilter}
         setRecurringFilter={setRecurringFilter}
+        resultCount={totalCount}
       />
 
       <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
-        <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2 mb-4">
-          <MdReceipt className="text-lg sm:text-xl text-accent-purple" /> 전체 내역
-          {totalCount > 0 && (
-            <span className="text-sm text-text-muted font-normal">({totalCount.toLocaleString()}건)</span>
-          )}
-        </h2>
-
-        {/* Summary Cards */}
-        <div className={`grid ${hasLongAmount ? 'grid-cols-1 min-[400px]:grid-cols-2' : 'grid-cols-2'} sm:grid-cols-4 gap-2 sm:gap-3`}>
-          <div
-            className="bg-bg-secondary rounded-[12px] border border-[var(--border)] text-right p-3"
-          >
-            <p className="text-xs text-text-muted mb-1">
-              수입
-            </p>
-            <p className="text-sm sm:text-base font-bold tabular-nums whitespace-nowrap text-accent-mint">
-              {formatSignedCurrency(allTransactionsSummary.totalIncome)}
-            </p>
-          </div>
-          <div
-            className="bg-bg-secondary rounded-[12px] border border-[var(--border)] text-right p-3"
-          >
-            <p className="text-xs text-text-muted mb-1">
-              지출
-            </p>
-            <p className="text-sm sm:text-base font-bold tabular-nums whitespace-nowrap text-accent-coral">
-              {formatSignedCurrency(-allTransactionsSummary.totalExpense)}
-            </p>
-          </div>
-          <div
-            className="bg-bg-secondary rounded-[12px] border border-[var(--border)] text-right p-3"
-          >
-            <p className="text-xs text-text-muted mb-1">
-              저축
-            </p>
-            <p className="text-sm sm:text-base font-bold tabular-nums whitespace-nowrap text-accent-blue">
-              ₩{allTransactionsSummary.totalSavings.toLocaleString()}
-            </p>
-          </div>
-          <div
-            className="bg-bg-secondary rounded-[12px] border border-[var(--border)] text-right p-3"
-          >
-            <p className="text-xs text-text-muted mb-1">
-              합계
-            </p>
-            <p className="text-sm sm:text-base font-bold tabular-nums whitespace-nowrap text-accent-purple">
-              {formatSignedCurrency(allTransactionsSummary.balance)}
-            </p>
-          </div>
+        <div className="mb-2 flex items-baseline justify-between gap-3 sm:mb-4">
+          <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2">
+            <MdReceipt aria-hidden className="hidden sm:block text-xl text-accent-purple" />
+            <span className="sm:hidden">합계</span>
+            <span className="hidden sm:inline">전체 내역</span>
+            {totalCount > 0 && (
+              <span className="text-sm text-text-muted font-normal">{totalCount.toLocaleString()}건</span>
+            )}
+          </h2>
+          <span className="whitespace-nowrap text-lg font-bold tabular-nums sm:hidden">
+            {formatSignedCurrency(allTransactionsSummary.balance)}
+          </span>
         </div>
+
+
+        {/* 합계 — 모바일은 상자 없이 '라벨 왼쪽 · 금액 오른쪽' 한 줄씩(전에는 상자 넷이 첫 화면의 1/4을 썼다) */}
+        <dl
+          className="grid grid-cols-1 gap-y-1.5 sm:grid-cols-4 sm:gap-3"
+        >
+          {[
+            { label: '수입', text: formatSignedCurrency(allTransactionsSummary.totalIncome), tone: 'text-accent-mint' },
+            { label: '지출', text: formatSignedCurrency(-allTransactionsSummary.totalExpense), tone: 'text-accent-coral' },
+            { label: '저축', text: formatCurrency(allTransactionsSummary.totalSavings), tone: 'text-accent-blue' },
+            { label: '합계', text: formatSignedCurrency(allTransactionsSummary.balance), tone: 'text-text-primary' },
+          ].map((item) => (
+            <div
+              key={item.label}
+              // 모바일의 합계는 제목 줄에 있다
+              className={`${item.label === '합계' ? 'hidden' : 'flex'} items-baseline justify-between gap-2 sm:block sm:rounded-[12px] sm:border sm:border-[var(--border)] sm:bg-bg-secondary sm:p-3 sm:text-right`}
+            >
+              <dt className="text-xs text-text-muted sm:mb-1">{item.label}</dt>
+              <dd className={`text-sm sm:text-base font-semibold tabular-nums whitespace-nowrap ${item.tone}`}>{item.text}</dd>
+            </div>
+          ))}
+        </dl>
 
         {/* Divider */}
         <div className="border-t border-[var(--border)] my-4" />

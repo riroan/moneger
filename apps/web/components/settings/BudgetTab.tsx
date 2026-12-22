@@ -7,6 +7,8 @@ import type { Category, Budget } from '@/types';
 import { FaCreditCard } from 'react-icons/fa';
 import { getIconComponent } from './constants';
 import { pressable } from '@/lib/utils/pressable';
+import { MdChevronLeft } from 'react-icons/md';
+import { MdChevronRight } from 'react-icons/md';
 
 interface BudgetTabProps {
   categories: Category[];
@@ -111,9 +113,9 @@ export default function BudgetTab({
 
   return (
     <div>
-      <h1 className="text-xl sm:text-2xl font-bold text-text-primary mb-1.5">
+      <h2 className="hidden md:block text-2xl font-bold text-text-primary mb-1.5">
         예산
-      </h1>
+      </h2>
       <p className="text-sm sm:text-base text-text-secondary mb-4">
         카테고리별 월 예산을 설정합니다. 예산을 설정하면 대시보드에서 사용량을 확인할 수 있습니다.
       </p>
@@ -168,7 +170,7 @@ export default function BudgetTab({
             disabled={isBudgetPreviousMonthDisabled()}
             className="tap-target text-text-secondary hover:text-text-primary transition-colors text-sm sm:text-lg cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
           >
-            ◀
+            <MdChevronLeft aria-hidden className="text-2xl" />
           </button>
           <span
             onClick={handleBudgetDatePickerToggle}
@@ -181,7 +183,7 @@ export default function BudgetTab({
             disabled={isBudgetNextMonthDisabled()}
             className="tap-target text-text-secondary hover:text-text-primary transition-colors text-sm sm:text-lg cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
           >
-            ▶
+            <MdChevronRight aria-hidden className="text-2xl" />
           </button>
 
           {isBudgetDatePickerOpen && (
@@ -194,7 +196,7 @@ export default function BudgetTab({
                   disabled={isBudgetPastYear(budgetPickerYear - 1)}
                   className="text-text-secondary hover:text-text-primary transition-colors text-lg cursor-pointer w-8 h-8 flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed"
                 >
-                  ◀
+                  <MdChevronLeft aria-hidden className="text-2xl" />
                 </button>
                 <div className="text-text-primary font-semibold text-base">
                   {budgetPickerYear}년
@@ -204,7 +206,7 @@ export default function BudgetTab({
                   disabled={budgetPickerYear >= new Date().getFullYear()}
                   className="text-text-secondary hover:text-text-primary transition-colors text-lg cursor-pointer w-8 h-8 flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed"
                 >
-                  ▶
+                  <MdChevronRight aria-hidden className="text-2xl" />
                 </button>
               </div>
 
@@ -308,7 +310,7 @@ export default function BudgetTab({
                         <IconComponent />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <div className="text-sm sm:text-base font-medium truncate">{category.name}</div>
+                        <div className="text-sm sm:text-base font-medium [overflow-wrap:anywhere]">{category.name}</div>
                         {hasDefaultBudget && (
                           <div className="text-xs text-text-muted mt-0.5">
                             기본 <span className="mr-px">₩</span>{formatNumber(category.defaultBudget || 0)}

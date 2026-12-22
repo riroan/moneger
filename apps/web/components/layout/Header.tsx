@@ -3,31 +3,21 @@
 import { useRef, useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Image from 'next/image';
+import { MdArrowBackIosNew, MdChevronLeft, MdChevronRight, MdExpandMore } from 'react-icons/md';
 import { formatYearMonth } from '@/utils/formatters';
 import type { Plan } from '@prisma/client';
 import { PlanBadge } from '@/components/common';
 import ProfileMenu from './ProfileMenu';
+import { PAGES_WITH_OWN_H1, pageTitle } from './nav';
 import type { Feature } from '@/lib/entitlements';
 
-const PAGE_TITLES: Record<string, string> = {
-  '/': '홈',
-  '/transactions': '전체 내역',
-  '/analytics': '분석',
-  '/groups': '그룹',
-  '/accounts': '계좌',
-  '/loans': '대출',
-  '/recurring': '고정비',
-  '/savings': '저축',
-  '/wishlist': '위시리스트',
-};
-
 interface HeaderProps {
-  userName: string;
-  userEmail: string;
-  currentDate: Date;
-  onPreviousMonth: () => void;
-  onNextMonth: () => void;
-  onMonthSelect: (year: number, month: number) => void;
+  userName: string | null;
+  userEmail: string | null;
+  currentDate?: Date;
+  onPreviousMonth?: () => void;
+  onNextMonth?: () => void;
+  onMonthSelect?: (year: number, month: number) => void;
   onLogout: () => void;
   oldestDate?: { year: number; month: number } | null;
   showDatePicker?: boolean;
@@ -38,7 +28,7 @@ interface HeaderProps {
 export default function Header({
   userName,
   userEmail,
-  currentDate,
+  currentDate = new Date(),
   onPreviousMonth,
   onNextMonth,
   onMonthSelect,
@@ -100,14 +90,44 @@ export default function Header({
     return year < oldestDate.year;
   };
 
-  // 자기 h1이 없는 화면의 제목(화면 읽기용). 자산·투자·설정·연말 결산은 본문에 h1이 있다
-  const pageTitle = PAGE_TITLES[pathname ?? ''];
+  const title = pageTitle(pathname);
+  const isHome = pathname === '/';
+  // 하단 탭으로 바로 오는 화면은 뒤로 갈 곳이 없다
+  const isRootTab = isHome || pathname === '/transactions' || pathname === '/assets';
+  const goBack = () => {
+    if (pathname?.startsWith('/groups/')) router.push('/groups');
+    else if (window.history.length > 1) router.back();
+    else router.push('/');
+  };
 
   return (
     <header
-      className="relative flex justify-between items-center animate-[fadeInDown_0.6s_ease-out] mb-6"
+      className="relative flex justify-between items-center gap-3 animate-[fadeInDown_0.6s_ease-out] mb-4 sm:mb-6 min-h-11"
     >
-      {pageTitle && <h1 className="sr-only">{pageTitle}</h1>}
+      {/* 모바일: 로고 대신 '지금 어느 화면인지'와 뒤로 가기. 홈만 로고를 둔다 */}
+      {title && (
+        <div className={`flex min-w-0 items-center gap-1 ${isHome ? 'sr-only' : 'sm:hidden'}`}>
+          {!isRootTab && (
+            <button
+              type="button"
+              onClick={goBack}
+              aria-label="뒤로"
+              className="-ml-3 inline-flex h-11 w-11 shrink-0 items-center justify-center text-lg text-text-secondary cursor-pointer"
+            >
+              <MdArrowBackIosNew aria-hidden />
+            </button>
+          )}
+          {/* 그룹 상세는 본문의 그룹 이름이 h1 */}
+          {pathname?.startsWith('/groups/') ? (
+            <p className="text-2xl font-bold tracking-tight text-text-primary">{title}</p>
+          ) : (
+            <h1 className="text-2xl font-bold tracking-tight text-text-primary">{title}</h1>
+          )}
+        </div>
+      )}
+      {title && !isHome && !PAGES_WITH_OWN_H1.includes(pathname ?? '') && !pathname?.startsWith('/groups/') && (
+        <h1 className="hidden sm:block sm:sr-only">{title}</h1>
+      )}
       <button
         type="button"
         aria-label={pathname === '/' ? 'MONEGER 홈 새로고침' : 'MONEGER 홈으로'}
@@ -118,7 +138,7 @@ export default function Header({
             router.push('/');
           }
         }}
-        className="flex items-center gap-2 sm:gap-3 cursor-pointer rounded-[14px]"
+        className={`${isHome ? 'flex' : 'hidden sm:flex'} shrink-0 items-center gap-2 sm:gap-3 cursor-pointer rounded-[14px]`}
       >
         <Image
           src="/logo.svg"
@@ -137,26 +157,29 @@ export default function Header({
         {plan && <span className="hidden sm:block"><PlanBadge plan={plan} /></span>}
 
         {showDatePicker && (
-          <div ref={datePickerRef} className="flex items-center bg-bg-card border border-[var(--border)] rounded-xl sm:relative select-none py-2 px-3 gap-2">
+          <div ref={datePickerRef} className="flex items-center bg-bg-card border border-[var(--border)] rounded-xl sm:relative select-none">
             <button aria-label="이전 달"
               onClick={onPreviousMonth}
               disabled={isPreviousMonthDisabled()}
-              className="tap-target text-text-secondary hover:text-text-primary transition-colors text-sm sm:text-lg cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+              className="inline-flex h-11 w-10 items-center justify-center text-2xl text-text-secondary hover:text-text-primary transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
             >
-              ◀
+              <MdChevronLeft aria-hidden />
             </button>
-            <span
+            <button
+              type="button"
               onClick={handleDatePickerToggle}
-              className="text-sm sm:text-base font-semibold min-w-[80px] sm:min-w-[120px] text-center cursor-pointer"
+              aria-expanded={isDatePickerOpen}
+              className="inline-flex h-11 items-center justify-center gap-0.5 whitespace-nowrap text-base font-semibold sm:min-w-[120px] cursor-pointer"
             >
               {formatYearMonth(currentDate)}
-            </span>
+              <MdExpandMore aria-hidden className="text-lg text-text-muted" />
+            </button>
             <button aria-label="다음 달"
               onClick={onNextMonth}
               disabled={isNextMonthDisabled()}
-              className="tap-target text-text-secondary hover:text-text-primary transition-colors text-sm sm:text-lg cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+              className="inline-flex h-11 w-10 items-center justify-center text-2xl text-text-secondary hover:text-text-primary transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
             >
-              ▶
+              <MdChevronRight aria-hidden />
             </button>
 
             {/* 모바일은 날짜 버튼 기준으로 정렬하면 화면 밖으로 나간다(가운데: 오른쪽, 오른쪽 끝: '더 큰 텍스트' 320px에서 왼쪽).
@@ -171,7 +194,7 @@ export default function Header({
                   disabled={isPastYear(pickerYear - 1)}
                   className="text-text-secondary hover:text-text-primary transition-colors text-lg cursor-pointer w-8 h-8 flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed"
                 >
-                  ◀
+                  <MdChevronLeft aria-hidden className="text-2xl" />
                 </button>
                 <div className="text-text-primary font-semibold text-base">
                   {pickerYear}년
@@ -181,7 +204,7 @@ export default function Header({
                   disabled={pickerYear >= new Date().getFullYear()}
                   className="text-text-secondary hover:text-text-primary transition-colors text-lg cursor-pointer w-8 h-8 flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed"
                 >
-                  ▶
+                  <MdChevronRight aria-hidden className="text-2xl" />
                 </button>
               </div>
 
@@ -197,7 +220,7 @@ export default function Header({
                     <button
                       key={month}
                       onClick={() => {
-                        onMonthSelect(pickerYear, month);
+                        onMonthSelect?.(pickerYear, month);
                         setIsDatePickerOpen(false);
                       }}
                       disabled={isDisabled}
@@ -219,13 +242,15 @@ export default function Header({
           </div>
         )}
 
-        <ProfileMenu
-          userName={userName}
-          userEmail={userEmail}
-          plan={plan}
-          features={features}
-          onLogout={onLogout}
-        />
+        <div className="hidden sm:block">
+          <ProfileMenu
+            userName={userName}
+            userEmail={userEmail}
+            plan={plan}
+            features={features}
+            onLogout={onLogout}
+          />
+        </div>
       </div>
     </header>
   );

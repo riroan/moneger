@@ -18,6 +18,18 @@ export const formatDate = (dateStr: string): string => {
   return `${year}.${month}.${day} ${hours}:${minutes}`;
 };
 
+/** 목록용 날짜: 오늘·어제는 말로, 올해는 연도 없이 (좁은 화면에서 '2026.'이 자리만 차지했다) */
+export const formatListDate = (dateStr: string, now: Date = new Date()): string => {
+  const [date, time] = formatDate(dateStr).split(' ');
+  const [year, month, day] = date.split('.').map(Number);
+  const daysAgo = Math.round(
+    (new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() - new Date(year, month - 1, day).getTime()) / 86_400_000
+  );
+  if (daysAgo === 0) return `오늘 ${time}`;
+  if (daysAgo === 1) return `어제 ${time}`;
+  return year === now.getFullYear() ? `${month}.${day} ${time}` : date;
+};
+
 /**
  * 날짜를 "YYYY.M.D" 형식으로 포맷팅 (시각 제외)
  */

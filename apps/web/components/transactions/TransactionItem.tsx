@@ -1,7 +1,7 @@
 'use client';
 
 import { memo, createElement } from 'react';
-import { formatNumber, formatDate, formatCurrencyDisplay } from '@/utils/formatters';
+import { formatNumber, formatDate, formatListDate, formatCurrencyDisplay } from '@/utils/formatters';
 import { getIconComponent } from '@/components/settings/constants';
 import { MdSavings, MdEventRepeat } from 'react-icons/md';
 import type { TransactionWithCategory } from '@/types';
@@ -39,14 +39,14 @@ function TransactionItem({ transaction: tx, onClick, timeOnly = false }: Transac
 
   return (
     <div
-      className="rounded-[12px] sm:rounded-[14px] transition-colors cursor-pointer hover:opacity-80 active:opacity-70 p-3 bg-bg-card-hover focus-visible:outline-2 focus-visible:outline-accent-blue"
+      className="py-3 transition-colors cursor-pointer hover:bg-bg-card-hover active:bg-bg-card-hover focus-visible:outline-2 focus-visible:outline-accent-blue"
       // 눌러서 수정하는 행이라 키보드로도 열 수 있게
       {...(onClick && pressable(onClick))}
     >
       <div className="flex items-center">
         {/* 아이콘 */}
         <div
-          className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg sm:rounded-[10px] bg-bg-card flex items-center justify-center text-base sm:text-lg flex-shrink-0 mr-3 relative"
+          className="w-10 h-10 rounded-[12px] bg-bg-secondary flex items-center justify-center text-lg flex-shrink-0 mr-3 relative"
           style={{ color: isSavings ? 'var(--accent-blue)' : (tx.category?.color || 'var(--text-primary)') }}
         >
           {createElement(iconType)}
@@ -63,8 +63,9 @@ function TransactionItem({ transaction: tx, onClick, timeOnly = false }: Transac
         {/* 내용 영역 */}
         <div className="flex-1 min-w-0">
           {/* 상단: 내용 + 금액 */}
-          <div className="flex items-center justify-between">
-            <div className="text-sm sm:text-base font-medium truncate flex-1 min-w-0 mr-3">
+          {/* 이름은 자르지 않고 줄을 바꾼다 — 큰글씨(320px)에서 '내 집 마련 청…'으로 끊겨 구분이 안 됐다 */}
+          <div className="flex items-baseline justify-between">
+            <div className="text-sm sm:text-base font-medium [overflow-wrap:anywhere] flex-1 min-w-0 mr-3">
               {tx.description || tx.category?.name || '거래'}
             </div>
             <div className={`text-sm sm:text-base font-semibold whitespace-nowrap ${
@@ -75,12 +76,12 @@ function TransactionItem({ transaction: tx, onClick, timeOnly = false }: Transac
           </div>
           {/* 하단: 시간 + 카테고리 */}
           <div className="flex items-center justify-between gap-3 text-xs sm:text-sm text-text-muted">
-            <span className="shrink-0 tabular-nums">{timeOnly ? formatDate(tx.date).split(' ')[1] : formatDate(tx.date)}</span>
+            <span className="shrink-0 tabular-nums">{timeOnly ? formatDate(tx.date).split(' ')[1] : formatListDate(tx.date)}</span>
             <span className="inline-flex min-w-0 items-center gap-1">
               {isRecurring && !isSavings && (
                 <span className="shrink-0 text-xs font-medium bg-accent-coral/15 text-accent-coral px-1.5 py-0.5 rounded-full">정기</span>
               )}
-              <span className="truncate">{isSavings ? '저축' : (tx.category?.name || '미분류')}</span>
+              <span className="[overflow-wrap:anywhere]">{isSavings ? '저축' : (tx.category?.name || '미분류')}</span>
             </span>
           </div>
         </div>

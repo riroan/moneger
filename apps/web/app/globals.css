@@ -192,6 +192,26 @@ p, span, h1, h2, h3, h4, h5, h6, a, button, input, textarea, label {
   to { opacity: 1; }
 }
 
+/* 모바일에선 '카드 안의 카드'를 편다. 겹친 여백이 좌우 32px를 먹어 큰글씨(320px)에서 이름과 금액이 잘렸다.
+   목록에 .flat-list, 항목에 .flat-row — sm 이상은 원래 카드 모양 그대로. */
+@media (max-width: 639px) {
+  .flat-list {
+    gap: 0;
+  }
+  .flat-list > .flat-row {
+    border-radius: 0;
+    background: transparent;
+    padding-inline: 0;
+  }
+  .flat-list > .flat-row + .flat-row {
+    border-top: 1px solid var(--border);
+  }
+  /* 항목 배경이 카드와 같아졌으니 그 안의 버튼·배지는 한 단계 어둡게 */
+  .flat-row .bg-bg-card {
+    background: var(--bg-secondary);
+  }
+}
+
 /* 시트·확인창이 떠 있으면 + 버튼을 감춘다 — 화면이 직접 여는 시트에선 '추가' 버튼 위에 겹쳐 있었다 */
 body:has([aria-modal='true']) .fab {
   visibility: hidden;

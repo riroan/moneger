@@ -9,6 +9,9 @@ import TransactionItem from '@/components/transactions/TransactionItem';
 import { FaPlus } from 'react-icons/fa';
 import { MdFolder, MdFlight, MdHome, MdCelebration, MdWork, MdSchool, MdShoppingBag, MdFavorite, MdEdit, MdDelete } from 'react-icons/md';
 import type { TransactionWithCategory } from '@/types';
+import { SummaryHero } from '@/components/common';
+import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
+import { pressable } from '@/lib/utils/pressable';
 
 const AddGroupModal = dynamic(() => import('./AddGroupModal'), { ssr: false });
 const EditGroupModal = dynamic(() => import('./EditGroupModal'), { ssr: false });
@@ -210,12 +213,10 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
 
   const canAddGroup = groups.length < MAX_GROUPS;
 
-  const { totalExpense, totalIncome, totalTransactions, totalIncomeCount, totalExpenseCount } = useMemo(() => ({
+  const { totalExpense, totalIncome, totalTransactions } = useMemo(() => ({
     totalExpense: groups.reduce((sum, g) => sum + g.totalExpense, 0),
     totalIncome: groups.reduce((sum, g) => sum + g.totalIncome, 0),
     totalTransactions: groups.reduce((sum, g) => sum + g.transactionCount, 0),
-    totalIncomeCount: groups.reduce((sum, g) => sum + g.incomeCount, 0),
-    totalExpenseCount: groups.reduce((sum, g) => sum + g.expenseCount, 0),
   }), [groups]);
 
   const getIconComponent = useCallback((iconName: string | null) => {
@@ -226,48 +227,20 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
 
   return (
     <div className="animate-[fadeIn_0.5s_ease-out]">
-      {/* 요약 카드 */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
-        <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-5">
-          <p className="text-xs sm:text-sm text-text-secondary mb-1.5">그룹 수</p>
-          <p className="text-base min-[360px]:text-lg sm:text-2xl font-bold tabular-nums text-text-primary whitespace-nowrap overflow-hidden">
-            {groups.length}<span className="text-sm sm:text-base text-text-muted font-normal">개</span>
-          </p>
-          <p className="text-xs text-text-muted mt-1">
-            총 {totalTransactions}건의 거래
-          </p>
-        </div>
-
-        <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-5">
-          <p className="text-xs sm:text-sm text-text-secondary mb-1.5">총 수입</p>
-          <p className="text-base min-[360px]:text-lg sm:text-2xl font-bold tabular-nums text-accent-mint whitespace-nowrap overflow-hidden">
-            <span className="mr-0.5">₩</span>{formatNumber(totalIncome)}
-          </p>
-          <p className="text-xs text-text-muted mt-1">
-            {totalIncomeCount}건
-          </p>
-        </div>
-
-        <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-5">
-          <p className="text-xs sm:text-sm text-text-secondary mb-1.5">총 지출</p>
-          <p className="text-base min-[360px]:text-lg sm:text-2xl font-bold tabular-nums text-accent-coral whitespace-nowrap overflow-hidden">
-            <span className="mr-0.5">₩</span>{formatNumber(totalExpense)}
-          </p>
-          <p className="text-xs text-text-muted mt-1">
-            {totalExpenseCount}건
-          </p>
-        </div>
-
-        <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-5">
-          <p className="text-xs sm:text-sm text-text-secondary mb-1.5">잔액</p>
-          <p className={`text-base min-[360px]:text-lg sm:text-2xl font-bold tabular-nums whitespace-nowrap overflow-hidden ${totalIncome - totalExpense >= 0 ? 'text-accent-mint' : 'text-accent-coral'}`}>
-            {totalIncome - totalExpense >= 0 ? '+' : '-'}<span className="mr-0.5">₩</span>{formatNumber(Math.abs(totalIncome - totalExpense))}
-          </p>
-          <p className="text-xs text-text-muted mt-1">
-            {totalTransactions}건
-          </p>
-        </div>
-      </div>
+      <SummaryHero
+        label="그룹에서 쓴 돈"
+        value={formatCurrency(totalExpense)}
+        sub={`그룹 ${groups.length}개 · 거래 ${totalTransactions}건`}
+        // 수입이 있을 때만 — 대부분의 그룹은 지출뿐이라 '수입 ₩0 · 합계 = 지출'이 같은 말을 세 번 했다
+        stats={
+          totalIncome > 0
+            ? [
+                { label: '수입', value: formatCurrency(totalIncome), tone: 'text-accent-mint' },
+                { label: '합계', value: formatSignedCurrency(totalIncome - totalExpense) },
+              ]
+            : []
+        }
+      />
 
       {/* 마스터-디테일 레이아웃 (데스크톱) / 목록만 (모바일) */}
       <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-4">
@@ -293,20 +266,21 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
           {isLoading ? (
             <div className="text-center text-text-muted py-8 text-sm">로딩 중...</div>
           ) : groups.length > 0 ? (
-            <div className="flex flex-col gap-2">
+            <div className="flat-list flex flex-col gap-2">
               {groups.map((group) => {
                 const IconComponent = getIconComponent(group.icon);
                 const isSelected = selectedGroupId === group.id;
                 const isAccordionExpanded = !isDesktop && isSelected;
                 return (
-                  <div key={group.id}>
+                  <div key={group.id} className="flat-row">
                     <div
-                      className={`rounded-[12px] cursor-pointer transition-all p-3 ${
+                      aria-expanded={isDesktop ? undefined : isSelected}
+                      className={`rounded-[12px] cursor-pointer transition-all p-3 max-sm:border-0 max-sm:bg-transparent max-sm:px-0 max-sm:py-4 focus-visible:outline-2 focus-visible:outline-accent-blue ${
                         isSelected
                           ? 'bg-accent-blue/10 border border-accent-blue/30'
                           : 'bg-bg-secondary hover:bg-bg-card-hover border border-transparent'
                       }`}
-                      onClick={() => handleGroupClick(group)}
+                      {...pressable(() => handleGroupClick(group))}
                     >
                       <div className="flex items-center gap-3">
                         <div
@@ -316,7 +290,7 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
                           <IconComponent className="text-base" style={{ color: group.color || '#6366F1' }} />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-semibold text-text-primary truncate">{group.name}</p>
+                          <p className="text-sm font-semibold text-text-primary [overflow-wrap:anywhere]">{group.name}</p>
                           <div className="flex items-center gap-2 text-xs text-text-muted mt-0.5">
                             <span className={group.netAmount >= 0 ? 'text-accent-mint' : 'text-accent-coral'}>{group.netAmount >= 0 ? '+' : '-'}₩{formatNumber(Math.abs(group.netAmount))}</span>
                             <span>·</span>
@@ -406,7 +380,7 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
                           {isDetailLoading ? (
                             <div className="text-center text-text-muted py-4 text-xs">로딩 중...</div>
                           ) : detailTransactions.length > 0 ? (
-                            <div className="flex flex-col gap-1.5">
+                            <div className="flex flex-col divide-y divide-[var(--border)]">
                               {detailTransactions.slice(0, 5).map((tx) => (
                                 <TransactionItem
                                   key={tx.id}
@@ -467,9 +441,9 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
                       );
                     })()}
                     <div className="flex-1 min-w-0">
-                      <h2 className="text-lg font-bold text-text-primary truncate">{selectedDetail.name}</h2>
+                      <h2 className="text-lg font-bold text-text-primary [overflow-wrap:anywhere]">{selectedDetail.name}</h2>
                       {selectedDetail.description && (
-                        <p className="text-xs text-text-muted truncate">{selectedDetail.description}</p>
+                        <p className="text-xs text-text-muted [overflow-wrap:anywhere]">{selectedDetail.description}</p>
                       )}
                     </div>
                     <div className="flex gap-2">
@@ -542,7 +516,7 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
                   {isDetailLoading ? (
                     <div className="text-center text-text-muted py-8 text-sm">로딩 중...</div>
                   ) : detailTransactions.length > 0 ? (
-                    <div className="flex flex-col gap-2">
+                    <div className="flex flex-col divide-y divide-[var(--border)]">
                       {detailTransactions.map((tx) => (
                         <TransactionItem
                           key={tx.id}

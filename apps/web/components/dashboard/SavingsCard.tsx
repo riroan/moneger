@@ -67,7 +67,7 @@ function SavingsCard({
           </p>
           <p className="flex items-center gap-1.5 text-xs text-text-muted mt-1.5 min-w-0">
             <IconComponent className="shrink-0" />
-            <span className="truncate">{primaryGoal.name}</span>
+            <span className="[overflow-wrap:anywhere]">{primaryGoal.name}</span>
             <span className="text-accent-yellow font-medium shrink-0">· 대표</span>
           </p>
 

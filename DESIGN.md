@@ -117,6 +117,10 @@
 - **Max content width:** `max-w-[1400px]` with `mx-auto p-4`
 - **Desktop grid:** `lg:grid-cols-[330px_1fr_380px]` (대시보드 3-column)
 - **Mobile:** 단일 컬럼, 순서는 `order-N`으로 제어
+- **기준 폭 320px:** 아이폰 16 프로 '큰글씨'(화면 확대)는 320×693이다. 모든 화면이 320px에서 **글자 잘림 0**이어야 한다 —
+  사용자가 쓴 이름은 `truncate`/`line-clamp` 대신 `[overflow-wrap:anywhere]`로 줄바꿈, 금액은 `whitespace-nowrap`(숫자 중간 줄바꿈 금지).
+- **모바일 길 찾기:** 하단 탭 바(`BottomNav`: 홈 · 내역 · + · 자산 · 전체). 화면 목록은 `components/layout/nav.ts` 한 곳.
+  헤더는 화면 제목(`text-2xl`)과 뒤로 가기. 떠 있는 FAB은 데스크톱에만 둔다.
 - **Border radius:**
   - 작은 요소 (뱃지, 버튼): `rounded-lg` (8px)
   - 카드: `rounded-[16px] sm:rounded-[20px]`
@@ -143,6 +147,14 @@
 ```
 bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4
 ```
+
+### 화면 요약 (SummaryHero)
+화면 맨 위에는 **주인공 숫자 하나** + 나머지는 '라벨 왼쪽 · 값 오른쪽' 줄. 같은 크기 카드를 2×2로 늘어놓지 않는다
+(무엇이 중요한지 안 보이고, 좁은 칸에서 금액이 잘린다). `components/common/SummaryHero`, 모바일 홈은 `HomeHero`.
+
+### 목록 (모바일)
+카드 안에 카드를 겹치지 않는다. 항목은 구분선으로 나눈 납작한 줄 — 내역은 `TransactionItem` + `divide-y`,
+데스크톱에서 카드인 목록은 `.flat-list` / `.flat-row`(globals.css)로 모바일에서만 편다.
 
 ### Muted action buttons
 ```
@@ -212,3 +224,5 @@ bg-accent-blue/20 text-accent-blue font-medium rounded-lg px-2.5 py-1
 | 2026-12-22 | 증감 색은 의미로 | 자산·수입이 늘면 mint, 줄면 coral. 지출은 반대(늘면 coral, 줄면 mint). 구성비처럼 좋고 나쁨이 없는 값은 무채색. 한 화면에서 같은 증가가 빨강·초록으로 섞여 나왔다. |
 | 2026-12-22 | 카테고리 색은 점으로만 | 사용자가 고른 카테고리 색을 글자색으로 쓰지 않는다 — 라이트 모드에서 노랑·민트가 읽히지 않는다. 6px 점 + `text-text-secondary`. |
 | 2026-12-22 | 기록이 없으면 평가하지 않는다 | 데이터가 0건일 때 '목표 달성!'·'상승 중'·'흑자'·'모두 처리!' 대신 `-`와 '기록 없음'. 확인창은 `ConfirmModal`, 시트가 열리면 FAB는 숨긴다(`body:has([aria-modal='true']) .fab`) — 새 시트·확인창에는 반드시 `aria-modal`을 단다. |
+| 2026-12-22 | 모바일 하단 탭 바 | 모든 화면이 아바타 메뉴 안에 있었고 내역·저축·고정비·그룹은 거기에도 없었다. 떠 있던 +는 늘 목록의 금액을 가렸다. 탭 바로 옮기고 + 를 가운데 두었다. |
+| 2026-12-22 | 모바일 내역 검색·종류를 밖으로 | 검색과 종류는 화면 위에 바로, 기간·금액·정렬·카테고리는 필터 시트에서. 걸린 조건은 칩으로 보이고 하나씩 뺀다. |

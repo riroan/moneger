@@ -5,6 +5,7 @@ import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 import { formatNumber } from '@/utils/formatters';
 import { CurrencyDisplay } from '@/components/transactions/TransactionItem';
 import { getIconComponent } from '@/components/settings/constants';
+import { pressable } from '@/lib/utils/pressable';
 
 interface CategoryData {
   id: string;
@@ -27,6 +28,8 @@ interface CategoryChartProps {
 }
 
 const DEFAULT_COLOR = '#6B7280';
+/** 모바일에서 처음 보여 주는 카테고리 수 */
+const MOBILE_LIMIT = 5;
 
 function CategoryChart({
   categories,
@@ -37,6 +40,8 @@ function CategoryChart({
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
   // Hooks는 항상 동일한 순서로 호출되어야 함 (early return 전에 선언)
+  const [showAll, setShowAll] = useState(false);
+
   // chartData 메모이제이션
   const chartData = useMemo(() =>
     categories.map((category, index) => ({
@@ -115,7 +120,7 @@ function CategoryChart({
           {hoveredIndex !== null ? (
             <>
               <div className="font-bold text-text-primary text-sm sm:text-base">
-                {formatNumber(categories[hoveredIndex].amount)}
+                ₩{formatNumber(categories[hoveredIndex].amount)}
               </div>
               <div className="text-xs text-text-muted mt-0.5">
                 {categories[hoveredIndex].name}
@@ -124,7 +129,7 @@ function CategoryChart({
           ) : (
             <>
               <div className="font-bold text-text-primary text-sm sm:text-base">
-                {formatNumber(totalExpense)}
+                ₩{formatNumber(totalExpense)}
               </div>
               <div className="text-xs text-text-muted mt-0.5">
                 총 지출
@@ -135,7 +140,7 @@ function CategoryChart({
       </div>
 
       {/* Category List */}
-      <div className="flex flex-col gap-2">
+      <div className="flat-list flex flex-col gap-2">
         {categories.map((category, index) => {
           const usagePercent = category.budgetUsagePercent ?? 0;
           const isHovered = hoveredIndex === index;
@@ -145,11 +150,11 @@ function CategoryChart({
           return (
             <div
               key={category.id}
-              className={`bg-bg-secondary rounded-[12px] sm:rounded-[14px] cursor-pointer transition-all p-3 ${
-                isHovered ? 'bg-bg-card-hover translate-x-1 ring-2 ring-offset-2 ring-offset-bg-card' : 'hover:bg-bg-card-hover hover:translate-x-1'
-              }`}
-              style={isHovered ? { boxShadow: `0 0 0 2px var(--bg-card), 0 0 0 4px ${categoryColor}40` } : undefined}
-              onClick={() => onCategoryClick(category.id)}
+              className={`flat-row bg-bg-secondary rounded-[12px] sm:rounded-[14px] cursor-pointer transition-all p-3 focus-visible:outline-2 focus-visible:outline-accent-blue ${
+                // 모바일은 큰 순서로 다섯 개까지, 나머지는 '더 보기' — 열 개를 다 펼치면 이 카드만 화면 세 개 분량이었다
+                index >= MOBILE_LIMIT && !showAll ? 'max-sm:hidden' : ''
+              } ${isHovered ? 'sm:bg-bg-card-hover sm:translate-x-1' : 'hover:bg-bg-card-hover'}`}
+              {...pressable(() => onCategoryClick(category.id))}
               onMouseEnter={() => setHoveredIndex(index)}
               onMouseLeave={() => setHoveredIndex(null)}
             >
@@ -161,7 +166,7 @@ function CategoryChart({
                   <IconComponent />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="text-sm sm:text-base font-medium truncate mb-0.5">
+                  <div className="text-sm sm:text-base font-medium [overflow-wrap:anywhere] mb-0.5">
                     {category.name}
                   </div>
                   <div className="text-xs sm:text-sm text-text-muted">{category.count}건</div>
@@ -224,6 +229,16 @@ function CategoryChart({
           );
         })}
       </div>
+      {categories.length > MOBILE_LIMIT && (
+        <button
+          type="button"
+          onClick={() => setShowAll(!showAll)}
+          aria-expanded={showAll}
+          className="mt-2 min-h-11 w-full rounded-[10px] bg-bg-secondary text-sm font-medium text-text-secondary cursor-pointer sm:hidden"
+        >
+          {showAll ? '접기' : `${categories.length - MOBILE_LIMIT}개 더 보기`}
+        </button>
+      )}
     </>
   );
 }

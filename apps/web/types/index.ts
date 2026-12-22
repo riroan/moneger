@@ -89,6 +89,7 @@ export interface TransactionSummary {
     carryOverBalance: number;
     balanceAdjustment?: number;
   };
+  budget?: { amount: number; used: number; remaining: number; usagePercent: number };
   categories: CategorySummary[];
   transactionCount: {
     income: number;

@@ -3,21 +3,12 @@
 import { useCallback, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useOutsideClick } from '@/hooks';
-import {
-  MdAccountBalanceWallet,
-  MdSettings,
-  MdLogout,
-  MdBarChart,
-  MdCompareArrows,
-  MdEmojiEvents,
-  MdChecklist,
-  MdOutlineAccountBalance,
-  MdCreditCard,
-} from 'react-icons/md';
+import { MdSettings, MdLogout } from 'react-icons/md';
 import type { Plan } from '@prisma/client';
 import { PlanBadge } from '@/components/common';
 import type { Feature } from '@/lib/entitlements';
 import ThemeSwitch from './ThemeSwitch';
+import { visibleSections } from './nav';
 
 interface ProfileMenuProps {
   userName?: string | null;
@@ -29,7 +20,7 @@ interface ProfileMenuProps {
 
 /**
  * 헤더 우측 프로필 아바타(플랜 테두리 장식) + 드롭다운 메뉴.
- * 메인(Header)과 설정 페이지가 같이 쓴다 — 메뉴 항목은 여기 한 곳에서만 늘린다.
+ * 메인(Header)과 설정 페이지가 같이 쓴다 — 모바일에선 하단 탭의 '전체' 시트가 대신한다. 항목은 nav.ts에서.
  */
 export default function ProfileMenu({ userName, userEmail, plan, features, onLogout }: ProfileMenuProps) {
   const router = useRouter();
@@ -73,83 +64,23 @@ export default function ProfileMenu({ userName, userEmail, plan, features, onLog
           </div>
           <div className="py-1.5">
             <ThemeSwitch />
-            {features?.includes('ASSETS') && (
-              <button
-                className="w-full text-left text-text-primary hover:bg-bg-card-hover transition-colors cursor-pointer py-2.5 px-3.5 text-sm"
-                onClick={() => {
-                  setIsProfileMenuOpen(false);
-                  router.push('/assets');
-                }}
-              >
-                <span className="flex items-center gap-2"><MdAccountBalanceWallet className="text-lg" /> 자산 현황</span>
-              </button>
-            )}
-            {features?.includes('ASSETS') && (
-              <button
-                className="w-full text-left text-text-primary hover:bg-bg-card-hover transition-colors cursor-pointer py-2.5 px-3.5 text-sm"
-                onClick={() => {
-                  setIsProfileMenuOpen(false);
-                  router.push('/assets/compare');
-                }}
-              >
-                <span className="flex items-center gap-2"><MdCompareArrows className="text-lg" /> 월 비교</span>
-              </button>
-            )}
-            {features?.includes('ANALYTICS') && (
-              <button
-                className="w-full text-left text-text-primary hover:bg-bg-card-hover transition-colors cursor-pointer py-2.5 px-3.5 text-sm"
-                onClick={() => {
-                  setIsProfileMenuOpen(false);
-                  router.push('/analytics');
-                }}
-              >
-                <span className="flex items-center gap-2"><MdBarChart className="text-lg" /> 소비 분석</span>
-              </button>
-            )}
-            {features?.includes('ANALYTICS') && (
-              <button
-                className="w-full text-left text-text-primary hover:bg-bg-card-hover transition-colors cursor-pointer py-2.5 px-3.5 text-sm"
-                onClick={() => {
-                  setIsProfileMenuOpen(false);
-                  router.push('/analytics/year');
-                }}
-              >
-                <span className="flex items-center gap-2"><MdEmojiEvents className="text-lg" /> 연말 결산</span>
-              </button>
-            )}
-            {features?.includes('ASSETS') && (
-              <button
-                className="w-full text-left text-text-primary hover:bg-bg-card-hover transition-colors cursor-pointer py-2.5 px-3.5 text-sm"
-                onClick={() => {
-                  setIsProfileMenuOpen(false);
-                  router.push('/accounts');
-                }}
-              >
-                <span className="flex items-center gap-2"><MdCreditCard className="text-lg" /> 계좌</span>
-              </button>
-            )}
-            {features?.includes('ASSETS') && (
-              <button
-                className="w-full text-left text-text-primary hover:bg-bg-card-hover transition-colors cursor-pointer py-2.5 px-3.5 text-sm"
-                onClick={() => {
-                  setIsProfileMenuOpen(false);
-                  router.push('/loans');
-                }}
-              >
-                <span className="flex items-center gap-2"><MdOutlineAccountBalance className="text-lg" /> 대출</span>
-              </button>
-            )}
-            {features?.includes('WISHLIST') && (
-              <button
-                className="w-full text-left text-text-primary hover:bg-bg-card-hover transition-colors cursor-pointer py-2.5 px-3.5 text-sm"
-                onClick={() => {
-                  setIsProfileMenuOpen(false);
-                  router.push('/wishlist');
-                }}
-              >
-                <span className="flex items-center gap-2"><MdChecklist className="text-lg" /> 위시리스트</span>
-              </button>
-            )}
+            {visibleSections(features).map((section) => (
+              <div key={section.title} className="border-t border-[var(--border)] py-1">
+                {section.items.map((item) => (
+                  <button
+                    key={item.href}
+                    className="w-full text-left text-text-primary hover:bg-bg-card-hover transition-colors cursor-pointer py-2 px-3.5 text-sm"
+                    onClick={() => {
+                      setIsProfileMenuOpen(false);
+                      router.push(item.href);
+                    }}
+                  >
+                    <span className="flex items-center gap-2"><item.icon className="text-lg" /> {item.label}</span>
+                  </button>
+                ))}
+              </div>
+            ))}
+            <div className="border-t border-[var(--border)]" />
             <button
               className="w-full text-left text-text-primary hover:bg-bg-card-hover transition-colors cursor-pointer py-2.5 px-3.5 text-sm"
               onClick={() => {

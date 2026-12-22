@@ -18,6 +18,7 @@ import {
   type AccountHistoryEntry,
   type CashOverview,
 } from './types';
+import { SummaryHero } from '@/components/common';
 
 const CARD = 'bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px]';
 const MUTED_BTN =
@@ -127,12 +128,12 @@ export default function AccountsTab() {
     const entries = history[account.id];
     const linkable = goals.filter((g) => g.accountId === null);
     return (
-      <li key={account.id} className="rounded-[14px] bg-bg-secondary">
+      <li key={account.id} className="flat-row rounded-[14px] bg-bg-secondary">
         <button
           type="button"
           onClick={() => toggle(account.id)}
           aria-expanded={expanded}
-          className="w-full min-h-11 flex items-start justify-between gap-3 p-4 text-left cursor-pointer"
+          className="w-full min-h-11 flex items-start justify-between gap-3 py-4 sm:px-4 text-left cursor-pointer"
         >
           <span className="min-w-0">
             <span className="flex items-center gap-2 flex-wrap">
@@ -157,7 +158,7 @@ export default function AccountsTab() {
         </button>
 
         {expanded && (
-          <div className="px-4 pb-4">
+          <div className="pb-4 sm:px-4">
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" onClick={() => setSheet({ type: 'balance', account })} className={MUTED_BTN}>
                 {account.isLiving ? '잔액 맞추기' : '잔액 갱신'}
@@ -180,7 +181,7 @@ export default function AccountsTab() {
                     {account.linkedGoals.map((g) => (
                       <li key={g.id} className="rounded-lg bg-bg-card px-3">
                         <div className="flex items-center justify-between gap-2 min-h-11">
-                          <span className="text-sm truncate">{g.name}</span>
+                          <span className="text-sm [overflow-wrap:anywhere]">{g.name}</span>
                           <button
                             type="button"
                             onClick={() => setConfirmUnlink(confirmUnlink === g.id ? null : g.id)}
@@ -251,7 +252,7 @@ export default function AccountsTab() {
                 <ul className="flex flex-col gap-1">
                   {entries.slice(0, 8).map((e) => (
                     <li key={`${e.type}-${e.id}`} className="flex items-baseline justify-between gap-3 text-xs">
-                      <span className="text-text-muted min-w-0 truncate">
+                      <span className="text-text-muted min-w-0 [overflow-wrap:anywhere]">
                         <span className="tabular-nums">{shortDate(e.date)}</span>{' '}
                         {e.type === 'balance'
                           ? account.isLiving && e.adjustment !== null && e.adjustment !== 0
@@ -290,55 +291,49 @@ export default function AccountsTab() {
 
   return (
     <div className="animate-[fadeIn_0.5s_ease-out]">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
-        <div className={`${CARD} p-4 sm:p-5`}>
-          <p className="text-xs sm:text-sm text-text-secondary mb-1.5">계좌 잔액 합계</p>
-          <p className="text-xl sm:text-3xl font-bold text-text-primary tabular-nums">{formatCurrency(total)}</p>
-          <p className="text-xs text-text-muted mt-1">계좌 {accounts.length}개 · 자산 현황에 포함됩니다</p>
-        </div>
-
-        <div className={`${CARD} p-4 sm:p-5`}>
-          <p className="text-xs sm:text-sm text-text-secondary mb-1.5">생활 계좌</p>
-          {living ? (
-            <>
-              <p className="text-xl sm:text-3xl font-bold text-text-primary tabular-nums">{formatCurrency(living.balance)}</p>
-              <p className={`text-xs mt-1 ${livingStale ? 'text-accent-yellow' : 'text-text-muted'}`}>
-                {livingDays === null ? '아직 맞춘 적 없습니다' : `${confirmedLabel(living.confirmedAt).replace(' 확인', '')} 맞춤`}
-                {living.lastAdjustment !== null && living.lastAdjustment !== 0 && ` · 보정 ${formatSignedCurrency(living.lastAdjustment)}`}
-                {' · 이후 내역 반영'}
+      <SummaryHero label="계좌 잔액 합계" value={formatCurrency(total)} sub={`계좌 ${accounts.length}개 · 자산 현황에 포함됩니다`}>
+        {/* 생활 계좌는 아래 목록 첫 줄에 있다. 여기엔 할 일이 있을 때만(등록·맞추기) */}
+        {living && (livingStale || (cash && cash.cashMonthEnd !== living.balance)) && (
+          <div className="mt-3 border-t border-[var(--border)] pt-3">
+            {cash && cash.cashMonthEnd !== living.balance && (
+              // 홈 '잔액'은 이번 달 말 기준이라 남은 날짜로 넣어 둔 예정 내역까지 반영된다
+              <p className="text-xs text-text-muted tabular-nums">
+                이번 달 예정 내역까지 반영하면 {living.name} 월말 {formatCurrency(cash.cashMonthEnd)} (홈 잔액)
               </p>
-              {cash && cash.cashMonthEnd !== living.balance && (
-                // 홈 '잔액'은 이번 달 말 기준이라 남은 날짜로 넣어 둔 예정 내역까지 반영된다
-                <p className="text-xs text-text-muted mt-1 tabular-nums">
-                  이번 달 예정 내역까지 반영하면 월말 {formatCurrency(cash.cashMonthEnd)} (홈 잔액)
+            )}
+            {livingStale && (
+              <>
+                <p className="text-xs text-accent-yellow">
+                  {livingDays === null
+                    ? `${living.name} 잔액을 아직 맞춘 적 없습니다`
+                    : `${living.name} 잔액을 맞춘 지 ${livingDays}일이 지났습니다`}
                 </p>
-              )}
-              {livingStale && (
                 <button
                   type="button"
                   onClick={() => setSheet({ type: 'balance', account: living })}
-                  className="mt-3 min-h-11 w-full rounded-[10px] border border-dashed border-[var(--border)] text-sm font-medium text-text-secondary hover:bg-bg-card-hover cursor-pointer"
+                  className="mt-2 min-h-11 w-full rounded-[10px] bg-accent-blue/15 text-sm font-medium text-accent-blue cursor-pointer sm:w-auto sm:px-6"
                 >
                   통장 잔액 맞추기
                 </button>
-              )}
-            </>
-          ) : (
-            <>
-              <p className="text-sm text-text-muted leading-relaxed">
-                월급 받고 카드값이 빠지는 통장을 등록하면, Moneger 잔액을 실제 통장 잔액에 맞출 수 있습니다.
-              </p>
-              <button
-                type="button"
-                onClick={() => setSheet({ type: 'form', account: null, presetLiving: true })}
-                className="mt-3 min-h-11 w-full rounded-[10px] border border-dashed border-[var(--border)] text-sm font-medium text-text-secondary hover:bg-bg-card-hover cursor-pointer"
-              >
-                생활 계좌 등록
-              </button>
-            </>
-          )}
-        </div>
-      </div>
+              </>
+            )}
+          </div>
+        )}
+        {!living && (
+          <div className="mt-3 border-t border-[var(--border)] pt-3">
+            <p className="text-sm text-text-muted leading-relaxed">
+              월급 받고 카드값이 빠지는 통장을 등록하면, Moneger 잔액을 실제 통장 잔액에 맞출 수 있습니다.
+            </p>
+            <button
+              type="button"
+              onClick={() => setSheet({ type: 'form', account: null, presetLiving: true })}
+              className="mt-2 min-h-11 w-full rounded-[10px] bg-accent-blue/15 text-sm font-medium text-accent-blue cursor-pointer sm:w-auto sm:px-6"
+            >
+              생활 계좌 등록
+            </button>
+          </div>
+        )}
+      </SummaryHero>
 
       <div className={`${CARD} p-4`}>
         <div className="flex items-center justify-between mb-4 gap-2">
@@ -373,7 +368,7 @@ export default function AccountsTab() {
             <br className="hidden sm:block" /> 잔액이 자산 현황에 들어갑니다.
           </p>
         ) : (
-          <ul className="flex flex-col gap-3">
+          <ul className="flat-list flex flex-col gap-3">
             {living && renderRow(living)}
             {storage.map(renderRow)}
           </ul>

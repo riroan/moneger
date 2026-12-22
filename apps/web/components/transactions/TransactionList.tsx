@@ -88,14 +88,14 @@ const TransactionList = forwardRef<HTMLDivElement, TransactionListProps>(
     // 날짜 헤더가 있는 경우
     if (showDateHeaders && groupedTransactions) {
       return (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-5">
           {groupedTransactions.map((group) => (
             <div key={group.date}>
-              <div className="flex items-baseline justify-between gap-3 mb-2 px-1 text-xs">
+              <div className="flex items-baseline justify-between gap-3 border-b border-[var(--border)] pb-2 text-xs">
                 <h3 className="font-semibold text-text-secondary">{formatDateHeader(group.date)}</h3>
                 <DayTotals transactions={group.transactions} />
               </div>
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col divide-y divide-[var(--border)]">
                 {group.transactions.map((tx) => (
                   <TransactionItem
                     key={tx.id}
@@ -122,7 +122,7 @@ const TransactionList = forwardRef<HTMLDivElement, TransactionListProps>(
     }
 
     return (
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col divide-y divide-[var(--border)]">
         {transactions.map((tx) => (
           <TransactionItem
             key={tx.id}

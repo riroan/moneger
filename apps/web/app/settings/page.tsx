@@ -3,7 +3,6 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
-import Image from 'next/image';
 import { useToast } from '@/contexts/ToastContext';
 import { useBodyScrollLock, usePlan } from '@/hooks';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -15,7 +14,9 @@ import {
   MdPerson,
 } from 'react-icons/md';
 import Footer from '@/components/layout/Footer';
-import ProfileMenu from '@/components/layout/ProfileMenu';
+import Header from '@/components/layout/Header';
+import BottomNav from '@/components/layout/BottomNav';
+import { useModalStore } from '@/stores';
 import { AccountTab, CategoryTab, BudgetTab } from '@/components/settings';
 import type { CategoryFormData } from '@/components/settings';
 
@@ -426,34 +427,15 @@ export default function SettingsPage() {
       <div className="gradient-orb orb-1" />
       <div className="gradient-orb orb-2" />
 
-      <div className="relative z-10 max-w-[1400px] mx-auto p-4">
-        {/* Header */}
-        <header className="animate-[fadeInUp_0.5s_ease-out] mb-6">
-          <div className="flex justify-between items-center">
-            <div
-              className="flex items-center gap-2 sm:gap-3 cursor-pointer"
-              onClick={() => router.push('/')}
-            >
-              <Image
-                src="/logo.svg"
-                alt="MONEGER"
-                width={48}
-                height={48}
-                className="w-10 h-10 sm:w-12 sm:h-12 rounded-[12px] sm:rounded-[14px] shadow-[0_8px_32px_var(--glow-mint)]"
-              />
-              <span className="hidden sm:block text-xl sm:text-2xl font-bold bg-gradient-to-br from-text-primary to-text-secondary bg-clip-text text-transparent tracking-tight">
-                MONEGER
-              </span>
-            </div>
-            <ProfileMenu
-              userName={userName}
-              userEmail={userEmail}
-              plan={plan}
-              features={features}
-              onLogout={handleLogout}
-            />
-          </div>
-        </header>
+      <div className="relative z-10 max-w-[1400px] mx-auto p-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:pb-4">
+        <Header
+          userName={userName}
+          userEmail={userEmail}
+          onLogout={handleLogout}
+          showDatePicker={false}
+          plan={plan}
+          features={features}
+        />
 
         {/* Main Content with Sidebar */}
         <div className="flex flex-col md:flex-row gap-4 md:gap-8">
@@ -572,6 +554,19 @@ export default function SettingsPage() {
 
         <Footer />
       </div>
+
+      <BottomNav
+        features={features}
+        plan={plan}
+        userName={userName}
+        userEmail={userEmail}
+        // 내역 추가 시트는 MainLayout에 있다 — 홈으로 가면서 연다
+        onAdd={() => {
+          useModalStore.getState().openTransactionModal();
+          router.push('/');
+        }}
+        onLogout={handleLogout}
+      />
 
       {/* Category Form Modal */}
       <CategoryFormModal

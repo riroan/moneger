@@ -8,6 +8,8 @@ import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { useAppStore } from '@/stores';
 import { getGoalIcon } from '@/components/savings/constants';
 import type { YearReviewCategory, YearReviewResult } from '@/lib/services/year-review.service';
+import { MdChevronLeft } from 'react-icons/md';
+import { MdChevronRight } from 'react-icons/md';
 
 const COLOR_INCOME = 'var(--accent-mint)';
 const COLOR_EXPENSE = 'var(--accent-coral)';
@@ -66,7 +68,7 @@ function CategoryRow({ category, showYoY }: { category: YearReviewCategory; show
       <div className="flex items-center justify-between gap-3">
         <span className="flex min-w-0 items-center gap-2 text-sm text-text-primary">
           <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />
-          <span className="truncate">{category.name}</span>
+          <span className="[overflow-wrap:anywhere]">{category.name}</span>
           <span className="shrink-0 text-xs tabular-nums text-text-muted">{category.share.toFixed(1)}%</span>
         </span>
         <span className="shrink-0 text-sm font-semibold tabular-nums text-text-primary">
@@ -121,7 +123,7 @@ function Highlight({ label, value, sub }: { label: string; value: string; sub?: 
       <span className="shrink-0 text-sm text-text-secondary">{label}</span>
       <span className="min-w-0 text-right">
         <span className="block text-sm font-semibold tabular-nums text-text-primary">{value}</span>
-        {sub && <span className="block truncate text-xs text-text-muted">{sub}</span>}
+        {sub && <span className="block [overflow-wrap:anywhere] text-xs text-text-muted">{sub}</span>}
       </span>
     </li>
   );
@@ -193,7 +195,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
     <div className="space-y-4 animate-[fadeIn_0.5s_ease-out]">
       {/* 모바일은 두 줄: 제목 / 이동 컨트롤. 한 줄에 몰면 글자가 큰 기기에서 제목이 잘린다 */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
+        <div className="hidden sm:flex items-center gap-3">
           <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-bg-card text-accent-yellow">
             <MdEmojiEvents className="text-2xl" />
           </span>
@@ -211,7 +213,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
           </Link>
           <div className="flex flex-1 items-center justify-between rounded-xl border border-[var(--border)] bg-bg-card px-1 sm:flex-none">
             <button className={NAV_BTN} aria-label="이전 해" onClick={() => setYear((y) => y - 1)}>
-              ◀
+              <MdChevronLeft aria-hidden className="text-2xl" />
             </button>
             <span className="min-w-[64px] text-center text-sm font-semibold tabular-nums text-text-secondary sm:min-w-[80px] sm:text-base">
               {year}년
@@ -222,7 +224,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
               disabled={year >= thisYear}
               onClick={() => setYear((y) => y + 1)}
             >
-              ▶
+              <MdChevronRight aria-hidden className="text-2xl" />
             </button>
           </div>
         </div>
@@ -254,7 +256,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="min-w-0">
                 <div className="text-sm text-text-muted">총 수입</div>
-                <div className="mt-1 truncate text-2xl font-bold tabular-nums text-accent-mint sm:text-3xl">
+                <div className="mt-1 whitespace-nowrap text-2xl font-bold tabular-nums text-accent-mint sm:text-3xl">
                   {formatCurrency(data.totals.income)}
                 </div>
                 <div className="mt-1">
@@ -263,7 +265,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
               </div>
               <div className="min-w-0">
                 <div className="text-sm text-text-muted">총 지출</div>
-                <div className="mt-1 truncate text-2xl font-bold tabular-nums text-accent-coral sm:text-3xl">
+                <div className="mt-1 whitespace-nowrap text-2xl font-bold tabular-nums text-accent-coral sm:text-3xl">
                   {formatCurrency(data.totals.expense)}
                 </div>
                 <div className="mt-1">
@@ -451,7 +453,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
                         <li key={goal.id} className="flex items-center justify-between gap-3 py-2.5">
                           <span className="flex min-w-0 items-center gap-2 text-sm text-text-primary">
                             <Icon className="shrink-0 text-base text-accent-blue" />
-                            <span className="truncate">{goal.name}</span>
+                            <span className="[overflow-wrap:anywhere]">{goal.name}</span>
                           </span>
                           <span className="shrink-0 text-sm font-semibold tabular-nums text-accent-blue">
                             {formatCurrency(goal.amount)}

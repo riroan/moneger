@@ -8,6 +8,7 @@ import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { WISHLIST_LIMITS } from '@/lib/constants';
 import { daysUntilReady, findDropHint } from '@/lib/utils/wishlist';
 import type { WishlistItem } from './types';
+import { SummaryHero } from '@/components/common';
 
 const WishlistFormModal = dynamic(() => import('./WishlistFormModal'), { ssr: false });
 const WishlistItemSheet = dynamic(() => import('./WishlistItemSheet'), { ssr: false });
@@ -78,64 +79,32 @@ export default function WishlistTab() {
 
   return (
     <div className="animate-[fadeIn_0.5s_ease-out]">
-      {/* 상단 요약 카드 */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-4">
-        {/* 구매 후 예상 잔액 */}
-        <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4 sm:p-5">
-          <p className="text-xs sm:text-sm text-text-secondary mb-1.5">구매 후 예상 잔액</p>
-          {baseline?.hasDailyBalance ? (
-            <>
-              <p
-                className={`text-xl sm:text-3xl font-bold tabular-nums ${
-                  projected >= 0 ? 'text-accent-mint' : 'text-accent-coral'
-                }`}
-              >
-                {formatSignedCurrency(projected)}
-              </p>
-              <p className="text-xs text-text-muted tabular-nums mt-1">
-                고정비 제외 가용액 {formatCurrency(disposable)}에서{' '}
-                {formatSignedCurrency(-selectedTotal)}
-              </p>
-            </>
-          ) : (
-            <p className="text-sm text-text-muted">거래를 먼저 기록하면 가용액을 계산합니다</p>
-          )}
-        </div>
-
-        {/* 선택 합계 */}
-        <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4 sm:p-5">
-          <p className="text-xs sm:text-sm text-text-secondary mb-1.5">
-            선택 {selectedItems.length}건 합계
-          </p>
-          {/* 0건은 지출이 아니라 "아직 안 골랐다"는 중립 상태라 coral을 쓰지 않는다 */}
-          <p
-            className={`text-xl sm:text-3xl font-bold tabular-nums ${
-              selectedTotal > 0 ? 'text-accent-coral' : 'text-text-muted'
-            }`}
-          >
-            {formatSignedCurrency(-selectedTotal)}
-          </p>
-          {/* 힌트는 가용액이 있을 때만 — 없으면 disposable 0이라 "빼면 ₩0"이라는 가짜 힌트가 된다 */}
-          <p className="text-xs text-text-muted tabular-nums mt-1">
-            {baseline?.hasDailyBalance && dropHint
+      <SummaryHero
+        label="구매 후 예상 잔액"
+        value={baseline?.hasDailyBalance ? formatSignedCurrency(projected) : '-'}
+        valueTone={!baseline?.hasDailyBalance ? 'text-text-muted' : projected >= 0 ? 'text-accent-mint' : 'text-accent-coral'}
+        sub={
+          !baseline?.hasDailyBalance
+            ? '거래를 먼저 기록하면 가용액을 계산합니다'
+            : dropHint
               ? `${dropHint.name} 하나만 빼면 ${formatSignedCurrency(projected + dropHint.amount)}`
-              : '체크한 항목이 여기 더해집니다'}
-          </p>
-        </div>
-
-        {/* 담아뒀다 안 산 금액 */}
-        {stats && stats.buyRate !== null && (
-          <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4 sm:p-5">
-            <p className="text-xs sm:text-sm text-text-secondary mb-1.5">담아뒀다 안 산 금액</p>
-            <p className="text-xl sm:text-3xl font-bold text-accent-mint tabular-nums">
-              {formatCurrency(stats.skippedTotal)}
-            </p>
-            <p className="text-xs text-text-muted tabular-nums mt-1">
-              금액 기준 구매율 {Math.round(stats.buyRate * 100)}%
-            </p>
-          </div>
-        )}
-      </div>
+              : selectedItems.length === 0
+                ? '사고 싶은 것을 체크하면 여기서 바로 빼 봅니다'
+                : undefined
+        }
+        stats={[
+          ...(baseline?.hasDailyBalance ? [{ label: '고정비 뺀 가용액', value: formatCurrency(disposable) }] : []),
+          {
+            label: `선택 ${selectedItems.length}건`,
+            value: formatSignedCurrency(-selectedTotal),
+            // 0건은 지출이 아니라 '아직 안 골랐다'는 중립 상태
+            tone: selectedTotal > 0 ? 'text-accent-coral' : 'text-text-muted',
+          },
+          ...(stats && stats.buyRate !== null
+            ? [{ label: '담아뒀다 안 산 금액', value: formatCurrency(stats.skippedTotal), tone: 'text-accent-mint' }]
+            : []),
+        ]}
+      />
 
       {/* 목록 */}
       <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
@@ -164,14 +133,14 @@ export default function WishlistTab() {
             사고 싶은 것을 담아두면 여기서 잔액을 미리 계산해봅니다.
           </p>
         ) : (
-          <div className="flex flex-col gap-3">
+          <div className="flat-list flex flex-col gap-3">
             {items.map((item) => {
               const isSelected = selectedIds.has(item.id);
               const remainingDays = daysUntilReady(item.readyAt);
               return (
                 <div
                   key={item.id}
-                  className={`rounded-[14px] transition-colors p-4 ${
+                  className={`flat-row rounded-[14px] transition-colors p-4 ${
                     isSelected
                       ? 'bg-accent-blue/10'
                       : 'bg-bg-secondary hover:bg-bg-card-hover'
@@ -194,7 +163,7 @@ export default function WishlistTab() {
                       className="flex-1 min-w-0 min-h-11 flex items-center gap-3 text-left cursor-pointer"
                     >
                       <span className="flex-1 min-w-0 flex items-center gap-2 flex-wrap">
-                        <span className="text-sm sm:text-base font-medium break-words line-clamp-2 min-w-0">
+                        <span className="text-sm sm:text-base font-medium [overflow-wrap:anywhere] min-w-0">
                           {item.name}
                         </span>
                         <span

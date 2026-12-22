@@ -71,7 +71,7 @@ function GroupsCard({ userId, onViewAll }: GroupsCardProps) {
                   className="shrink-0"
                   style={{ color: group.color || 'var(--accent-purple)' }}
                 />
-                <span className="flex-1 min-w-0 truncate">{group.name}</span>
+                <span className="flex-1 min-w-0 [overflow-wrap:anywhere]">{group.name}</span>
                 <span className="shrink-0 font-medium tabular-nums">
                   <span className="mr-px">₩</span>{formatNumber(group.totalExpense)}
                 </span>

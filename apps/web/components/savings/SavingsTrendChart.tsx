@@ -85,6 +85,17 @@ export default function SavingsTrendChart({ userId }: SavingsTrendChartProps) {
     );
   }
 
+  // 한 달치로는 추세가 없다. 막대 하나가 카드를 꽉 채우는 대신 숫자로
+  if (data.length === 1) {
+    return (
+      <p className="py-2 text-sm text-text-muted">
+        {Number(data[0].month.split('-')[1])}월 저축 <span className="font-semibold text-text-primary tabular-nums">₩{formatNumber(data[0].amount)}</span>
+        <br />
+        다음 달부터 추세를 보여줍니다.
+      </p>
+    );
+  }
+
   const chartData = data.map((d) => ({
     ...d,
     label: formatMonth(d.month),

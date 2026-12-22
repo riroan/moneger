@@ -3,8 +3,7 @@
 import { memo } from 'react';
 import { formatNumber } from '@/utils/formatters';
 import { CurrencyDisplay } from '@/components/transactions/TransactionItem';
-import { MdToday, MdSavings } from 'react-icons/md';
-import { FaMoneyBillWave, FaCreditCard } from 'react-icons/fa';
+import { MdToday } from 'react-icons/md';
 
 interface TodaySummary {
   date: string;
@@ -51,110 +50,48 @@ function TodaySummaryCard({ data, isLoading, onAdd }: TodaySummaryCardProps) {
   }
 
   const { month, day, dayOfWeek, expense, income, savings } = data;
-  const hasExpense = expense.count > 0;
-  const hasIncome = income.count > 0;
-  const hasSavings = savings.count > 0;
+  const rows = [
+    { label: '수입', ...income, tone: 'text-accent-mint' },
+    { label: '지출', ...expense, tone: 'text-accent-coral' },
+    { label: '저축', ...savings, tone: 'text-accent-blue' },
+  ].filter((row) => row.count > 0);
 
   return (
     <div
       className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-[fadeIn_0.6s_ease-out] p-4"
     >
-      {/* 날짜 헤더 */}
-      <div className="flex items-center gap-2 mb-3">
-        <MdToday className="text-lg sm:text-xl text-accent-yellow" />
-        <span className="text-sm sm:text-base font-semibold text-text-primary">
-          오늘 ({month}월 {day}일 {DAY_NAMES[dayOfWeek]})
-        </span>
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <h2 className="flex items-center gap-2 text-base sm:text-lg font-semibold text-text-primary">
+          <MdToday className="text-lg sm:text-xl text-accent-yellow" aria-hidden />
+          오늘 <span className="text-sm font-normal text-text-muted">{month}월 {day}일 {DAY_NAMES[dayOfWeek]}</span>
+        </h2>
+        {rows.length === 0 && onAdd && (
+          <button
+            type="button"
+            onClick={onAdd}
+            className="min-h-11 shrink-0 rounded-[10px] bg-accent-mint/15 px-3.5 text-sm font-medium text-accent-mint cursor-pointer hover:opacity-80"
+          >
+            + 내역 추가
+          </button>
+        )}
       </div>
 
-      {/* 수입/지출/저축 정보 */}
-      <div className="flex flex-col gap-2">
-        {/* 수입 */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <FaMoneyBillWave className="text-base sm:text-lg text-accent-mint" />
-            <span className="text-xs sm:text-sm text-text-secondary">수입</span>
-          </div>
-          <div className="text-right">
-            {hasIncome ? (
-              <>
-                <span className="text-base sm:text-lg font-bold text-accent-mint">
-                  <CurrencyDisplay amount={`₩${formatNumber(income.total)}`} />
-                </span>
-                <span className="text-xs text-text-muted ml-1.5">
-                  ({income.count}건)
-                </span>
-              </>
-            ) : (
-              <span className="text-sm sm:text-base text-text-muted">-</span>
-            )}
-          </div>
-        </div>
-
-        {/* 지출 */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <FaCreditCard className="text-base sm:text-lg text-accent-coral" />
-            <span className="text-xs sm:text-sm text-text-secondary">지출</span>
-          </div>
-          <div className="text-right">
-            {hasExpense ? (
-              <>
-                <span className="text-base sm:text-lg font-bold text-accent-coral">
-                  <CurrencyDisplay amount={`₩${formatNumber(expense.total)}`} />
-                </span>
-                <span className="text-xs text-text-muted ml-1.5">
-                  ({expense.count}건)
-                </span>
-              </>
-            ) : (
-              <span className="text-sm sm:text-base text-text-muted">-</span>
-            )}
-          </div>
-        </div>
-
-        {/* 저축 */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <MdSavings className="text-base sm:text-lg text-accent-blue" />
-            <span className="text-xs sm:text-sm text-text-secondary">저축</span>
-          </div>
-          <div className="text-right">
-            {hasSavings ? (
-              <>
-                <span className="text-base sm:text-lg font-bold text-accent-blue">
-                  <CurrencyDisplay amount={`₩${formatNumber(savings.total)}`} />
-                </span>
-                <span className="text-xs text-text-muted ml-1.5">
-                  ({savings.count}건)
-                </span>
-              </>
-            ) : (
-              <span className="text-sm sm:text-base text-text-muted">-</span>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* 거래 없음 메시지 */}
-      {!hasExpense && !hasIncome && !hasSavings && (
-        <div className="text-center text-text-muted text-xs sm:text-sm mt-2">
-          오늘 거래 내역이 없습니다
-          {onAdd ? (
-            <button
-              type="button"
-              onClick={onAdd}
-              className="mt-2 flex w-full min-h-11 cursor-pointer items-center justify-center rounded-[10px] border border-dashed border-[var(--border)] text-sm font-medium text-text-secondary transition-colors hover:bg-bg-card-hover"
-            >
-              + 오늘 내역 추가
-            </button>
-          ) : (
-            <>
-              <br />
-              <span className="text-xs">+ 버튼으로 내역을 추가해보세요</span>
-            </>
-          )}
-        </div>
+      {rows.length === 0 ? (
+        <p className="text-sm text-text-muted">오늘 거래 내역이 없습니다</p>
+      ) : (
+        // 있는 것만 — 0건인 줄에 '-'를 늘어놓지 않는다
+        <dl className="mt-1 flex flex-col gap-2">
+          {rows.map((row) => (
+            <div key={row.label} className="flex items-baseline justify-between gap-3">
+              <dt className="text-sm text-text-secondary">
+                {row.label} <span className="text-xs text-text-muted">{row.count}건</span>
+              </dt>
+              <dd className={`text-base sm:text-lg font-bold ${row.tone}`}>
+                <CurrencyDisplay amount={`₩${formatNumber(row.total)}`} />
+              </dd>
+            </div>
+          ))}
+        </dl>
       )}
     </div>
   );

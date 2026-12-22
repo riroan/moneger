@@ -1,0 +1,91 @@
+import type { IconType } from 'react-icons';
+import {
+  MdAccountBalanceWallet,
+  MdBarChart,
+  MdChecklist,
+  MdCompareArrows,
+  MdCreditCard,
+  MdEmojiEvents,
+  MdEventRepeat,
+  MdFolder,
+  MdOutlineAccountBalance,
+  MdReceiptLong,
+  MdSavings,
+  MdShowChart,
+} from 'react-icons/md';
+import type { Feature } from '@/lib/entitlements';
+
+export interface NavItem {
+  href: string;
+  label: string;
+  icon: IconType;
+  feature?: Feature;
+}
+
+/**
+ * 앱의 모든 화면 목록 — 모바일 '전체' 시트와 데스크톱 프로필 메뉴가 같이 쓴다.
+ * 화면을 새로 만들면 여기 한 곳에만 더한다(전에는 메뉴에 없는 화면이 넷이었다: 내역·저축·고정비·그룹).
+ */
+export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
+  {
+    title: '쓰고 모으기',
+    items: [
+      { href: '/transactions', label: '전체 내역', icon: MdReceiptLong },
+      { href: '/recurring', label: '고정비', icon: MdEventRepeat, feature: 'RECURRING' },
+      { href: '/savings', label: '저축', icon: MdSavings, feature: 'SAVINGS' },
+      { href: '/groups', label: '그룹', icon: MdFolder, feature: 'GROUPS' },
+      { href: '/wishlist', label: '위시리스트', icon: MdChecklist, feature: 'WISHLIST' },
+    ],
+  },
+  {
+    title: '자산',
+    items: [
+      { href: '/assets', label: '자산 현황', icon: MdAccountBalanceWallet, feature: 'ASSETS' },
+      { href: '/accounts', label: '계좌', icon: MdCreditCard, feature: 'ASSETS' },
+      { href: '/investments', label: '증권', icon: MdShowChart, feature: 'BROKERAGE' },
+      { href: '/loans', label: '대출', icon: MdOutlineAccountBalance, feature: 'ASSETS' },
+    ],
+  },
+  {
+    title: '돌아보기',
+    items: [
+      { href: '/analytics', label: '소비 분석', icon: MdBarChart, feature: 'ANALYTICS' },
+      { href: '/analytics/year', label: '연말 결산', icon: MdEmojiEvents, feature: 'ANALYTICS' },
+      { href: '/assets/compare', label: '월 비교', icon: MdCompareArrows, feature: 'ASSETS' },
+    ],
+  },
+];
+
+export function visibleSections(features: Feature[] = []) {
+  return NAV_SECTIONS.map((section) => ({
+    ...section,
+    items: section.items.filter((item) => !item.feature || features.includes(item.feature)),
+  })).filter((section) => section.items.length > 0);
+}
+
+const PAGE_TITLES: Record<string, string> = {
+  '/': '홈',
+  '/transactions': '전체 내역',
+  '/analytics': '소비 분석',
+  '/analytics/year': '연말 결산',
+  '/groups': '그룹',
+  '/accounts': '계좌',
+  '/loans': '대출',
+  '/recurring': '고정비',
+  '/savings': '저축',
+  '/wishlist': '위시리스트',
+  '/assets': '자산 현황',
+  '/assets/year': '연간 자산',
+  '/assets/compare': '월 비교',
+  '/investments': '증권 자산',
+  '/settings': '설정',
+};
+
+/** 헤더 제목. 그룹 상세처럼 주소가 바뀌는 화면은 상위 이름으로 */
+export function pageTitle(pathname: string | null): string {
+  if (!pathname) return '';
+  return PAGE_TITLES[pathname] ?? (pathname.startsWith('/groups/') ? '그룹' : '');
+}
+
+/** 본문에 자기 h1이 있는 화면 — 데스크톱에선 헤더가 제목을 또 내지 않는다 */
+export const PAGES_WITH_OWN_H1 = ['/assets', '/assets/year', '/assets/compare', '/analytics/year', '/investments'];

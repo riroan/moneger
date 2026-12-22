@@ -7,6 +7,7 @@ import { MdOutlineAccountBalance } from 'react-icons/md';
 import { formatCurrency } from '@moneger/shared';
 import { dateOnly, daysUntilMaturity, formatRemaining } from '@/lib/utils/loan';
 import type { Loan } from './types';
+import { SummaryHero } from '@/components/common';
 
 const LoanFormModal = dynamic(() => import('./LoanFormModal'), { ssr: false });
 const LoanExtendModal = dynamic(() => import('./LoanExtendModal'), { ssr: false });
@@ -74,31 +75,22 @@ export default function LoansTab() {
 
   return (
     <div className="animate-[fadeIn_0.5s_ease-out]">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
-        <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4 sm:p-5">
-          <p className="text-xs sm:text-sm text-text-secondary mb-1.5">총 대출 잔액</p>
-          <p className="text-xl sm:text-3xl font-bold text-text-primary tabular-nums">
-            {formatCurrency(totalBalance)}
-          </p>
-          <p className="text-xs text-text-muted mt-1">대출 {loans.length}건 · 순자산 계산에서 차감됩니다</p>
-        </div>
-
-        <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4 sm:p-5">
-          <p className="text-xs sm:text-sm text-text-secondary mb-1.5">가장 가까운 만기</p>
-          {nearest ? (
-            <>
-              <p className="text-xl sm:text-3xl font-bold text-text-primary tabular-nums">
-                {maturityBadge(daysUntilMaturity(nearest.maturityDate)).text}
-              </p>
-              <p className="text-xs text-text-muted tabular-nums mt-1">
-                {nearest.name} · {dateOnly(nearest.maturityDate)}
-              </p>
-            </>
-          ) : (
-            <p className="text-sm text-text-muted">등록된 대출이 없습니다</p>
-          )}
-        </div>
-      </div>
+      <SummaryHero
+        label="총 대출 잔액"
+        value={formatCurrency(totalBalance)}
+        sub={loans.length > 0 ? `대출 ${loans.length}건 · 순자산 계산에서 차감됩니다` : '등록된 대출이 없습니다'}
+        stats={
+          nearest
+            ? [
+                {
+                  label: '가까운 만기',
+                  value: maturityBadge(daysUntilMaturity(nearest.maturityDate)).text,
+                  sub: <span className="whitespace-nowrap">{nearest.name.length <= 6 ? nearest.name : dateOnly(nearest.maturityDate)}</span>,
+                },
+              ]
+            : []
+        }
+      />
 
       <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
         <div className="flex items-center justify-between mb-4">
@@ -126,15 +118,15 @@ export default function LoansTab() {
             전세대출 같은 대출을 등록하면 만기와 연장 이력을 여기서 관리합니다.
           </p>
         ) : (
-          <div className="flex flex-col gap-3">
+          <div className="flat-list flex flex-col gap-3">
             {loans.map((loan) => {
               const badge = maturityBadge(daysUntilMaturity(loan.maturityDate));
               return (
-                <div key={loan.id} className="rounded-[14px] bg-bg-secondary p-4">
+                <div key={loan.id} className="flat-row rounded-[14px] bg-bg-secondary p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-sm sm:text-base font-medium break-words line-clamp-2">{loan.name}</span>
+                        <span className="text-sm sm:text-base font-medium [overflow-wrap:anywhere]">{loan.name}</span>
                         <span className={`text-xs px-1.5 py-0.5 rounded-full whitespace-nowrap ${badge.className}`}>
                           {badge.text}
                         </span>

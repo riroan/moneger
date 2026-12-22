@@ -10,6 +10,8 @@ import { RECURRING_EXPENSE_LIMITS } from '@/lib/constants';
 import { useModalStore } from '@/stores';
 import type { TransactionWithCategory } from '@/types';
 import ConfirmModal from '@/components/settings/ConfirmModal';
+import { SummaryHero } from '@/components/common';
+import { formatCurrency } from '@moneger/shared';
 
 const AddRecurringModal = dynamic(() => import('./AddRecurringModal'), { ssr: false });
 const EditRecurringModal = dynamic(() => import('./EditRecurringModal'), { ssr: false });
@@ -170,63 +172,24 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
   const totalMonthly = summary?.totalMonthly || 0;
   const activeCount = summary?.activeCount || 0;
   const processedThisMonth = summary?.processedThisMonth || 0;
+  const remainingTotal = summary?.remainingTotal || 0;
 
   return (
     <div className="animate-[fadeIn_0.5s_ease-out]">
-      {/* 상단 요약 카드 3개 */}
-      {/* 모바일 2열(월 고정비 | 남은 고정비) + 처리 현황은 아래 전체 폭 — 3장을 한 줄씩 쌓으면 첫 화면을 다 차지했다 */}
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 mb-4">
-        {/* 월 고정비 */}
-        <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4 sm:p-5">
-          <p className="text-xs sm:text-sm text-text-secondary mb-1.5">월 고정비</p>
-          <p className="text-lg min-[360px]:text-xl sm:text-3xl font-bold tabular-nums whitespace-nowrap text-accent-coral">
-            <span className="mr-0.5">₩</span>{formatNumber(totalMonthly)}
-          </p>
-          <p className="text-xs text-text-muted mt-1">
-            {activeCount}개 항목
-          </p>
-        </div>
-
-        {/* 이번 달 처리 현황 */}
-        <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4 sm:p-5 col-span-2 order-last sm:order-none sm:col-span-1">
-          <p className="text-xs sm:text-sm text-text-secondary mb-1.5">이번 달 처리 현황</p>
-          <p className="text-lg min-[360px]:text-xl sm:text-3xl font-bold tabular-nums whitespace-nowrap text-accent-blue">
-            {processedThisMonth}<span className="text-base sm:text-lg font-normal text-text-muted">건 처리됨</span>
-          </p>
-          <p className="text-xs text-text-muted mt-1">
-            {activeCount}건 중
-          </p>
-          <div className="w-full h-2 bg-bg-secondary rounded-full overflow-hidden mt-2">
-            <div
-              className={`h-full rounded-full transition-all duration-300 ${
-                activeCount > 0 && processedThisMonth >= activeCount
-                  ? 'bg-accent-mint'
-                  : 'bg-gradient-to-r from-accent-coral to-accent-yellow'
-              }`}
-              style={{ width: `${activeCount > 0 ? Math.min(Math.round((processedThisMonth / activeCount) * 100), 100) : 0}%` }}
-            />
-          </div>
-        </div>
-
-        {/* 남은 고정비 */}
-        <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] sm:col-span-2 lg:col-span-1 p-4 sm:p-5">
-          <p className="text-xs sm:text-sm text-text-secondary mb-1.5">남은 고정비</p>
-          {activeCount === 0 ? (
-            <p className="text-lg min-[360px]:text-xl sm:text-3xl font-bold text-text-muted">-</p>
-          ) : (summary?.remainingTotal ?? 0) === 0 ? (
-            <p className="text-lg min-[360px]:text-xl sm:text-3xl font-bold tabular-nums whitespace-nowrap text-accent-mint">
-              모두 처리!
-            </p>
-          ) : (
-            <p className="text-lg min-[360px]:text-xl sm:text-3xl font-bold tabular-nums whitespace-nowrap text-text-primary">
-              <span className="mr-0.5">₩</span>{formatNumber(summary?.remainingTotal ?? 0)}
-            </p>
-          )}
-          <p className="text-xs text-text-muted mt-1">
-            {activeCount === 0 ? '등록된 고정비가 없습니다' : '이번 달 미처리 금액'}
-          </p>
-        </div>
-      </div>
+      <SummaryHero
+        label="이번 달 남은 고정비"
+        value={activeCount === 0 ? '-' : formatCurrency(remainingTotal)}
+        valueTone={activeCount > 0 && remainingTotal === 0 ? 'text-accent-mint' : 'text-text-primary'}
+        progress={activeCount > 0 ? (processedThisMonth / activeCount) * 100 : undefined}
+        sub={
+          activeCount === 0
+            ? '등록된 고정비가 없습니다'
+            : remainingTotal === 0
+              ? '이번 달 고정비가 모두 나갔습니다'
+              : `${activeCount}건 중 ${processedThisMonth}건 나갔습니다`
+        }
+        stats={activeCount > 0 ? [{ label: '매월 나가는 돈', value: formatCurrency(totalMonthly), tone: 'text-accent-coral' }] : []}
+      />
 
       {/* 하단 2칸럼 — 저축 페이지와 동일한 구조 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -248,11 +211,11 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
           {isLoading ? (
             <div className="text-center text-text-muted py-8 text-sm">로딩 중...</div>
           ) : expenses.length > 0 ? (
-            <div className="flex flex-col gap-3">
+            <div className="flat-list flex flex-col gap-3">
               {sortedExpenses.map((expense) => (
                 <div
                   key={expense.id}
-                  className={`bg-bg-secondary hover:bg-bg-card-hover rounded-[14px] transition-colors p-4 ${
+                  className={`flat-row bg-bg-secondary hover:bg-bg-card-hover rounded-[14px] transition-colors p-4 ${
                     !expense.isActive ? 'opacity-50' : ''
                   }`}
                 >
@@ -269,7 +232,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <p className="text-sm sm:text-base font-medium truncate">{expense.description}</p>
+                        <p className="text-sm sm:text-base font-medium [overflow-wrap:anywhere]">{expense.description}</p>
                         {expense.category && (
                           // 카테고리 색을 글자에 쓰면 라이트 모드에서 노랑·민트가 거의 안 보인다 — 색은 점으로, 글자는 토큰으로
                           <span className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-full whitespace-nowrap bg-bg-card text-text-secondary">
@@ -528,15 +491,15 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                   </div>
 
                   {/* Item List */}
-                  <div className="flex flex-col gap-2">
+                  <div className="flat-list flex flex-col gap-2">
                     {activeExpenses.map((e, i) => {
                       const pct = itemTotal > 0 ? Math.round((e.amount / itemTotal) * 100) : 0;
                       const color = itemColor(i);
                       return (
                         <div
                           key={e.id}
-                          className={`flex items-center justify-between rounded-[12px] p-3 transition-all cursor-pointer ${
-                            hoveredIndex === i ? 'bg-bg-card-hover translate-x-1' : 'bg-bg-secondary hover:bg-bg-card-hover hover:translate-x-1'
+                          className={`flat-row flex items-center justify-between rounded-[12px] p-3 transition-all ${
+                            hoveredIndex === i ? 'bg-bg-card-hover sm:translate-x-1' : 'bg-bg-secondary hover:bg-bg-card-hover'
                           }`}
                           onMouseEnter={() => setHoveredIndex(i)}
                           onMouseLeave={() => setHoveredIndex(null)}
@@ -547,7 +510,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                               style={{ backgroundColor: color }}
                             />
                             <div className="min-w-0">
-                              <p className="text-sm font-medium truncate">{e.description}</p>
+                              <p className="text-sm font-medium [overflow-wrap:anywhere]">{e.description}</p>
                               <p className="text-xs text-text-muted">₩{formatNumber(e.amount)}/월</p>
                             </div>
                           </div>
@@ -563,8 +526,8 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
             })()}
           </div>
 
-          {/* 다가오는 지출 일정 */}
-          <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
+          {/* 다가오는 지출 일정 — 모바일은 위 목록이 이미 결제일순이라 되풀이하지 않는다 */}
+          <div className="hidden sm:block bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2">
                 <MdSchedule className="text-lg sm:text-xl text-accent-blue" /> 다가오는 지출
@@ -612,7 +575,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                         }`}>
                           {expense.daysLeft < 0 ? `${-expense.daysLeft}일 지남` : expense.daysLeft === 0 ? '오늘' : `${expense.daysLeft}일 후`}
                         </div>
-                        <p className="text-sm font-medium truncate">{expense.description}</p>
+                        <p className="text-sm font-medium [overflow-wrap:anywhere]">{expense.description}</p>
                       </div>
                       <p className="text-sm font-semibold text-accent-coral whitespace-nowrap ml-2 shrink-0 tabular-nums">
                         ₩{formatNumber(expense.amount)}

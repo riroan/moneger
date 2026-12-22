@@ -46,7 +46,7 @@ describe('TodaySummaryCard', () => {
 
     expect(screen.getByText('지출')).toBeInTheDocument();
     expect(screen.getByText('30,000')).toBeInTheDocument();
-    expect(screen.getByText('(2건)')).toBeInTheDocument();
+    expect(screen.getByText('2건')).toBeInTheDocument();
   });
 
   it('should display savings data', () => {
@@ -60,33 +60,16 @@ describe('TodaySummaryCard', () => {
     render(<TodaySummaryCard data={mockData} isLoading={false} />);
 
     // income and savings both have 1 count
-    const oneCountElements = screen.getAllByText('(1건)');
+    const oneCountElements = screen.getAllByText('1건');
     expect(oneCountElements.length).toBe(2);
   });
 
-  it('should show dash for zero income', () => {
-    const dataWithNoIncome = {
-      ...mockData,
-      income: { total: 0, count: 0 },
-    };
+  it('0건인 종류는 줄을 내지 않는다', () => {
+    render(<TodaySummaryCard data={{ ...mockData, income: { total: 0, count: 0 } }} isLoading={false} />);
 
-    render(<TodaySummaryCard data={dataWithNoIncome} isLoading={false} />);
-
-    // Should show "-" for income
-    const dashes = screen.getAllByText('-');
-    expect(dashes.length).toBeGreaterThan(0);
-  });
-
-  it('should show dash for zero expense', () => {
-    const dataWithNoExpense = {
-      ...mockData,
-      expense: { total: 0, count: 0 },
-    };
-
-    render(<TodaySummaryCard data={dataWithNoExpense} isLoading={false} />);
-
-    const dashes = screen.getAllByText('-');
-    expect(dashes.length).toBeGreaterThan(0);
+    expect(screen.queryByText('수입')).not.toBeInTheDocument();
+    expect(screen.queryByText('-')).not.toBeInTheDocument();
+    expect(screen.getByText('지출')).toBeInTheDocument();
   });
 
   it('should show no transactions message when all are zero', () => {
@@ -111,17 +94,17 @@ describe('TodaySummaryCard', () => {
       savings: { total: 0, count: 0 },
     };
     render(<TodaySummaryCard data={emptyData} isLoading={false} onAdd={onAdd} />);
-    fireEvent.click(screen.getByRole('button', { name: '+ 오늘 내역 추가' }));
+    fireEvent.click(screen.getByRole('button', { name: '+ 내역 추가' }));
     expect(onAdd).toHaveBeenCalled();
   });
 
   it('should display correct day of week', () => {
     const sundayData = { ...mockData, dayOfWeek: 0 };
     const { rerender } = render(<TodaySummaryCard data={sundayData} isLoading={false} />);
-    expect(screen.getByText(/일\)/)).toBeInTheDocument();
+    expect(screen.getByText(/15일 일/)).toBeInTheDocument();
 
     const saturdayData = { ...mockData, dayOfWeek: 6 };
     rerender(<TodaySummaryCard data={saturdayData} isLoading={false} />);
-    expect(screen.getByText(/토\)/)).toBeInTheDocument();
+    expect(screen.getByText(/15일 토/)).toBeInTheDocument();
   });
 });

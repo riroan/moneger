@@ -47,7 +47,7 @@ function RecurringAlertBanner() {
       aria-live="polite"
       className="bg-accent-coral/10 border border-accent-coral/20 rounded-[12px] px-4 py-3 mb-4 animate-[fadeIn_0.3s_ease-out]"
     >
-      <div className="flex items-start justify-between">
+      <div className="flex items-center justify-between">
         <div className="flex items-start gap-2 min-w-0">
           <MdNotificationsActive className="text-accent-coral text-lg mt-0.5 shrink-0" />
           <div className="min-w-0">
@@ -59,12 +59,11 @@ function RecurringAlertBanner() {
               const todayOnly = new Date(today.getFullYear(), today.getMonth(), today.getDate());
               const diffDays = Math.round((dueDateOnly.getTime() - todayOnly.getTime()) / (1000 * 60 * 60 * 24));
               return (
-                <p key={alert.id} className="text-xs sm:text-sm text-text-secondary truncate">
-                  {alert.description} ₩{formatNumber(alert.amount)} 지출이{' '}
-                  <span className="text-accent-coral font-medium">
+                <p key={alert.id} className="text-sm text-text-secondary">
+                  <span className="text-accent-coral font-medium whitespace-nowrap">
                     {diffDays <= 0 ? '오늘' : `${diffDays}일 후`}
-                  </span>
-                  입니다
+                  </span>{' '}
+                  {alert.description} <span className="whitespace-nowrap">₩{formatNumber(alert.amount)}</span>
                 </p>
               );
             })}

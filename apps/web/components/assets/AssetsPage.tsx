@@ -8,7 +8,6 @@ import {
   MdAccountBalanceWallet,
   MdAutoAwesome,
   MdCalendarMonth,
-  MdCalendarToday,
   MdCheckCircle,
   MdCompareArrows,
   MdEdit,
@@ -20,6 +19,8 @@ import {
   MdShowChart,
   MdSouthEast,
   MdTrendingUp,
+  MdChevronLeft,
+  MdChevronRight,
 } from 'react-icons/md';
 import { FaPiggyBank } from 'react-icons/fa';
 import { usePlan } from '@/hooks';
@@ -871,7 +872,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
     <div className="space-y-6 animate-[fadeIn_0.4s_ease-out]">
       {/* 모바일은 두 줄: 제목 / 이동 컨트롤. 한 줄에 몰면 좁은 화면(확대 보기 375px)에서 제목이 '자산 …'으로 잘린다 */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
+        <div className="hidden sm:flex items-center gap-3">
           <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-bg-card text-text-secondary">
             <MdAccountBalanceWallet className="text-2xl" />
           </span>
@@ -893,7 +894,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
               aria-label="이전 달"
               onClick={() => setMonth((value) => moveMonth(value, -1))}
             >
-              ◀
+              <MdChevronLeft aria-hidden className="text-2xl" />
             </button>
             <span className="min-w-[76px] sm:min-w-[120px] text-center text-sm font-semibold text-text-secondary sm:text-base">
               {fullMonthLabel(month)}
@@ -904,7 +905,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
               disabled={month >= currentMonthKey()}
               onClick={() => setMonth((value) => moveMonth(value, 1))}
             >
-              ▶
+              <MdChevronRight aria-hidden className="text-2xl" />
             </button>
           </div>
         </div>
@@ -915,6 +916,78 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           {error}
         </div>
       )}
+
+      <div className="grid gap-4 lg:grid-cols-[1.05fr_0.95fr]">
+        <section className={CARD}>
+          <div className="text-sm text-text-secondary">총 자산</div>
+          <div
+            className={`mt-1 tabular-nums font-bold leading-tight tracking-tight whitespace-nowrap text-text-primary sm:text-5xl ${
+              money(current.totalAssetKrw).length >= 13 ? 'text-3xl' : 'text-4xl'
+            }`}
+          >
+            {money(current.totalAssetKrw)}
+          </div>
+          <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-sm">
+            {current.totalMomDelta != null ? (
+              <>
+                <span className="text-text-muted">지난달보다</span>
+                <span className={`font-semibold tabular-nums whitespace-nowrap ${signedAmountClass(current.totalMomDelta)}`}>
+                  {formatSignedCurrency(current.totalMomDelta)}
+                </span>
+                <span className="text-text-muted">({percent(current.totalMomPercent)})</span>
+              </>
+            ) : (
+              <span className="text-sm text-text-muted">전월 스냅샷 대기 중</span>
+            )}
+          </div>
+          {current.liabilityKrw > 0 && (
+            <dl className="mt-4 border-t border-[var(--border)] pt-2 text-sm tabular-nums sm:max-w-sm">
+              <div className="flex justify-between gap-3 py-1">
+                <dt className="text-text-muted">부채</dt>
+                <dd className="font-semibold text-text-secondary">{formatSignedCurrency(-current.liabilityKrw)}</dd>
+              </div>
+              <div className="flex justify-between gap-3 py-1">
+                <dt className="text-text-muted">순자산</dt>
+                <dd className="font-semibold">{money(current.totalAssetKrw - current.liabilityKrw)}</dd>
+              </div>
+            </dl>
+          )}
+        </section>
+
+        <section className={CARD}>
+          <h2 className="text-base font-semibold text-text-muted">자산 구성비</h2>
+          <div className="mt-4 h-5 overflow-hidden rounded-full bg-bg-primary">
+            <div className="flex h-full w-full">
+              {comp.map((item) => (
+                <div
+                  key={item.key}
+                  className="border-r border-bg-card last:border-r-0"
+                  style={{ width: `${item.ratio}%`, backgroundColor: item.color }}
+                  title={`${item.label} ${item.ratio}%`}
+                />
+              ))}
+            </div>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {comp.map((item) => (
+              <div key={item.key} className="min-w-0">
+                <div className="flex items-center gap-2 text-sm font-semibold text-text-secondary">
+                  <span className="h-3 w-3 rounded-[4px]" style={{ backgroundColor: item.color }} />
+                  {item.label} {item.negative ? '제외' : `${item.ratio.toFixed(0)}%`}
+                </div>
+                <div className={`mt-1 text-xs tabular-nums ${item.negative ? 'text-accent-coral' : 'text-text-muted'}`}>
+                  {money(item.value)}
+                </div>
+              </div>
+            ))}
+          </div>
+          {comp.some((item) => item.negative) && (
+            <p className="mt-4 text-xs text-text-muted">
+              마이너스인 항목은 비율 계산에서 뺐습니다. 현금은 가계부에 기록한 수입·지출로 계산돼, 앱을 쓰기 전 잔액이 없으면 마이너스가 될 수 있습니다.
+            </p>
+          )}
+        </section>
+      </div>
 
       <section className={CARD}>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -969,7 +1042,8 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           </div>
         </div>
 
-        <div className="mt-4 min-h-12 rounded-xl border border-[var(--border)] bg-bg-primary px-4 py-3">
+        {(aiError || aiLoading || aiCacheLoading || aiSummary?.month === current.month || !canUseAiSummary) && (
+        <div className="mt-4 min-h-12 rounded-xl bg-bg-secondary px-4 py-3">
           {aiError ? (
             <div className="text-sm font-semibold text-accent-coral">{aiError}</div>
           ) : aiSummary?.month === current.month ? (
@@ -979,84 +1053,11 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           ) : aiCacheLoading ? (
             <div className="text-sm font-semibold text-text-muted">저장된 요약 확인 중...</div>
           ) : (
-            <div className="text-sm text-text-muted">
-              {canUseAiSummary ? `${fullMonthLabel(current.month)} 요약을 생성할 수 있습니다` : '현재 요금제에서는 사용할 수 없습니다'}
-            </div>
+            <div className="text-sm text-text-muted">현재 요금제에서는 사용할 수 없습니다</div>
           )}
         </div>
+        )}
       </section>
-
-      <div className="grid gap-4 lg:grid-cols-[1.05fr_0.95fr]">
-        <section className={CARD}>
-          <div className="text-sm font-semibold text-text-muted">총 자산</div>
-          <div className="mt-5 tabular-nums text-4xl font-bold leading-none tracking-tight text-text-primary sm:text-5xl">
-            {money(current.totalAssetKrw)}
-          </div>
-          {current.liabilityKrw > 0 && (
-            <div className="mt-3 tabular-nums text-sm font-semibold text-text-muted">
-              <span className="whitespace-nowrap">부채 {formatSignedCurrency(-current.liabilityKrw)}</span> ·{' '}
-              <span className="whitespace-nowrap">순자산 {money(current.totalAssetKrw - current.liabilityKrw)}</span>
-            </div>
-          )}
-          <div className="mt-5 flex flex-wrap items-center gap-3">
-            {current.totalMomDelta != null ? (
-              <>
-                <span className={`inline-flex min-h-10 items-center gap-1 rounded-xl px-4 text-base font-bold tabular-nums ${
-                  current.totalMomDelta >= 0 ? 'bg-accent-mint/15 text-accent-mint' : 'bg-accent-coral/15 text-accent-coral'
-                }`}>
-                  {current.totalMomDelta >= 0 ? <MdTrendingUp /> : <MdSouthEast />}
-                  {formatSignedCurrency(current.totalMomDelta)}
-                </span>
-                <span className="text-sm font-semibold text-text-muted">
-                  전월 대비 {percent(current.totalMomPercent)}
-                </span>
-              </>
-            ) : (
-              <span className="text-sm text-text-muted">전월 스냅샷 대기 중</span>
-            )}
-          </div>
-          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-text-muted">
-            <span className="inline-flex items-center gap-1.5">
-              <MdCalendarToday className="text-sm" />
-              {fullMonthLabel(current.month)}
-            </span>
-          </div>
-        </section>
-
-        <section className={CARD}>
-          <h2 className="text-base font-semibold text-text-muted">자산 구성비</h2>
-          <div className="mt-7 h-7 overflow-hidden rounded-full bg-bg-primary">
-            <div className="flex h-full w-full">
-              {comp.map((item) => (
-                <div
-                  key={item.key}
-                  className="border-r border-bg-card last:border-r-0"
-                  style={{ width: `${item.ratio}%`, backgroundColor: item.color }}
-                  title={`${item.label} ${item.ratio}%`}
-                />
-              ))}
-            </div>
-          </div>
-          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {comp.map((item) => (
-              <div key={item.key} className="min-w-0">
-                <div className="flex items-center gap-2 text-sm font-semibold text-text-secondary">
-                  <span className="h-3 w-3 rounded-[4px]" style={{ backgroundColor: item.color }} />
-                  {item.label} {item.negative ? '제외' : `${item.ratio.toFixed(0)}%`}
-                </div>
-                <div className={`mt-1 truncate text-xs tabular-nums ${item.negative ? 'text-accent-coral' : 'text-text-muted'}`}>
-                  {money(item.value)}
-                </div>
-              </div>
-            ))}
-          </div>
-          {comp.some((item) => item.negative) && (
-            <p className="mt-4 text-xs text-text-muted">
-              마이너스인 항목은 비율 계산에서 뺐습니다. 현금은 가계부에 기록한 수입·지출로 계산돼, 앱을 쓰기 전 잔액이 없으면 마이너스가 될 수 있습니다.
-            </p>
-          )}
-        </section>
-      </div>
 
       <section className={CARD}>
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -1067,12 +1068,13 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
             </p>
           </div>
         </div>
-        <div className="mt-5 grid gap-3 md:grid-cols-3">
+        {/* 모바일은 상자를 쌓지 않고 줄로: 라벨 왼쪽, 값 오른쪽, 설명은 그 아래 */}
+        <div className="mt-3 grid max-md:divide-y max-md:divide-[var(--border)] md:mt-5 md:grid-cols-3 md:gap-3">
           {monthlyStatusItems.map((item) => (
-            <div key={item.key} className="rounded-xl border border-[var(--border)] bg-bg-primary px-4 py-4">
-              <div className="text-sm font-bold text-text-muted">{item.label}</div>
-              <div className={`mt-3 min-h-7 tabular-nums text-xl font-bold ${item.valueClass}`}>{item.value}</div>
-              <div className="mt-1 truncate text-xs font-semibold text-text-muted">{item.sub}</div>
+            <div key={item.key} className="max-md:grid max-md:grid-cols-[auto_1fr] max-md:items-baseline max-md:gap-x-3 max-md:py-3 md:rounded-xl md:border md:border-[var(--border)] md:bg-bg-primary md:px-4 md:py-4">
+              <div className="text-sm font-medium text-text-secondary">{item.label}</div>
+              <div className={`tabular-nums text-lg font-bold max-md:text-right md:mt-3 md:min-h-7 md:text-xl ${item.valueClass}`}>{item.value}</div>
+              <div className="mt-1 [overflow-wrap:anywhere] text-xs text-text-muted max-md:col-span-2">{item.sub}</div>
             </div>
           ))}
         </div>
@@ -1087,22 +1089,22 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
             </p>
           </div>
         </div>
-        <div className="mt-5 grid gap-0 overflow-hidden rounded-xl border border-[var(--border)] sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-3 grid gap-0 sm:mt-5 sm:overflow-hidden sm:rounded-xl sm:border sm:border-[var(--border)] sm:grid-cols-2 lg:grid-cols-4">
           {monthChecks.map((item, index) => (
             <div
               key={item.key}
-              className={`bg-bg-primary px-4 py-4 ${
+              className={`py-3 sm:bg-bg-primary sm:px-4 sm:py-4 max-sm:grid max-sm:grid-cols-[1fr_auto] max-sm:items-center max-sm:gap-x-3 ${
                 index < monthChecks.length - 1 ? 'border-b border-[var(--border)] sm:border-r lg:border-b-0' : ''
               } ${index === 1 ? 'sm:border-r-0 lg:border-r' : ''}`}
             >
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-sm font-bold text-text-muted">{item.label}</span>
+              <div className="flex items-center gap-2 max-sm:flex-row-reverse max-sm:justify-end sm:justify-between sm:gap-3">
+                <span className="text-sm font-medium text-text-secondary">{item.label}</span>
                 <span className={`inline-flex h-7 w-7 items-center justify-center rounded-lg text-base ${checkToneClass(item.tone)}`}>
                   {checkToneIcon(item.tone)}
                 </span>
               </div>
-              <div className="mt-3 tabular-nums text-xl font-bold text-text-primary">{item.value}</div>
-              <div className="mt-1 text-xs font-semibold text-text-muted">{item.sub}</div>
+              <div className="tabular-nums text-lg font-bold text-text-primary sm:mt-3 sm:text-xl">{item.value}</div>
+              <div className="mt-1 text-xs text-text-muted max-sm:col-span-2">{item.sub}</div>
             </div>
           ))}
         </div>
@@ -1134,12 +1136,12 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                 const width = Math.round((Math.abs(item.value) / maxDriverAmount) * 100);
                 return (
                   <div key={item.key}>
-                    <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                    <div className="mb-2 flex items-center justify-between gap-3">
                       <div className="flex min-w-0 items-center gap-2">
                         <span className="text-lg" style={{ color: item.color }}>{item.icon}</span>
                         <div className="min-w-0">
                           <div className="text-sm font-bold text-text-primary">{item.label}</div>
-                          <div className="truncate text-xs text-text-muted">{item.description}</div>
+                          <div className="[overflow-wrap:anywhere] text-xs text-text-muted">{item.description}</div>
                         </div>
                       </div>
                       <span className={`shrink-0 tabular-nums text-sm font-bold ${signedAmountClass(item.value)}`}>
@@ -1330,7 +1332,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                     return (
                       <div key={category.categoryId}>
                         <div className="mb-2 flex items-center justify-between gap-3 text-sm font-semibold">
-                          <span className="min-w-0 truncate text-text-secondary">{category.name}</span>
+                          <span className="min-w-0 [overflow-wrap:anywhere] text-text-secondary">{category.name}</span>
                           <span className="shrink-0 tabular-nums text-text-muted">
                             {money(category.amount)} · {category.usedPercent == null ? '예산 없음' : `${category.usedPercent}%`}
                           </span>
@@ -1438,7 +1440,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                           <div className="flex flex-wrap items-start justify-between gap-3">
                             <div className="min-w-0">
                               <div className="flex items-center gap-2">
-                                <span className="truncate text-sm font-bold text-text-primary">{goal.name}</span>
+                                <span className="[overflow-wrap:anywhere] text-sm font-bold text-text-primary">{goal.name}</span>
                                 {goal.isPrimary && (
                                   <span className="rounded-md bg-accent-mint/15 px-2 py-0.5 text-xs font-bold text-accent-mint">
                                     대표

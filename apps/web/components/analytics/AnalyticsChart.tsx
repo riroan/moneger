@@ -14,11 +14,12 @@ import {
 } from 'recharts';
 import { MdBarChart, MdCategory, MdCalendarViewWeek } from 'react-icons/md';
 import type { AnalyticsResult } from '@/lib/services/analytics.service';
-import { formatSignedCurrency } from '@moneger/shared';
+import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { formatNumber } from '@/utils/formatters';
 import { useAppStore } from '@/stores';
 import { usePlan } from '@/hooks';
 import AssetTrendCard from '@/components/analytics/AssetTrendCard';
+import { SummaryHero } from '@/components/common';
 
 // DESIGN.md accent tokens — CSS 변수라 라이트 모드 재정의를 함께 받는다
 const COLOR_MINT   = 'var(--accent-mint)';
@@ -119,54 +120,42 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
   const totalNet = months.reduce((sum, m) => sum + m.net, 0);
 
   return (
-    <div className="flex flex-col gap-6">
-
-      {/* 요약 카드 */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
-          <div className="text-xs text-text-muted mb-1">이번 달 지출</div>
-          <div className="text-base sm:text-lg font-bold text-text-primary whitespace-nowrap overflow-hidden">₩{formatNumber(currentMonth.expense)}</div>
-          <div className="text-xs mt-1">
-            {expenseDiff > 0 ? (
-              <span className="text-accent-coral">평균 대비 +{expenseDiff}% ↗</span>
-            ) : expenseDiff < 0 ? (
-              <span className="text-accent-mint">평균 대비 {expenseDiff}% ↘</span>
-            ) : (
-              <span className="text-text-muted">{hasRecords ? '평균과 동일' : '기록 없음'}</span>
-            )}
-          </div>
-        </div>
-
-        <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
-          <div className="text-xs text-text-muted mb-1">최고 지출 월</div>
-          <div className="text-base sm:text-lg font-bold text-text-primary whitespace-nowrap overflow-hidden">₩{formatNumber(peakMonth.expense)}</div>
-          <div className="text-xs text-text-muted mt-1">{peakMonth.expense > 0 ? `${peakMonth.year}년 ${peakMonth.month}월` : '기록 없음'}</div>
-        </div>
-
-        <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
-          <div className="text-xs text-text-muted mb-1">평균 저축률</div>
-          <div className="text-base sm:text-lg font-bold text-text-primary whitespace-nowrap overflow-hidden">{Math.round(avgSavingsRate)}%</div>
-          <div className="text-xs mt-1">
-            {savingsTrend === '상승' ? (
-              <span className="text-accent-mint">상승 중 ↗</span>
-            ) : savingsTrend === '하락' ? (
-              <span className="text-accent-coral">하락 중 ↘</span>
-            ) : (
-              <span className="text-text-muted">{hasRecords ? '변화 없음' : '기록 없음'}</span>
-            )}
-          </div>
-        </div>
-
-        <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
-          <div className="text-xs text-text-muted mb-1">{selectedMonths}개월 누적 순저축</div>
-          <div className={`text-base sm:text-lg font-bold whitespace-nowrap overflow-hidden ${!hasRecords ? 'text-text-muted' : totalNet >= 0 ? 'text-accent-mint' : 'text-accent-coral'}`}>
-            {formatSignedCurrency(totalNet)}
-          </div>
-          <div className="text-xs text-text-muted mt-1">
-            {!hasRecords ? '기록 없음' : totalNet >= 0 ? '흑자' : '적자'}
-          </div>
-        </div>
-      </div>
+    <div className="flex flex-col gap-4">
+      <SummaryHero
+        label="이번 달 지출"
+        value={formatCurrency(currentMonth.expense)}
+        sub={
+          !hasRecords ? (
+            '기록 없음'
+          ) : expenseDiff === 0 ? (
+            '평균과 같습니다'
+          ) : (
+            <>
+              {selectedMonths}개월 평균보다{' '}
+              <span className={expenseDiff > 0 ? 'text-accent-coral' : 'text-accent-mint'}>
+                {Math.abs(expenseDiff)}% {expenseDiff > 0 ? '많습니다' : '적습니다'}
+              </span>
+            </>
+          )
+        }
+        stats={
+          hasRecords
+            ? [
+                { label: '가장 많이 쓴 달', value: formatCurrency(peakMonth.expense), sub: `${peakMonth.month}월` },
+                {
+                  label: '평균 저축률',
+                  value: `${Math.round(avgSavingsRate)}%`,
+                  sub: savingsTrend === '상승' ? '상승 중' : savingsTrend === '하락' ? '하락 중' : undefined,
+                },
+                {
+                  label: `${selectedMonths}개월 순저축`,
+                  value: formatSignedCurrency(totalNet),
+                  tone: totalNet >= 0 ? 'text-accent-mint' : 'text-accent-coral',
+                },
+              ]
+            : []
+        }
+      />
 
       {/* ① 수입 / 지출 / 저축 */}
       <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">

@@ -19,9 +19,9 @@ export default function CategoryTab({ categories, isLoading, onAddCategory, onEd
 
   return (
     <div>
-      <h1 className="text-xl sm:text-2xl font-bold text-text-primary mb-1.5">
+      <h2 className="hidden md:block text-2xl font-bold text-text-primary mb-1.5">
         카테고리
-      </h1>
+      </h2>
       <p className="text-sm sm:text-base text-text-secondary mb-4">
         수입과 지출 카테고리를 관리합니다.
       </p>
@@ -61,7 +61,7 @@ export default function CategoryTab({ categories, isLoading, onAddCategory, onEd
                       <IconComponent />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="text-xs sm:text-sm font-medium truncate">{category.name}</div>
+                      <div className="text-xs sm:text-sm font-medium [overflow-wrap:anywhere]">{category.name}</div>
                     </div>
                     <div className="text-xs text-text-muted">수정 →</div>
                   </div>
@@ -107,7 +107,7 @@ export default function CategoryTab({ categories, isLoading, onAddCategory, onEd
                       <IconComponent />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="text-xs sm:text-sm font-medium truncate">{category.name}</div>
+                      <div className="text-xs sm:text-sm font-medium [overflow-wrap:anywhere]">{category.name}</div>
                     </div>
                     <div className="text-xs text-text-muted">수정 →</div>
                   </div>

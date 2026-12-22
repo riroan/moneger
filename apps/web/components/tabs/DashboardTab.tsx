@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { useAppStore, useTransactionStore, useCategoryStore, useAuthStore, useModalStore } from '@/stores';
 import { useFilterHandlers } from '@/hooks/useFilterHandlers';
 import { usePlan } from '@/hooks';
+import HomeHero from '@/components/dashboard/HomeHero';
 import SummaryCards from '@/components/dashboard/SummaryCards';
 import TodaySummaryCard from '@/components/dashboard/TodaySummaryCard';
 import CommittedSpendingCard from '@/components/dashboard/CommittedSpendingCard';
@@ -134,6 +135,21 @@ export default function DashboardTab({
 
   return (
     <>
+      <HomeHero
+        balance={summary?.summary?.balance || 0}
+        lastMonthBalance={lastMonthBalance}
+        totalIncome={totalIncome}
+        incomeCount={summary?.transactionCount?.income || 0}
+        totalExpense={totalExpense}
+        expenseCount={summary?.transactionCount?.expense || 0}
+        totalSavings={summary?.savings?.totalAmount || 0}
+        savingsCount={summary?.savings?.count || 0}
+        budget={summary?.budget?.amount || 0}
+        onBalanceClick={handleBalanceClick}
+        onIncomeClick={handleIncomeClick}
+        onExpenseClick={handleExpenseClick}
+        onSavingsClick={onViewSavings}
+      />
       <SummaryCards
         totalIncome={totalIncome}
         totalExpense={totalExpense}
@@ -153,19 +169,32 @@ export default function DashboardTab({
 
       <div className="grid grid-cols-1 lg:grid-cols-[330px_1fr_380px] gap-4">
         {/* 왼쪽: 요약 카드 */}
-        <div className="flex flex-col order-1 gap-4">
-          <TodaySummaryCard data={todaySummary} isLoading={isLoadingTodaySummary} onAdd={openTransactionModal} />
+        {/* 모바일은 세로 한 줄이라 열 묶음을 풀고(contents) 자주 보는 순서로: 오늘 → 최근 내역 → 카테고리 → 고정비 → 저축 → 그룹 → 증권 */}
+        <div className="contents lg:flex lg:flex-col lg:order-1 lg:gap-4">
+          <div className="order-1 empty:hidden">
+            <TodaySummaryCard data={todaySummary} isLoading={isLoadingTodaySummary} onAdd={openTransactionModal} />
+          </div>
 
-          {features.includes('RECURRING') && <CommittedSpendingCard onManage={onViewRecurring} />}
-
-          {features.includes('SAVINGS') && (
-            <SavingsCard
-              primaryGoal={summary?.savings?.primaryGoal}
-              onViewAll={onViewSavings}
-            />
+          {features.includes('RECURRING') && (
+            <div className="order-4 empty:hidden">
+              <CommittedSpendingCard onManage={onViewRecurring} />
+            </div>
           )}
 
-          {features.includes('GROUPS') && <GroupsCard userId={userId || ''} onViewAll={onViewGroups} />}
+          {features.includes('SAVINGS') && (
+            <div className="order-5 empty:hidden">
+              <SavingsCard
+                primaryGoal={summary?.savings?.primaryGoal}
+                onViewAll={onViewSavings}
+              />
+            </div>
+          )}
+
+          {features.includes('GROUPS') && (
+            <div className="order-6 empty:hidden">
+              <GroupsCard userId={userId || ''} onViewAll={onViewGroups} />
+            </div>
+          )}
         </div>
 
         {/* 가운데: 차트/캘린더 */}
@@ -221,11 +250,15 @@ export default function DashboardTab({
         </div>
 
         {/* 오른쪽: 증권 자산 + 최근 내역 */}
-        <div className="order-2 flex flex-col gap-4 self-start lg:order-3">
-          {features.includes('BROKERAGE') && <InvestmentsSummaryCard userId={userId || ''} />}
+        <div className="contents lg:flex lg:flex-col lg:gap-4 lg:self-start lg:order-3">
+          {features.includes('BROKERAGE') && (
+            <div className="order-7 grid empty:hidden lg:order-none">
+              <InvestmentsSummaryCard userId={userId || ''} />
+            </div>
+          )}
 
           <div
-            className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-[fadeIn_0.6s_ease-out_0.3s_backwards] p-4"
+            className="order-2 lg:order-none bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-[fadeIn_0.6s_ease-out_0.3s_backwards] p-4"
           >
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2">
@@ -238,7 +271,7 @@ export default function DashboardTab({
                 전체보기 →
               </button>
             </div>
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col divide-y divide-[var(--border)]">
               {isLoadingTransactions ? (
                 <div className="text-center text-text-muted py-6">로딩 중...</div>
               ) : recentTransactions.length > 0 ? (

@@ -5,6 +5,7 @@ import { MdSearch, MdSavings, MdEventRepeat } from 'react-icons/md';
 import { FaMoneyBillWave, FaCreditCard } from 'react-icons/fa';
 import { getIconComponent } from '@/components/settings/constants';
 import { AMOUNT_LIMITS } from '@/lib/constants';
+import { useBodyScrollLock, useBottomSheet, useEscapeKey } from '@/hooks';
 
 interface Category {
   id: string;
@@ -26,6 +27,8 @@ interface AmountRange {
 }
 
 interface FilterPanelProps {
+  /** 지금 조건에 걸리는 건수 — 모바일 시트의 'N건 보기' */
+  resultCount: number;
   filterType: 'ALL' | 'INCOME' | 'EXPENSE' | 'SAVINGS';
   setFilterType: (type: 'ALL' | 'INCOME' | 'EXPENSE' | 'SAVINGS') => void;
   filterCategories: string[];
@@ -135,7 +138,14 @@ export default function FilterPanel({
   setAmountRange,
   recurringFilter,
   setRecurringFilter,
+  resultCount,
 }: FilterPanelProps) {
+  const sheetRef = useBottomSheet(() => setIsFilterOpen(false), { open: isFilterOpen });
+  useEscapeKey(isFilterOpen, () => setIsFilterOpen(false));
+  useBodyScrollLock(isFilterOpen);
+  // 시트를 연 채 다른 화면에 갔다 오면 열려 있지 않게
+  useEffect(() => () => setIsFilterOpen(false), [setIsFilterOpen]);
+
   const [isIncomeCategoryOpen, setIsIncomeCategoryOpen] = useState(true);
   const [isExpenseCategoryOpen, setIsExpenseCategoryOpen] = useState(true);
   const [isDateFilterEnabled, setIsDateFilterEnabled] = useState(dateRange !== null);
@@ -262,19 +272,35 @@ export default function FilterPanel({
   const expenseCategories = useMemo(() => categories.filter((category) => category.type === 'EXPENSE'), [categories]);
 
   return (
-    <div className="lg:block">
-      <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
-        {/* 모바일 필터 토글 */}
-        <button
-          onClick={() => setIsFilterOpen(!isFilterOpen)}
-          className={`lg:hidden w-full min-h-11 -my-1.5 flex items-center justify-between cursor-pointer ${isFilterOpen ? 'mb-2.5' : ''}`}
-          aria-expanded={isFilterOpen}
-        >
-          <span className="text-base font-semibold flex items-center gap-2">
-            <MdSearch className="text-lg" /> 필터 {hasActiveFilters && <span className="text-accent-mint text-sm font-normal">(적용됨)</span>}
-          </span>
-          <span className={`transition-transform ${isFilterOpen ? 'rotate-180' : ''}`}>▼</span>
-        </button>
+    // 모바일: 아래에서 올라오는 시트(닫혀 있으면 숨김) / 데스크톱: 왼쪽에 늘 펼친 패널. 내용은 같은 것을 쓴다
+    <div
+      onClick={() => setIsFilterOpen(false)}
+      className={`lg:block ${
+        isFilterOpen
+          ? 'max-lg:fixed max-lg:inset-0 max-lg:z-[200] max-lg:flex max-lg:items-end max-lg:justify-center max-lg:bg-black/70 max-lg:backdrop-blur-sm'
+          : 'max-lg:hidden'
+      }`}
+    >
+      <div
+        ref={sheetRef}
+        tabIndex={-1}
+        {...(isFilterOpen && { role: 'dialog', 'aria-modal': true, 'aria-label': '필터' })}
+        onClick={(e) => e.stopPropagation()}
+        className={`outline-none bg-bg-card border border-[var(--border)] p-4 lg:rounded-[20px] max-lg:w-full max-lg:max-w-lg max-lg:max-h-[88dvh] max-lg:overflow-y-auto max-lg:overflow-x-hidden max-lg:rounded-t-[24px] max-lg:border-b-0 max-lg:pt-5 max-lg:pb-0 ${
+          isFilterOpen ? 'sheet max-lg:animate-[slideUp_0.25s_ease-out]' : ''
+        }`}
+      >
+        <div className="mb-4 flex items-center justify-between lg:hidden">
+          <h2 className="text-xl font-bold text-text-primary">필터</h2>
+          <button
+            type="button"
+            onClick={() => setIsFilterOpen(false)}
+            aria-label="닫기"
+            className="tap-target inline-flex h-8 w-8 items-center justify-center text-2xl text-text-secondary cursor-pointer"
+          >
+            ×
+          </button>
+        </div>
 
         {/* 데스크탑 필터 헤더 */}
         <h3 className="hidden lg:flex text-base font-semibold items-center gap-2 mb-4">
@@ -282,10 +308,10 @@ export default function FilterPanel({
         </h3>
 
         {/* 필터 내용 */}
-        <div className={`${isFilterOpen ? 'block' : 'hidden'} lg:block`}>
+        <div>
 
-        {/* 검색 */}
-        <div className="mb-4">
+        {/* 검색 (모바일은 화면 위 TransactionsToolbar) */}
+        <div className="mb-4 hidden lg:block">
           <label htmlFor="filter-panel-1" className="block text-sm text-text-muted mb-2">검색</label>
           <input id="filter-panel-1"
             type="text"
@@ -424,15 +450,15 @@ export default function FilterPanel({
           )}
         </div>
 
-        {/* 거래 유형 */}
-        <div className="mb-4">
+        {/* 거래 유형 (모바일은 TransactionsToolbar) */}
+        <div className="mb-4 hidden lg:block">
           <p id="filter-panel-group-5" className="block text-sm text-text-muted mb-2">거래 유형</p>
           <div role="group" aria-labelledby="filter-panel-group-5" className="grid grid-cols-2 gap-2">
             {[
-              { value: 'ALL', label: '전체', activeClass: 'bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary' },
-              { value: 'INCOME', label: '수입', activeClass: 'bg-accent-mint text-bg-primary' },
-              { value: 'EXPENSE', label: '지출', activeClass: 'bg-accent-coral text-bg-primary' },
-              { value: 'SAVINGS', label: '저축', activeClass: 'bg-accent-blue text-bg-primary' },
+              { value: 'ALL', label: '전체', activeClass: 'bg-accent-blue/20 text-accent-blue' },
+              { value: 'INCOME', label: '수입', activeClass: 'bg-accent-blue/20 text-accent-blue' },
+              { value: 'EXPENSE', label: '지출', activeClass: 'bg-accent-blue/20 text-accent-blue' },
+              { value: 'SAVINGS', label: '저축', activeClass: 'bg-accent-blue/20 text-accent-blue' },
             ].map((option) => (
               <button
                 key={option.value}
@@ -457,15 +483,15 @@ export default function FilterPanel({
           <div role="group" aria-labelledby="filter-panel-group-6" className="grid grid-cols-3 gap-2">
             {[
               { value: 'all' as const, label: '전체' },
-              { value: 'only' as const, label: '정기만' },
-              { value: 'none' as const, label: '일반만' },
+              { value: 'only' as const, label: '고정비만' },
+              { value: 'none' as const, label: '제외' },
             ].map((option) => (
               <button
                 key={option.value}
                 onClick={() => setRecurringFilter(option.value)}
-                className={`rounded-[8px] text-sm font-medium transition-all cursor-pointer py-2 px-2 ${
+                className={`rounded-[8px] text-sm font-medium transition-all cursor-pointer min-h-11 py-2 px-1 ${
                   recurringFilter === option.value
-                    ? 'bg-accent-coral/20 text-accent-coral'
+                    ? 'bg-accent-blue/20 text-accent-blue'
                     : 'bg-bg-secondary text-text-secondary hover:text-text-primary'
                 }`}
               >
@@ -490,7 +516,7 @@ export default function FilterPanel({
                 onClick={() => setSortOrder(option.value as 'recent' | 'oldest' | 'expensive' | 'cheapest')}
                 className={`rounded-[8px] text-sm font-medium transition-all cursor-pointer min-h-11 py-2 px-3 ${
                   sortOrder === option.value
-                    ? 'bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary'
+                    ? 'bg-accent-blue/20 text-accent-blue'
                     : 'bg-bg-secondary text-text-secondary hover:text-text-primary'
                 }`}
               >
@@ -634,14 +660,23 @@ export default function FilterPanel({
           </div>
         )}
 
-        {/* 필터 초기화 */}
-        <button
-          onClick={handleReset}
-          disabled={!hasActiveFilters}
-          className="w-full bg-bg-secondary text-text-secondary hover:text-text-primary rounded-[10px] text-sm font-medium transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-text-secondary py-2.5 px-3"
-        >
-          필터 초기화
-        </button>
+        {/* 모바일은 시트 아래에 고정 — 조건을 고르며 몇 건인지 보고 닫는다 */}
+        <div className="flex gap-2 max-lg:sticky max-lg:bottom-0 max-lg:-mx-4 max-lg:border-t max-lg:border-[var(--border)] max-lg:bg-bg-card max-lg:px-4 max-lg:pt-3 max-lg:pb-[calc(1rem+env(safe-area-inset-bottom))]">
+          <button
+            onClick={handleReset}
+            disabled={!hasActiveFilters}
+            className="min-h-11 flex-1 bg-bg-secondary text-text-secondary hover:text-text-primary rounded-[10px] text-sm font-medium transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-text-secondary px-3"
+          >
+            필터 초기화
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsFilterOpen(false)}
+            className="min-h-11 flex-1 rounded-[10px] bg-accent-blue px-3 text-sm font-medium text-bg-primary cursor-pointer lg:hidden"
+          >
+            {resultCount.toLocaleString()}건 보기
+          </button>
+        </div>
         </div>
       </div>
     </div>

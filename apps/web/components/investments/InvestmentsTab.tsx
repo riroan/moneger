@@ -475,10 +475,10 @@ function PortfolioHeader({
       <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2.5 mb-3">
-            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-blue/15 text-accent-blue">
+            <span className="hidden sm:inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-blue/15 text-accent-blue">
               <MdAccountBalance className="text-xl" />
             </span>
-            <h1 className="text-xl font-bold text-text-primary">증권 자산</h1>
+            <h1 className="hidden sm:block text-xl font-bold text-text-primary">증권 자산</h1>
             <span className="rounded-full bg-bg-secondary px-2.5 py-1 text-xs font-medium text-text-secondary">
               {summary.connectionCount}개 연결
             </span>
@@ -664,7 +664,7 @@ function BrokerSelector({
                     }`}>
                       <FaBuilding />
                     </span>
-                    <span className="truncate text-sm font-semibold text-text-primary">
+                    <span className="[overflow-wrap:anywhere] text-sm font-semibold text-text-primary">
                       {brokerName(connection.broker)}
                     </span>
                   </div>
@@ -880,7 +880,7 @@ function AccountBlock({
             </div>
           ) : (
             <div className="flex min-w-0 items-center gap-2">
-              <span className="truncate text-sm font-medium text-text-secondary">
+              <span className="[overflow-wrap:anywhere] text-sm font-medium text-text-secondary">
                 {account.nickname?.trim() || account.displayName}
               </span>
               <button
@@ -964,7 +964,7 @@ function AccountBlock({
                   return (
                     <tr key={`${p.symbol}:${p.market ?? ''}`} className="border-t border-[var(--border)]">
                       <td className="py-2.5 pr-3">
-                        <div className="truncate font-medium text-text-primary">{p.name}</div>
+                        <div className="[overflow-wrap:anywhere] font-medium text-text-primary">{p.name}</div>
                         <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-text-muted">
                           <span>{p.symbol}</span>
                           {p.market && <span>{p.market}</span>}
@@ -1034,7 +1034,7 @@ function PositionCard({ position, displayCurrency }: { position: Position; displ
   return (
     <div className="rounded-[12px] border border-[var(--border)] bg-bg-card px-3 py-3">
       <div className="flex items-start justify-between gap-3">
-        <div className="truncate font-bold text-text-primary">{position.symbol}</div>
+        <div className="[overflow-wrap:anywhere] font-bold text-text-primary">{position.symbol}</div>
         <div className="shrink-0 text-right font-bold tabular-nums text-text-primary">
           {displayMarketValue(position, displayCurrency)}
         </div>
@@ -1181,7 +1181,7 @@ function Breakdown({ title, rows }: { title: string; rows: Array<{ label: string
                 <div key={row.label} className="flex items-center justify-between gap-3 text-xs">
                   <div className="flex min-w-0 items-center gap-2">
                     <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${colorClasses[idx % colorClasses.length]}`} />
-                    <span className="truncate text-text-secondary">{row.label}</span>
+                    <span className="[overflow-wrap:anywhere] text-text-secondary">{row.label}</span>
                   </div>
                   <div className="shrink-0 text-right">
                     <div className="tabular-nums text-text-primary">{displayRatio}</div>

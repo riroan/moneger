@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Bar, BarChart, Cell, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { MdCalendarMonth, MdCalendarViewMonth } from 'react-icons/md';
+import { MdCalendarMonth, MdCalendarViewMonth, MdChevronLeft, MdChevronRight } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 
 interface YearSnapshot {
@@ -20,7 +20,7 @@ const COLOR_LOSS = 'var(--accent-coral)';
 function shortMoney(value: number): string {
   const abs = Math.abs(value);
   const sign = value < 0 ? '-' : '';
-  if (abs >= 100000000) return `${sign}${(abs / 100000000).toFixed(1)}억`;
+  if (abs >= 100000000) return `${sign}${Number((abs / 100000000).toFixed(1))}억`;
   if (abs >= 10000) return `${sign}${Math.round(abs / 10000).toLocaleString('ko-KR')}만`;
   return `${sign}${Math.round(abs).toLocaleString('ko-KR')}`;
 }
@@ -130,7 +130,7 @@ export default function AssetYearPage({ userId }: { userId: string }) {
     <div className="space-y-6 animate-[fadeIn_0.4s_ease-out]">
       {/* 모바일은 두 줄: 제목 / 이동 컨트롤. 한 줄에 몰면 좁은 화면(확대 보기 375px)에서 제목이 '자산 …'으로 잘린다 */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
+        <div className="hidden sm:flex items-center gap-3">
           <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-bg-card text-text-secondary">
             <MdCalendarMonth className="text-2xl" />
           </span>
@@ -148,7 +148,7 @@ export default function AssetYearPage({ userId }: { userId: string }) {
           </Link>
           <div className="flex flex-1 items-center justify-between rounded-xl border border-[var(--border)] bg-bg-card px-1 sm:flex-none">
             <button className={NAV_BTN} aria-label="이전 해" onClick={() => setYear((y) => y - 1)}>
-              ◀
+              <MdChevronLeft aria-hidden className="text-2xl" />
             </button>
             <span className="min-w-[64px] text-center text-sm font-semibold text-text-secondary sm:min-w-[80px] sm:text-base">
               {year}년
@@ -159,7 +159,7 @@ export default function AssetYearPage({ userId }: { userId: string }) {
               disabled={year >= thisYear}
               onClick={() => setYear((y) => y + 1)}
             >
-              ▶
+              <MdChevronRight aria-hidden className="text-2xl" />
             </button>
           </div>
         </div>

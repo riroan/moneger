@@ -42,7 +42,7 @@ function money(value: number): string {
 function shortMoney(value: number): string {
   const abs = Math.abs(value);
   const sign = value < 0 ? '-' : '';
-  if (abs >= 100000000) return `${sign}${(abs / 100000000).toFixed(abs >= 1000000000 ? 1 : 2)}억`;
+  if (abs >= 100000000) return `${sign}${Number((abs / 100000000).toFixed(abs >= 10000000000 ? 0 : 1)).toLocaleString('ko-KR')}억`;
   if (abs >= 10000) return `${sign}${Math.round(abs / 10000).toLocaleString('ko-KR')}만`;
   return `${sign}${Math.round(abs).toLocaleString('ko-KR')}`;
 }

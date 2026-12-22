@@ -11,6 +11,7 @@ import { MdExpandMore } from 'react-icons/md';
 import { FaPlus, FaGift, FaHeartbeat, FaStar, FaRegStar } from 'react-icons/fa';
 import { MdSavings, MdTrendingUp, MdHome, MdDirectionsCar, MdSchool, MdFlight, MdDevices, MdEdit, MdDelete, MdCalendarToday, MdCheckCircle } from 'react-icons/md';
 import ConfirmModal from '@/components/settings/ConfirmModal';
+import { SummaryHero } from '@/components/common';
 
 const AddSavingsGoalModal = dynamic(() => import('./AddSavingsGoalModal'), { ssr: false });
 const EditSavingsGoalModal = dynamic(() => import('./EditSavingsGoalModal'), { ssr: false });
@@ -321,62 +322,25 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
 
   return (
     <div className="animate-[fadeIn_0.5s_ease-out]">
-      {/* 저축 요약 카드 */}
-      <div
-        className="grid grid-cols-2 lg:grid-cols-3 gap-3 mb-4"
-      >
-        {/* 총 저축액 */}
-        <div
-          className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4 sm:p-5"
-        >
-          <p className="text-xs sm:text-sm text-text-secondary mb-1.5">총 저축액</p>
-          <p className="text-base min-[360px]:text-xl sm:text-3xl font-bold tabular-nums whitespace-nowrap text-text-primary">
-            <span className="mr-0.5">₩</span>{formatNumber(totalSavings)}
-          </p>
-          <p className="text-xs text-text-muted mt-1">
-            목표 <span className="mr-px">₩</span>{formatNumber(totalTarget)}
-          </p>
-        </div>
-
-        {/* 이번 달 저축 현황 */}
-        <div
-          // 모바일: '₩257,143 더 필요'가 가장 길어 아래 전체 폭으로(총 저축액 | 달성률이 위 2열)
-          className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4 sm:p-5 col-span-2 order-last sm:order-none sm:col-span-1"
-        >
-          <p className="text-xs sm:text-sm text-text-secondary mb-1.5">이번 달 저축</p>
-          {activeGoalCount === 0 ? (
-            <p className="text-base min-[360px]:text-xl sm:text-3xl font-bold text-text-muted">-</p>
-          ) : totalMonthlyRemaining === 0 ? (
-            <p className="text-base min-[360px]:text-xl sm:text-3xl font-bold tabular-nums whitespace-nowrap text-accent-mint">
-              목표 달성!
-            </p>
-          ) : (
-            <p className="text-base min-[360px]:text-xl sm:text-3xl font-bold tabular-nums whitespace-nowrap text-text-primary">
-              ₩{formatNumber(totalMonthlyRemaining)}
-              <span className="text-base sm:text-lg text-text-muted font-normal"> 더 필요</span>
-            </p>
-          )}
-          <p className="text-xs text-text-muted mt-1">
-            {activeGoalCount === 0 ? '진행 중인 목표가 없습니다' : `${activeGoalCount}개 목표 기준`}
-          </p>
-        </div>
-
-        {/* 전체 달성률 */}
-        <div
-          className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] col-span-1 sm:col-span-2 lg:col-span-1 p-4 sm:p-5"
-        >
-          <p className="text-xs sm:text-sm text-text-secondary mb-1.5">전체 달성률</p>
-          <p className="text-base min-[360px]:text-xl sm:text-3xl font-bold tabular-nums whitespace-nowrap text-accent-blue">
-            {totalTarget > 0 ? Math.round((totalSavings / totalTarget) * 100) : 0}%
-          </p>
-          <div className="w-full h-2 bg-bg-secondary rounded-full overflow-hidden mt-2">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-accent-mint to-accent-blue transition-all duration-300"
-              style={{ width: `${totalTarget > 0 ? Math.min(Math.round((totalSavings / totalTarget) * 100), 100) : 0}%` }}
-            />
-          </div>
-        </div>
-      </div>
+      <SummaryHero
+        label="총 저축액"
+        value={formatCurrency(totalSavings)}
+        progress={totalTarget > 0 ? (totalSavings / totalTarget) * 100 : undefined}
+        sub={
+          totalTarget > 0
+            ? `목표 ${formatCurrency(totalTarget)} 중 ${Math.round((totalSavings / totalTarget) * 100)}%`
+            : '저축 목표를 만들면 진행률을 보여줍니다'
+        }
+        stats={
+          activeGoalCount === 0
+            ? []
+            : [
+                totalMonthlyRemaining === 0
+                  ? { label: '이번 달', value: '목표 달성', tone: 'text-accent-mint' }
+                  : { label: '이번 달 더 필요', value: formatCurrency(totalMonthlyRemaining) },
+              ]
+        }
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* 저축 목표 카드 */}
@@ -405,7 +369,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
               로딩 중...
             </div>
           ) : savingsGoals.length > 0 ? (
-            <div className="flex flex-col gap-3">
+            <div className="flat-list flex flex-col gap-3">
               {savingsGoals.map((goal) => {
                 const IconComponent = getIconComponent(goal.icon);
                 const valuation = goalValuations[goal.id];
@@ -420,7 +384,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                 return (
                   <div
                     key={goal.id}
-                    className="bg-bg-secondary hover:bg-bg-card-hover rounded-[14px] transition-colors p-4"
+                    className="flat-row bg-bg-secondary hover:bg-bg-card-hover rounded-[14px] transition-colors p-4"
                   >
                     {/* 상단: 아이콘 + 이름/배지/날짜 (이름은 길면 줄임, 배지는 항상 보임) */}
                     <div className="flex items-start gap-3 mb-2">
@@ -443,7 +407,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                       </button>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <p className="text-sm sm:text-base font-medium truncate max-w-full">{goal.name}</p>
+                          <p className="text-sm sm:text-base font-medium [overflow-wrap:anywhere] max-w-full">{goal.name}</p>
                           {goal.isPrimary && (
                             <span className="text-xs text-amber-400 font-medium shrink-0">대표</span>
                           )}
@@ -459,6 +423,18 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                           )}
                         </div>
                         <p className="text-xs text-text-muted mt-0.5">{goal.targetDate}</p>
+                        {/* 이번 달 할 일은 이름 바로 아래에 — 버튼 줄 밑 오른쪽 끝에 있어 눈에 안 띄었다 */}
+                        <p className="text-xs sm:text-sm mt-0.5 tabular-nums">
+                          {goal.isExpired ? (
+                            <span className="text-text-muted">
+                              {goal.progressPercent >= 100 ? '목표를 채웠습니다' : '편집에서 목표일을 늘릴 수 있습니다'}
+                            </span>
+                          ) : goal.thisMonthSavings >= goal.monthlyTarget ? (
+                            <span className="font-medium text-accent-mint">이번 달 완료!</span>
+                          ) : (
+                            <span className="text-text-secondary">이번 달 ₩{formatNumber(goal.monthlyTarget - goal.thisMonthSavings)} 더 필요</span>
+                          )}
+                        </p>
                       </div>
                     </div>
 
@@ -503,8 +479,8 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                       </div>
                     )}
 
-                    {/* 하단: 저축하기 + 편집/삭제 버튼 (한 줄) / 이번 달 상태는 아래 줄 우측 정렬 */}
-                    <div className="pt-3 border-t border-[var(--border)]">
+                    {/* 하단: 저축하기 + 편집/삭제 버튼 (한 줄) */}
+                    <div>
                       <div className="flex items-center justify-end gap-1">
                         <button
                           onClick={(e) => handleDepositClick(e, goal)}
@@ -529,27 +505,13 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                           <MdDelete className="text-base" />
                         </button>
                       </div>
-                      {goal.isExpired ? (
-                        <p className="text-right text-xs sm:text-sm text-text-muted mt-2">
-                          {goal.progressPercent >= 100 ? '목표를 채웠습니다' : '편집에서 목표일을 늘릴 수 있습니다'}
-                        </p>
-                      ) : goal.thisMonthSavings >= goal.monthlyTarget ? (
-                        <p className="text-right text-xs sm:text-sm font-medium text-accent-mint mt-2 tabular-nums">
-                          이번 달 완료!
-                        </p>
-                      ) : (
-                        <p className="text-right text-xs sm:text-sm text-text-primary mt-2 tabular-nums">
-                          ₩{formatNumber(goal.monthlyTarget - goal.thisMonthSavings)}
-                          <span className="text-text-muted"> 더 필요</span>
-                        </p>
-                      )}
                     </div>
 
                     {/* 입금 내역 아코디언 (조회 + 탭하면 조회/삭제 모달). 기본 접힘.
                         상단 구분선으로 액션 영역과 분리. */}
                     <button
                       onClick={() => toggleExpand(goal.id)}
-                      className="mt-3 w-full min-h-11 flex items-center justify-center gap-1 text-sm text-text-muted hover:text-text-secondary transition-colors cursor-pointer border-t border-[var(--border)] pt-3 pb-1"
+                      className="mt-1 w-full min-h-11 flex items-center justify-center gap-1 text-sm text-text-muted hover:text-text-secondary transition-colors cursor-pointer"
                       aria-expanded={expanded}
                     >
                       입금 내역
@@ -617,9 +579,9 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
             <SavingsTrendChart userId={userId} />
           </div>
 
-          {/* 이번 달 진행 */}
+          {/* 이번 달 진행 — 모바일은 위 목표마다 '이번 달 … 더 필요'가 있어 같은 말이 된다 */}
           <div
-            className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4"
+            className="hidden sm:block bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4"
           >
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2">
@@ -645,7 +607,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                         <div className="w-7 h-7 rounded-[8px] flex items-center justify-center text-sm bg-amber-400/15 text-amber-400">
                           <IconComponent />
                         </div>
-                        <p className="text-sm font-medium flex-1 truncate">{goal.name}</p>
+                        <p className="text-sm font-medium flex-1 [overflow-wrap:anywhere]">{goal.name}</p>
                         {isComplete ? (
                           <MdCheckCircle className="text-lg text-accent-mint" />
                         ) : (
@@ -663,7 +625,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                         />
                       </div>
                       <div className="flex items-center justify-between overflow-hidden">
-                        <p className="text-xs text-text-muted truncate">
+                        <p className="text-xs text-text-muted [overflow-wrap:anywhere]">
                           <span className="mr-px">₩</span>{formatNumber(goal.thisMonthSavings)}
                           <span className="mx-1">/</span>
                           <span className="mr-px">₩</span>{formatNumber(goal.monthlyTarget)}

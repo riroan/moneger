@@ -12,6 +12,7 @@ import type { Feature } from '@/lib/entitlements';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import FAB from '@/components/layout/FAB';
+import BottomNav from './BottomNav';
 
 const TransactionModal = dynamic(() => import('@/components/modals/TransactionModal'), { ssr: false });
 const EditTransactionModal = dynamic(() => import('@/components/modals/EditTransactionModal'), { ssr: false });
@@ -114,7 +115,7 @@ export default function MainLayout({ children, requiredFeature }: MainLayoutProp
       <div className="gradient-orb orb-1" />
       <div className="gradient-orb orb-2" />
 
-      <div className="relative z-10 max-w-[1400px] mx-auto p-4">
+      <div className="relative z-10 max-w-[1400px] mx-auto p-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:pb-4">
         <Header
           userName={userName}
           userEmail={userEmail}
@@ -134,10 +135,18 @@ export default function MainLayout({ children, requiredFeature }: MainLayoutProp
           {showChildren && children}
         </main>
 
-        <Footer clearFab={showFab} />
+        <Footer />
       </div>
 
       <FAB onClick={openTransactionModal} visible={showFab} />
+      <BottomNav
+        features={features}
+        plan={plan}
+        userName={userName}
+        userEmail={userEmail}
+        onAdd={openTransactionModal}
+        onLogout={logout}
+      />
 
       <TransactionModal
         isOpen={isTransactionModalOpen}

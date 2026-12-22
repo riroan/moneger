@@ -328,8 +328,8 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
                           : 'bg-bg-secondary text-text-secondary hover:bg-bg-card-hover'
                       }`}
                     >
-                      <span className="text-sm font-medium truncate w-full">{account.displayName}</span>
-                      <span className="text-xs text-text-muted truncate w-full">
+                      <span className="text-sm font-medium [overflow-wrap:anywhere] w-full">{account.displayName}</span>
+                      <span className="text-xs text-text-muted [overflow-wrap:anywhere] w-full">
                         {account.broker}
                         {takenByOther ? ' · 다른 목표 연결됨' : ''}
                       </span>

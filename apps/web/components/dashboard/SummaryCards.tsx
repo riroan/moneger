@@ -99,8 +99,8 @@ function SummaryCards({
 
   return (
     <div
-      // 모바일 2×2: 한 줄에 카드 하나씩 쌓으면 요약 4장이 첫 화면을 거의 다 차지했다
-      className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6"
+      // 모바일은 HomeHero가 대신한다
+      className="hidden sm:grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6"
     >
       {cards.map((card, i) => {
         const handleClick = card.type === 'income' ? onIncomeClick : card.type === 'expense' ? onExpenseClick : card.type === 'balance' ? onBalanceClick : card.type === 'savings' ? onSavingsClick : undefined;
