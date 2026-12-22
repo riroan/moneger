@@ -37,6 +37,7 @@ export const GET = authenticatedHandler('fetch transactions', async (request, { 
     minAmount: searchParams.get('minAmount') ? parseInt(searchParams.get('minAmount')!) : undefined,
     maxAmount: searchParams.get('maxAmount') ? parseInt(searchParams.get('maxAmount')!) : undefined,
     savingsOnly: searchParams.get('savingsOnly') === 'true',
+    includeSavings: searchParams.get('includeSavings') === 'true',
     savingsGoalId: searchParams.get('savingsGoalId') || undefined,
     recurringExpenseId: searchParams.get('recurringExpenseId') || undefined,
     groupId: searchParams.get('groupId') || undefined,

@@ -52,9 +52,9 @@ export default function TransferSheet({ accounts, defaultToId, onClose, onSaved 
       });
       if (res.ok) return onSaved();
       const json = await res.json().catch(() => ({}));
-      setError(json.error || '저장하지 못했어요');
+      setError(json.error || '저장하지 못했습니다');
     } catch {
-      setError('저장하지 못했어요');
+      setError('저장하지 못했습니다');
     } finally {
       setIsSaving(false);
     }
@@ -81,7 +81,7 @@ export default function TransferSheet({ accounts, defaultToId, onClose, onSaved 
       }
     >
       <p className="text-xs text-text-muted -mt-1 mb-5 leading-relaxed">
-        내 계좌끼리 옮긴 돈을 기록해요. 수입·지출로 치지 않아 소비 통계와 예산에 영향이 없어요.
+        내 계좌끼리 옮긴 돈을 기록합니다. 수입·지출로 치지 않아 소비 통계와 예산에 영향이 없습니다.
       </p>
 
       <div className="mb-3">

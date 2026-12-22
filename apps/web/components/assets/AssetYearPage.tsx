@@ -134,7 +134,7 @@ export default function AssetYearPage({ userId }: { userId: string }) {
           <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-bg-card text-text-secondary">
             <MdCalendarMonth className="text-2xl" />
           </span>
-          <h1 className="whitespace-nowrap text-xl font-bold tracking-tight text-text-primary sm:text-3xl">자산 현황</h1>
+          <h1 className="whitespace-nowrap text-xl font-bold tracking-tight text-text-primary sm:text-3xl">연간 자산</h1>
         </div>
 
         <div className="flex items-center gap-2">
@@ -234,7 +234,7 @@ export default function AssetYearPage({ userId }: { userId: string }) {
           <section className={CARD}>
             <h2 className="text-base font-semibold text-text-primary sm:text-lg">월별 자산 증감</h2>
             <p className="mt-1 text-xs text-text-muted">
-              그 달에 자산이 얼마나 늘고 줄었는지. 누적 추이는 소비 분석에서 볼 수 있어요.
+              그 달에 자산이 얼마나 늘고 줄었는지. 누적 추이는 소비 분석에서 볼 수 있습니다.
             </p>
             <div className="mt-4 h-[240px] min-w-0 sm:h-[300px]">
               <ResponsiveContainer width="100%" height="100%">
@@ -343,7 +343,7 @@ export default function AssetYearPage({ userId }: { userId: string }) {
                       </td>
                       <td
                         className={`py-2.5 pr-1 text-right tabular-nums ${
-                          row.momDelta === null
+                          row.momDelta === null || row.momDelta === 0
                             ? 'text-text-muted'
                             : row.momDelta >= 0
                               ? 'text-accent-mint'

@@ -129,8 +129,10 @@ export default function MainLayout({ children, requiredFeature }: MainLayoutProp
           features={features}
         />
 
-        {isLocked && requiredFeature && <LockedFeature feature={requiredFeature} />}
-        {showChildren && children}
+        <main>
+          {isLocked && requiredFeature && <LockedFeature feature={requiredFeature} />}
+          {showChildren && children}
+        </main>
 
         <Footer clearFab={showFab} />
       </div>

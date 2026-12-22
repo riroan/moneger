@@ -527,13 +527,15 @@ function PortfolioHeader({
         </div>
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-4">
+      <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-4 empty:hidden">
         {summary.hasConnections && (
           <button type="button" className={ACTION_BTN} disabled={syncingAll} onClick={onSyncAll}>
             <FaSyncAlt className={syncingAll ? 'animate-spin' : ''} />
             {syncingAll ? '동기화 중' : '전체 동기화'}
           </button>
         )}
+        {/* 연결이 없으면 아래 빈 상태의 '증권사 연결'이 같은 일을 한다 — 버튼을 두 번 보이지 않게 */}
+        {(summary.hasConnections || isAddOpen) && (
         <button
           type="button"
           className={PRIMARY_BTN}
@@ -543,6 +545,7 @@ function PortfolioHeader({
           <FaPlus />
           {isAddOpen ? '연결 닫기' : canAddBroker ? '증권사 연결' : '연결 완료'}
         </button>
+        )}
       </div>
     </section>
   );

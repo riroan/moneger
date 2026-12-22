@@ -78,7 +78,7 @@ describe('Toast (KRDS 토스트)', () => {
     const onAction = jest.fn();
     render(
       <ToastProvider>
-        <Trigger message="내역을 삭제했어요" type="info" onAction={onAction} />
+        <Trigger message="내역을 삭제했습니다" type="info" onAction={onAction} />
         <ToastContainer />
       </ToastProvider>
     );

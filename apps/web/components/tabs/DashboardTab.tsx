@@ -67,7 +67,8 @@ export default function DashboardTab({
   const isLoadingTodaySummary = useTransactionStore((state) => state.isLoadingTodaySummary);
 
   // 전월 마지막 날 잔액 (carryOverBalance)
-  const lastMonthBalance = summary?.summary?.carryOverBalance || 0;
+  // 잔액 맞추기 보정은 기준점을 옮긴 것이라 '지난달 대비' 증감에 넣지 않는다(첫 등록 때 수천만 원씩 튄다)
+  const lastMonthBalance = (summary?.summary?.carryOverBalance || 0) + (summary?.summary?.balanceAdjustment || 0);
 
   const { handleCategoryClick, handleIncomeClick, handleExpenseClick, handleBalanceClick } = useFilterHandlers();
 
@@ -185,17 +186,18 @@ export default function DashboardTab({
             </h2>
             <button
               onClick={() => setChartViewMode(chartViewMode === 'category' ? 'calendar' : 'category')}
-              className="flex items-center gap-1 text-xs sm:text-sm text-text-muted hover:text-text-secondary bg-bg-secondary hover:bg-bg-card-hover rounded-lg transition-colors cursor-pointer py-1.5 px-2.5"
+              aria-label={chartViewMode === 'category' ? '달력으로 보기' : '카테고리 차트로 보기'}
+              className="tap-target flex items-center gap-1 text-xs sm:text-sm text-text-muted hover:text-text-secondary bg-bg-secondary hover:bg-bg-card-hover rounded-lg transition-colors cursor-pointer py-1.5 px-2.5"
             >
               {chartViewMode === 'category' ? (
                 <>
                   <MdCalendarMonth className="text-sm sm:text-base" />
-                  <span className="hidden sm:inline">달력</span>
+                  <span>달력</span>
                 </>
               ) : (
                 <>
                   <MdPieChart className="text-sm sm:text-base" />
-                  <span className="hidden sm:inline">차트</span>
+                  <span>차트</span>
                 </>
               )}
             </button>

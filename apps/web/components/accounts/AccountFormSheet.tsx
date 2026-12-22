@@ -47,9 +47,9 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
       });
       if (res.ok) return onSaved();
       const json = await res.json().catch(() => ({}));
-      setError(json.error || '저장하지 못했어요');
+      setError(json.error || '저장하지 못했습니다');
     } catch {
-      setError('저장하지 못했어요');
+      setError('저장하지 못했습니다');
     } finally {
       setIsSaving(false);
     }
@@ -61,9 +61,9 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
     try {
       const res = await fetch(`/api/accounts/${account.id}`, { method: 'DELETE' });
       if (res.ok) return onSaved();
-      setError('삭제하지 못했어요');
+      setError('삭제하지 못했습니다');
     } catch {
-      setError('삭제하지 못했어요');
+      setError('삭제하지 못했습니다');
     } finally {
       setIsSaving(false);
     }
@@ -113,8 +113,8 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
 
       {isLiving && !isEdit && (
         <p className="text-xs text-text-muted -mt-2 mb-5 leading-relaxed">
-          Moneger의 잔액이 이 통장 잔액이 돼요. 지금 은행 앱에 찍힌 잔액을 넣으면 그 금액에서 시작해 내역 기록으로 움직이고,
-          가끔 &lsquo;잔액 맞추기&rsquo;로 다시 맞추면 돼요.
+          Moneger의 잔액이 이 통장 잔액이 됩니다. 지금 은행 앱에 찍힌 잔액을 넣으면 그 금액에서 시작해 내역 기록으로 움직이고,
+          가끔 &lsquo;잔액 맞추기&rsquo;로 다시 맞추면 됩니다.
         </p>
       )}
 
@@ -166,7 +166,7 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
           </div>
           <p className="text-xs text-text-muted mt-2">
             자산 구성비에서 입출금·파킹은 현금, 예금·적금은 저축으로 셉니다.
-            {hasLiving && !account?.isLiving && kind === 'CHECKING' && ' 생활 계좌가 이미 있어 이 입출금 통장은 보관 계좌로 들어가요(잔액은 직접 갱신).'}
+            {hasLiving && !account?.isLiving && kind === 'CHECKING' && ' 생활 계좌가 이미 있어 이 입출금 통장은 보관 계좌로 들어갑니다(잔액은 직접 갱신).'}
           </p>
         </div>
       )}
@@ -187,7 +187,7 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
                 <span className="tabular-nums text-text-primary">{formatSignedCurrency(Number(balance) - recordedNow)}</span>
               </div>
               <p className="mt-2 text-text-muted leading-relaxed">
-                저장하면 홈 잔액이 {formatCurrency(Number(balance))}이 돼요. 차이는 수입·지출 통계에 잡히지 않아요.
+                저장하면 홈 잔액이 {formatCurrency(Number(balance))}이 됩니다. 차이는 수입·지출 통계에 잡히지 않습니다.
               </p>
             </div>
           )}
@@ -200,12 +200,12 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
             <div className="rounded-[12px] border border-accent-coral/30 bg-accent-coral/10 p-3">
               <p className="text-sm text-text-primary">
                 {account.isLiving
-                  ? `생활 계좌를 지우면 잔액이 다시 내역 기록만으로 계산돼요${
+                  ? `생활 계좌를 지우면 잔액이 다시 내역 기록만으로 계산됩니다${
                       recordedNow !== null
-                        ? ` — 홈 잔액 ${formatCurrency(account.balance)} → ${formatCurrency(recordedNow)}. 이 계좌로 주고받은 이체도 잔액에서 빠져요.`
+                        ? ` — 홈 잔액 ${formatCurrency(account.balance)} → ${formatCurrency(recordedNow)}. 이 계좌로 주고받은 이체도 잔액에서 빠집니다.`
                         : '.'
                     }`
-                  : '계좌를 지우면 자산에서 빠지고, 연결된 저축 목표는 연결만 풀려요.'}
+                  : '계좌를 지우면 자산에서 빠지고, 연결된 저축 목표는 연결만 풀립니다.'}
               </p>
               <div className="flex gap-2 mt-3">
                 <button

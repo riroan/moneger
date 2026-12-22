@@ -194,7 +194,7 @@ export default function WishlistTab() {
                       className="flex-1 min-w-0 min-h-11 flex items-center gap-3 text-left cursor-pointer"
                     >
                       <span className="flex-1 min-w-0 flex items-center gap-2 flex-wrap">
-                        <span className="text-sm sm:text-base font-medium truncate min-w-0">
+                        <span className="text-sm sm:text-base font-medium break-words line-clamp-2 min-w-0">
                           {item.name}
                         </span>
                         <span

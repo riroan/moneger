@@ -163,9 +163,14 @@ export async function getStorageTotalsAt(userId: string, at: Date) {
  * 기간 안에 '확인한 잔액'으로 계좌 합계가 바뀐 폭 — 잔액 맞추기 차이 + 새로 등록한 계좌의 첫 잔액.
  * 자산 변화 원인에서 수입·소비로 설명되지 않는 몫 중 계좌 때문인 부분을 떼어 보여 주는 데 쓴다.
  */
-export async function getAccountAdjustmentTotal(userId: string, startDate: Date, endDate: Date): Promise<number> {
+export async function getAccountAdjustmentTotal(
+  userId: string,
+  startDate: Date,
+  endDate: Date,
+  { livingOnly = false }: { livingOnly?: boolean } = {}
+): Promise<number> {
   const rows = await prisma.accountBalance.findMany({
-    where: { userId, date: { gte: startDate, lte: endDate }, account: { deletedAt: null } },
+    where: { userId, date: { gte: startDate, lte: endDate }, account: { deletedAt: null, ...(livingOnly && { isLiving: true }) } },
     select: { amount: true, computedAmount: true },
   });
   return Math.round(rows.reduce((sum, r) => sum + r.amount - (r.computedAmount ?? 0), 0));
@@ -254,8 +259,8 @@ function validAmount(value: unknown, { allowNegative = false } = {}): number {
   if (typeof value !== 'number' && typeof value !== 'string') throw new AccountError('금액을 확인해 주세요');
   const n = typeof value === 'number' ? value : Number(value);
   if (!Number.isFinite(n)) throw new AccountError('금액을 확인해 주세요');
-  if (!allowNegative && n < 0) throw new AccountError('금액은 0 이상이어야 해요');
-  if (Math.abs(n) > ACCOUNT_LIMITS.MAX_AMOUNT) throw new AccountError('금액이 너무 커요');
+  if (!allowNegative && n < 0) throw new AccountError('금액은 0 이상이어야 합니다');
+  if (Math.abs(n) > ACCOUNT_LIMITS.MAX_AMOUNT) throw new AccountError('금액이 너무 큽니다');
   return Math.round(n);
 }
 
@@ -283,8 +288,8 @@ export async function createAccount(userId: string, input: AccountInput, now = n
     prisma.account.count({ where: { userId, deletedAt: null } }),
     isLiving ? getLivingAccount(userId) : Promise.resolve(null),
   ]);
-  if (count >= ACCOUNT_LIMITS.MAX_COUNT) throw new AccountError(`계좌는 ${ACCOUNT_LIMITS.MAX_COUNT}개까지 등록할 수 있어요`);
-  if (living) throw new AccountError('생활 계좌는 하나만 둘 수 있어요');
+  if (count >= ACCOUNT_LIMITS.MAX_COUNT) throw new AccountError(`계좌는 ${ACCOUNT_LIMITS.MAX_COUNT}개까지 등록할 수 있습니다`);
+  if (living) throw new AccountError('생활 계좌는 하나만 둘 수 있습니다');
 
   const computedAmount = isLiving ? Math.round(await getCashBalanceAt(userId, now)) : null;
   return prisma.account.create({
@@ -302,7 +307,7 @@ export async function createAccount(userId: string, input: AccountInput, now = n
 
 async function ownedAccount(userId: string, accountId: string) {
   const account = await prisma.account.findFirst({ where: { id: accountId, userId, deletedAt: null } });
-  if (!account) throw new AccountError('계좌를 찾을 수 없어요');
+  if (!account) throw new AccountError('계좌를 찾을 수 없습니다');
   return account;
 }
 
@@ -382,14 +387,14 @@ export async function createTransfer(userId: string, input: TransferInput, now =
   if (typeof input.date === 'string' && input.date) {
     const parsed = new Date(input.date);
     if (Number.isNaN(parsed.getTime())) throw new AccountError('날짜를 확인해 주세요');
-    if (parsed > now) throw new AccountError('미래 날짜로는 이체를 기록할 수 없어요');
+    if (parsed > now) throw new AccountError('미래 날짜로는 이체를 기록할 수 없습니다');
     date = parsed;
   }
   // 보관 계좌는 마이너스가 될 수 없다(생활 계좌는 기록이 늦어 잠깐 음수일 수 있어 막지 않는다)
   if (!from.isLiving) {
     const available = (await getStorageBalanceAt(from.id, date)) ?? 0;
     if (amount > available) {
-      throw new AccountError(`${from.name} 잔액(₩${Math.round(available).toLocaleString('ko-KR')})보다 많이 보낼 수 없어요`);
+      throw new AccountError(`${from.name} 잔액(₩${Math.round(available).toLocaleString('ko-KR')})보다 많이 보낼 수 없습니다`);
     }
   }
   return prisma.accountTransfer.create({
@@ -406,7 +411,7 @@ export async function createTransfer(userId: string, input: TransferInput, now =
 
 export async function deleteTransfer(userId: string, transferId: string, now = new Date()) {
   const transfer = await prisma.accountTransfer.findFirst({ where: { id: transferId, userId, deletedAt: null } });
-  if (!transfer) throw new AccountError('이체 기록을 찾을 수 없어요');
+  if (!transfer) throw new AccountError('이체 기록을 찾을 수 없습니다');
   return prisma.accountTransfer.update({ where: { id: transfer.id }, data: { deletedAt: now } });
 }
 
@@ -475,10 +480,10 @@ export async function getAccountHistory(userId: string, accountId: string, limit
 /** 저축 목표를 보관 계좌에 연결(또는 accountId=null로 해제) */
 export async function linkGoalToAccount(userId: string, goalId: string, accountId: string | null) {
   const goal = await prisma.savingsGoal.findFirst({ where: { id: goalId, userId, deletedAt: null } });
-  if (!goal) throw new AccountError('저축 목표를 찾을 수 없어요');
+  if (!goal) throw new AccountError('저축 목표를 찾을 수 없습니다');
   if (accountId !== null) {
     const account = await ownedAccount(userId, accountId);
-    if (account.isLiving) throw new AccountError('생활 계좌에는 연결할 수 없어요 — 예금·적금 같은 보관 계좌를 골라 주세요');
+    if (account.isLiving) throw new AccountError('생활 계좌에는 연결할 수 없습니다 — 예금·적금 같은 보관 계좌를 골라 주세요');
   }
   return prisma.savingsGoal.update({ where: { id: goal.id }, data: { accountId } });
 }

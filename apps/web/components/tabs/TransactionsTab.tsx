@@ -89,11 +89,11 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
       .reduce((sum, tx) => sum + tx.amount, 0);
 
     const savings = allTransactions
-      .filter((tx) => tx.type === 'EXPENSE' && (tx.savingsGoalId || tx.category?.name === '저축'))
+      .filter((tx) => tx.savingsGoalId)
       .reduce((sum, tx) => sum + tx.amount, 0);
 
     const expense = allTransactions
-      .filter((tx) => tx.type === 'EXPENSE' && !tx.savingsGoalId && tx.category?.name !== '저축')
+      .filter((tx) => tx.type === 'EXPENSE' && !tx.savingsGoalId)
       .reduce((sum, tx) => sum + tx.amount, 0);
 
     return {

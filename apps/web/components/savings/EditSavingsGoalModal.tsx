@@ -305,7 +305,7 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
           </p>
           {brokerageAccounts.length === 0 ? (
             <div className="rounded-[12px] border border-[var(--border)] bg-bg-secondary p-4 text-sm text-text-muted">
-              연결된 증권 계좌가 없어요.
+              연결된 증권 계좌가 없습니다.
               <a href="/investments" className="text-accent-blue hover:underline ml-1">
                 증권 연결 설정으로 →
               </a>

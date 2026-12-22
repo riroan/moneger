@@ -37,6 +37,17 @@ interface TxPage {
 }
 
 /**
+ * 항목별 비중 색. 카테고리 색을 쓰면 같은 카테고리 항목끼리 한 색이 되어 도넛이 고리 하나로 보인다 —
+ * 항목 순서대로 토큰 색을 돌려 쓰고, 다섯 개를 넘으면 같은 색을 옅게.
+ */
+const ITEM_COLORS = ['--accent-blue', '--accent-coral', '--accent-yellow', '--accent-purple', '--accent-mint'];
+function itemColor(index: number): string {
+  const token = `var(${ITEM_COLORS[index % ITEM_COLORS.length]})`;
+  const step = Math.floor(index / ITEM_COLORS.length);
+  return step === 0 ? token : `color-mix(in srgb, ${token} ${Math.max(25, 100 - step * 30)}%, var(--bg-card))`;
+}
+
+/**
  * nextDueDate 기준 남은 일수 (KST). 음수/0 = 오늘/지남.
  */
 function getDaysUntilDue(nextDueDate: string): number {
@@ -253,13 +264,9 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                       <div className="flex items-center gap-2 flex-wrap">
                         <p className="text-sm sm:text-base font-medium truncate">{expense.description}</p>
                         {expense.category && (
-                          <span
-                            className="text-xs px-1.5 py-0.5 rounded-full whitespace-nowrap"
-                            style={{
-                              backgroundColor: `${expense.category.color || '#666'}20`,
-                              color: expense.category.color || '#666',
-                            }}
-                          >
+                          // 카테고리 색을 글자에 쓰면 라이트 모드에서 노랑·민트가 거의 안 보인다 — 색은 점으로, 글자는 토큰으로
+                          <span className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-full whitespace-nowrap bg-bg-card text-text-secondary">
+                            <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: expense.category.color || 'var(--text-muted)' }} />
                             {expense.category.name}
                           </span>
                         )}
@@ -302,9 +309,9 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                         })()}
                       </div>
                       <p className="text-xs text-text-muted mt-0.5">
-                        {/* 구분점이 줄 끝에 홀로 남지 않게 '·'를 뒤 묶음에 붙인다 */}
-                        <span className="whitespace-nowrap">매월 {expense.dayOfMonth}일</span>{' '}
-                        <span className="whitespace-nowrap">· 다음 {new Date(expense.nextDueDate).toLocaleDateString('ko-KR')}</span>
+                        {/* 줄이 갈리면 구분점 없이 두 줄, 한 줄이면 간격으로 나눈다 */}
+                        <span className="whitespace-nowrap mr-2">매월 {expense.dayOfMonth}일</span>{' '}
+                        <span className="whitespace-nowrap">다음 {new Date(expense.nextDueDate).toLocaleDateString('ko-KR')}</span>
                       </p>
                     </div>
                     <p className="shrink-0 whitespace-nowrap text-lg sm:text-2xl font-bold text-accent-coral tabular-nums">
@@ -461,7 +468,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                           data={activeExpenses.map((e, i) => ({
                             name: e.description,
                             value: e.amount,
-                            color: e.category?.color || `hsl(${i * 47 + 180}, 50%, 55%)`,
+                            color: itemColor(i),
                           }))}
                           cx="50%"
                           cy="50%"
@@ -478,7 +485,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                           {activeExpenses.map((e, i) => (
                             <Cell
                               key={e.id}
-                              fill={e.category?.color || `hsl(${i * 47 + 180}, 50%, 55%)`}
+                              fill={itemColor(i)}
                               opacity={hoveredIndex === null || hoveredIndex === i ? 0.9 : 0.4}
                               style={{
                                 cursor: 'pointer',
@@ -518,7 +525,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                   <div className="flex flex-col gap-2">
                     {activeExpenses.map((e, i) => {
                       const pct = itemTotal > 0 ? Math.round((e.amount / itemTotal) * 100) : 0;
-                      const color = e.category?.color || `hsl(${i * 47 + 180}, 50%, 55%)`;
+                      const color = itemColor(i);
                       return (
                         <div
                           key={e.id}
@@ -597,7 +604,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                             ? 'bg-accent-yellow/15 text-accent-yellow'
                             : 'bg-accent-blue/15 text-accent-blue'
                         }`}>
-                          {expense.daysLeft <= 0 ? '오늘' : `${expense.daysLeft}일 후`}
+                          {expense.daysLeft < 0 ? `${-expense.daysLeft}일 지남` : expense.daysLeft === 0 ? '오늘' : `${expense.daysLeft}일 후`}
                         </div>
                         <p className="text-sm font-medium truncate">{expense.description}</p>
                       </div>

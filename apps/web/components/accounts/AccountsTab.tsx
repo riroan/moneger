@@ -107,10 +107,10 @@ export default function AccountsTab() {
     });
     if (!res.ok) {
       const json = await res.json().catch(() => ({}));
-      showToast(json.error || '연결하지 못했어요', 'error');
+      showToast(json.error || '연결하지 못했습니다', 'error');
       return;
     }
-    showToast(accountId ? '저축 목표를 연결했어요' : '연결을 풀었어요', 'success');
+    showToast(accountId ? '저축 목표를 연결했습니다' : '연결을 풀었습니다', 'success');
     refresh();
   };
 
@@ -195,7 +195,7 @@ export default function AccountsTab() {
                           <div className="pb-3">
                             {/* 연결을 풀면 목표 금액이 다시 따로 자산에 잡히고, 연결 뒤 저축하기는 이 계좌 잔액에서 빠진다 */}
                             <p className="text-xs leading-relaxed text-text-secondary">
-                              연결을 풀면 목표 금액이 이 계좌와 따로 자산에 다시 더해지고, 연결한 뒤의 저축하기는 이 계좌 잔액에서 빠져요.
+                              연결을 풀면 목표 금액이 이 계좌와 따로 자산에 다시 더해지고, 연결한 뒤의 저축하기는 이 계좌 잔액에서 빠집니다.
                               돈이 실제로 이 계좌에 있다면 연결을 유지하세요.
                             </p>
                             <div className="mt-2 flex gap-2">
@@ -233,7 +233,7 @@ export default function AccountsTab() {
                     ))}
                   </select>
                 ) : (
-                  account.linkedGoals.length === 0 && <p className="text-xs text-text-muted">연결할 저축 목표가 없어요.</p>
+                  account.linkedGoals.length === 0 && <p className="text-xs text-text-muted">연결할 저축 목표가 없습니다.</p>
                 )}
                 <p className="text-xs text-text-muted mt-2 leading-relaxed">
                   연결하면 저축하기가 생활 계좌에서 이 계좌로 옮긴 돈이 되고, 자산에서는 목표 금액 대신 계좌 잔액으로 한 번만 셉니다.
@@ -246,7 +246,7 @@ export default function AccountsTab() {
               {!entries ? (
                 <p className="text-xs text-text-muted">불러오는 중...</p>
               ) : entries.length === 0 ? (
-                <p className="text-xs text-text-muted">기록이 없어요.</p>
+                <p className="text-xs text-text-muted">기록이 없습니다.</p>
               ) : (
                 <ul className="flex flex-col gap-1">
                   {entries.slice(0, 8).map((e) => (
@@ -303,7 +303,7 @@ export default function AccountsTab() {
             <>
               <p className="text-xl sm:text-3xl font-bold text-text-primary tabular-nums">{formatCurrency(living.balance)}</p>
               <p className={`text-xs mt-1 ${livingStale ? 'text-accent-yellow' : 'text-text-muted'}`}>
-                {livingDays === null ? '아직 맞춘 적 없어요' : `${confirmedLabel(living.confirmedAt).replace(' 확인', '')} 맞춤`}
+                {livingDays === null ? '아직 맞춘 적 없습니다' : `${confirmedLabel(living.confirmedAt).replace(' 확인', '')} 맞춤`}
                 {living.lastAdjustment !== null && living.lastAdjustment !== 0 && ` · 보정 ${formatSignedCurrency(living.lastAdjustment)}`}
                 {' · 이후 내역 반영'}
               </p>
@@ -326,7 +326,7 @@ export default function AccountsTab() {
           ) : (
             <>
               <p className="text-sm text-text-muted leading-relaxed">
-                월급 받고 카드값이 빠지는 통장을 등록하면, Moneger 잔액을 실제 통장 잔액에 맞출 수 있어요.
+                월급 받고 카드값이 빠지는 통장을 등록하면, Moneger 잔액을 실제 통장 잔액에 맞출 수 있습니다.
               </p>
               <button
                 type="button"
@@ -370,7 +370,7 @@ export default function AccountsTab() {
         {accounts.length === 0 ? (
           <p className="text-sm text-text-muted py-8 text-center leading-relaxed">
             예금·적금·파킹통장처럼 돈을 모아 두는 계좌를 등록하면
-            <br className="hidden sm:block" /> 잔액이 자산 현황에 들어가요.
+            <br className="hidden sm:block" /> 잔액이 자산 현황에 들어갑니다.
           </p>
         ) : (
           <ul className="flex flex-col gap-3">
@@ -400,7 +400,7 @@ export default function AccountsTab() {
           onSaved={(adjustment) => {
             setSheet(null);
             if (sheet.account.isLiving) {
-              showToast(adjustment === 0 ? '잔액이 딱 맞아요' : `잔액을 맞췄어요 (보정 ${formatSignedCurrency(adjustment)})`, 'success');
+              showToast(adjustment === 0 ? '잔액이 딱 맞습니다' : `잔액을 맞췄습니다 (보정 ${formatSignedCurrency(adjustment)})`, 'success');
             }
             refresh();
           }}
@@ -421,7 +421,7 @@ export default function AccountsTab() {
           onClose={() => setSheet(null)}
           onSaved={() => {
             setSheet(null);
-            showToast('이체를 기록했어요', 'success');
+            showToast('이체를 기록했습니다', 'success');
             refresh();
           }}
         />

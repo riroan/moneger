@@ -38,9 +38,9 @@ export default function BalanceSheet({ account, onClose, onSaved, onAddTransacti
       });
       const json = await res.json().catch(() => ({}));
       if (res.ok) return onSaved(json.data?.adjustment ?? 0);
-      setError(json.error || '저장하지 못했어요');
+      setError(json.error || '저장하지 못했습니다');
     } catch {
-      setError('저장하지 못했어요');
+      setError('저장하지 못했습니다');
     } finally {
       setIsSaving(false);
     }
@@ -92,13 +92,13 @@ export default function BalanceSheet({ account, onClose, onSaved, onAddTransacti
                 diff === null || diff === 0 ? 'text-text-primary' : diff < 0 ? 'text-accent-coral' : 'text-accent-mint'
               }`}
             >
-              {diff === null ? '-' : diff === 0 ? '딱 맞아요' : formatSignedCurrency(diff)}
+              {diff === null ? '-' : diff === 0 ? '딱 맞습니다' : formatSignedCurrency(diff)}
             </span>
           </div>
           {diff !== null && diff !== 0 && (
             <div className="mt-3 text-xs leading-relaxed text-text-muted">
-              {diff < 0 ? '기록하지 않은 지출이 있을 수 있어요.' : '기록하지 않은 수입이 있거나, 카드값이 아직 안 빠져나갔을 수 있어요.'}
-              {' '}차액으로 맞추면 수입·지출 통계에는 잡히지 않고 &lsquo;보정&rsquo;으로만 남아요.
+              {diff < 0 ? '기록하지 않은 지출이 있을 수 있습니다.' : '기록하지 않은 수입이 있거나, 카드값이 아직 안 빠져나갔을 수 있습니다.'}
+              {' '}차액으로 맞추면 수입·지출 통계에는 잡히지 않고 &lsquo;보정&rsquo;으로만 남습니다.
               {onAddTransaction && (
                 <button
                   type="button"
@@ -110,7 +110,7 @@ export default function BalanceSheet({ account, onClose, onSaved, onAddTransacti
               )}
             </div>
           )}
-          <p className="mt-3 text-xs text-text-muted">카드 결제일 직후에 맞추면 가장 정확해요.</p>
+          <p className="mt-3 text-xs text-text-muted">카드 결제일 직후에 맞추면 가장 정확합니다.</p>
         </div>
       )}
 

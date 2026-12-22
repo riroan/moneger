@@ -527,7 +527,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                       </div>
                       {goal.isExpired ? (
                         <p className="text-right text-xs sm:text-sm text-text-muted mt-2">
-                          {goal.progressPercent >= 100 ? '목표를 채웠어요' : '편집에서 목표일을 늘릴 수 있어요'}
+                          {goal.progressPercent >= 100 ? '목표를 채웠습니다' : '편집에서 목표일을 늘릴 수 있습니다'}
                         </p>
                       ) : goal.thisMonthSavings >= goal.monthlyTarget ? (
                         <p className="text-right text-xs sm:text-sm font-medium text-accent-mint mt-2 tabular-nums">
@@ -554,7 +554,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                     {expanded && (
                       <div className="mt-1 flex flex-col gap-0.5">
                         {deposits.length === 0 ? (
-                          <p className="text-xs text-text-muted text-center py-3">아직 입금 내역이 없어요</p>
+                          <p className="text-xs text-text-muted text-center py-3">아직 입금 내역이 없습니다</p>
                         ) : (
                           <>
                             {deposits.map((deposit, index) => (

@@ -127,12 +127,12 @@ function Highlight({ label, value, sub }: { label: string; value: string; sub?: 
   );
 }
 
-/** 차트 축 눈금: `1600만` / `1.2억`. shortMoney의 천 단위 쉼표(`1,600만`)는 좁은 축 폭을 넘겨 앞자리가 잘린다. */
+/** 차트 축 눈금: `1,600만` / `1.2억` */
 function axisMoney(value: number): string {
   const abs = Math.abs(value);
   const sign = value < 0 ? '-' : '';
   if (abs >= 100000000) return `${sign}${Number((abs / 100000000).toFixed(1))}억`;
-  if (abs >= 10000) return `${sign}${Math.round(abs / 10000)}만`;
+  if (abs >= 10000) return `${sign}${Math.round(abs / 10000).toLocaleString('ko-KR')}만`;
   return `${sign}${Math.round(abs)}`;
 }
 
@@ -307,7 +307,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
             <div className="mt-4 h-[200px] min-w-0 sm:h-[260px]">
               <ResponsiveContainer width="100%" height="100%">
                 {/* 12개월 × 3계열을 막대로 그리면 모바일에서 막대가 실선처럼 가늘어진다 → 곡선 3개로 흐름을 본다 */}
-                <LineChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <LineChart data={chartData} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
                   <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
                   <XAxis
                     dataKey="label"
@@ -321,7 +321,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
                     tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
                     axisLine={false}
                     tickLine={false}
-                    width={isMobile ? 52 : 60}
+                    width={60}
                   />
                   <Tooltip
                     cursor={{ stroke: 'var(--border)' }}

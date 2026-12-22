@@ -1,6 +1,7 @@
 'use client';
 
-import { useEscapeKey } from '@/hooks';
+import { useRef } from 'react';
+import { useDialogFocus, useEscapeKey } from '@/hooks';
 
 interface DeleteConfirmModalProps {
   isOpen: boolean;
@@ -16,6 +17,8 @@ export default function DeleteConfirmModal({
   isSubmitting,
 }: DeleteConfirmModalProps) {
   useEscapeKey(isOpen, onClose);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(panelRef, isOpen, isOpen);
   if (!isOpen) return null;
 
   return (
@@ -27,7 +30,9 @@ export default function DeleteConfirmModal({
       aria-labelledby="delete-confirm-title"
     >
       <div
-        className="bg-bg-card border border-[var(--border)] rounded-[24px] w-full max-w-sm animate-[fadeInUp_0.3s_ease-out] p-8 m-5"
+        ref={panelRef}
+        tabIndex={-1}
+        className="outline-none bg-bg-card border border-[var(--border)] rounded-[24px] w-full max-w-sm animate-[fadeInUp_0.3s_ease-out] p-8 m-5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex justify-end mb-2">
@@ -35,7 +40,7 @@ export default function DeleteConfirmModal({
             type="button"
             onClick={onClose}
             aria-label="닫기"
-            className="text-text-secondary hover:text-text-primary transition-colors text-2xl w-8 h-8 flex items-center justify-center cursor-pointer"
+            className="tap-target text-text-secondary hover:text-text-primary transition-colors text-2xl w-8 h-8 flex items-center justify-center cursor-pointer"
           >
             ×
           </button>
@@ -49,7 +54,7 @@ export default function DeleteConfirmModal({
           </h2>
           <p className="text-sm text-text-secondary text-center">
             이 내역을 정말 삭제하시겠습니까?<br />
-            삭제 직후 알림의 &apos;되돌리기&apos;로 되살릴 수 있어요.
+            삭제 직후 알림의 &apos;되돌리기&apos;로 되살릴 수 있습니다.
           </p>
         </div>
 

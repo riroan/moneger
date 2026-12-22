@@ -153,7 +153,7 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
         <div className="flex items-center gap-3 mb-4">
           <button aria-label="그룹 목록으로"
             onClick={() => router.push('/groups')}
-            className="w-9 h-9 rounded-xl bg-bg-card border border-[var(--border)] flex items-center justify-center cursor-pointer hover:bg-bg-card-hover transition-colors"
+            className="tap-target w-9 h-9 rounded-xl bg-bg-card border border-[var(--border)] flex items-center justify-center cursor-pointer hover:bg-bg-card-hover transition-colors"
           >
             <MdArrowBack className="text-lg text-text-secondary" />
           </button>
@@ -175,35 +175,35 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
           <div className="flex gap-2">
             <button aria-label="그룹 수정"
               onClick={() => setIsEditModalOpen(true)}
-              className="w-9 h-9 rounded-xl bg-bg-card border border-[var(--border)] flex items-center justify-center cursor-pointer hover:bg-bg-card-hover transition-colors"
+              className="tap-target w-9 h-9 rounded-xl bg-bg-card border border-[var(--border)] flex items-center justify-center cursor-pointer hover:bg-bg-card-hover transition-colors"
             >
               <MdEdit className="text-lg text-text-secondary" />
             </button>
             <button aria-label="그룹 삭제"
               onClick={() => setShowDeleteConfirm(true)}
-              className="w-9 h-9 rounded-xl bg-bg-card border border-[var(--border)] flex items-center justify-center cursor-pointer hover:bg-red-500/20 transition-colors"
+              className="tap-target w-9 h-9 rounded-xl bg-bg-card border border-[var(--border)] flex items-center justify-center cursor-pointer hover:bg-accent-coral/20 transition-colors"
             >
-              <MdDelete className="text-lg text-red-400" />
+              <MdDelete className="text-lg text-accent-coral" />
             </button>
           </div>
         </div>
 
         {/* 삭제 확인 */}
         {showDeleteConfirm && (
-          <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-xl mb-4">
-            <p className="text-xs text-red-400 mb-2">
+          <div className="p-3 bg-accent-coral/10 border border-accent-coral/30 rounded-xl mb-4">
+            <p className="text-xs text-accent-coral mb-2">
               그룹을 삭제하면 거래의 그룹 연결이 해제됩니다. (거래 자체는 삭제되지 않습니다)
             </p>
             <div className="flex gap-2">
               <button
                 onClick={() => setShowDeleteConfirm(false)}
-                className="flex-1 py-2 rounded-lg bg-bg-secondary text-text-secondary text-xs cursor-pointer"
+                className="flex-1 min-h-11 rounded-lg bg-bg-secondary text-text-secondary text-xs cursor-pointer"
               >
                 취소
               </button>
               <button
                 onClick={() => handleDeleteGroup(group.id)}
-                className="flex-1 py-2 rounded-lg bg-red-500 text-white text-xs cursor-pointer"
+                className="flex-1 min-h-11 rounded-lg bg-accent-coral/15 text-accent-coral text-xs cursor-pointer"
               >
                 삭제
               </button>
@@ -211,27 +211,23 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
           </div>
         )}
 
-        {/* 요약 카드 */}
-        <div className="grid grid-cols-3 gap-3 mb-4">
-          <div className="bg-bg-card border border-[var(--border)] rounded-[16px] p-4">
-            <p className="text-xs text-text-muted mb-1">수입</p>
-            <p className="text-lg sm:text-xl font-bold text-accent-mint">
-              ₩{formatNumber(group.totalIncome)}
-            </p>
-          </div>
-          <div className="bg-bg-card border border-[var(--border)] rounded-[16px] p-4">
-            <p className="text-xs text-text-muted mb-1">지출</p>
-            <p className="text-lg sm:text-xl font-bold text-accent-coral">
-              ₩{formatNumber(group.totalExpense)}
-            </p>
-          </div>
-          <div className="bg-bg-card border border-[var(--border)] rounded-[16px] p-4">
-            <p className="text-xs text-text-muted mb-1">합계</p>
-            <p className={`text-lg sm:text-xl font-bold ${group.netAmount >= 0 ? 'text-accent-mint' : 'text-accent-coral'}`}>
-              {group.netAmount >= 0 ? '+' : '-'}₩{formatNumber(Math.abs(group.netAmount))}
-            </p>
-          </div>
-        </div>
+        {/* 요약 — 모바일은 라벨 왼쪽·금액 오른쪽 한 카드(3칸으로 나누면 금액이 숫자 중간에서 줄바꿈된다) */}
+        <dl className="mb-4 bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4 flex flex-col gap-2 sm:grid sm:grid-cols-3 sm:gap-4">
+          {[
+            { label: '수입', text: `₩${formatNumber(group.totalIncome)}`, tone: 'text-accent-mint' },
+            { label: '지출', text: `₩${formatNumber(group.totalExpense)}`, tone: 'text-accent-coral' },
+            {
+              label: '합계',
+              text: `${group.netAmount > 0 ? '+' : group.netAmount < 0 ? '-' : ''}₩${formatNumber(Math.abs(group.netAmount))}`,
+              tone: group.netAmount >= 0 ? 'text-accent-mint' : 'text-accent-coral',
+            },
+          ].map((row) => (
+            <div key={row.label} className="flex items-baseline justify-between gap-3 sm:block">
+              <dt className="text-xs text-text-muted sm:mb-1">{row.label}</dt>
+              <dd className={`text-base sm:text-xl font-bold tabular-nums whitespace-nowrap ${row.tone}`}>{row.text}</dd>
+            </div>
+          ))}
+        </dl>
 
         {/* 거래 내역 */}
         <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">

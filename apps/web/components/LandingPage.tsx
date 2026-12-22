@@ -741,7 +741,7 @@ const LandingPage = () => {
       <section id="features" style={styles.section}>
         <div style={styles.sectionInner}>
           <h2 style={styles.sectionTitle}>
-            모든 것을 <span style={styles.gradientText}>한 곳에서</span>
+            모든 것을 <span style={{ ...styles.gradientText, whiteSpace: 'nowrap' }}>한 곳에서</span>
           </h2>
           <p style={styles.sectionDesc}>
             복잡한 자산 관리를 간단하게. MONEGER와 함께 재정 목표를 달성하세요.

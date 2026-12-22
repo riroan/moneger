@@ -440,7 +440,7 @@ export default function AssetComparePage({ userId }: { userId: string }) {
       <div className="space-y-6 animate-[fadeIn_0.4s_ease-out]">
         {headerRow()}
         <section className={CARD}>
-          <div className="text-base font-semibold text-text-primary">비교할 수 있는 달을 불러오지 못했어요</div>
+          <div className="text-base font-semibold text-text-primary">비교할 수 있는 달을 불러오지 못했습니다</div>
           <button className={`${ICON_BTN} mt-4 gap-2`} onClick={() => setReloadKey((key) => key + 1)}>
             <MdRefresh className="text-lg" aria-hidden />
             다시 불러오기
@@ -474,9 +474,9 @@ export default function AssetComparePage({ userId }: { userId: string }) {
       <div className="space-y-6 animate-[fadeIn_0.4s_ease-out]">
         {headerRow()}
         <section className={`${CARD} py-10 text-center`}>
-          <div className="text-base font-semibold text-text-primary">비교할 월간 기록이 아직 부족해요</div>
+          <div className="text-base font-semibold text-text-primary">비교할 월간 기록이 아직 부족합니다</div>
           <p className="mx-auto mt-2 max-w-[380px] text-sm leading-6 text-text-muted">
-            월말 스냅샷이 두 달 이상 쌓이면 두 시점을 나란히 비교할 수 있어요. 지금은 {months.length}개월치가 있어요.
+            월말 스냅샷이 두 달 이상 쌓이면 두 시점을 나란히 비교할 수 있습니다. 지금은 {months.length}개월치가 있습니다.
           </p>
           <Link href="/assets" className={`${ICON_BTN} mt-5 text-sm`}>
             자산 현황 보기
@@ -511,33 +511,33 @@ export default function AssetComparePage({ userId }: { userId: string }) {
         {
           key: 'income',
           title: '수입',
-          emptyText: '두 달 모두 카테고리가 지정된 수입이 없어요.',
+          emptyText: '두 달 모두 카테고리가 지정된 수입이 없습니다.',
           rows: data.flows.income as CompareTableRow[],
         },
         {
           key: 'expense',
           title: '지출',
-          emptyText: '두 달 모두 카테고리가 지정된 지출이 없어요.',
+          emptyText: '두 달 모두 카테고리가 지정된 지출이 없습니다.',
           rows: data.flows.expense as CompareTableRow[],
         },
         {
           key: 'savings',
           title: '저축',
-          emptyText: '두 달 모두 저축 이체가 없어요.',
+          emptyText: '두 달 모두 저축 이체가 없습니다.',
           rows: data.flows.savings as CompareTableRow[],
         },
         {
           key: 'investment',
           title: '투자',
           hint: balanceHint(data.rankings.investmentAccounts),
-          emptyText: '두 달 모두 기록된 투자 계좌가 없어요.',
+          emptyText: '두 달 모두 기록된 투자 계좌가 없습니다.',
           rows: data.rankings.investmentAccounts.map((row) => ({ ...row, badges: balanceBadges(row) })),
         },
         {
           key: 'other',
           title: '기타 자산',
           hint: balanceHint(data.rankings.otherItems),
-          emptyText: '두 달 모두 기록된 기타 자산 항목이 없어요.',
+          emptyText: '두 달 모두 기록된 기타 자산 항목이 없습니다.',
           rows: data.rankings.otherItems.map((row) => ({ ...row, badges: balanceBadges(row) })),
         },
       ]
@@ -553,11 +553,11 @@ export default function AssetComparePage({ userId }: { userId: string }) {
             <>
               <div className="text-base font-semibold text-text-primary">
                 {error.missingMonths?.length
-                  ? `${error.missingMonths.map(fullMonthLabel).join(', ')}은 저장된 월간 기록이 없어요`
-                  : '이 두 달은 비교할 수 없어요'}
+                  ? `${error.missingMonths.map(fullMonthLabel).join(', ')}은 저장된 월간 기록이 없습니다`
+                  : '이 두 달은 비교할 수 없습니다'}
               </div>
               <p className="mt-2 text-sm leading-6 text-text-muted">
-                월말 스냅샷이 있는 서로 다른 두 달만 비교할 수 있어요. 오래된 링크로 들어오셨다면 아래로 다시 시작하세요.
+                월말 스냅샷이 있는 서로 다른 두 달만 비교할 수 있습니다. 오래된 링크로 들어오셨다면 아래로 다시 시작하세요.
               </p>
               <button className={`${ICON_BTN} mt-4 text-sm`} onClick={showRecentRange}>
                 최근 두 달로 보기

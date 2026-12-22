@@ -134,7 +134,7 @@ export default function LoansTab() {
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-sm sm:text-base font-medium truncate">{loan.name}</span>
+                        <span className="text-sm sm:text-base font-medium break-words line-clamp-2">{loan.name}</span>
                         <span className={`text-xs px-1.5 py-0.5 rounded-full whitespace-nowrap ${badge.className}`}>
                           {badge.text}
                         </span>
@@ -144,17 +144,19 @@ export default function LoansTab() {
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-text-muted tabular-nums mt-1">
-                        연 {loan.interestRate}% ·{' '}
-                        <span className="whitespace-nowrap">{dateOnly(loan.startDate)}</span> →{' '}
-                        <span className="whitespace-nowrap">{dateOnly(loan.maturityDate)}</span>
-                      </p>
-                      {loan.note && <p className="text-xs text-text-muted mt-0.5">{loan.note}</p>}
                     </div>
                     <span className="text-sm sm:text-base font-medium tabular-nums shrink-0">
                       {formatCurrency(loan.balance)}
                     </span>
                   </div>
+                  {/* 금액 옆이 아니라 카드 전체 폭에 둔다 — 좁은 화면에서 기간이 화살표마다 세 줄로 갈라졌다 */}
+                  <p className="mt-1 flex flex-wrap gap-x-2 text-xs text-text-muted tabular-nums">
+                    <span className="whitespace-nowrap">연 {loan.interestRate}%</span>
+                    <span className="whitespace-nowrap">
+                      {dateOnly(loan.startDate)} → {dateOnly(loan.maturityDate)}
+                    </span>
+                  </p>
+                  {loan.note && <p className="text-xs text-text-muted mt-0.5">{loan.note}</p>}
 
                   {loan.extensions.length > 0 && (
                     <ul className="mt-3 pt-3 border-t border-[var(--border)] flex flex-col gap-1">

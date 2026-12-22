@@ -42,6 +42,8 @@ interface GetTransactionsInput {
   minAmount?: number;
   maxAmount?: number;
   savingsOnly?: boolean;
+  /** 저축 목표에 넣은 저축하기도 함께(전체 내역 화면). 기본은 제외 */
+  includeSavings?: boolean;
   savingsGoalId?: string;
   recurringExpenseId?: string;
   groupId?: string;
@@ -253,13 +255,14 @@ function buildTransactionWhere(input: GetTransactionsInput): Prisma.TransactionW
   // 저축 필터 (우선순위 순):
   // 1) 특정 목표 입금("더보기" 페이징) → 그 목표로 한정 + 입금은 EXPENSE
   // 2) savingsOnly → 모든 저축 입금
-  // 3) 기본 → 저축 제외(savingsGoalId=null)
+  // 3) includeSavings → 저축까지 전부 (type=EXPENSE로 거르면 위에서 이미 저축 제외)
+  // 4) 기본 → 저축 제외(savingsGoalId=null)
   if (input.savingsGoalId) {
     where.savingsGoalId = input.savingsGoalId;
     where.type = 'EXPENSE';
   } else if (input.savingsOnly) {
     where.savingsGoalId = { not: null };
-  } else {
+  } else if (!input.includeSavings || type === 'EXPENSE') {
     where.savingsGoalId = null;
   }
 
@@ -314,13 +317,11 @@ export async function getTransactions(input: GetTransactionsInput) {
 
 /**
  * 필터에 걸리는 거래 전체의 건수·합계 (목록은 20건씩 불러오므로 화면에서 더하면 불러온 만큼만 잡힌다).
- * 저축 = 저축 목표에 넣은 지출 또는 '저축' 카테고리 지출, 지출 = 나머지 지출 — 목록 화면의 기존 구분과 같다.
+ * 저축 = 저축 목표에 넣은 돈만. '저축' 카테고리 지출은 홈·분석·연말 결산과 같이 지출로 센다.
  */
 export async function getTransactionTotals(input: GetTransactionsInput) {
   const where = buildTransactionWhere(input);
-  const savingsWhere: Prisma.TransactionWhereInput = {
-    OR: [{ savingsGoalId: { not: null } }, { category: { name: '저축' } }],
-  };
+  const savingsWhere: Prisma.TransactionWhereInput = { savingsGoalId: { not: null } };
   const [income, allExpense, savings] = await Promise.all([
     prisma.transaction.aggregate({ where: { AND: [where, { type: 'INCOME' }] }, _sum: { amount: true }, _count: true }),
     prisma.transaction.aggregate({ where: { AND: [where, { type: 'EXPENSE' }] }, _sum: { amount: true }, _count: true }),

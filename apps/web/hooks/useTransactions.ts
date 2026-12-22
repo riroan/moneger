@@ -77,6 +77,9 @@ export function useTransactions({
         params.append('savingsOnly', 'true');
       } else if (filterType !== 'ALL') {
         params.append('type', filterType);
+      } else {
+        // '전체'는 저축하기까지 — 홈 최근 내역에 보이는 저축이 여기엔 없고 합계에서도 빠져 있었다
+        params.append('includeSavings', 'true');
       }
 
       if (filterCategories.length > 0) {

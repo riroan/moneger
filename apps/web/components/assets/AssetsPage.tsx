@@ -366,9 +366,10 @@ function composition(snapshot: Snapshot) {
   }));
 }
 
-function changeClass(value: number | null | undefined) {
+/** 지출처럼 늘면 나쁜 값의 증감 색 */
+function expenseChangeClass(value: number | null | undefined) {
   if (value == null || value === 0) return 'text-text-muted';
-  return value > 0 ? 'text-accent-coral' : 'text-accent-blue';
+  return value > 0 ? 'text-accent-coral' : 'text-accent-mint';
 }
 
 function positiveGoodClass(value: number | null | undefined) {
@@ -852,7 +853,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
     },
     {
       key: 'afterSavings',
-      label: '저축 후 잔액',
+      label: '저축 후 남은 돈',
       value: money(afterSavingsCashFlow),
       sub: `저축 ${money(current.monthlySavingsKrw)}`,
       valueClass: positiveGoodClass(afterSavingsCashFlow),
@@ -1001,7 +1002,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
             {current.totalMomDelta != null ? (
               <>
                 <span className={`inline-flex min-h-10 items-center gap-1 rounded-xl px-4 text-base font-bold tabular-nums ${
-                  current.totalMomDelta >= 0 ? 'bg-accent-coral/15 text-accent-coral' : 'bg-accent-blue/15 text-accent-blue'
+                  current.totalMomDelta >= 0 ? 'bg-accent-mint/15 text-accent-mint' : 'bg-accent-coral/15 text-accent-coral'
                 }`}>
                   {current.totalMomDelta >= 0 ? <MdTrendingUp /> : <MdSouthEast />}
                   {formatSignedCurrency(current.totalMomDelta)}
@@ -1051,7 +1052,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           </div>
           {comp.some((item) => item.negative) && (
             <p className="mt-4 text-xs text-text-muted">
-              마이너스인 항목은 비율 계산에서 뺐어요. 현금은 가계부에 기록한 수입·지출로 계산돼, 앱을 쓰기 전 잔액이 없으면 마이너스가 될 수 있어요.
+              마이너스인 항목은 비율 계산에서 뺐습니다. 현금은 가계부에 기록한 수입·지출로 계산돼, 앱을 쓰기 전 잔액이 없으면 마이너스가 될 수 있습니다.
             </p>
           )}
         </section>
@@ -1193,7 +1194,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                     <span className="tabular-nums text-lg font-bold text-text-primary">
                       {item.negative ? '제외' : `${item.ratio.toFixed(0)}%`}
                     </span>
-                    <span className={`tabular-nums text-xs font-bold ${changeClass(delta)}`}>
+                    <span className={`tabular-nums text-xs font-bold text-text-secondary`}>
                       {percentagePoint(delta)}
                     </span>
                   </div>
@@ -1215,7 +1216,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
             label="소비"
             value={money(current.monthlyExpenseKrw)}
             delta={percent(data.report.expenseMomPercent, 0)}
-            deltaClass={changeClass(data.report.expenseMomPercent)}
+            deltaClass={expenseChangeClass(data.report.expenseMomPercent)}
             sub={`예산 ${data.report.expenseBudgetUsedPercent == null ? '-' : `${data.report.expenseBudgetUsedPercent}%`} · 일평균 ${money(averageDailyExpense)}`}
             tone="expense"
             active={selectedReport === 'expense'}
@@ -1369,7 +1370,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                 bordered={false}
               />
               <ReportLine
-                label="저축 후 잔액"
+                label="저축 후 남은 돈"
                 value={money(afterSavingsCashFlow)}
                 valueClass={positiveGoodClass(afterSavingsCashFlow)}
                 bordered={false}
@@ -1412,7 +1413,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                   <ReportLine
                     label="이번 달 납입"
                     value={formatSignedCurrency(data.report.primarySavingsGoal.monthlyDepositKrw)}
-                    valueClass={changeClass(data.report.primarySavingsGoal.monthlyDepositKrw)}
+                    valueClass={positiveGoodClass(data.report.primarySavingsGoal.monthlyDepositKrw)}
                     bordered={false}
                   />
                   <ReportLine

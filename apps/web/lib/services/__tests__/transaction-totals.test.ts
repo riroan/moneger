@@ -36,4 +36,18 @@ describe('getTransactionTotals (전체 내역 요약)', () => {
     const t = await getTransactionTotals({ userId: 'u1' });
     expect(t).toEqual({ count: 0, totalIncome: 0, totalExpense: 0, totalSavings: 0, balance: 0 });
   });
+
+  it("저축은 저축 목표에 넣은 돈만 — '저축' 카테고리는 지출(홈·연말 결산과 같은 기준)", async () => {
+    (prisma.transaction.aggregate as jest.Mock).mockResolvedValue({ _sum: { amount: 0 }, _count: 0 });
+    await getTransactionTotals({ userId: 'u1', includeSavings: true });
+    const calls = (prisma.transaction.aggregate as jest.Mock).mock.calls;
+    expect(calls[0][0].where.AND[0]).not.toHaveProperty('savingsGoalId'); // '전체'는 저축하기까지 센다
+    expect(calls[2][0].where.AND[2]).toEqual({ savingsGoalId: { not: null } });
+  });
+
+  it('지출만 볼 때는 includeSavings여도 저축하기를 섞지 않는다', async () => {
+    (prisma.transaction.aggregate as jest.Mock).mockResolvedValue({ _sum: { amount: 0 }, _count: 0 });
+    await getTransactionTotals({ userId: 'u1', type: 'EXPENSE', includeSavings: true });
+    expect((prisma.transaction.aggregate as jest.Mock).mock.calls[0][0].where.AND[0]).toMatchObject({ savingsGoalId: null });
+  });
 });

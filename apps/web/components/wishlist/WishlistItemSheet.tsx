@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { formatCurrency } from '@moneger/shared';
-import { useEscapeKey } from '@/hooks';
+import { useBottomSheet, useEscapeKey } from '@/hooks';
 import type { WishlistItem } from './types';
 
 interface WishlistItemSheetProps {
@@ -18,6 +18,7 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
   const [error, setError] = useState('');
 
   useEscapeKey(true, onClose);
+  const sheetRef = useBottomSheet(onClose);
 
   const send = async (url: string, init: RequestInit) => {
     setIsBusy(true);
@@ -48,12 +49,14 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
     <div
       className="fixed inset-0 z-[200] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center"
       onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-label={item.name}
     >
       <div
-        className="relative w-full sm:max-w-[420px] bg-bg-card border border-b-0 border-[var(--border)] rounded-t-[24px] sm:border-b sm:rounded-[24px] animate-[fadeInUp_0.3s_ease-out] px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-6"
+        ref={sheetRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label={item.name}
+        className="relative outline-none w-full sm:max-w-[420px] bg-bg-card border border-b-0 border-[var(--border)] rounded-t-[24px] sm:border-b sm:rounded-[24px] animate-[fadeInUp_0.3s_ease-out] px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-text-muted/40 sm:hidden" aria-hidden="true" />
@@ -80,7 +83,7 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
             disabled={isBusy}
             className="bg-bg-secondary text-text-primary rounded-lg text-sm font-medium hover:bg-bg-card-hover transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed py-3"
           >
-            샀어요
+            구매 완료
           </button>
           <button
             type="button"
@@ -88,7 +91,7 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
             disabled={isBusy}
             className="bg-bg-secondary text-text-primary rounded-lg text-sm font-medium hover:bg-bg-card-hover transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed py-3"
           >
-            안 사기
+            구매 안 함
           </button>
           <button
             type="button"

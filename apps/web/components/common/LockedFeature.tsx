@@ -18,14 +18,14 @@ export default function LockedFeature({ feature }: LockedFeatureProps) {
         <MdLock className="text-3xl text-text-muted" />
       </div>
       <h2 className="text-lg sm:text-xl font-bold text-text-primary mb-2">
-        {label} 기능은 잠겨 있어요
+        {label} 기능은 잠겨 있습니다
       </h2>
       <div className="flex items-center gap-1.5 text-sm text-text-secondary mb-1">
         <PlanBadge plan={minPlan} />
         <span>이상 요금제에서 사용할 수 있습니다.</span>
       </div>
       <p className="text-xs text-text-muted max-w-sm">
-        상위 요금제로 업그레이드하면 바로 이용할 수 있어요.
+        상위 요금제로 업그레이드하면 바로 이용할 수 있습니다.
       </p>
     </div>
   );
