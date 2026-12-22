@@ -67,6 +67,7 @@ describe('POST /api/transactions', () => {
         },
         dailyBalance: {
           findUnique: jest.fn().mockResolvedValue(null),
+          findFirst: jest.fn().mockResolvedValue(null),
           upsert: jest.fn().mockResolvedValue({}),
         },
       };

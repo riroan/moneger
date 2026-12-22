@@ -17,6 +17,7 @@ jest.mock('@/lib/prisma', () => ({
     },
     dailyBalance: {
       findUnique: jest.fn(),
+      findFirst: jest.fn(),
       upsert: jest.fn(),
       updateMany: jest.fn(),
       findMany: jest.fn(),
@@ -32,9 +33,8 @@ describe('daily-balance.service', () => {
   describe('updateDailyBalance', () => {
     it('과거 날짜 잔액이 바뀌면 이후 날짜 잔액도 같은 폭으로 밀어야 함', async () => {
       // 이전날 잔액 400,000 / 이 날 저장된 잔액 400,000 (거래 없던 날)
-      (prisma.dailyBalance.findUnique as jest.Mock)
-        .mockResolvedValueOnce({ balance: 400000 }) // 전날
-        .mockResolvedValueOnce({ balance: 400000 }); // 당일(기존 저장값)
+      (prisma.dailyBalance.findFirst as jest.Mock).mockResolvedValueOnce({ balance: 400000 }); // 그 전 마지막 기록
+      (prisma.dailyBalance.findUnique as jest.Mock).mockResolvedValueOnce({ balance: 400000 }); // 당일(기존 저장값)
       (prisma.transaction.aggregate as jest.Mock)
         .mockResolvedValueOnce({ _sum: { amount: 0 } }) // 수입
         .mockResolvedValueOnce({ _sum: { amount: 12000 } }) // 뒤늦게 입력한 지출
@@ -49,10 +49,32 @@ describe('daily-balance.service', () => {
       });
     });
 
+    it('전날 기록이 없으면 그 전 마지막 기록에서 이어서 쌓는다(0부터 다시 시작하지 않음)', async () => {
+      // 1/12 이후 거래가 없다가 1/15에 지출 — 1/14 행은 없다
+      (prisma.dailyBalance.findFirst as jest.Mock).mockResolvedValueOnce({ balance: 400000 });
+      (prisma.dailyBalance.findUnique as jest.Mock).mockResolvedValueOnce(null);
+      (prisma.transaction.aggregate as jest.Mock)
+        .mockResolvedValueOnce({ _sum: { amount: 0 } })
+        .mockResolvedValueOnce({ _sum: { amount: 10000 } })
+        .mockResolvedValueOnce({ _sum: { amount: 0 } });
+      (prisma.dailyBalance.upsert as jest.Mock).mockResolvedValue({});
+
+      await updateDailyBalance('user-1', new Date('2024-01-15'));
+
+      expect(prisma.dailyBalance.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { userId: 'user-1', date: { lt: new Date(Date.UTC(2024, 0, 15)) } },
+          orderBy: { date: 'desc' },
+        })
+      );
+      expect(prisma.dailyBalance.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({ create: expect.objectContaining({ balance: 390000 }) })
+      );
+    });
+
     it('잔액이 그대로면 이후 날짜를 건드리지 않아야 함', async () => {
-      (prisma.dailyBalance.findUnique as jest.Mock)
-        .mockResolvedValueOnce({ balance: 400000 })
-        .mockResolvedValueOnce({ balance: 400000 });
+      (prisma.dailyBalance.findFirst as jest.Mock).mockResolvedValueOnce({ balance: 400000 });
+      (prisma.dailyBalance.findUnique as jest.Mock).mockResolvedValueOnce({ balance: 400000 });
       (prisma.transaction.aggregate as jest.Mock)
         .mockResolvedValue({ _sum: { amount: 0 } });
       (prisma.dailyBalance.upsert as jest.Mock).mockResolvedValue({});
@@ -64,6 +86,7 @@ describe('daily-balance.service', () => {
 
     it('일별 잔액을 업데이트해야 함', async () => {
       // computeAndUpsertDailyBalance: findUnique (prev balance) + 3 aggregates (income, expense, savings)
+      (prisma.dailyBalance.findFirst as jest.Mock).mockResolvedValue({ balance: 400000 });
       (prisma.dailyBalance.findUnique as jest.Mock).mockResolvedValue({ balance: 400000 });
       (prisma.transaction.aggregate as jest.Mock)
         .mockResolvedValueOnce({ _sum: { amount: 100000 } }) // 당일 수입
@@ -92,6 +115,7 @@ describe('daily-balance.service', () => {
     });
 
     it('거래가 없으면 0으로 처리해야 함', async () => {
+      (prisma.dailyBalance.findFirst as jest.Mock).mockResolvedValue(null);
       (prisma.dailyBalance.findUnique as jest.Mock).mockResolvedValue(null);
       (prisma.transaction.aggregate as jest.Mock)
         .mockResolvedValueOnce({ _sum: { amount: null } })
@@ -110,6 +134,7 @@ describe('daily-balance.service', () => {
     });
 
     it('일반 지출과 저축 거래를 별도 집계해야 함', async () => {
+      (prisma.dailyBalance.findFirst as jest.Mock).mockResolvedValue({ balance: 100000 });
       (prisma.dailyBalance.findUnique as jest.Mock).mockResolvedValue({ balance: 100000 });
       (prisma.transaction.aggregate as jest.Mock)
         .mockResolvedValueOnce({ _sum: { amount: 50000 } }) // income

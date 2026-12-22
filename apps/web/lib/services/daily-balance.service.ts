@@ -15,7 +15,7 @@ type TransactionClient = Prisma.TransactionClient;
 
 // Prisma 클라이언트 인터페이스 (prisma 또는 트랜잭션 클라이언트 공통)
 type DbClient = {
-  dailyBalance: Pick<TransactionClient['dailyBalance'], 'findUnique' | 'upsert' | 'updateMany'>;
+  dailyBalance: Pick<TransactionClient['dailyBalance'], 'findFirst' | 'findUnique' | 'upsert' | 'updateMany'>;
   transaction: Pick<TransactionClient['transaction'], 'aggregate'>;
 };
 
@@ -30,16 +30,11 @@ async function computeAndUpsertDailyBalance(
 ): Promise<{ dateForDB: Date; balance: number; savings: number }> {
   const { startOfDay, endOfDay, dateForDB } = getKSTDayRangeUTC(date);
 
-  const kstDate = toKST(date);
-  const previousDateForDB = new Date(Date.UTC(
-    kstDate.getUTCFullYear(),
-    kstDate.getUTCMonth(),
-    kstDate.getUTCDate() - 1
-  ));
-
   const [previousBalance, storedBalance, dayIncomeAgg, dayExpenseAgg, daySavingsAgg] = await Promise.all([
-    client.dailyBalance.findUnique({
-      where: { userId_date: { userId, date: previousDateForDB } },
+    // 바로 전날이 아니라 '그 전 마지막 기록'. 거래가 없던 날은 행이 없어서, 전날만 보면 잔액이 0부터 다시 쌓였다.
+    client.dailyBalance.findFirst({
+      where: { userId, date: { lt: dateForDB } },
+      orderBy: { date: 'desc' },
       select: { balance: true },
     }),
     client.dailyBalance.findUnique({

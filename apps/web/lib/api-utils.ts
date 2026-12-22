@@ -95,7 +95,8 @@ export function validateTransactionType(type: string | null): NextResponse | nul
  * 금액 검증
  */
 export function validateAmount(amount: number | null | undefined): NextResponse | null {
-  if (!amount || amount <= 0) {
+  // Number()로 한 번 걸러 "abc" 같은 값이 NaN으로 DB까지 내려가 500이 되지 않게
+  if (!amount || !Number.isFinite(Number(amount)) || Number(amount) <= 0) {
     return errorResponse('amount must be greater than 0', 400);
   }
   return null;

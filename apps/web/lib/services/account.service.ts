@@ -82,7 +82,8 @@ async function linkedGoalDeposits(accountId: string, range: Range): Promise<numb
     where: {
       deletedAt: null,
       date: dateRange(range),
-      savingsGoal: { accountId, deletedAt: null },
+      // 목표를 지워도 넣은 돈은 계좌에 남아 있으므로 지운 목표의 저축하기도 센다
+      savingsGoal: { accountId },
     },
     _sum: { amount: true },
   });
@@ -421,7 +422,7 @@ export async function getAccountHistory(userId: string, accountId: string, limit
     account.isLiving
       ? Promise.resolve([])
       : prisma.transaction.findMany({
-          where: { deletedAt: null, savingsGoal: { accountId: account.id, deletedAt: null } },
+          where: { deletedAt: null, savingsGoal: { accountId: account.id } },
           orderBy: { date: 'desc' },
           take: limit,
           select: { id: true, amount: true, date: true, savingsGoal: { select: { name: true } } },

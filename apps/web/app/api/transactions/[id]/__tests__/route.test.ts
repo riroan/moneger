@@ -53,6 +53,7 @@ describe('PATCH /api/transactions/[id]', () => {
         },
         dailyBalance: {
           findUnique: jest.fn().mockResolvedValue(null),
+          findFirst: jest.fn().mockResolvedValue(null),
           upsert: jest.fn().mockResolvedValue({}),
         },
       });
@@ -201,6 +202,7 @@ describe('DELETE /api/transactions/[id]', () => {
         },
         dailyBalance: {
           findUnique: jest.fn().mockResolvedValue(null),
+          findFirst: jest.fn().mockResolvedValue(null),
           upsert: jest.fn().mockResolvedValue({}),
         },
       });

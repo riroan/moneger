@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import { getLivingOffsetAt } from './account.service';
+import { getCashBalanceAt } from './account.service';
 import {
   buildMonthWindow,
   formatMonthKey,
@@ -171,12 +171,7 @@ export async function deleteAssetSnapshot(
 }
 
 async function getMonegerBalanceAt(userId: string, monthEnd: Date): Promise<number> {
-  const row = await prisma.dailyBalance.findFirst({
-    where: { userId, date: { lte: monthEnd } },
-    orderBy: { date: 'desc' },
-    select: { balance: true },
-  });
-  return (row?.balance ?? 0) + (await getLivingOffsetAt(userId, monthEnd));
+  return getCashBalanceAt(userId, monthEnd);
 }
 
 async function getSavingsTotalAt(userId: string, monthEnd: Date): Promise<number> {

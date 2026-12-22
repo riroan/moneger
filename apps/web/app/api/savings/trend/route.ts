@@ -16,12 +16,10 @@ export const GET = authenticatedHandler('fetch savings trend', async (request, {
     WHERE userId = ${userId}
     GROUP BY DATE_FORMAT(date, '%Y-%m')
     HAVING SUM(savings) > 0
-    ORDER BY month DESC
-    LIMIT 5
+    ORDER BY month ASC
   `;
 
-  monthlyData.reverse();
-
+  // 누적은 처음부터 쌓고 화면에는 최근 5개월만 — 5개월 안에서만 더하면 '누적'이 매달 줄어 보인다
   let cumulative = 0;
   const data = monthlyData.map((row) => {
     cumulative += Number(row.amount);
@@ -32,5 +30,5 @@ export const GET = authenticatedHandler('fetch savings trend', async (request, {
     };
   });
 
-  return successResponse(data);
+  return successResponse(data.slice(-5));
 });

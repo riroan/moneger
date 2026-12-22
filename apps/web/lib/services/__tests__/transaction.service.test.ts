@@ -64,6 +64,7 @@ describe('transaction.service', () => {
           },
           dailyBalance: {
             findUnique: jest.fn().mockResolvedValue(null),
+            findFirst: jest.fn().mockResolvedValue(null),
             upsert: jest.fn().mockResolvedValue({}),
             updateMany: jest.fn().mockResolvedValue({ count: 0 }),
           },
@@ -93,6 +94,7 @@ describe('transaction.service', () => {
           },
           dailyBalance: {
             findUnique: jest.fn().mockResolvedValue(null),
+            findFirst: jest.fn().mockResolvedValue(null),
             upsert: jest.fn().mockResolvedValue({}),
             updateMany: jest.fn().mockResolvedValue({ count: 0 }),
           },
@@ -122,6 +124,7 @@ describe('transaction.service', () => {
           },
           dailyBalance: {
             findUnique: jest.fn().mockResolvedValue(null),
+            findFirst: jest.fn().mockResolvedValue(null),
             upsert: jest.fn().mockResolvedValue({}),
             updateMany: jest.fn().mockResolvedValue({ count: 0 }),
           },
@@ -157,6 +160,7 @@ describe('transaction.service', () => {
           },
           dailyBalance: {
             findUnique: jest.fn().mockResolvedValue(null),
+            findFirst: jest.fn().mockResolvedValue(null),
             upsert: jest.fn().mockImplementation(() => {
               dailyBalanceUpdateCount++;
               return Promise.resolve({});
@@ -192,6 +196,7 @@ describe('transaction.service', () => {
           },
           dailyBalance: {
             findUnique: jest.fn().mockResolvedValue(null),
+            findFirst: jest.fn().mockResolvedValue(null),
             upsert: jest.fn().mockResolvedValue({}),
             updateMany: jest.fn().mockResolvedValue({ count: 0 }),
           },
@@ -227,6 +232,7 @@ describe('transaction.service', () => {
           },
           dailyBalance: {
             findUnique: jest.fn().mockResolvedValue(null),
+            findFirst: jest.fn().mockResolvedValue(null),
             upsert: jest.fn().mockResolvedValue({}),
             updateMany: jest.fn().mockResolvedValue({ count: 0 }),
           },
@@ -259,6 +265,7 @@ describe('transaction.service', () => {
           },
           dailyBalance: {
             findUnique: jest.fn().mockResolvedValue(null),
+            findFirst: jest.fn().mockResolvedValue(null),
             upsert: jest.fn().mockResolvedValue({}),
             updateMany: jest.fn().mockResolvedValue({ count: 0 }),
           },
@@ -453,7 +460,8 @@ describe('transaction.service', () => {
 
       expect(prisma.transaction.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          orderBy: { amount: 'desc' },
+          // 같은 금액끼리도 순서가 정해져야 커서 페이지가 겹치거나 빠지지 않는다
+          orderBy: [{ amount: 'desc' }, { date: 'desc' }, { id: 'desc' }],
         })
       );
     });
@@ -468,7 +476,7 @@ describe('transaction.service', () => {
       expect(prisma.transaction.findMany).toHaveBeenCalledWith({
         where: { userId: 'user-1', deletedAt: null },
         include: { category: { select: expect.any(Object) } },
-        orderBy: { date: 'desc' },
+        orderBy: [{ date: 'desc' }, { id: 'desc' }],
         take: 5,
       });
       expect(result).toEqual([mockTransaction]);

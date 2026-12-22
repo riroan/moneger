@@ -5,6 +5,7 @@ import {
   validateAmount,
 } from '@/lib/api-utils';
 import { authenticatedHandlerWithParams } from '@/lib/auth-handler';
+import { findGroup } from '@/lib/services/group.service';
 import {
   findTransaction,
   updateTransaction,
@@ -42,6 +43,15 @@ export const PATCH = authenticatedHandlerWithParams<{ id: string }>('update tran
     if (!category) {
       return errorResponse('Invalid category or category type mismatch', 400);
     }
+  }
+
+  // 남의 그룹 id로 연결하지 못하게 소유 확인
+  if (groupId && !(await findGroup(groupId, userId))) {
+    return errorResponse('Invalid group', 400);
+  }
+
+  if (date && Number.isNaN(new Date(date).getTime())) {
+    return errorResponse('Invalid date', 400);
   }
 
   // 거래 수정

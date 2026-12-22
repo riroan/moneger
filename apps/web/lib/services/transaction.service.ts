@@ -49,11 +49,12 @@ interface GetTransactionsInput {
 }
 
 // 정렬 옵션 매핑 (모듈 레벨 상수)
-const TRANSACTION_ORDER_BY: Record<string, Prisma.TransactionOrderByWithRelationInput> = {
-  recent: { date: 'desc' },
-  oldest: { date: 'asc' },
-  expensive: { amount: 'desc' },
-  cheapest: { amount: 'asc' },
+// id를 마지막 기준으로 붙인다: 날짜·금액이 같은 거래끼리 순서가 정해지지 않으면 커서로 다음 쪽을 부를 때 빠지거나 겹친다.
+const TRANSACTION_ORDER_BY: Record<string, Prisma.TransactionOrderByWithRelationInput[]> = {
+  recent: [{ date: 'desc' }, { id: 'desc' }],
+  oldest: [{ date: 'asc' }, { id: 'asc' }],
+  expensive: [{ amount: 'desc' }, { date: 'desc' }, { id: 'desc' }],
+  cheapest: [{ amount: 'asc' }, { date: 'desc' }, { id: 'desc' }],
 };
 
 /**
@@ -116,7 +117,7 @@ export async function updateTransaction(
     await updateDailyBalanceInTransaction(tx, userId, existingTransaction.date);
 
     // 날짜가 변경된 경우 새 날짜도 업데이트
-    if (input.date && input.date.toDateString() !== existingTransaction.date.toDateString()) {
+    if (input.date && getKSTDayStartUTC(input.date).getTime() !== getKSTDayStartUTC(existingTransaction.date).getTime()) {
       await updateDailyBalanceInTransaction(tx, userId, input.date);
     }
 
@@ -180,10 +181,12 @@ export async function restoreTransaction(id: string, userId: string, now: Date =
   if (!deleted) return null;
 
   return prisma.$transaction(async (tx) => {
-    const restored = await tx.transaction.update({
-      where: { id },
+    // 두 번 눌러 동시에 들어와도 한 번만 되살린다(저축 목표 금액이 두 번 더해지지 않게)
+    const { count } = await tx.transaction.updateMany({
+      where: { id, userId, deletedAt: { not: null } },
       data: { deletedAt: null },
     });
+    if (count === 0) return null;
 
     await updateDailyBalanceInTransaction(tx, userId, deleted.date);
 
@@ -193,7 +196,7 @@ export async function restoreTransaction(id: string, userId: string, now: Date =
         data: { currentAmount: { increment: deleted.amount } },
       });
     }
-    return restored;
+    return { id: deleted.id };
   });
 }
 
@@ -226,9 +229,10 @@ function buildTransactionWhere(input: GetTransactionsInput): Prisma.TransactionW
   // 날짜 범위 필터
   if (input.startYear !== undefined && input.startMonth !== undefined &&
       input.endYear !== undefined && input.endMonth !== undefined) {
-    const startDate = new Date(input.startYear, input.startMonth - 1, 1);
-    const endDate = new Date(input.endYear, input.endMonth, 0, 23, 59, 59, 999);
-    where.date = { gte: startDate, lte: endDate };
+    where.date = {
+      gte: getMonthRangeKST(input.startYear, input.startMonth).startDate,
+      lte: getMonthRangeKST(input.endYear, input.endMonth).endDate,
+    };
   } else if (year && month) {
     const { startDate, endDate } = getMonthRangeKST(year, month);
     where.date = { gte: startDate, lte: endDate };
@@ -341,7 +345,7 @@ export async function getRecentTransactions(userId: string, limit = 5) {
   return prisma.transaction.findMany({
     where: { userId, deletedAt: null },
     include: { category: { select: CATEGORY_SELECT } },
-    orderBy: { date: 'desc' },
+    orderBy: TRANSACTION_ORDER_BY.recent,
     take: limit,
   });
 }

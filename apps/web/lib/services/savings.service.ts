@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
+import { getKSTDateParts, getMonthRangeKST } from '@/lib/date-utils';
 
 type TransactionClient = Prisma.TransactionClient;
 
@@ -83,12 +84,12 @@ export async function depositToSavingsGoal(
   userId: string,
   amount: number,
   goalName: string,
-  currentAmount: number,
   date: Date
 ) {
   const updatedGoal = await tx.savingsGoal.update({
     where: { id: goalId },
-    data: { currentAmount: currentAmount + amount },
+    // 읽어 둔 값에 더하면 거의 동시에 들어온 저축하기 하나가 사라진다 — DB에서 더한다
+    data: { currentAmount: { increment: amount } },
   });
 
   const transaction = await tx.transaction.create({
@@ -111,8 +112,8 @@ export async function depositToSavingsGoal(
  */
 export async function getActiveSavingsGoalsWithProgress(userId: string) {
   const now = new Date();
-  const currentYear = now.getFullYear();
-  const currentMonth = now.getMonth() + 1;
+  // 서버 시간대(UTC)로 보면 매월 1일 0~9시에 '이번 달'이 지난달이 된다
+  const { year: currentYear, month: currentMonth } = getKSTDateParts(now);
 
   // 목표일이 지나지 않은 목표만 조회
   const activeGoals = await prisma.savingsGoal.findMany({
@@ -128,8 +129,7 @@ export async function getActiveSavingsGoalsWithProgress(userId: string) {
   });
 
   // 이번 달 저축 금액 조회
-  const thisMonthStart = new Date(currentYear, currentMonth - 1, 1);
-  const thisMonthEnd = new Date(currentYear, currentMonth, 0, 23, 59, 59, 999);
+  const { startDate: thisMonthStart, endDate: thisMonthEnd } = getMonthRangeKST(currentYear, currentMonth);
 
   const goalIds = activeGoals.map((goal) => goal.id);
   const thisMonthTransactions = await prisma.transaction.groupBy({
@@ -191,8 +191,9 @@ export async function getActiveSavingsGoalsWithProgress(userId: string) {
 
   // 진행률 및 월별 필요 금액 계산
   return activeGoals.map((goal) => {
-    const startYear = goal.startYear ?? new Date(goal.createdAt).getFullYear();
-    const startMonth = goal.startMonth ?? (new Date(goal.createdAt).getMonth() + 1);
+    const created = getKSTDateParts(new Date(goal.createdAt));
+    const startYear = goal.startYear ?? created.year;
+    const startMonth = goal.startMonth ?? created.month;
     const targetDate = new Date(goal.targetYear, goal.targetMonth - 1, 1);
 
     // 남은 개월 수: 이번 달부터 목표 월까지

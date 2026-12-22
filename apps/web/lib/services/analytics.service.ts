@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import { getMonthRangeKST } from '@/lib/date-utils';
+import { getKSTDateParts, getMonthRangeKST } from '@/lib/date-utils';
 
 export interface MonthlyAnalytics {
   year: number;
@@ -35,8 +35,8 @@ export interface AnalyticsResult {
  */
 export async function getAnalytics(userId: string, months: number): Promise<AnalyticsResult> {
   const now = new Date();
-  const currentYear = now.getFullYear();
-  const currentMonth = now.getMonth() + 1;
+  // 서버 시간대(UTC)로 보면 매월 1일 0~9시에 '이번 달'이 지난달이 된다
+  const { year: currentYear, month: currentMonth } = getKSTDateParts(now);
 
   // 최근 N개월의 year/month 배열 생성 (오래된 순)
   const monthList: { year: number; month: number }[] = [];

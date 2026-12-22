@@ -5,7 +5,7 @@ import { updateDailyBalanceInTransaction } from '../daily-balance.service';
 jest.mock('../daily-balance.service', () => ({ updateDailyBalanceInTransaction: jest.fn() }));
 
 const tx = {
-  transaction: { update: jest.fn() },
+  transaction: { updateMany: jest.fn() },
   savingsGoal: { update: jest.fn() },
 };
 
@@ -35,22 +35,35 @@ describe('restoreTransaction (삭제 되돌리기)', () => {
   it('삭제 표시를 풀고 그날 잔액을 다시 계산한다', async () => {
     const date = new Date('2026-12-18T03:00:00Z');
     (prisma.transaction.findFirst as jest.Mock).mockResolvedValueOnce({ id: 'tx-1', date, amount: 5000, savingsGoalId: null });
-    tx.transaction.update.mockResolvedValueOnce({ id: 'tx-1', deletedAt: null });
+    tx.transaction.updateMany.mockResolvedValueOnce({ count: 1 });
 
     const restored = await restoreTransaction('tx-1', 'user-1', now);
 
-    expect(restored).toEqual({ id: 'tx-1', deletedAt: null });
-    expect(tx.transaction.update).toHaveBeenCalledWith({ where: { id: 'tx-1' }, data: { deletedAt: null } });
+    expect(restored).toEqual({ id: 'tx-1' });
+    expect(tx.transaction.updateMany).toHaveBeenCalledWith({
+      where: { id: 'tx-1', userId: 'user-1', deletedAt: { not: null } },
+      data: { deletedAt: null },
+    });
     expect(updateDailyBalanceInTransaction).toHaveBeenCalledWith(tx, 'user-1', date);
     expect(tx.savingsGoal.update).not.toHaveBeenCalled();
   });
 
   it('저축 거래면 목표 금액도 다시 더한다(삭제 때 뺀 만큼)', async () => {
     (prisma.transaction.findFirst as jest.Mock).mockResolvedValueOnce({ id: 'tx-2', date: now, amount: 300000, savingsGoalId: 'g1' });
-    tx.transaction.update.mockResolvedValueOnce({ id: 'tx-2' });
+    tx.transaction.updateMany.mockResolvedValueOnce({ count: 1 });
 
     await restoreTransaction('tx-2', 'user-1', now);
 
     expect(tx.savingsGoal.update).toHaveBeenCalledWith({ where: { id: 'g1' }, data: { currentAmount: { increment: 300000 } } });
+  });
+
+  it('이미 되살아났으면(두 번 누름) 저축 목표 금액을 또 더하지 않는다', async () => {
+    (prisma.transaction.findFirst as jest.Mock).mockResolvedValueOnce({ id: 'tx-2', date: now, amount: 300000, savingsGoalId: 'g1' });
+    tx.transaction.updateMany.mockResolvedValueOnce({ count: 0 });
+
+    await expect(restoreTransaction('tx-2', 'user-1', now)).resolves.toBeNull();
+
+    expect(tx.savingsGoal.update).not.toHaveBeenCalled();
+    expect(updateDailyBalanceInTransaction).not.toHaveBeenCalled();
   });
 });

@@ -1,5 +1,6 @@
 import { isErrorResponse, parseYearMonth, successResponse } from '@/lib/api-utils';
 import { authenticatedHandler } from '@/lib/auth-handler';
+import { getKSTDateParts } from '@/lib/date-utils';
 import { getOrSeedCategories } from '@/lib/services/category.service';
 import { getTransactionSummary } from '@/lib/services/summary.service';
 import { getOldestTransactionDate, getRecentTransactions, getTodaySummary } from '@/lib/services/transaction.service';
@@ -33,12 +34,14 @@ export const GET = authenticatedHandler('fetch dashboard bootstrap', async (requ
     getTransactionSummary(userId, lastMonth.year, lastMonth.month),
   ]);
 
+  const oldest = oldestDate ? getKSTDateParts(oldestDate) : null;
+
   return successResponse({
     categories,
     oldestTransactionDate: {
       date: oldestDate?.toISOString() ?? null,
-      year: oldestDate?.getFullYear() ?? null,
-      month: oldestDate ? oldestDate.getMonth() + 1 : null,
+      year: oldest?.year ?? null,
+      month: oldest?.month ?? null,
     },
     recentTransactions,
     todaySummary,

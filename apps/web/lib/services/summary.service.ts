@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import { getMonthRangeKST } from '@/lib/date-utils';
+import { getKSTDateParts, getMonthRangeKST } from '@/lib/date-utils';
 import { CATEGORY_WITH_BUDGET_SELECT } from '@/lib/prisma-selects';
 import { calculateEffectiveMonthlyBudget } from './budget-calculation';
 import { getLivingOffsetAt } from './account.service';
@@ -188,8 +188,8 @@ async function buildCategoryStats(
 export async function getTransactionSummary(userId: string, year: number, month: number) {
   const { startDate, endDate } = getMonthRangeKST(year, month);
   const now = new Date();
-  const currentYear = now.getFullYear();
-  const currentMonth = now.getMonth() + 1;
+  // 서버 시간대(UTC)로 보면 매월 1일 0~9시에 '이번 달'이 지난달이 된다
+  const { year: currentYear, month: currentMonth } = getKSTDateParts(now);
 
   const prevYear = month === 1 ? year - 1 : year;
   const prevMonth = month === 1 ? 12 : month - 1;

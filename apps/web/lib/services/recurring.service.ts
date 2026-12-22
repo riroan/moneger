@@ -1,11 +1,11 @@
 import { prisma } from '@/lib/prisma';
 import { TransactionType } from '@prisma/client';
 import { createTransaction } from './transaction.service';
-import { toKSTDateForDB } from '@/lib/date-utils';
+import { getMonthRangeKST, toKSTDateForDB } from '@/lib/date-utils';
 import { logger } from '@/lib/logger';
 import { CATEGORY_SELECT } from '@/lib/prisma-selects';
 import { hasFeature } from '@/lib/entitlements';
-import { getLivingOffsetAt } from './account.service';
+import { getCashBalanceAt } from './account.service';
 
 interface CreateRecurringExpenseInput {
   userId: string;
@@ -129,6 +129,9 @@ export async function updateRecurringExpense(
     if (input.dayOfMonth !== undefined) {
       updateData.dayOfMonth = input.dayOfMonth;
       updateData.nextDueDate = calculateNextDueDate(input.dayOfMonth);
+    } else if (input.isActive === true && !existing.isActive) {
+      // 멈춰 있던 동안 지난 결제일이 남아 있으면 재개하자마자 자동 처리가 지출을 만들어 버린다 — 다음 결제일부터 다시 시작
+      updateData.nextDueDate = calculateNextDueDate(existing.dayOfMonth);
     }
 
     return tx.recurringExpense.update({
@@ -264,7 +267,6 @@ export async function findRecurringExpense(id: string, userId: string) {
  * 정기 지출 요약 (실제 쓸 수 있는 돈)
  */
 export async function getRecurringSummary(userId: string) {
-  const today = toKSTDateForDB(new Date());
   const kstOffset = 9 * 60 * 60 * 1000;
   const kstNow = new Date(Date.now() + kstOffset);
   const year = kstNow.getUTCFullYear();
@@ -272,20 +274,17 @@ export async function getRecurringSummary(userId: string) {
   const monthStart = new Date(Date.UTC(year, month, 1));
   const monthEnd = new Date(Date.UTC(year, month + 1, 0));
 
-  const [currentBalance, remainingExpenses, allActiveExpenses, processedCount] = await Promise.all([
-    // 현재 잔액: DailyBalance에서 MAX(date)의 balance
-    prisma.dailyBalance.findFirst({
-      where: { userId },
-      orderBy: { date: 'desc' },
-      select: { balance: true },
-    }),
-    // 이번 달 남은 정기 지출
+  const [balance, remainingExpenses, allActiveExpenses, processedCount] = await Promise.all([
+    // 홈 '잔액' 카드와 같은 값(이번 달 말 기준, 생활 계좌 맞추기 반영)
+    getCashBalanceAt(userId, getMonthRangeKST(year, month + 1).endDate),
+    // 이번 달 남은 정기 지출. 처리되면 nextDueDate가 다음 달로 넘어가므로,
+    // 오늘이 결제일인데 아직 처리 전인 것(과 밀린 것)도 '남은 지출'이다.
     prisma.recurringExpense.findMany({
       where: {
         userId,
         isActive: true,
         deletedAt: null,
-        nextDueDate: { gt: today, lte: monthEnd },
+        nextDueDate: { lte: monthEnd },
       },
       select: { amount: true },
     }),
@@ -305,8 +304,6 @@ export async function getRecurringSummary(userId: string) {
     }),
   ]);
 
-  // 생활 계좌 잔액을 맞춘 적이 있으면 그 기준으로(DailyBalance는 기록만으로 쌓은 잔액)
-  const balance = (currentBalance?.balance || 0) + (await getLivingOffsetAt(userId, new Date()));
   const remainingTotal = remainingExpenses.reduce((sum, e) => sum + e.amount, 0);
   const disposableAmount = balance - remainingTotal;
   const totalMonthly = allActiveExpenses.reduce((sum, e) => sum + e.amount, 0);

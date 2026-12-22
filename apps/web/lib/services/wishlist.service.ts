@@ -3,6 +3,7 @@ import type { WishlistResolution } from '@prisma/client';
 import { getKSTDayStartUTC } from '@/lib/date-utils';
 import { WISHLIST_LIMITS } from '@/lib/constants';
 import { getRecurringSummary } from './recurring.service';
+import { getLivingAccount } from './account.service';
 
 // 냉각기간. readyAt 계산 한 곳에서만 쓴다(사용자 설정 UI는 없다).
 const WISHLIST_COOLING_DAYS = 7;
@@ -53,7 +54,7 @@ export async function getWishlistStats(userId: string) {
  * 고정비가 있을 때 가짜 적자로 보이므로, 그때는 숫자 대신 안내를 띄운다.
  */
 export async function getWishlist(userId: string) {
-  const [items, summary, stats, dailyBalance] = await Promise.all([
+  const [items, summary, stats, dailyBalance, living] = await Promise.all([
     prisma.wishlistItem.findMany({
       where: { userId, ...OPEN },
       orderBy: { createdAt: 'desc' },
@@ -61,6 +62,7 @@ export async function getWishlist(userId: string) {
     getRecurringSummary(userId),
     getWishlistStats(userId),
     prisma.dailyBalance.findFirst({ where: { userId }, select: { id: true } }),
+    getLivingAccount(userId),
   ]);
 
   return {
@@ -69,7 +71,8 @@ export async function getWishlist(userId: string) {
       balance: summary.balance,
       remainingTotal: summary.remainingTotal,
       disposableAmount: summary.disposableAmount,
-      hasDailyBalance: dailyBalance !== null,
+      // 생활 계좌를 등록했으면 거래가 없어도 잔액이 있다
+      hasDailyBalance: dailyBalance !== null || living !== null,
     },
     stats,
   };

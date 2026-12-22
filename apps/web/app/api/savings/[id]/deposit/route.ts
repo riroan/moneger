@@ -13,7 +13,7 @@ export const POST = authenticatedHandlerWithParams<{ id: string }>('deposit to s
   const featureError = await requireFeature(userId, 'SAVINGS');
   if (featureError) return featureError;
 
-  if (!amount || amount <= 0) {
+  if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0) {
     return errorResponse('Amount must be greater than 0', 400);
   }
 
@@ -25,7 +25,7 @@ export const POST = authenticatedHandlerWithParams<{ id: string }>('deposit to s
   const transactionDate = new Date();
   const { updatedGoal, transaction } = await prisma.$transaction(async (tx) => {
     const result = await depositToSavingsGoal(
-      tx, id, userId, amount, savingsGoal.name, savingsGoal.currentAmount, transactionDate
+      tx, id, userId, amount, savingsGoal.name, transactionDate
     );
     await updateDailyBalanceInTransaction(tx, userId, transactionDate);
     return result;

@@ -8,6 +8,7 @@ import {
   getUpcomingAlerts,
   processRecurringExpenses,
 } from '../recurring.service';
+import { getCashBalanceAt } from '../account.service';
 
 // Prisma mock
 jest.mock('@/lib/prisma', () => ({
@@ -142,6 +143,21 @@ describe('recurring.service', () => {
       });
     });
 
+    it('멈췄다 재개하면 지난 결제일을 버리고 다음 결제일부터 다시 시작한다', async () => {
+      const update = jest.fn().mockResolvedValue(mockRecurring);
+      // 석 달 전에 멈춰 결제일이 그대로 남아 있는 항목 — 그대로 켜면 자동 처리가 곧바로 지출을 만든다
+      const stale = { ...mockRecurring, isActive: false, nextDueDate: new Date('2020-01-15T00:00:00Z') };
+      (mockPrisma.$transaction as jest.Mock).mockImplementation(async (cb) =>
+        cb({ recurringExpense: { findFirst: jest.fn().mockResolvedValue(stale), update }, recurringExpenseHistory: { create: jest.fn() } })
+      );
+
+      await updateRecurringExpense('rec-1', 'user-1', { isActive: true });
+
+      const { data } = update.mock.calls[0][0];
+      const todayKst = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
+      expect(data.nextDueDate.toISOString().slice(0, 10) >= todayKst).toBe(true);
+    });
+
     it('should return null when expense not found', async () => {
       (mockPrisma.$transaction as jest.Mock).mockImplementation(async (cb) => cb({
         recurringExpense: {
@@ -203,7 +219,7 @@ describe('recurring.service', () => {
 
   describe('getRecurringSummary', () => {
     it('should calculate disposable amount', async () => {
-      (mockPrisma.dailyBalance.findFirst as jest.Mock).mockResolvedValue({ balance: 3000000 });
+      (getCashBalanceAt as jest.Mock).mockResolvedValueOnce(3000000);
       (mockPrisma.recurringExpense.findMany as jest.Mock)
         .mockResolvedValueOnce([{ amount: 500000 }, { amount: 100000 }]) // remaining
         .mockResolvedValueOnce([
@@ -219,10 +235,13 @@ describe('recurring.service', () => {
       expect(result.disposableAmount).toBe(2400000);
       expect(result.categoryBreakdown).toHaveLength(2);
       expect(result.processedThisMonth).toBe(1);
+      // 오늘이 결제일인데 아직 처리 전인 것도 '남은 지출' — 하한(gt 오늘)이 없어야 한다
+      const { where } = (mockPrisma.recurringExpense.findMany as jest.Mock).mock.calls[0][0];
+      expect(where.nextDueDate).toEqual({ lte: expect.any(Date) });
     });
 
-    it('should return 0 balance when no DailyBalance exists', async () => {
-      (mockPrisma.dailyBalance.findFirst as jest.Mock).mockResolvedValue(null);
+    it('should return 0 balance when nothing is recorded', async () => {
+      (getCashBalanceAt as jest.Mock).mockResolvedValueOnce(0);
       (mockPrisma.recurringExpense.findMany as jest.Mock)
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([]);

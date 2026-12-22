@@ -38,7 +38,9 @@ jest.mock('@/lib/services/account.service', () => {
   const actual = jest.requireActual('@/lib/services/account.service');
   return {
     ...actual,
+    getLivingAccount: jest.fn().mockResolvedValue(null),
     getLivingOffsetAt: jest.fn().mockResolvedValue(0),
+    getCashBalanceAt: jest.fn().mockResolvedValue(0),
     getStorageTotalsAt: jest.fn().mockResolvedValue({ cash: 0, savings: 0, other: 0, linkedGoalIds: new Set() }),
   };
 });
