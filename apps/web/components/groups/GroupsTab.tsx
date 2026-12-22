@@ -36,7 +36,6 @@ interface GroupSummary {
 }
 
 interface GroupsTabProps {
-  userId: string;
   onDataChange?: () => void;
 }
 
@@ -51,9 +50,20 @@ export const GROUP_ICON_MAP: Record<string, React.ComponentType<{ className?: st
   health: MdFavorite,
 };
 
-export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
+function DetailError({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <div role="alert" className="flex flex-col items-center gap-2 py-6 text-center text-sm text-text-secondary">
+      <p>{message}</p>
+      <button type="button" onClick={onRetry} className="min-h-11 px-4 font-medium text-accent-blue cursor-pointer">
+        다시 시도
+      </button>
+    </div>
+  );
+}
+
+export default function GroupsTab({ onDataChange }: GroupsTabProps) {
   const router = useRouter();
-  const { openEditModal, openSavingsTransactionModal, transactionVersion } = useModalStore();
+  const { openEditModal, openSavingsTransactionModal } = useModalStore();
   const [isDesktop, setIsDesktop] = useState(false);
 
   useEffect(() => {
@@ -72,54 +82,16 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
   const [isDeleting, setIsDeleting] = useState(false);
 
   // 데스크톱: 선택된 그룹 상세
-  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
-  const [selectedDetail, setSelectedDetail] = useState<GroupSummary | null>(null);
-  const [detailTransactions, setDetailTransactions] = useState<TransactionWithCategory[]>([]);
-  const [isDetailLoading, setIsDetailLoading] = useState(false);
-
-  // 데스크톱에서 그룹 선택 시 상세 로드
-  const fetchDetail = useCallback(async (groupId: string) => {
-    setIsDetailLoading(true);
-    try {
-      const [groupRes, txRes] = await Promise.all([
-        fetch(`/api/groups/${groupId}`),
-        fetch(`/api/transactions?groupId=${groupId}&limit=100`),
-      ]);
-
-      if (groupRes.ok) {
-        const groupData = await groupRes.json();
-        setSelectedDetail(groupData.data);
-      }
-
-      if (txRes.ok) {
-        const txData = await txRes.json();
-        setDetailTransactions(txData.data || []);
-      }
-    } catch {
-      setSelectedDetail(null);
-      setDetailTransactions([]);
-    } finally {
-      setIsDetailLoading(false);
-    }
-  }, [userId]);
-
-  useEffect(() => {
-    if (selectedGroupId) {
-      fetchDetail(selectedGroupId);
-    }
-  }, [selectedGroupId, fetchDetail]);
-
-  // 거래 변경 시 그룹 데이터 갱신
-  useEffect(() => {
-    if (transactionVersion > 0 && selectedGroupId) fetchDetail(selectedGroupId);
-  }, [transactionVersion, fetchDetail, selectedGroupId]);
-
-  // 첫 그룹 자동 선택 (데스크톱)
-  useEffect(() => {
-    if (isDesktop && groups.length > 0 && !selectedGroupId) {
-      setSelectedGroupId(groups[0].id);
-    }
-  }, [isDesktop, groups, selectedGroupId]);
+  const [pickedGroupId, setSelectedGroupId] = useState<string | null>(null);
+  // 데스크톱은 상세 칸이 늘 있으므로 고르기 전엔 첫 그룹을 보인다
+  const selectedGroupId = pickedGroupId ?? (isDesktop ? groups[0]?.id ?? null : null);
+  // 주소마다 캐시되므로, 빠르게 옮겨 다녀도 앞 그룹의 답이 지금 그룹 자리에 오지 않는다
+  const {
+    data: detailTransactions = [],
+    isLoading: isDetailLoading,
+    error: detailError,
+    refetch: refetchDetail,
+  } = useApi<TransactionWithCategory[]>(selectedGroupId ? `/api/transactions?groupId=${selectedGroupId}&limit=100` : null);
 
   const handleGroupClick = (group: GroupSummary) => {
     if (!isDesktop) {
@@ -143,7 +115,6 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
     const saved = await mutate(`/api/groups/${groupData.id}`, 'PATCH', groupData, '그룹을 수정하지 못했습니다');
     if (saved) {
       await fetchGroups();
-      if (selectedGroupId === groupData.id) await fetchDetail(groupData.id);
       onDataChange?.();
     }
     return saved;
@@ -153,8 +124,6 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
     const saved = await mutate(`/api/groups/${id}`, 'DELETE', undefined, '그룹을 삭제하지 못했습니다');
     if (saved) {
       setSelectedGroupId(null);
-      setSelectedDetail(null);
-      setDetailTransactions([]);
       await fetchGroups();
       onDataChange?.();
     }
@@ -308,6 +277,8 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
                           </div>
                           {isDetailLoading ? (
                             <ListSkeleton rows={2} />
+                          ) : detailError && detailTransactions.length === 0 ? (
+                            <DetailError message={detailError} onRetry={refetchDetail} />
                           ) : detailTransactions.length > 0 ? (
                             <div className="flex flex-col divide-y divide-[var(--border)]">
                               {detailTransactions.slice(0, 5).map((tx) => (
@@ -353,26 +324,26 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
         {/* 오른쪽: 선택된 그룹 상세 (데스크톱만) */}
         {isDesktop && (
           <div className="hidden lg:block">
-            {selectedDetail ? (
+            {selectedGroup ? (
               <div className="flex flex-col gap-4">
                 {/* 그룹 헤더 */}
                 <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
                   <div className="flex items-center gap-3 mb-4">
                     {(() => {
-                      const IconComponent = getIconComponent(selectedDetail.icon);
+                      const IconComponent = getIconComponent(selectedGroup.icon);
                       return (
                         <div
                           className="w-10 h-10 rounded-xl flex items-center justify-center"
-                          style={{ backgroundColor: selectedDetail.color ? `${selectedDetail.color}20` : 'rgba(99, 102, 241, 0.15)' }}
+                          style={{ backgroundColor: selectedGroup.color ? `${selectedGroup.color}20` : 'rgba(99, 102, 241, 0.15)' }}
                         >
-                          <IconComponent className="text-xl" style={{ color: selectedDetail.color || '#6366F1' }} />
+                          <IconComponent className="text-xl" style={{ color: selectedGroup.color || '#6366F1' }} />
                         </div>
                       );
                     })()}
                     <div className="flex-1 min-w-0">
-                      <h2 className="text-lg font-bold text-text-primary [overflow-wrap:anywhere]">{selectedDetail.name}</h2>
-                      {selectedDetail.description && (
-                        <p className="text-xs text-text-muted [overflow-wrap:anywhere]">{selectedDetail.description}</p>
+                      <h2 className="text-lg font-bold text-text-primary [overflow-wrap:anywhere]">{selectedGroup.name}</h2>
+                      {selectedGroup.description && (
+                        <p className="text-xs text-text-muted [overflow-wrap:anywhere]">{selectedGroup.description}</p>
                       )}
                     </div>
                     <div className="flex gap-2">
@@ -394,12 +365,12 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
                   {/* 요약 */}
                   <StatRows
                     items={[
-                      ...(selectedDetail.totalIncome > 0
-                        ? [{ label: '수입', value: `₩${formatNumber(selectedDetail.totalIncome)}`, tone: 'text-accent-mint' }]
+                      ...(selectedGroup.totalIncome > 0
+                        ? [{ label: '수입', value: `₩${formatNumber(selectedGroup.totalIncome)}`, tone: 'text-accent-mint' }]
                         : []),
-                      { label: '지출', value: `₩${formatNumber(selectedDetail.totalExpense)}`, tone: 'text-accent-coral' },
-                      ...(selectedDetail.totalIncome > 0
-                        ? [{ label: '합계', value: formatSignedCurrency(selectedDetail.netAmount) }]
+                      { label: '지출', value: `₩${formatNumber(selectedGroup.totalExpense)}`, tone: 'text-accent-coral' },
+                      ...(selectedGroup.totalIncome > 0
+                        ? [{ label: '합계', value: formatSignedCurrency(selectedGroup.netAmount) }]
                         : []),
                     ]}
                   />
@@ -408,11 +379,13 @@ export default function GroupsTab({ userId, onDataChange }: GroupsTabProps) {
                 {/* 거래 내역 */}
                 <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
                   <h3 className="text-base font-semibold mb-4">
-                    거래 내역 <span className="text-text-muted font-normal text-sm">({selectedDetail.transactionCount}건)</span>
+                    거래 내역 <span className="text-text-muted font-normal text-sm">({selectedGroup.transactionCount}건)</span>
                   </h3>
 
                   {isDetailLoading ? (
                     <ListSkeleton rows={5} />
+                  ) : detailError && detailTransactions.length === 0 ? (
+                    <DetailError message={detailError} onRetry={refetchDetail} />
                   ) : detailTransactions.length > 0 ? (
                     <div className="flex flex-col divide-y divide-[var(--border)]">
                       {detailTransactions.map((tx) => (

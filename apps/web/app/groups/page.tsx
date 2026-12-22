@@ -11,7 +11,7 @@ export default function GroupsPage() {
 
   return (
     <MainLayout requiredFeature="GROUPS">
-      {userId && <GroupsTab userId={userId} onDataChange={refreshData} />}
+      {userId && <GroupsTab onDataChange={refreshData} />}
     </MainLayout>
   );
 }

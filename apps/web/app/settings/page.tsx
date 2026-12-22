@@ -16,10 +16,11 @@ import {
 import Footer from '@/components/layout/Footer';
 import Header from '@/components/layout/Header';
 import BottomNav from '@/components/layout/BottomNav';
-import { useModalStore } from '@/stores';
+import { useModalStore, useCategoryStore } from '@/stores';
+import { peekApi, useApi } from '@/lib/client/api';
 import { AccountTab, CategoryTab, BudgetTab } from '@/components/settings';
 import type { CategoryFormData } from '@/components/settings';
-import { PageSkeleton, Segmented } from '@/components/common';
+import { LoadError, PageSkeleton, Segmented } from '@/components/common';
 
 const CategoryFormModal = dynamic(() => import('@/components/settings/CategoryFormModal'), { ssr: false });
 const ConfirmModal = dynamic(() => import('@/components/settings/ConfirmModal'), { ssr: false });
@@ -27,6 +28,8 @@ const BudgetEditModal = dynamic(() => import('@/components/settings/BudgetEditMo
 const DeleteAccountModal = dynamic(() => import('@/components/settings/DeleteAccountModal'), { ssr: false });
 
 type SettingTab = 'account' | 'category' | 'budget';
+
+const CATEGORIES_URL = '/api/categories';
 
 const SETTINGS_TABS = [
   { value: 'account', label: '계정' },
@@ -42,8 +45,12 @@ export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState<SettingTab>('account');
 
   // 카테고리 관리
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [isLoadingCategories, setIsLoadingCategories] = useState(false);
+  const {
+    data: categories = [],
+    isLoading: isLoadingCategories,
+    error: categoriesError,
+    refetch: refetchCategories,
+  } = useApi<Category[]>(userId ? CATEGORIES_URL : null);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [categoryModalMode, setCategoryModalMode] = useState<'add' | 'edit'>('add');
   const [categoryModalType, setCategoryModalType] = useState<'INCOME' | 'EXPENSE'>('EXPENSE');
@@ -61,14 +68,27 @@ export default function SettingsPage() {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);
   });
-  const [budgets, setBudgets] = useState<Budget[]>([]);
-  const [defaultExpenseBudget, setDefaultExpenseBudget] = useState<number | null>(null);
-  const [isLoadingBudgets, setIsLoadingBudgets] = useState(false);
+  const isBudgetTab = !!userId && activeTab === 'budget';
+  const {
+    data: budgets = [],
+    isLoading: isLoadingMonthBudgets,
+    error: budgetsError,
+    refetch: refetchBudgets,
+  } = useApi<Budget[]>(isBudgetTab ? `/api/budgets?year=${budgetDate.getFullYear()}&month=${budgetDate.getMonth() + 1}` : null);
+  const {
+    data: defaultBudget,
+    isLoading: isLoadingDefaultBudget,
+    error: defaultBudgetError,
+    refetch: refetchDefaultBudget,
+  } = useApi<{ amount: number | null }>(isBudgetTab ? '/api/budgets?scope=default' : null);
+  const defaultExpenseBudget = defaultBudget?.amount ?? null;
+  const isLoadingBudgets = isLoadingMonthBudgets || isLoadingDefaultBudget;
   const [isBudgetModalOpen, setIsBudgetModalOpen] = useState(false);
   const [isTotalBudgetModalOpen, setIsTotalBudgetModalOpen] = useState(false);
   const [isDefaultBudgetModalOpen, setIsDefaultBudgetModalOpen] = useState(false);
   const [editingBudgetCategory, setEditingBudgetCategory] = useState<Category | null>(null);
-  const [oldestTransactionDate, setOldestTransactionDate] = useState<{ year: number; month: number } | null>(null);
+  const { data: oldest } = useApi<{ year: number | null; month: number | null }>(isBudgetTab ? '/api/transactions/oldest-date' : null);
+  const oldestTransactionDate = oldest?.year && oldest.month ? { year: oldest.year, month: oldest.month } : null;
 
   // 인증 확인
   useEffect(() => {
@@ -76,74 +96,6 @@ export default function SettingsPage() {
       if (!ok) router.push('/login');
     });
   }, [fetchSession, router]);
-
-  // 카테고리 목록 및 가장 오래된 거래 날짜 가져오기
-  useEffect(() => {
-    if (!userId) return;
-
-    const fetchInitialData = async () => {
-      setIsLoadingCategories(true);
-      try {
-        const [categoriesRes, oldestDateRes] = await Promise.all([
-          fetch(`/api/categories`),
-          fetch(`/api/transactions/oldest-date`),
-        ]);
-
-        const [categoriesData, oldestDateData] = await Promise.all([
-          categoriesRes.json(),
-          oldestDateRes.json(),
-        ]);
-
-        if (categoriesData.success) {
-          setCategories(categoriesData.data);
-        }
-
-        if (oldestDateData.success && oldestDateData.data.year && oldestDateData.data.month) {
-          setOldestTransactionDate({ year: oldestDateData.data.year, month: oldestDateData.data.month });
-        }
-      } catch (error) {
-        console.error('Failed to fetch initial data:', error instanceof Error ? error.message : 'Unknown error');
-      } finally {
-        setIsLoadingCategories(false);
-      }
-    };
-
-    fetchInitialData();
-  }, [userId]);
-
-  // 예산 데이터 가져오기
-  useEffect(() => {
-    if (!userId || activeTab !== 'budget') return;
-
-    const fetchBudgets = async () => {
-      setIsLoadingBudgets(true);
-      try {
-        const year = budgetDate.getFullYear();
-        const month = budgetDate.getMonth() + 1;
-        const [budgetResponse, defaultBudgetResponse] = await Promise.all([
-          fetch(`/api/budgets?year=${year}&month=${month}`),
-          fetch(`/api/budgets?scope=default`),
-        ]);
-        const [data, defaultData] = await Promise.all([
-          budgetResponse.json(),
-          defaultBudgetResponse.json(),
-        ]);
-
-        if (data.success) {
-          setBudgets(data.data);
-        }
-        if (defaultData.success) {
-          setDefaultExpenseBudget(defaultData.data.amount);
-        }
-      } catch (error) {
-        console.error('Failed to fetch budgets:', error instanceof Error ? error.message : 'Unknown error');
-      } finally {
-        setIsLoadingBudgets(false);
-      }
-    };
-
-    fetchBudgets();
-  }, [userId, activeTab, budgetDate]);
 
   // 모달이 열렸을 때 body 스크롤 비활성화
   useBodyScrollLock(
@@ -179,6 +131,13 @@ export default function SettingsPage() {
     setCategoryModalType(category.type);
     setEditingCategory(category);
     setIsCategoryModalOpen(true);
+  };
+
+  // 내역 추가 시트와 필터가 쓰는 목록도 같이 바꾼다 — 전에는 새로고침해야 새 카테고리가 보였다
+  const reloadCategories = async () => {
+    await refetchCategories();
+    const latest = peekApi<Category[]>(CATEGORIES_URL);
+    if (latest) useCategoryStore.getState().setCategories(latest);
   };
 
   // 카테고리 추가/수정
@@ -230,21 +189,7 @@ export default function SettingsPage() {
       }
     }
 
-    // 카테고리 목록 새로고침
-    const categoriesResponse = await fetch(`/api/categories`);
-    const categoriesData = await categoriesResponse.json();
-    if (categoriesData.success) {
-      setCategories(categoriesData.data);
-    }
-
-    // 예산 목록도 새로고침 (기본 예산이 설정된 경우 반영)
-    const budgetYear = budgetDate.getFullYear();
-    const budgetMonth = budgetDate.getMonth() + 1;
-    const budgetsResponse = await fetch(`/api/budgets?year=${budgetYear}&month=${budgetMonth}`);
-    const budgetsData = await budgetsResponse.json();
-    if (budgetsData.success) {
-      setBudgets(budgetsData.data);
-    }
+    await reloadCategories();
   };
 
   // 카테고리 삭제
@@ -268,12 +213,7 @@ export default function SettingsPage() {
       setIsCategoryModalOpen(false);
       setEditingCategory(null);
 
-      // 카테고리 목록 새로고침
-      const categoriesResponse = await fetch(`/api/categories`);
-      const categoriesData = await categoriesResponse.json();
-      if (categoriesData.success) {
-        setCategories(categoriesData.data);
-      }
+      await reloadCategories();
     } catch (error) {
       console.error('Failed to delete category:', error instanceof Error ? error.message : 'Unknown error');
       showToast(error instanceof Error ? error.message : '카테고리 삭제에 실패했습니다', 'error');
@@ -307,15 +247,7 @@ export default function SettingsPage() {
     if (!response.ok || !data.success) {
       throw new Error(data.error || '예산을 저장하지 못했습니다');
     }
-    setBudgets(prev => {
-        const existing = prev.findIndex(b => b.categoryId === editingBudgetCategory.id);
-        if (existing >= 0) {
-          const updated = [...prev];
-          updated[existing] = data.data;
-          return updated;
-        }
-        return [...prev, data.data];
-      });
+    await refetchBudgets();
   };
 
   const handleDeleteBudget = async () => {
@@ -331,7 +263,7 @@ export default function SettingsPage() {
       throw new Error(data.error || '예산 삭제에 실패했습니다');
     }
 
-    setBudgets(prev => prev.filter(b => b.categoryId !== editingBudgetCategory.id));
+    await refetchBudgets();
   };
 
   const handleSaveTotalBudget = async (amount: number) => {
@@ -352,15 +284,7 @@ export default function SettingsPage() {
     if (!response.ok || !data.success) {
       throw new Error(data.error || '소비 예산을 저장하지 못했습니다');
     }
-    setBudgets(prev => {
-        const existing = prev.findIndex(b => b.categoryId == null);
-        if (existing >= 0) {
-          const updated = [...prev];
-          updated[existing] = data.data;
-          return updated;
-        }
-        return [...prev, data.data];
-      });
+    await refetchBudgets();
   };
 
   const handleDeleteTotalBudget = async () => {
@@ -376,7 +300,7 @@ export default function SettingsPage() {
       throw new Error(data.error || '소비 예산 삭제에 실패했습니다');
     }
 
-    setBudgets(prev => prev.filter(b => b.categoryId != null));
+    await refetchBudgets();
   };
 
   const handleSaveDefaultBudget = async (amount: number) => {
@@ -396,7 +320,7 @@ export default function SettingsPage() {
       throw new Error(data.error || '기본 소비예산 저장에 실패했습니다');
     }
 
-    setDefaultExpenseBudget(data.data.amount);
+    await refetchDefaultBudget();
   };
 
   const handleDeleteDefaultBudget = async () => {
@@ -411,11 +335,25 @@ export default function SettingsPage() {
       throw new Error(data.error || '기본 소비예산 삭제에 실패했습니다');
     }
 
-    setDefaultExpenseBudget(null);
+    await refetchDefaultBudget();
   };
 
   // 세션을 확인하는 동안에도 머리글·탭·하단 바는 제자리에 — 첫 HTML부터 보인다
   const isBooting = isLoading || !userId;
+
+  // 못 받아 온 것을 '카테고리 없음'·'예산 미설정'으로 보여 주지 않는다
+  const loadError =
+    activeTab === 'account' ? null
+      : (categories.length === 0 && categoriesError)
+        || (activeTab === 'budget' && ((budgets.length === 0 && budgetsError) || (!defaultBudget && defaultBudgetError)))
+        || null;
+  const retryLoad = () => {
+    void refetchCategories();
+    if (activeTab === 'budget') {
+      void refetchBudgets();
+      void refetchDefaultBudget();
+    }
+  };
 
   const getBudgetForCategory = (categoryId: string) => {
     return budgets.find(b => b.categoryId === categoryId);
@@ -511,7 +449,9 @@ export default function SettingsPage() {
               />
             )}
 
-            {activeTab === 'category' && !isBooting && (
+            {loadError && !isBooting && <LoadError message={loadError} onRetry={retryLoad} />}
+
+            {activeTab === 'category' && !isBooting && !loadError && (
               <CategoryTab
                 categories={categories}
                 isLoading={isLoadingCategories}
@@ -520,7 +460,7 @@ export default function SettingsPage() {
               />
             )}
 
-            {activeTab === 'budget' && !isBooting && (
+            {activeTab === 'budget' && !isBooting && !loadError && (
               <BudgetTab
                 categories={categories}
                 budgets={budgets}
