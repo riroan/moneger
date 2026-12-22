@@ -3,12 +3,13 @@
 import { useRef, useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Image from 'next/image';
-import { MdArrowBackIosNew, MdChevronLeft, MdChevronRight, MdExpandMore } from 'react-icons/md';
+import Link from 'next/link';
+import { MdAdd, MdArrowBackIosNew, MdChevronLeft, MdChevronRight, MdExpandMore } from 'react-icons/md';
 import { formatYearMonth } from '@/utils/formatters';
 import type { Plan } from '@prisma/client';
 import { PlanBadge } from '@/components/common';
 import ProfileMenu from './ProfileMenu';
-import { PAGES_WITH_OWN_H1, pageTitle } from './nav';
+import { PAGES_WITH_OWN_H1, desktopNav, pageTitle } from './nav';
 import type { Feature } from '@/lib/entitlements';
 
 interface HeaderProps {
@@ -19,6 +20,8 @@ interface HeaderProps {
   onNextMonth?: () => void;
   onMonthSelect?: (year: number, month: number) => void;
   onLogout: () => void;
+  /** 데스크톱 머리글의 '내역 추가' */
+  onAdd?: () => void;
   oldestDate?: { year: number; month: number } | null;
   showDatePicker?: boolean;
   /** 세션을 모르는 첫 HTML. 빌드할 때 만들어지므로 달 이름을 그리지 않는다 */
@@ -35,6 +38,7 @@ export default function Header({
   onNextMonth,
   onMonthSelect,
   onLogout,
+  onAdd,
   oldestDate,
   showDatePicker = true,
   isBooting = false,
@@ -151,13 +155,31 @@ export default function Header({
           loading="eager"
           className="w-10 h-10 sm:w-12 sm:h-12 rounded-[12px] sm:rounded-[14px] shadow-[0_8px_32px_var(--glow-mint)]"
         />
-        <span className="hidden sm:block text-xl sm:text-2xl font-bold bg-gradient-to-br from-text-primary to-text-secondary bg-clip-text text-transparent tracking-tight">
+        <span className="hidden sm:block lg:hidden xl:block text-xl sm:text-2xl font-bold bg-gradient-to-br from-text-primary to-text-secondary bg-clip-text text-transparent tracking-tight">
           MONEGER
         </span>
       </button>
 
-      <div className="flex items-center gap-2 sm:gap-4">
-        {plan && <span className="hidden sm:block"><PlanBadge plan={plan} /></span>}
+      {/* 넓은 화면에는 하단 탭이 없다 — 전에는 화면을 옮기려면 매번 프로필 메뉴를 열어야 했다 */}
+      <nav aria-label="주요 화면" className="mr-auto hidden items-center gap-1 lg:flex xl:ml-4">
+        {desktopNav(pathname, features).map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={item.active ? 'page' : undefined}
+            className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-[12px] px-3.5 text-sm font-medium transition-colors ${
+              item.active
+                ? 'bg-bg-card text-text-primary'
+                : 'text-text-secondary hover:bg-bg-card hover:text-text-primary'
+            }`}
+          >
+            {item.label}
+          </Link>
+        ))}
+      </nav>
+
+      <div className="flex items-center gap-2 sm:gap-4 lg:gap-3">
+        {plan && <span className="hidden sm:block lg:hidden xl:block"><PlanBadge plan={plan} /></span>}
 
         {showDatePicker && (
           <div ref={datePickerRef} className="flex items-center bg-bg-card border border-[var(--border)] rounded-xl sm:relative select-none">
@@ -244,6 +266,17 @@ export default function Header({
             </div>
           )}
           </div>
+        )}
+
+        {onAdd && (
+          <button
+            type="button"
+            onClick={onAdd}
+            className="hidden min-h-11 items-center gap-1 whitespace-nowrap rounded-[12px] bg-gradient-to-br from-accent-mint to-accent-blue pl-3 pr-4 text-sm font-semibold text-bg-primary transition-shadow hover:shadow-[0_8px_32px_var(--glow-mint)] cursor-pointer lg:inline-flex"
+          >
+            <MdAdd aria-hidden className="text-xl" />
+            내역 추가
+          </button>
         )}
 
         <div className="hidden sm:block">

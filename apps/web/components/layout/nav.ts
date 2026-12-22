@@ -56,6 +56,24 @@ export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
   },
 ];
 
+/** 데스크톱 머리글에 늘 보이는 화면. 나머지는 프로필 메뉴에 있다 */
+const DESKTOP_NAV: Pick<NavItem, 'href' | 'label' | 'feature'>[] = [
+  { href: '/', label: '홈' },
+  { href: '/transactions', label: '내역' },
+  { href: '/recurring', label: '고정비', feature: 'RECURRING' },
+  { href: '/savings', label: '저축', feature: 'SAVINGS' },
+  { href: '/assets', label: '자산', feature: 'ASSETS' },
+  { href: '/investments', label: '증권', feature: 'BROKERAGE' },
+  { href: '/analytics', label: '분석', feature: 'ANALYTICS' },
+];
+
+export function desktopNav(pathname: string | null, features: Feature[] = []) {
+  return DESKTOP_NAV.filter((item) => !item.feature || features.includes(item.feature)).map((item) => ({
+    ...item,
+    active: item.href === '/' ? pathname === '/' : !!pathname && (pathname === item.href || pathname.startsWith(`${item.href}/`)),
+  }));
+}
+
 export function visibleSections(features: Feature[] = []) {
   return NAV_SECTIONS.map((section) => ({
     ...section,

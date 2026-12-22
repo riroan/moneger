@@ -155,6 +155,12 @@ export default function SettingsPage() {
     isDefaultBudgetModalOpen
   );
 
+  // 내역 추가 시트는 MainLayout에 있다 — 홈으로 가면서 연다
+  const handleAddTransaction = () => {
+    useModalStore.getState().openTransactionModal();
+    router.push('/');
+  };
+
   const handleLogout = async () => {
     await logout();
     router.push('/login');
@@ -434,11 +440,12 @@ export default function SettingsPage() {
       <div className="gradient-orb orb-1" />
       <div className="gradient-orb orb-2" />
 
-      <div className="relative z-10 max-w-[1400px] mx-auto p-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:pb-4">
+      <div className="relative z-10 max-w-[1400px] mx-auto p-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-4">
         <Header
           userName={userName}
           userEmail={userEmail}
           onLogout={handleLogout}
+          onAdd={handleAddTransaction}
           showDatePicker={false}
           isBooting={!userId}
           plan={plan}
@@ -539,11 +546,7 @@ export default function SettingsPage() {
         plan={plan}
         userName={userName}
         userEmail={userEmail}
-        // 내역 추가 시트는 MainLayout에 있다 — 홈으로 가면서 연다
-        onAdd={() => {
-          useModalStore.getState().openTransactionModal();
-          router.push('/');
-        }}
+        onAdd={handleAddTransaction}
         onLogout={handleLogout}
       />
 

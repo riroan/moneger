@@ -162,7 +162,7 @@ export default function DashboardTab({
 
       {features.includes('RECURRING') && <RecurringAlertBanner />}
 
-      <div className="grid grid-cols-1 lg:grid-cols-[330px_1fr_380px] gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-[270px_1fr_310px] xl:grid-cols-[330px_1fr_380px] gap-4">
         {/* 왼쪽: 요약 카드 */}
         {/* 모바일은 세로 한 줄이라 열 묶음을 풀고(contents) 자주 보는 순서로: 오늘 → 최근 내역 → 카테고리 → 고정비 → 저축 → 그룹 → 증권 */}
         <div className="contents lg:flex lg:flex-col lg:order-1 lg:gap-4">

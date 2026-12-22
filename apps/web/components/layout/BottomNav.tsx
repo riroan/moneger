@@ -22,7 +22,7 @@ const TAB =
   'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 h-14 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-blue';
 
 /**
- * 모바일 하단 탭 바. 떠 있던 + 버튼이 늘 목록의 금액을 가려서, 추가 버튼을 바 가운데로 옮겼다.
+ * 모바일·태블릿 하단 탭 바(넓은 화면은 머리글의 메뉴). 떠 있던 + 버튼이 늘 목록의 금액을 가려서, 추가 버튼을 바 가운데로 옮겼다.
  * 시트·확인창이 뜨면 숨는다(globals.css의 .fab 규칙).
  */
 export default function BottomNav({ features, plan, userName, userEmail, onAdd, onLogout }: BottomNavProps) {
@@ -56,7 +56,7 @@ export default function BottomNav({ features, plan, userName, userEmail, onAdd, 
     <>
       <nav
         aria-label="주요 화면"
-        className="fab fixed inset-x-0 bottom-0 z-[100] border-t border-[var(--border)] bg-bg-card pb-[env(safe-area-inset-bottom)] sm:hidden"
+        className="fab fixed inset-x-0 bottom-0 z-[100] border-t border-[var(--border)] bg-bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         <div className="mx-auto flex max-w-md items-center px-1">
           {renderTab(tabs[0])}
