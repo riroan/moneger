@@ -11,6 +11,7 @@ import { ListSkeleton, LoadError } from '@/components/common';
 import HomeHero from '@/components/dashboard/HomeHero';
 import SummaryCards from '@/components/dashboard/SummaryCards';
 import TodaySummaryCard from '@/components/dashboard/TodaySummaryCard';
+import FirstRecordCard from '@/components/dashboard/FirstRecordCard';
 import CommittedSpendingCard from '@/components/dashboard/CommittedSpendingCard';
 import RecurringAlertBanner from '@/components/dashboard/RecurringAlertBanner';
 import SavingsCard from '@/components/dashboard/SavingsCard';
@@ -60,6 +61,7 @@ export default function DashboardTab({
   const summary = useTransactionStore((state) => state.summary);
   const todaySummary = useTransactionStore((state) => state.todaySummary);
   const recentTransactions = useTransactionStore((state) => state.recentTransactions);
+  const oldestTransactionDate = useTransactionStore((state) => state.oldestTransactionDate);
   const isLoadingSummary = useTransactionStore((state) => state.isLoadingSummary);
   const isLoadingTransactions = useTransactionStore((state) => state.isLoadingTransactions);
   const isLoadingTodaySummary = useTransactionStore((state) => state.isLoadingTodaySummary);
@@ -96,6 +98,12 @@ export default function DashboardTab({
   );
   const listed = isThisMonth ? recentTransactions : monthTransactions ?? [];
   const isLoadingList = isThisMonth ? isLoadingTransactions : isLoadingMonth;
+
+  // 기록이 하나도 없는 사람 — '없습니다' 카드 대신 할 일 하나
+  const isBrandNew =
+    isThisMonth && !isLoadingTransactions && summary !== null && oldestTransactionDate === null &&
+    recentTransactions.length === 0 &&
+    summary.transactionCount.income + summary.transactionCount.expense === 0;
 
   const totalIncome = summary?.summary?.totalIncome || 0;
   const totalExpense = summary?.summary?.totalExpense || 0;
@@ -169,7 +177,11 @@ export default function DashboardTab({
         {/* 모바일은 세로 한 줄이라 열 묶음을 풀고(contents) 자주 보는 순서로: 오늘 → 최근 내역 → 카테고리 → 고정비 → 저축 → 그룹 → 증권 */}
         <div className="contents lg:flex lg:flex-col lg:order-1 lg:gap-4">
           <div className="order-1 empty:hidden">
-            {isThisMonth && <TodaySummaryCard data={todaySummary} isLoading={isLoadingTodaySummary} onAdd={openTransactionModal} />}
+            {isBrandNew ? (
+              <FirstRecordCard onAdd={openTransactionModal} canUseAccounts={features.includes('ASSETS')} />
+            ) : (
+              isThisMonth && <TodaySummaryCard data={todaySummary} isLoading={isLoadingTodaySummary} onAdd={openTransactionModal} />
+            )}
           </div>
 
           {features.includes('RECURRING') && (
@@ -196,7 +208,7 @@ export default function DashboardTab({
 
         {/* 가운데: 차트/캘린더 */}
         <div
-          className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-[fadeIn_0.2s_ease-out] order-3 p-4 lg:order-2"
+          className={`bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-[fadeIn_0.2s_ease-out] order-3 p-4 lg:order-2 ${isBrandNew ? 'max-lg:hidden' : ''}`}
         >
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2">
@@ -255,7 +267,7 @@ export default function DashboardTab({
           )}
 
           <div
-            className="order-2 lg:order-none bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-[fadeIn_0.2s_ease-out] p-4"
+            className={`order-2 lg:order-none bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-[fadeIn_0.2s_ease-out] p-4 ${isBrandNew ? 'max-lg:hidden' : ''}`}
           >
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2">

@@ -7,7 +7,7 @@ import { MdCalendarMonth, MdCalendarViewMonth, MdChevronLeft, MdChevronRight } f
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { percentText } from '@/lib/utils/percent';
 import { useApi } from '@/lib/client/api';
-import { LoadError, PageSkeleton, StatRows } from '@/components/common';
+import { EmptyState, LoadError, PageSkeleton, StatRows } from '@/components/common';
 
 interface YearSnapshot {
   month: string;
@@ -148,7 +148,9 @@ export default function AssetYearPage({ userId }: { userId: string }) {
         <LoadError message={error ?? ''} onRetry={refetch} />
       ) : !stats ? (
         <section className={CARD}>
-          <p className="py-10 text-center text-sm text-text-muted">{year}년에 기록된 자산이 없습니다</p>
+          <EmptyState action={year === thisYear ? { label: '계좌 등록', href: '/accounts' } : undefined}>
+            {year === thisYear ? '올해 기록한 자산이 없습니다. 계좌나 저축을 등록하면 달마다 어떻게 바뀌었는지 보여줍니다' : `${year}년에 기록한 자산이 없습니다`}
+          </EmptyState>
         </section>
       ) : (
         <>

@@ -6,13 +6,13 @@ import { YearFlowChart } from '@/components/charts';
 import { MdBarChart, MdEmojiEvents, MdInsights, MdCategory, MdPayments, MdSavings, MdShowChart } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { percentText } from '@/lib/utils/percent';
-import { useAppStore } from '@/stores';
+import { useAppStore, useModalStore } from '@/stores';
 import { getGoalIcon } from '@/components/savings/constants';
 import type { YearReviewCategory, YearReviewResult } from '@/lib/services/year-review.service';
 import { MdChevronLeft } from 'react-icons/md';
 import { MdChevronRight } from 'react-icons/md';
 import { useApi } from '@/lib/client/api';
-import { LoadError, PageSkeleton, StatRows } from '@/components/common';
+import { EmptyState, LoadError, PageSkeleton, StatRows } from '@/components/common';
 
 const COLOR_INCOME = 'var(--accent-mint)';
 const COLOR_EXPENSE = 'var(--accent-coral)';
@@ -141,6 +141,7 @@ function formatShortDate(iso: string): string {
 export default function YearReviewPage({ userId }: { userId: string }) {
   const isMobile = useAppStore((state) => state.isMobile);
   const thisYear = new Date().getFullYear();
+  const openTransactionModal = useModalStore((state) => state.openTransactionModal);
   const [year, setYear] = useState(thisYear);
   const { data = null, isLoading, isStale, error, refetch } = useApi<YearReviewResult>(userId ? `/api/analytics/year?year=${year}` : null, { keepPrevious: true });
 
@@ -203,7 +204,9 @@ export default function YearReviewPage({ userId }: { userId: string }) {
         <LoadError message={error ?? ''} onRetry={refetch} />
       ) : isEmpty ? (
         <section className={CARD}>
-          <p className="py-10 text-center text-sm text-text-muted">{year}년에 기록된 거래가 없습니다</p>
+          <EmptyState action={year === thisYear ? { label: '내역 추가', onClick: openTransactionModal } : undefined}>
+            {year === thisYear ? '올해 기록한 거래가 없습니다. 내역을 적으면 한 해 흐름을 모아 보여줍니다' : `${year}년에 기록한 거래가 없습니다`}
+          </EmptyState>
         </section>
       ) : (
         <div className={`space-y-4 transition-opacity ${isStale ? 'opacity-60' : ''}`}>

@@ -16,8 +16,7 @@ interface SavingsTrendChartProps {
 }
 
 function formatMonth(month: string): string {
-  const [year, m] = month.split('-');
-  return `${year.slice(2)}-${m.padStart(2, '0')}`;
+  return `${Number(month.split('-')[1])}월`;
 }
 
 export default function SavingsTrendChart({ userId }: SavingsTrendChartProps) {

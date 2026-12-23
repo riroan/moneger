@@ -4,7 +4,7 @@ import { startTransition, useCallback, useEffect, useMemo, useOptimistic, useSta
 import Link from 'next/link';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { percentText } from '@/lib/utils/percent';
-import { Segmented } from '@/components/common';
+import { EmptyState, Segmented } from '@/components/common';
 import { ExpenseCumulativeChart, InvestmentBalanceChart } from '@/components/charts';
 import {
   MdAccountBalanceWallet,
@@ -619,9 +619,11 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
     data.snapshots[data.snapshots.length - 2] ??
     null;
   const investmentChange = data.report.investment.monthlyChangeKrw ?? 0;
-  const hasPreviousAssets =
-    previousSnapshot != null &&
-    [previousSnapshot.cashKrw, previousSnapshot.investmentKrw, previousSnapshot.savingsKrw, previousSnapshot.otherKrw].some((v) => v !== 0);
+  const anyAsset = (s: Snapshot) => [s.cashKrw, s.investmentKrw, s.savingsKrw, s.otherKrw].some((v) => v !== 0);
+  const hasAssets = anyAsset(current);
+  const hasPreviousAssets = previousSnapshot != null && anyAsset(previousSnapshot);
+  // 수입·지출·자산 중 하나라도 있는가
+  const hasAnything = hasAssets || current.monthlyIncomeKrw !== 0 || current.monthlyExpenseKrw !== 0;
   const savingsAmountMomPercent = percentChange(current.monthlySavingsKrw, previousSnapshot?.monthlySavingsKrw);
   const previousSavingsRate =
     previousSnapshot && previousSnapshot.monthlyIncomeKrw > 0
@@ -874,7 +876,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-sm">
             {previousSnapshot && !hasPreviousAssets ? (
               // 지난달엔 자산 기록이 없었다 — 전액이 '늘어난 돈'은 아니다
-              <span className="text-text-muted">이번 달부터 기록했습니다</span>
+              <span className="text-text-muted">{hasAssets ? '이번 달부터 기록했습니다' : '아직 등록한 자산이 없습니다'}</span>
             ) : current.totalMomDelta != null ? (
               <>
                 <span className="text-text-muted">지난달보다</span>
@@ -903,6 +905,11 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
 
         <section className={CARD}>
           <h2 className="text-base font-semibold text-text-primary sm:text-lg">자산 구성비</h2>
+          {!hasAssets ? (
+            <EmptyState action={{ label: '계좌 등록', href: '/accounts' }}>
+              계좌 잔액이나 저축을 등록하면 어디에 얼마가 있는지 나눠 보여줍니다
+            </EmptyState>
+          ) : (<>
           <div className="mt-4 h-5 overflow-hidden rounded-full bg-bg-primary">
             <div className="flex h-full w-full">
               {comp.map((item) => (
@@ -946,9 +953,12 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
               마이너스인 항목은 비율 계산에서 뺐습니다. 현금은 가계부에 기록한 수입·지출로 계산돼, 앱을 쓰기 전 잔액이 없으면 마이너스가 될 수 있습니다.
             </p>
           )}
+          </>)}
         </section>
       </div>
 
+      {/* 결산·지표·리포트. 한 번도 적은 것이 없으면 0과 '-'만 늘어서므로 통째로 접는다 */}
+      {hasAnything && (<>
       <section className={CARD}>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
@@ -1612,6 +1622,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           </section>
         )}
       </section>
+      </>)}
     </div>
   );
 }

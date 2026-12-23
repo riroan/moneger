@@ -5,7 +5,6 @@ import { useApi } from '@/lib/client/api';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import {
   MdAccountBalance,
-  MdArrowForward,
   MdErrorOutline,
   MdShowChart,
   MdTrendingDown,
@@ -76,9 +75,11 @@ export default function InvestmentsSummaryCard({ userId }: Props) {
           <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2">
             <MdAccountBalance className="text-lg sm:text-xl text-accent-blue" /> 증권 자산
           </h2>
-          <MdArrowForward className="shrink-0 text-lg text-text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-text-secondary" />
+          <span className="shrink-0 text-xs sm:text-sm text-text-muted transition-colors group-hover:text-text-secondary">
+            전체보기 →
+          </span>
         </div>
-        <p className="text-sm text-text-muted">토스증권과 한국투자증권 계좌를 연결하세요</p>
+        <p className="text-sm text-text-muted">토스증권과 한국투자증권 계좌를 연결해주세요</p>
       </button>
     );
   }

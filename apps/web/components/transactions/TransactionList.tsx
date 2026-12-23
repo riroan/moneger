@@ -4,7 +4,7 @@ import { forwardRef, memo, useMemo } from 'react';
 import TransactionItem from './TransactionItem';
 import { formatNumber } from '@/utils/formatters';
 import type { TransactionWithCategory } from '@/types';
-import { ListSkeleton } from '@/components/common';
+import { EmptyState, ListSkeleton } from '@/components/common';
 
 interface TransactionListProps {
   transactions: TransactionWithCategory[];
@@ -12,6 +12,8 @@ interface TransactionListProps {
   hasMore?: boolean;
   emptyMessage?: string;
   onTransactionClick: (transaction: TransactionWithCategory) => void;
+  /** 빈 목록에 놓을 버튼 */
+  emptyAction?: { label: string; onClick: () => void };
   showDateHeaders?: boolean;
 }
 
@@ -75,7 +77,7 @@ const DayGroup = memo(
 );
 
 const TransactionList = forwardRef<HTMLDivElement, TransactionListProps>(
-  ({ transactions, isLoading, hasMore = false, emptyMessage = '거래 내역이 없습니다', onTransactionClick, showDateHeaders = false }, ref) => {
+  ({ transactions, isLoading, hasMore = false, emptyMessage = '거래 내역이 없습니다', emptyAction, onTransactionClick, showDateHeaders = false }, ref) => {
     // 날짜별로 거래 그룹화 (로컬 시간대 기준)
     const groupedTransactions = useMemo(() => {
       if (!showDateHeaders) return null;
@@ -109,11 +111,7 @@ const TransactionList = forwardRef<HTMLDivElement, TransactionListProps>(
     }
 
     if (transactions.length === 0) {
-      return (
-        <div className="text-center text-text-muted py-8">
-          {emptyMessage}
-        </div>
-      );
+      return <EmptyState action={emptyAction}>{emptyMessage}</EmptyState>;
     }
 
     // 날짜 헤더가 있는 경우

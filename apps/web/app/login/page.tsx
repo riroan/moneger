@@ -12,7 +12,7 @@ import { PASSWORD_HINT, passwordProblem } from '@/lib/password-rule';
 // Google 로그인에서 돌아올 때 /login?error=... 로 오는 이유
 const GOOGLE_ERRORS: Record<string, string> = {
   google_email_exists:
-    '이 이메일로 가입된 계정이 있습니다. 비밀번호로 로그인한 뒤 설정 > 계정에서 Google 계정을 연결하세요',
+    '이 이메일로 가입된 계정이 있습니다. 비밀번호로 로그인한 뒤 설정 > 계정에서 Google 계정을 연결해주세요',
   google_failed: 'Google 로그인에 실패했습니다. 다시 시도해주세요',
   google_state: 'Google 로그인이 만료되었습니다. 다시 시도해주세요',
 };

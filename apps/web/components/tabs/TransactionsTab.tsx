@@ -41,6 +41,7 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
   } = useTransactionStore();
 
   const transactionVersion = useModalStore((state) => state.transactionVersion);
+  const openTransactionModal = useModalStore((state) => state.openTransactionModal);
   const transactionsEndRef = useRef<HTMLDivElement>(null);
 
   const {
@@ -266,7 +267,8 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
           transactions={allTransactions}
           isLoading={isLoadingAllTransactions}
           hasMore={hasMoreTransactions}
-          emptyMessage={hasFilter ? '검색 결과가 없습니다' : '거래 내역이 없습니다'}
+          emptyMessage={hasFilter ? '조건에 맞는 내역이 없습니다' : '수입과 지출을 적으면 날짜별로 모아 보여줍니다'}
+          emptyAction={hasFilter ? { label: '필터 초기화', onClick: resetFilters } : { label: '내역 추가', onClick: openTransactionModal }}
           onTransactionClick={onTransactionClick}
           // 날짜순일 때만 날짜별로 묶는다(금액순이면 날짜가 섞여 머리글이 의미 없음)
           showDateHeaders={sortOrder === 'recent' || sortOrder === 'oldest'}
@@ -281,17 +283,6 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
           >
             {error} · <span className="font-medium text-text-secondary underline">다시 시도</span>
           </button>
-        )}
-        {hasFilter && totalCount === 0 && !isLoadingAllTransactions && (
-          <div className="flex justify-center pb-4">
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="min-h-11 rounded-[10px] bg-bg-secondary px-4 text-sm font-medium text-text-secondary hover:bg-bg-card-hover transition-colors cursor-pointer"
-            >
-              필터 초기화
-            </button>
-          </div>
         )}
       </div>
     </div>

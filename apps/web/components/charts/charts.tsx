@@ -72,11 +72,8 @@ function axisMoney(value: number): string {
 
 function formatXAxisLabel(label: string, isMobile: boolean) {
   if (!isMobile) return label;
-  const match = label.match(/(\d{4})년 (\d+)월/);
-  if (!match) return label;
-  const yy = match[1].slice(2);
-  const mm = match[2].padStart(2, '0');
-  return `${yy}-${mm}`;
+  // 길어야 12개월이라 달만 적어도 겹치지 않는다. 연도는 눌렀을 때 나오는 말풍선에
+  return label.replace(/^\d{4}년 /, '');
 }
 
 function dayLabel(date: string): string {
@@ -165,7 +162,7 @@ export function CategoryTrendsChart({ trends, isMobile }: { trends: AnalyticsRes
     <ResponsiveContainer width="100%" height="100%">
       <ComposedChart data={trends.data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
         <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
-        <XAxis dataKey="label" tickFormatter={(label) => formatXAxisLabel(label, isMobile)} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} padding={{ left: 24, right: 24 }} />
+        <XAxis dataKey="label" tickFormatter={(label) => formatXAxisLabel(label, isMobile)} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} padding={isMobile ? { left: 10, right: 10 } : { left: 24, right: 24 }} />
         <YAxis tickFormatter={axisMoney} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} width={64} />
         <Tooltip
           // eslint-disable-next-line @typescript-eslint/no-explicit-any

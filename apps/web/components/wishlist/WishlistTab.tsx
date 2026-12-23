@@ -8,7 +8,7 @@ import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { WISHLIST_LIMITS } from '@/lib/constants';
 import { daysUntilReady, findDropHint } from '@/lib/utils/wishlist';
 import type { WishlistItem } from './types';
-import { LoadError, PageSkeleton, SummaryHero } from '@/components/common';
+import { EmptyState, LoadError, PageSkeleton, SummaryHero } from '@/components/common';
 import { useApi } from '@/lib/client/api';
 
 const WishlistFormModal = lazyClient(() => import('./WishlistFormModal'));
@@ -112,9 +112,17 @@ export default function WishlistTab() {
         </div>
 
         {items.length === 0 ? (
-          <p className="text-sm text-text-muted py-8 text-center">
-            사고 싶은 것을 담아두면 여기서 잔액을 미리 계산해봅니다.
-          </p>
+          <EmptyState
+            action={{
+              label: '담기',
+              onClick: () => {
+                setFormItem(null);
+                setIsFormOpen(true);
+              },
+            }}
+          >
+            사고 싶은 것을 담아두면 샀을 때 얼마가 남는지 미리 계산합니다
+          </EmptyState>
         ) : (
           <div className="flat-list flex flex-col gap-3">
             {items.map((item) => {

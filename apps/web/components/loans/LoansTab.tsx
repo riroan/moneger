@@ -7,7 +7,7 @@ import { MdDelete, MdEdit, MdOutlineAccountBalance } from 'react-icons/md';
 import { formatCurrency } from '@moneger/shared';
 import { dateOnly, daysUntilMaturity, formatRemaining } from '@/lib/utils/loan';
 import type { Loan } from './types';
-import { LoadError, PageSkeleton, SummaryHero } from '@/components/common';
+import { EmptyState, LoadError, PageSkeleton, SummaryHero } from '@/components/common';
 import { useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
 import ConfirmModal from '@/components/settings/ConfirmModal';
@@ -93,9 +93,17 @@ export default function LoansTab() {
         </div>
 
         {loans.length === 0 ? (
-          <p className="text-sm text-text-muted py-8 text-center">
-            전세대출 같은 대출을 등록하면 만기와 연장 이력을 여기서 관리합니다.
-          </p>
+          <EmptyState
+            action={{
+              label: '대출 등록',
+              onClick: () => {
+                setFormLoan(null);
+                setIsFormOpen(true);
+              },
+            }}
+          >
+            전세대출 같은 대출을 등록하면 만기까지 남은 날을 보여주고 순자산에서 뺍니다
+          </EmptyState>
         ) : (
           <div className="flat-list flex flex-col gap-3">
             {loans.map((loan) => {

@@ -9,7 +9,7 @@ import { RECURRING_EXPENSE_LIMITS } from '@/lib/constants';
 import { useModalStore } from '@/stores';
 import type { TransactionWithCategory } from '@/types';
 import ConfirmModal from '@/components/settings/ConfirmModal';
-import { Donut, LoadError, PageSkeleton, SummaryHero } from '@/components/common';
+import { Donut, EmptyState, LoadError, PageSkeleton, SummaryHero } from '@/components/common';
 import { formatCurrency } from '@moneger/shared';
 import { useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
@@ -393,13 +393,14 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
               ))}
             </div>
           ) : (
-            <div className="text-center text-text-muted py-8 text-sm">
-              고정비가 없습니다
-            </div>
+            <EmptyState action={{ label: '고정비 등록', onClick: () => setIsAddModalOpen(true) }}>
+              월세·구독료처럼 매달 나가는 돈을 등록하면 날짜에 맞춰 자동으로 기록합니다
+            </EmptyState>
           )}
         </div>
 
-        {/* 오른쪽 컬럼: 카테고리 현황 + 다가오는 지출 */}
+        {/* 오른쪽 컬럼: 카테고리 현황 + 다가오는 지출. 등록한 것이 없으면 빈 카드를 늘어놓지 않는다 */}
+        {expenses.length > 0 && (
         <div className="flex flex-col gap-4">
           {/* 항목별 비중 */}
           <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
@@ -416,7 +417,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
               if (activeExpenses.length === 0) {
                 return (
                   <div className="text-center text-text-muted py-8 text-sm">
-                    고정비를 추가해주세요
+                    나가고 있는 고정비가 없습니다
                   </div>
                 );
               }
@@ -515,7 +516,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
               if (activeExpenses.length === 0) {
                 return (
                   <div className="text-center text-text-muted py-8 text-sm">
-                    고정비를 추가해주세요
+                    나가고 있는 고정비가 없습니다
                   </div>
                 );
               }
@@ -551,6 +552,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
             })()}
           </div>
         </div>
+        )}
       </div>
 
       <ConfirmModal

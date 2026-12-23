@@ -18,7 +18,7 @@ import {
   type AccountHistoryEntry,
   type CashOverview,
 } from './types';
-import { LoadError, PageSkeleton, SummaryHero } from '@/components/common';
+import { EmptyState, LoadError, PageSkeleton, SummaryHero } from '@/components/common';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
@@ -185,7 +185,7 @@ export default function AccountsTab() {
                             {/* 연결을 풀면 목표 금액이 다시 따로 자산에 잡히고, 연결 뒤 저축하기는 이 계좌 잔액에서 빠진다 */}
                             <p className="text-xs leading-relaxed text-text-secondary">
                               연결을 풀면 목표 금액이 이 계좌와 따로 자산에 다시 더해지고, 연결한 뒤의 저축하기는 이 계좌 잔액에서 빠집니다.
-                              돈이 실제로 이 계좌에 있다면 연결을 유지하세요.
+                              돈이 실제로 이 계좌에 있다면 연결을 유지해주세요.
                             </p>
                             <div className="mt-2 flex gap-2">
                               <button
@@ -366,10 +366,9 @@ export default function AccountsTab() {
         </div>
 
         {accounts.length === 0 ? (
-          <p className="text-sm text-text-muted py-8 text-center leading-relaxed">
-            예금·적금·파킹통장처럼 돈을 모아 두는 계좌를 등록하면
-            <br className="hidden sm:block" /> 잔액이 자산 현황에 들어갑니다.
-          </p>
+          <EmptyState action={{ label: '계좌 추가', onClick: () => setSheet({ type: 'form', account: null }) }}>
+            예금·적금·파킹통장처럼 돈을 모아 두는 계좌를 등록하면 잔액이 자산 현황에 들어갑니다
+          </EmptyState>
         ) : (
           <ul className="flat-list flex flex-col gap-3">
             {living && renderRow(living)}

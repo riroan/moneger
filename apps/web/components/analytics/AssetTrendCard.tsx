@@ -24,6 +24,8 @@ export default function AssetTrendCard({ userId, months }: { userId: string; mon
     { keepPrevious: true }
   );
   const snapshots = data?.snapshots ?? [];
+  // 등록한 자산이 없으면 0에 붙은 선만 남는다
+  if (data && !snapshots.some((s) => PARTS.some((part) => s[part.key] !== 0))) return null;
 
   return (
     <section className="min-w-0 rounded-[16px] border border-[var(--border)] bg-bg-card p-4 sm:rounded-[20px]">

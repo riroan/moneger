@@ -128,7 +128,7 @@ export default function LoanFormModal({ loan, onClose, onSaved }: LoanFormModalP
 
         {loan ? (
           <p className="text-xs text-text-muted mb-5">
-            만기는 {dateOnly(loan.maturityDate)}입니다. 바꾸려면 &lsquo;연장&rsquo;을 사용하세요.
+            만기는 {dateOnly(loan.maturityDate)}입니다. 바꾸려면 &lsquo;연장&rsquo;을 사용해주세요.
           </p>
         ) : (
           // 날짜 입력은 폭이 좁으면 값과 달력 아이콘이 겹친다 — 모바일은 한 줄에 하나

@@ -11,7 +11,7 @@ import { MdExpandMore } from 'react-icons/md';
 import { FaPlus, FaGift, FaHeartbeat, FaStar, FaRegStar } from 'react-icons/fa';
 import { MdSavings, MdTrendingUp, MdHome, MdDirectionsCar, MdSchool, MdFlight, MdDevices, MdEdit, MdDelete, MdCalendarToday, MdCheckCircle } from 'react-icons/md';
 import ConfirmModal from '@/components/settings/ConfirmModal';
-import { LoadError, PageSkeleton, SummaryHero } from '@/components/common';
+import { EmptyState, LoadError, PageSkeleton, SummaryHero } from '@/components/common';
 import { refreshCachedApi, useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
 
@@ -280,7 +280,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
         sub={
           totalTarget > 0
             ? `목표 ${formatCurrency(totalTarget)} 중 ${Math.round((totalSavings / totalTarget) * 100)}%`
-            : '저축 목표를 만들면 진행률을 보여줍니다'
+            : '만든 목표가 없습니다'
         }
         stats={
           activeGoalCount === 0
@@ -505,13 +505,14 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
               })}
             </div>
           ) : (
-            <div className="text-center text-text-muted py-8 text-sm">
-              저축 목표가 없습니다
-            </div>
+            <EmptyState action={{ label: '목표 만들기', onClick: () => setIsAddModalOpen(true) }}>
+              모을 금액과 날짜를 정하면 매달 얼마를 모아야 하는지 계산합니다
+            </EmptyState>
           )}
         </div>
 
-        {/* 오른쪽 컬럼: 추세 + 이번 달 진행 */}
+        {/* 오른쪽 컬럼: 추세 + 이번 달 진행. 목표가 없으면 빈 카드를 늘어놓지 않는다 */}
+        {savingsGoals.length > 0 && (
         <div className="flex flex-col gap-4">
           {/* 저축 추세 차트 */}
           <div
@@ -587,11 +588,12 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
               </div>
             ) : (
               <div className="text-center text-text-muted py-8 text-sm">
-                저축 목표를 추가해주세요
+                기한이 남은 목표가 없습니다
               </div>
             )}
           </div>
         </div>
+        )}
       </div>
 
       <ConfirmModal

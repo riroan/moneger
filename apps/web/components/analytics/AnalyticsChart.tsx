@@ -4,13 +4,13 @@ import { MdBarChart, MdCategory, MdCalendarViewWeek } from 'react-icons/md';
 import type { AnalyticsResult } from '@/lib/services/analytics.service';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { percentText } from '@/lib/utils/percent';
-import { useAppStore } from '@/stores';
+import { useAppStore, useModalStore } from '@/stores';
 import { usePlan } from '@/hooks';
 import { CategoryTrendsChart, MonthlyFlowChart, WeekdayChart } from '@/components/charts';
 import { othersLabel } from '@/components/charts/others-label';
 import ChartLegend from './ChartLegend';
 import AssetTrendCard from '@/components/analytics/AssetTrendCard';
-import { SummaryHero } from '@/components/common';
+import { EmptyState, SummaryHero } from '@/components/common';
 
 // DESIGN.md accent tokens — CSS 변수라 라이트 모드 재정의를 함께 받는다
 const COLOR_MINT   = 'var(--accent-mint)';
@@ -37,6 +37,7 @@ function monthLabel(year: number, month: number) {
 export default function AnalyticsChart({ data, months: selectedMonths, userId }: AnalyticsChartProps) {
   const isMobile = useAppStore((state) => state.isMobile);
   const { features } = usePlan(userId);
+  const openTransactionModal = useModalStore((state) => state.openTransactionModal);
   const { months, averages, monthlyTarget, categoryTrends, dowPattern } = data;
 
   // --- 차트 1: 수입/지출/저축/순저축 ---
@@ -112,7 +113,15 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
       />
 
       <div className="flex flex-col gap-4">
+      {!hasRecords && (
+        <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
+          <EmptyState action={{ label: '내역 추가', onClick: openTransactionModal }}>
+            최근 {selectedMonths}개월에 기록한 내역이 없습니다. 내역을 적으면 월별 흐름과 요일별 습관을 보여줍니다
+          </EmptyState>
+        </div>
+      )}
       {/* ① 수입 / 지출 / 저축 */}
+      {hasRecords && (
       <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
         <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2 mb-4">
           <MdBarChart className="text-accent-blue text-lg sm:text-xl" />
@@ -129,10 +138,12 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
           ...(monthlyTarget != null ? [{ label: '목표 저축액', color: COLOR_YELLOW, type: 'line' as const }] : []),
         ]} />
       </div>
+      )}
 
       {userId && features.includes('ASSETS') && <AssetTrendCard userId={userId} months={selectedMonths} />}
 
-      {/* ② 요일별 지출 패턴 */}
+      {/* ② 요일별 지출 패턴 — 쓴 돈이 없으면 눈금만 있는 그래프가 된다 */}
+      {expenseMonths > 0 && (
       <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
         <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2 mb-4">
           <MdCalendarViewWeek className="text-accent-blue text-lg sm:text-xl" />
@@ -146,6 +157,7 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
           { label: '주말', color: COLOR_CORAL, type: 'rect' },
         ]} />
       </div>
+      )}
 
       {/* ③ 카테고리별 월간 지출 추이 */}
       {categoryTrends.categories.length > 0 && (

@@ -64,7 +64,16 @@ function CommittedSpendingCard({ onManage }: CommittedSpendingCardProps) {
             </button>
           )}
         </div>
-        <p className="text-sm text-text-muted">고정비를 등록해주세요</p>
+        <p className="text-sm text-text-muted">매달 나가는 돈을 등록하면 자동으로 기록합니다</p>
+        {onManage && (
+          <button
+            type="button"
+            onClick={onManage}
+            className="mt-3 flex w-full min-h-11 cursor-pointer items-center justify-center rounded-[10px] border border-dashed border-[var(--border)] text-sm font-medium text-text-secondary transition-colors hover:bg-bg-card-hover"
+          >
+            고정비 등록하러 가기
+          </button>
+        )}
       </div>
     );
   }

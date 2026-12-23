@@ -112,7 +112,7 @@ export default function DeleteAccountModal({ isOpen, userId, onClose }: DeleteAc
               setDeleteError('');
             }}
             className="w-full bg-bg-secondary border border-[var(--border)] rounded-[10px] text-base text-text-primary focus:outline-none focus:border-accent-coral transition-colors py-3 px-3.5"
-            placeholder="비밀번호를 입력하세요"
+            placeholder="비밀번호를 입력해주세요"
           />
           {deleteError && (
             <p className="text-accent-coral text-sm mt-2">{deleteError}</p>

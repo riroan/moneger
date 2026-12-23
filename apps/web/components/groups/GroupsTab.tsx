@@ -9,7 +9,7 @@ import TransactionItem from '@/components/transactions/TransactionItem';
 import { FaPlus } from 'react-icons/fa';
 import { MdFolder, MdFlight, MdHome, MdCelebration, MdWork, MdSchool, MdShoppingBag, MdFavorite, MdEdit, MdDelete } from 'react-icons/md';
 import type { TransactionWithCategory } from '@/types';
-import { ListSkeleton, LoadError, PageSkeleton, StatRows, SummaryHero } from '@/components/common';
+import { EmptyState, ListSkeleton, LoadError, PageSkeleton, StatRows, SummaryHero } from '@/components/common';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { pressable } from '@/lib/utils/pressable';
@@ -316,11 +316,9 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
               })}
             </div>
           ) : (
-            <div className="text-center text-text-muted py-12">
-              <MdFolder className="text-4xl mx-auto mb-2 opacity-50" />
-              <p className="text-sm">아직 그룹이 없습니다</p>
-              <p className="text-xs mt-1">여행, 이사 등 특별한 지출을<br />그룹으로 관리해보세요</p>
-            </div>
+            <EmptyState action={{ label: '그룹 만들기', onClick: () => setIsAddModalOpen(true) }}>
+              여행·이사처럼 한데 묶어 볼 지출을 그룹으로 모으면 모두 얼마를 썼는지 보여줍니다
+            </EmptyState>
           )}
         </div>
 
@@ -418,7 +416,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
               </div>
             ) : groups.length > 0 ? (
               <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4 flex items-center justify-center min-h-[300px]">
-                <p className="text-text-muted text-sm">왼쪽에서 그룹을 선택하세요</p>
+                <p className="text-text-muted text-sm">왼쪽에서 그룹을 선택해주세요</p>
               </div>
             ) : null}
           </div>
