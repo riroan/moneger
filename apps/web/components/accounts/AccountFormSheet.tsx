@@ -181,7 +181,7 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
         {!isEdit && (
           <div>
             <label htmlFor="account-form-balance" className={LABEL}>지금 잔액</label>
-            <CurrencyInput id="account-form-balance" value={balance} onChange={setBalance} placeholder="은행 앱에 찍힌 금액" />
+            <CurrencyInput id="account-form-balance" value={balance} onChange={setBalance} placeholder="은행 앱의 금액" />
             {isLiving && recordedNow !== null && balance !== '' && (
               // 첫 맞추기 — 저장하면 홈 잔액이 이 금액으로 바뀌므로 차이를 미리 보여 준다
               <div className="mt-3 rounded-[12px] bg-bg-secondary p-3 text-xs" aria-live="polite">

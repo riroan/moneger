@@ -92,7 +92,7 @@ export default function WishlistFormModal({ item, onClose, onSaved }: WishlistFo
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={WISHLIST_LIMITS.NAME_MAX}
-            placeholder="예: 소니 WH-1000XM6 헤드폰"
+            placeholder="예: 무선 헤드폰"
             className="w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] text-base text-text-primary focus:outline-none focus:border-accent-blue transition-colors py-3.5 px-4"
             autoFocus
           />

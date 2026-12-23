@@ -831,6 +831,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
     },
   ];
   const maxExpenseCategoryAmount = Math.max(1, ...expenseCategories.map((category) => category.amount));
+  const hasCategoryBudget = expenseCategories.some((category) => category.usedPercent != null);
   return (
     // 달을 바꾸는 동안 앞 달 숫자를 새 달 것으로 읽지 않게 흐리게 둔다
     <div className={`space-y-4 animate-[fadeIn_0.2s_ease-out] ${isStale ? '[&>*:not(:first-child)]:opacity-50' : ''}`} aria-busy={isStale}>
@@ -1106,18 +1107,16 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                 const width = Math.round((Math.abs(item.value) / maxDriverAmount) * 100);
                 return (
                   <div key={item.key}>
-                    <div className="mb-2 flex items-center justify-between gap-3">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span className="text-lg" style={{ color: item.color }}>{item.icon}</span>
-                        <div className="min-w-0">
-                          <div className="text-sm font-bold text-text-primary">{item.label}</div>
-                          <div className="[overflow-wrap:anywhere] text-xs text-text-muted">{item.description}</div>
-                        </div>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-2 text-sm font-bold text-text-primary">
+                        <span className="shrink-0 text-lg" style={{ color: item.color }} aria-hidden>{item.icon}</span>
+                        {item.label}
                       </div>
                       <span className={`shrink-0 tabular-nums text-sm font-bold ${signedAmountClass(item.value)}`}>
                         {formatSignedCurrency(item.value)}
                       </span>
                     </div>
+                    <p className="mb-2 mt-0.5 text-xs text-text-muted">{item.description}</p>
                     <div className="h-2 overflow-hidden rounded-full bg-bg-primary">
                       <div
                         className="h-full rounded-full"
@@ -1262,16 +1261,20 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
             <div className={INSET}>
               <div className="mb-4 flex items-center justify-between gap-3">
                 <div className="text-sm font-bold text-text-primary">카테고리별 지출</div>
-                <div className="text-xs font-semibold text-text-muted">예산 대비</div>
+                <div className="text-xs font-semibold text-text-muted">
+                  {hasCategoryBudget ? '예산 대비' : '가장 큰 지출 대비'}
+                </div>
               </div>
               <div className="space-y-4">
                 {expenseCategories.length === 0 ? (
                   <div className="py-8 text-center text-sm text-text-muted">이번 달 소비 데이터가 없습니다</div>
                 ) : (
                   expenseCategories.map((category) => {
-                    const width =
-                      category.usedPercent == null
-                        ? Math.round((category.amount / maxExpenseCategoryAmount) * 100)
+                    // 막대의 기준은 하나만 — 예산 있는 것과 없는 것을 섞으면 예산 없는 쪽이 더 많이 쓴 것처럼 보인다
+                    const width = !hasCategoryBudget
+                      ? Math.round((category.amount / maxExpenseCategoryAmount) * 100)
+                      : category.usedPercent == null
+                        ? null
                         : Math.min(category.usedPercent, 100);
                     const remaining =
                       category.budgetKrw == null ? null : category.budgetKrw - category.amount;
@@ -1281,15 +1284,18 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                         <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-sm font-semibold">
                           <span className="min-w-0 [overflow-wrap:anywhere] text-text-secondary">{category.name}</span>
                           <span className="ml-auto shrink-0 tabular-nums text-text-muted">
-                            {money(category.amount)} · {category.usedPercent == null ? '예산 없음' : `${category.usedPercent}%`}
+                            {money(category.amount)}
+                            {hasCategoryBudget && ` · ${category.usedPercent == null ? '예산 없음' : `${category.usedPercent}%`}`}
                           </span>
                         </div>
-                        <div className="h-3 overflow-hidden rounded-full bg-bg-card">
-                          <div
-                            className="h-full rounded-full"
-                            style={{ width: `${width}%`, backgroundColor: category.color ?? COLORS.expense }}
-                          />
-                        </div>
+                        {width != null && (
+                          <div className="h-3 overflow-hidden rounded-full bg-bg-card">
+                            <div
+                              className="h-full rounded-full"
+                              style={{ width: `${width}%`, backgroundColor: category.color ?? COLORS.expense }}
+                            />
+                          </div>
+                        )}
                         {remaining != null && (
                           <div className={`mt-1 text-right text-xs font-bold tabular-nums ${positiveGoodClass(remaining)}`}>
                             {remaining >= 0 ? `${money(remaining)} 남음` : `${money(Math.abs(remaining))} 초과`}
