@@ -19,7 +19,7 @@ export function parseDateOnly(value: unknown, field: string): Date {
 
 function assertRate(rate: number) {
   if (!Number.isFinite(rate) || rate < 0 || rate > LOAN_RATE_MAX) {
-    throw new Error(`interestRate must be between 0 and ${LOAN_RATE_MAX}`);
+    throw new Error(`금리는 0~${LOAN_RATE_MAX}% 사이로 입력해주세요`);
   }
 }
 

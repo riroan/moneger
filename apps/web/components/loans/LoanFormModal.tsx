@@ -35,6 +35,7 @@ export default function LoanFormModal({ loan, onClose, onSaved }: LoanFormModalP
     if (!name.trim()) return setError('이름을 입력해주세요');
     if (!(parsedBalance > 0)) return setError('잔액을 입력해주세요');
     if (!Number.isFinite(parsedRate) || parsedRate < 0) return setError('금리를 입력해주세요');
+    if (parsedRate > 100) return setError('금리는 0~100% 사이로 입력해주세요');
     if (!loan && (!startDate || !maturityDate)) return setError('시작일과 만기일을 입력해주세요');
     if (!loan && maturityDate <= startDate) return setError('만기일은 시작일보다 늦어야 합니다');
 

@@ -23,7 +23,7 @@ export default function AnalyticsTab() {
         <Segmented label="기간" options={PERIODS} value={months} onChange={setMonths} className="flex-1 sm:max-w-xs" />
         <Link
           href="/analytics/year"
-          className="ml-auto inline-flex min-h-[50px] items-center gap-1 whitespace-nowrap rounded-[12px] border border-[var(--border)] bg-bg-card px-3 text-sm font-medium text-text-secondary transition-colors hover:bg-bg-card-hover hover:text-text-primary"
+          className="ml-auto inline-flex min-h-11 self-stretch items-center gap-1 whitespace-nowrap rounded-[12px] border border-[var(--border)] bg-bg-card px-3 text-sm font-medium text-text-secondary transition-colors hover:bg-bg-card-hover hover:text-text-primary"
         >
           <MdEmojiEvents aria-hidden className="hidden text-base text-accent-yellow min-[360px]:inline" />
           연말 결산

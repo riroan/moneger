@@ -64,13 +64,13 @@ export default function WishlistTab() {
     <div className="animate-[fadeIn_0.2s_ease-out]">
       <SummaryHero
         label="구매 후 예상 잔액"
-        value={baseline?.hasDailyBalance ? formatSignedCurrency(projected) : '-'}
+        value={baseline?.hasDailyBalance ? formatCurrency(projected) : '-'}
         valueTone={!baseline?.hasDailyBalance ? 'text-text-muted' : projected >= 0 ? 'text-accent-mint' : 'text-accent-coral'}
         sub={
           !baseline?.hasDailyBalance
             ? '거래를 먼저 기록하면 가용액을 계산합니다'
             : dropHint
-              ? `${dropHint.name} 하나만 빼면 ${formatSignedCurrency(projected + dropHint.amount)}`
+              ? `${dropHint.name} 하나만 빼면 ${formatCurrency(projected + dropHint.amount)}`
               : selectedItems.length === 0
                 ? '사고 싶은 것을 체크하면 여기서 바로 빼 봅니다'
                 : undefined

@@ -412,6 +412,15 @@ export async function createTransfer(userId: string, input: TransferInput, now =
 export async function deleteTransfer(userId: string, transferId: string, now = new Date()) {
   const transfer = await prisma.accountTransfer.findFirst({ where: { id: transferId, userId, deletedAt: null } });
   if (!transfer) throw new AccountError('이체 기록을 찾을 수 없습니다');
+  // 받은 계좌에서 그 돈을 이미 다시 옮겼으면 지울 때 보관 계좌가 마이너스가 된다(createTransfer와 같은 규칙)
+  const to = await prisma.account.findFirst({ where: { id: transfer.toAccountId, isLiving: false, deletedAt: null } });
+  const anchor = to && (await latestBalanceAt(to.id, now));
+  if (to && anchor && transfer.date > anchor.date) {
+    const balance = (await getStorageBalanceAt(to.id, now)) ?? 0;
+    if (balance < transfer.amount) {
+      throw new AccountError(`${to.name}에서 이미 옮긴 돈이라 삭제할 수 없습니다. 그 뒤의 이체부터 삭제하거나 잔액을 갱신해주세요`);
+    }
+  }
   return prisma.accountTransfer.update({ where: { id: transfer.id }, data: { deletedAt: now } });
 }
 

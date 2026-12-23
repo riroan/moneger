@@ -95,7 +95,7 @@ describe('summary.service', () => {
           icon: '✈️',
           currentAmount: 500000,
           targetAmount: 2000000,
-          targetYear: 2024,
+          targetYear: 2099,
           targetMonth: 12,
           isPrimary: true,
         },
@@ -180,6 +180,21 @@ describe('summary.service', () => {
       expect(cat2?.budgetUsagePercent).toBe(150); // 300000 / 200000 * 100
     });
 
+    it('지운 카테고리에는 예산을 붙이지 않는다', async () => {
+      setupDefaultMocks();
+      const rows = await (prisma.category.findMany as jest.Mock)({});
+      (prisma.category.findMany as jest.Mock).mockResolvedValue(
+        rows.map((row: { id: string }) => (row.id === 'cat-2' ? { ...row, deletedAt: new Date() } : row))
+      );
+
+      const result = await getTransactionSummary(userId, year, month);
+
+      const cat2 = result.categories.find((c) => c.id === 'cat-2');
+      expect(cat2?.total).toBe(300000);
+      expect(cat2?.budget).toBeUndefined();
+      expect(cat2?.budgetUsagePercent).toBeUndefined();
+    });
+
     it('거래 건수를 포함해야 함', async () => {
       setupDefaultMocks();
       const result = await getTransactionSummary(userId, year, month);
@@ -205,6 +220,18 @@ describe('summary.service', () => {
         targetAmount: 2000000,
         progressPercent: 25,
       });
+    });
+
+    it('기한이 지난 대표 목표도 홈에 남기되, 목표 합계에는 넣지 않는다', async () => {
+      setupDefaultMocks();
+      (prisma.savingsGoal.findMany as jest.Mock).mockResolvedValue([
+        { id: 'old', name: '지난 목표', icon: 'home', currentAmount: 500, targetAmount: 1000, targetYear: 2024, targetMonth: 3, isPrimary: true },
+      ]);
+
+      const { savings } = await getTransactionSummary(userId, year, month);
+
+      expect(savings.targetAmount).toBe(0);
+      expect(savings.primaryGoal).toMatchObject({ id: 'old', targetDate: '2024년 3월 (기한 지남)' });
     });
 
     it('일반 지출/카테고리/예산 집계에서 저축 거래를 제외해야 함', async () => {

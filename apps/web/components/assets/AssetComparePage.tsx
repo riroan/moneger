@@ -476,11 +476,11 @@ export default function AssetComparePage({ userId }: { userId: string }) {
         {headerRow()}
         <section className={`${CARD} py-10 text-center`}>
           <div className="text-base font-semibold text-text-primary">비교할 월간 기록이 아직 부족합니다</div>
-          <p className="mx-auto mt-2 max-w-[380px] text-sm leading-6 text-text-muted">
-            월말 스냅샷이 두 달 이상 쌓이면 두 시점을 나란히 비교할 수 있습니다. 지금은 {months.length}개월치가 있습니다.
+          <p className="mx-auto mt-2 max-w-[380px] break-keep text-sm leading-6 text-text-muted">
+            비교에는 매달 말일에 저장된 자산만 씁니다. 두 달 이상 쌓이면 두 시점을 나란히 볼 수 있습니다. 그동안의 흐름은 연간 자산에서 볼 수 있습니다.
           </p>
-          <Link href="/assets" className={`${ICON_BTN} mt-5 text-sm`}>
-            자산 현황 보기
+          <Link href="/assets/year" className={`${ICON_BTN} mt-5 text-sm`}>
+            연간 자산 보기
           </Link>
         </section>
       </div>

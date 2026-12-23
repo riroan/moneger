@@ -19,9 +19,10 @@ interface Props {
   recordedNow: number | null;
   onClose: () => void;
   onSaved: () => void;
+  onDeleted: () => void;
 }
 
-export default function AccountFormSheet({ account, presetLiving = false, hasLiving, recordedNow, onClose, onSaved }: Props) {
+export default function AccountFormSheet({ account, presetLiving = false, hasLiving, recordedNow, onClose, onSaved, onDeleted }: Props) {
   const isEdit = account !== null;
   const [name, setName] = useState(account?.name ?? '');
   const [institution, setInstitution] = useState(account?.institution ?? '');
@@ -62,7 +63,7 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
     setIsSaving(true);
     try {
       const res = await fetch(`/api/accounts/${account.id}`, { method: 'DELETE' });
-      if (res.ok) return onSaved();
+      if (res.ok) return onDeleted();
       setError('삭제하지 못했습니다');
     } catch (error) {
       setError(errorText(error, '삭제하지 못했습니다'));

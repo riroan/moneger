@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from 'react';
 import { FaPlus } from 'react-icons/fa';
-import { MdCreditCard, MdKeyboardArrowDown, MdSwapHoriz } from 'react-icons/md';
+import { MdClose, MdCreditCard, MdKeyboardArrowDown, MdSwapHoriz } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { useModalStore } from '@/stores';
 import { useToast } from '@/contexts/ToastContext';
@@ -19,6 +19,7 @@ import {
   type CashOverview,
 } from './types';
 import { LoadError, PageSkeleton, SummaryHero } from '@/components/common';
+import ConfirmModal from '@/components/settings/ConfirmModal';
 import { useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
 
@@ -79,6 +80,19 @@ export default function AccountsTab() {
   };
 
   const [confirmUnlink, setConfirmUnlink] = useState<string | null>(null);
+
+  const [transferToDelete, setTransferToDelete] = useState<Extract<AccountHistoryEntry, { type: 'transfer' }> | null>(null);
+  const [isDeletingTransfer, setIsDeletingTransfer] = useState(false);
+  const deleteTransfer = async () => {
+    if (!transferToDelete) return;
+    setIsDeletingTransfer(true);
+    const deleted = await mutate(`/api/accounts/transfers/${transferToDelete.id}`, 'DELETE', undefined, '이체 기록을 삭제하지 못했습니다');
+    setIsDeletingTransfer(false);
+    setTransferToDelete(null);
+    if (!deleted) return;
+    showToast('이체 기록을 삭제했습니다', 'success');
+    refresh();
+  };
 
   const linkGoal = async (goalId: string, accountId: string | null) => {
     setConfirmUnlink(null);
@@ -225,7 +239,10 @@ export default function AccountsTab() {
               ) : (
                 <ul className="flex flex-col gap-1">
                   {entries.slice(0, 8).map((e) => (
-                    <li key={`${e.type}-${e.id}`} className="flex items-baseline justify-between gap-3 text-xs">
+                    <li
+                      key={`${e.type}-${e.id}`}
+                      className={`flex justify-between gap-3 text-xs ${e.type === 'transfer' ? 'min-h-11 items-center' : 'items-baseline'}`}
+                    >
                       <span className="text-text-muted min-w-0 [overflow-wrap:anywhere]">
                         <span className="tabular-nums">{shortDate(e.date)}</span>{' '}
                         {e.type === 'balance'
@@ -236,6 +253,7 @@ export default function AccountsTab() {
                             ? `저축하기 · ${e.goalName}`
                             : `${e.direction === 'in' ? '←' : '→'} ${e.counterpart}${e.note ? ` · ${e.note}` : ''}`}
                       </span>
+                      <span className="flex shrink-0 items-center gap-1">
                       {/* 잔액 확인은 그때의 잔액, 이체·저축하기는 증감 — 잔액은 '잔액' 머리말로 구분 */}
                       <span
                         className={`tabular-nums whitespace-nowrap ${
@@ -251,6 +269,17 @@ export default function AccountsTab() {
                           : e.type === 'deposit' || e.direction === 'in'
                             ? `+${formatCurrency(e.amount)}`
                             : `-${formatCurrency(e.amount)}`}
+                      </span>
+                      {e.type === 'transfer' && (
+                        <button
+                          type="button"
+                          onClick={() => setTransferToDelete(e)}
+                          aria-label={`${shortDate(e.date)} ${e.counterpart} 이체 ${formatCurrency(e.amount)} 삭제`}
+                          className="-mr-3 inline-flex h-11 w-11 items-center justify-center text-base text-text-muted hover:text-accent-coral cursor-pointer"
+                        >
+                          <MdClose aria-hidden />
+                        </button>
+                      )}
                       </span>
                     </li>
                   ))}
@@ -360,6 +389,14 @@ export default function AccountsTab() {
             setSheet(null);
             refresh();
           }}
+          onDeleted={() => {
+            setSheet(null);
+            // 지운 계좌의 기록은 다시 찾지 않는다
+            setExpandedId(null);
+            void refetch();
+            void refetchGoals();
+            showToast('계좌를 삭제했습니다', 'success');
+          }}
         />
       )}
       {sheet?.type === 'balance' && (
@@ -383,6 +420,15 @@ export default function AccountsTab() {
           }
         />
       )}
+      <ConfirmModal
+        isOpen={transferToDelete !== null}
+        title="이체 기록을 삭제할까요?"
+        message="이 이체를 뺀 잔액으로 두 계좌를 다시 계산합니다. 되돌릴 수 없습니다."
+        confirmText="삭제"
+        isLoading={isDeletingTransfer}
+        onConfirm={deleteTransfer}
+        onCancel={() => setTransferToDelete(null)}
+      />
       {sheet?.type === 'transfer' && (
         <TransferSheet
           accounts={accounts}

@@ -3,6 +3,7 @@
 import { MdBarChart, MdCategory, MdCalendarViewWeek } from 'react-icons/md';
 import type { AnalyticsResult } from '@/lib/services/analytics.service';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
+import { percentText } from '@/lib/utils/percent';
 import { useAppStore } from '@/stores';
 import { usePlan } from '@/hooks';
 import { CategoryTrendsChart, MonthlyFlowChart, WeekdayChart } from '@/components/charts';
@@ -54,15 +55,14 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
       ? Math.round(((currentMonth.expense - averages.expense) / averages.expense) * 100)
       : 0;
   const peakMonth = months.reduce((max, m) => (m.expense > max.expense ? m : max), months[0]);
-  const recentN = months.slice(-selectedMonths);
   // 기록이 없는데 '상승 중'·'흑자'라고 하지 않는다
   const hasRecords = months.some((m) => m.income > 0 || m.expense > 0 || m.savingsDeposit > 0);
-  const savingsDelta =
-    recentN.length >= 2 ? recentN[recentN.length - 1].savingsDeposit - recentN[0].savingsDeposit : 0;
-  const savingsTrend = savingsDelta > 0 ? '상승' : savingsDelta < 0 ? '하락' : '-';
-  const avgSavingsRate =
-    months.filter((m) => m.income > 0).reduce((sum, m) => sum + m.savingsDeposit / m.income * 100, 0) /
-    (months.filter((m) => m.income > 0).length || 1);
+  // 저축률의 흐름은 저축률끼리 견준다: 마지막 달과 그 앞 달들의 평균. 수입이 있는 달이 하나면 흐름이 없다
+  const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / (values.length || 1);
+  const savingsRates = months.filter((m) => m.income > 0).map((m) => (m.savingsDeposit / m.income) * 100);
+  const avgSavingsRate = mean(savingsRates);
+  const savingsRateDelta = savingsRates.length >= 2 ? savingsRates[savingsRates.length - 1] - mean(savingsRates.slice(0, -1)) : 0;
+  const expenseMonths = months.filter((m) => m.expense > 0).length;
   const totalNet = months.reduce((sum, m) => sum + m.net, 0);
 
   return (
@@ -73,13 +73,16 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
         sub={
           !hasRecords ? (
             '기록 없음'
+          ) : expenseMonths < 2 ? (
+            // 견줄 달이 없는데 '평균과 같습니다'라고 하지 않는다
+            expenseMonths === 0 ? '지출 기록 없음' : '두 달 이상 쌓이면 평균과 견줘 보여줍니다'
           ) : expenseDiff === 0 ? (
             '평균과 같습니다'
           ) : (
             <>
               {selectedMonths}개월 평균보다{' '}
               <span className={expenseDiff > 0 ? 'text-accent-coral' : 'text-accent-mint'}>
-                {Math.abs(expenseDiff)}% {expenseDiff > 0 ? '많습니다' : '적습니다'}
+                {percentText(Math.abs(expenseDiff))} {expenseDiff > 0 ? '많습니다' : '적습니다'}
               </span>
             </>
           )
@@ -87,12 +90,17 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
         stats={
           hasRecords
             ? [
-                { label: '가장 많이 쓴 달', value: formatCurrency(peakMonth.expense), sub: `${peakMonth.month}월` },
-                {
-                  label: '평균 저축률',
-                  value: `${Math.round(avgSavingsRate)}%`,
-                  sub: savingsTrend === '상승' ? '상승 중' : savingsTrend === '하락' ? '하락 중' : undefined,
-                },
+                ...(expenseMonths > 0
+                  ? [{ label: '가장 많이 쓴 달', value: formatCurrency(peakMonth.expense), sub: `${peakMonth.month}월` }]
+                  : []),
+                // 수입이 없으면 저축률을 낼 수 없다
+                ...(savingsRates.length > 0
+                  ? [{
+                      label: '평균 저축률',
+                      value: percentText(avgSavingsRate),
+                      sub: savingsRateDelta >= 1 ? '상승 중' : savingsRateDelta <= -1 ? '하락 중' : undefined,
+                    }]
+                  : []),
                 {
                   label: `${selectedMonths}개월 순저축`,
                   value: formatSignedCurrency(totalNet),

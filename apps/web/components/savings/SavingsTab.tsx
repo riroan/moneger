@@ -12,7 +12,7 @@ import { FaPlus, FaGift, FaHeartbeat, FaStar, FaRegStar } from 'react-icons/fa';
 import { MdSavings, MdTrendingUp, MdHome, MdDirectionsCar, MdSchool, MdFlight, MdDevices, MdEdit, MdDelete, MdCalendarToday, MdCheckCircle } from 'react-icons/md';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { LoadError, PageSkeleton, SummaryHero } from '@/components/common';
-import { useApi } from '@/lib/client/api';
+import { refreshCachedApi, useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
 
 const AddSavingsGoalModal = lazyClient(() => import('./AddSavingsGoalModal'));
@@ -36,6 +36,8 @@ interface SavingsGoal {
   isPrimary: boolean;
   /** 목표일이 지난 목표 — 연장하거나 정리하도록 표시한다 */
   isExpired?: boolean;
+  /** 연결한 계좌 */
+  accountId?: string | null;
   recentDeposits: TransactionWithCategory[];
   depositCount: number;
 }
@@ -87,9 +89,20 @@ function valuationsByGoal(overview: BrokerageOverview | undefined) {
   return byGoal;
 }
 
+/** 목표를 지우면 무엇이 달라지는지. 계좌에 연결된 목표는 자산을 계좌 잔액으로 세므로 총자산은 그대로다 */
+function deleteMessage(goal: SavingsGoal | null) {
+  if (!goal?.currentAmount) return '되돌릴 수 없습니다.';
+  return `저축한 내역은 남지만, 모은 ${formatCurrency(goal.currentAmount)}은 저축 합계${goal.accountId ? '에서' : '와 총자산에서'} 빠집니다. 되돌릴 수 없습니다.`;
+}
+
 export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
   usePreload([AddSavingsGoalModal, EditSavingsGoalModal, DepositModal, SavingsTrendChart]);
-  const { data, isLoading, error, refetch: fetchSavingsGoals } = useApi<SavingsGoal[]>('/api/savings');
+  const { data, isLoading, error, refetch } = useApi<SavingsGoal[]>('/api/savings');
+  // 저축하면 목표와 추세 그래프가 같이 바뀐다
+  const fetchSavingsGoals = useCallback(() => {
+    refreshCachedApi('/api/savings/trend');
+    return refetch();
+  }, [refetch]);
   const savingsGoals = data ?? [];
   // 연결된 증권 계좌의 평가액은 보조 정보 — 실패해도 목표 카드는 정상 표시
   const { data: brokerage, refetch: fetchGoalValuations } = useApi<BrokerageOverview>('/api/brokerage/overview');
@@ -163,7 +176,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
         }));
       }
     },
-    [moreByGoal, userId]
+    [moreByGoal]
   );
 
   const totalSavings = savingsGoals.reduce((sum, goal) => sum + goal.currentAmount, 0);
@@ -461,7 +474,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                               <button
                                 key={deposit.id}
                                 onClick={() => openSavingsTransactionModal(deposit)}
-                                className="flex items-center gap-2 py-1.5 px-2 rounded-[8px] hover:bg-bg-card transition-colors cursor-pointer text-left"
+                                className="flex min-h-11 items-center gap-2 py-1.5 px-2 rounded-[8px] hover:bg-bg-card transition-colors cursor-pointer text-left"
                               >
                                 <span className="text-xs text-text-muted tabular-nums shrink-0 w-[64px]">
                                   {formatDateOnly(deposit.date)}
@@ -478,7 +491,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                               <button
                                 onClick={() => loadMore(goal.id)}
                                 disabled={more?.loading}
-                                className="text-xs text-text-muted hover:text-text-secondary transition-colors cursor-pointer py-1.5 disabled:opacity-50"
+                                className="text-xs text-text-muted hover:text-text-secondary transition-colors cursor-pointer min-h-11 disabled:opacity-50"
                               >
                                 {more?.loading ? '불러오는 중…' : '더보기'}
                               </button>
@@ -584,7 +597,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
       <ConfirmModal
         isOpen={deleteTargetGoal !== null}
         title={`'${deleteTargetGoal?.name ?? ''}' 목표를 삭제할까요?`}
-        message="저축한 내역은 남지만 이 목표의 금액은 저축 합계에서 빠집니다. 되돌릴 수 없습니다."
+        message={deleteMessage(deleteTargetGoal)}
         confirmText="삭제"
         isLoading={isDeleting}
         onCancel={() => setDeleteTargetGoal(null)}

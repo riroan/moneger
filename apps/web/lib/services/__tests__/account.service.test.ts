@@ -5,6 +5,7 @@ import {
   accountBucket,
   createAccount,
   createTransfer,
+  deleteTransfer,
   getCashBalanceAt,
   getLivingOffsetAt,
   getStorageBalanceAt,
@@ -19,7 +20,7 @@ jest.mock('@/lib/prisma', () => ({
     transaction: { aggregate: jest.fn() },
     account: { findFirst: jest.fn(), findMany: jest.fn(), count: jest.fn(), create: jest.fn() },
     accountBalance: { findFirst: jest.fn(), create: jest.fn() },
-    accountTransfer: { aggregate: jest.fn(), create: jest.fn() },
+    accountTransfer: { aggregate: jest.fn(), create: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
     savingsGoal: { findFirst: jest.fn(), update: jest.fn() },
   },
 }));
@@ -187,5 +188,31 @@ describe('쓰기', () => {
     (prisma.savingsGoal.findFirst as jest.Mock).mockResolvedValueOnce({ id: 'g1' });
     accountFind.mockResolvedValueOnce(living);
     await expect(linkGoalToAccount('u1', 'g1', 'living')).rejects.toThrow('생활 계좌에는');
+  });
+});
+
+describe('이체 기록 삭제', () => {
+  const savings = { id: 'acc1', userId: 'u1', name: '적금', isLiving: false, kind: 'SAVINGS', deletedAt: null };
+  const record = { id: 't1', userId: 'u1', amount: 500_000, toAccountId: 'acc1', date: new Date('2026-12-10T03:00:00Z') };
+  const anchor = { amount: 0, date: new Date('2026-12-01T00:00:00Z') };
+
+  it('받은 계좌에서 이미 옮긴 돈이면 막는다 — 보관 계좌가 마이너스가 된다', async () => {
+    (prisma.accountTransfer.findFirst as jest.Mock).mockResolvedValueOnce(record);
+    accountFind.mockResolvedValueOnce(savings);
+    balanceFind.mockResolvedValue(anchor);
+    transfer(500_000, 300_000); // 받은 50만 중 30만을 다시 옮김
+    tx.mockResolvedValueOnce({ _sum: { amount: 0 } });
+
+    await expect(deleteTransfer('u1', 't1', now)).rejects.toThrow('이미 옮긴 돈이라');
+    expect(prisma.accountTransfer.update).not.toHaveBeenCalled();
+  });
+
+  it('잔액을 확인하기 전의 이체는 잔액에 영향이 없어 지울 수 있다', async () => {
+    (prisma.accountTransfer.findFirst as jest.Mock).mockResolvedValueOnce(record);
+    accountFind.mockResolvedValueOnce(savings);
+    balanceFind.mockResolvedValue({ amount: 0, date: new Date('2026-12-15T00:00:00Z') });
+
+    await deleteTransfer('u1', 't1', now);
+    expect(prisma.accountTransfer.update).toHaveBeenCalledWith({ where: { id: 't1' }, data: { deletedAt: now } });
   });
 });

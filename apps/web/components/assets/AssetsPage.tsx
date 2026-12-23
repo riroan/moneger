@@ -3,6 +3,7 @@
 import { startTransition, useCallback, useEffect, useMemo, useOptimistic, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
+import { percentText } from '@/lib/utils/percent';
 import { Segmented } from '@/components/common';
 import { ExpenseCumulativeChart, InvestmentBalanceChart } from '@/components/charts';
 import {
@@ -277,17 +278,17 @@ function quantity(value: number): string {
 
 function percent(value: number | null | undefined, digits = 1): string {
   if (value == null || !Number.isFinite(value)) return '-';
-  return `${value > 0 ? '+' : ''}${value.toFixed(digits)}%`;
+  return percentText(value, { digits, signed: true });
 }
 
 function ratioText(value: number | null | undefined, digits = 0): string {
   if (value == null || !Number.isFinite(value)) return '-';
-  return `${value.toFixed(digits)}%`;
+  return percentText(value, { digits });
 }
 
 function percentagePoint(value: number | null | undefined, digits = 1): string {
   if (value == null || !Number.isFinite(value)) return '-';
-  return `${value > 0 ? '+' : ''}${value.toFixed(digits)}%p`;
+  return `${percentText(value, { digits, signed: true })}`.replace('%', '%p');
 }
 
 function percentChange(currentValue: number, previousValue: number | null | undefined): number | null {
@@ -618,6 +619,9 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
     data.snapshots[data.snapshots.length - 2] ??
     null;
   const investmentChange = data.report.investment.monthlyChangeKrw ?? 0;
+  const hasPreviousAssets =
+    previousSnapshot != null &&
+    [previousSnapshot.cashKrw, previousSnapshot.investmentKrw, previousSnapshot.savingsKrw, previousSnapshot.otherKrw].some((v) => v !== 0);
   const savingsAmountMomPercent = percentChange(current.monthlySavingsKrw, previousSnapshot?.monthlySavingsKrw);
   const previousSavingsRate =
     previousSnapshot && previousSnapshot.monthlyIncomeKrw > 0
@@ -868,13 +872,16 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
             {money(current.totalAssetKrw)}
           </div>
           <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-sm">
-            {current.totalMomDelta != null ? (
+            {previousSnapshot && !hasPreviousAssets ? (
+              // 지난달엔 자산 기록이 없었다 — 전액이 '늘어난 돈'은 아니다
+              <span className="text-text-muted">이번 달부터 기록했습니다</span>
+            ) : current.totalMomDelta != null ? (
               <>
                 <span className="text-text-muted">지난달보다</span>
                 <span className={`font-semibold tabular-nums whitespace-nowrap ${signedAmountClass(current.totalMomDelta)}`}>
                   {formatSignedCurrency(current.totalMomDelta)}
                 </span>
-                <span className="text-text-muted">({percent(current.totalMomPercent)})</span>
+                {current.totalMomPercent != null && <span className="text-text-muted">({percent(current.totalMomPercent)})</span>}
               </>
             ) : (
               <span className="text-sm text-text-muted">전월 스냅샷 대기 중</span>
@@ -912,7 +919,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           <dl className="mt-3 divide-y divide-[var(--border)]">
             {comp.map((item) => {
               // 전월도 같은 방식(양수 합계 기준)으로 계산해야 증감이 맞는다
-              const prevRatio = previousSnapshot
+              const prevRatio = previousSnapshot && hasPreviousAssets
                 ? composition(previousSnapshot).find((prev) => prev.key === item.key)?.ratio ?? 0
                 : null;
               const delta = prevRatio === null || item.negative ? null : item.ratio - prevRatio;
@@ -933,7 +940,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
               );
             })}
           </dl>
-          {previousSnapshot && <p className="mt-1 text-xs text-text-muted">%p는 {monthLabel(previousSnapshot.month)} 대비 비중 변화입니다</p>}
+          {previousSnapshot && hasPreviousAssets && <p className="mt-1 text-xs text-text-muted">%p는 {monthLabel(previousSnapshot.month)} 대비 비중 변화입니다</p>}
           {comp.some((item) => item.negative) && (
             <p className="mt-4 text-xs text-text-muted">
               마이너스인 항목은 비율 계산에서 뺐습니다. 현금은 가계부에 기록한 수입·지출로 계산돼, 앱을 쓰기 전 잔액이 없으면 마이너스가 될 수 있습니다.

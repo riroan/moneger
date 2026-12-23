@@ -69,6 +69,8 @@ async function fetchMonthlyAggregations(
         OR: [
           { targetYear: { gt: currentYear } },
           { targetYear: currentYear, targetMonth: { gte: currentMonth } },
+          // 기한이 지났어도 대표로 정한 목표는 홈에 남긴다
+          { isPrimary: true },
         ],
       },
       select: {
@@ -264,7 +266,11 @@ export async function getTransactionSummary(userId: string, year: number, month:
   const expenseCount = agg.transactionCounts.find((t) => t.type === 'EXPENSE')?._count || 0;
 
   // 4. 저축 목표 요약
-  const totalSavingsTarget = agg.activeSavingsData.reduce((sum, goal) => sum + goal.targetAmount, 0);
+  const isExpiredGoal = (goal: { targetYear: number; targetMonth: number }) =>
+    goal.targetYear < currentYear || (goal.targetYear === currentYear && goal.targetMonth < currentMonth);
+  const totalSavingsTarget = agg.activeSavingsData
+    .filter((goal) => !isExpiredGoal(goal))
+    .reduce((sum, goal) => sum + goal.targetAmount, 0);
   const primaryGoal = agg.activeSavingsData.find((goal) => goal.isPrimary);
 
   return {
@@ -302,7 +308,7 @@ export async function getTransactionSummary(userId: string, year: number, month:
             icon: primaryGoal.icon,
             currentAmount: primaryGoal.currentAmount,
             targetAmount: primaryGoal.targetAmount,
-            targetDate: `${primaryGoal.targetYear}년 ${primaryGoal.targetMonth}월 목표`,
+            targetDate: `${primaryGoal.targetYear}년 ${primaryGoal.targetMonth}월${isExpiredGoal(primaryGoal) ? ' (기한 지남)' : ' 목표'}`,
             progressPercent: primaryGoal.targetAmount > 0
               ? Math.round((primaryGoal.currentAmount / primaryGoal.targetAmount) * 100)
               : 0,

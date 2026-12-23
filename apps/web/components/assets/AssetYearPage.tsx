@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { AssetDeltaChart } from '@/components/charts';
 import { MdCalendarMonth, MdCalendarViewMonth, MdChevronLeft, MdChevronRight } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
+import { percentText } from '@/lib/utils/percent';
 import { useApi } from '@/lib/client/api';
 import { LoadError, PageSkeleton, StatRows } from '@/components/common';
 
@@ -76,18 +77,21 @@ export default function AssetYearPage({ userId }: { userId: string }) {
     const expense = active.reduce((sum, s) => sum + s.monthlyExpenseKrw, 0);
     const savings = active.reduce((sum, s) => sum + s.monthlySavingsKrw, 0);
 
-    return { base, latest, delta, percent, peak, trough, income, expense, savings };
+    // 기록이 이번 달뿐이면 견줄 달이 없다 — '12월 대비 12월 ₩0'이라고 하지 않는다
+    const hasComparison = base !== latest;
+
+    return { base, latest, delta, percent, peak, trough, income, expense, savings, hasComparison };
   }, [snapshots]);
 
-  const rows = useMemo(
-    () =>
-      snapshots.map((snapshot, i) => ({
-        month: snapshot.month,
-        total: snapshot.totalAssetKrw,
-        momDelta: i === 0 ? null : snapshot.totalAssetKrw - snapshots[i - 1].totalAssetKrw,
-      })),
-    [snapshots]
-  );
+  // 기록을 시작한 달부터. 그 전 달의 ₩0은 자산이 0원이었다는 뜻이 아니다
+  const rows = useMemo(() => {
+    const active = snapshots.slice(Math.max(0, snapshots.findIndex((s) => s.totalAssetKrw > 0)));
+    return active.map((snapshot, i) => ({
+      month: snapshot.month,
+      total: snapshot.totalAssetKrw,
+      momDelta: i === 0 ? null : snapshot.totalAssetKrw - active[i - 1].totalAssetKrw,
+    }));
+  }, [snapshots]);
 
   // 첫 달은 비교 대상이 없어 증감이 정의되지 않는다. 0으로 그리면 "변화 없음"처럼 보이므로 뺀다.
   const deltaChart = useMemo(
@@ -150,8 +154,15 @@ export default function AssetYearPage({ userId }: { userId: string }) {
         <>
           <section className={CARD}>
             <h2 className="text-base font-semibold text-text-primary sm:text-lg">
-              {monthNumber(stats.base.month)}월 대비 {monthNumber(stats.latest.month)}월
+              {stats.hasComparison ? `${monthNumber(stats.base.month)}월 대비 ${monthNumber(stats.latest.month)}월` : `${monthNumber(stats.latest.month)}월 자산`}
             </h2>
+            {!stats.hasComparison && (
+              <>
+                <p className="mt-3 text-3xl font-bold tabular-nums text-text-primary sm:text-4xl">{formatCurrency(stats.latest.totalAssetKrw)}</p>
+                <p className="mt-1 text-sm text-text-muted">다음 달부터 얼마나 늘고 줄었는지 보여줍니다</p>
+              </>
+            )}
+            {stats.hasComparison && (<>
             <p
               className={`mt-3 text-3xl font-bold tabular-nums sm:text-4xl ${
                 stats.delta >= 0 ? 'text-accent-mint' : 'text-accent-coral'
@@ -165,7 +176,7 @@ export default function AssetYearPage({ userId }: { userId: string }) {
                   stats.delta >= 0 ? 'text-accent-mint' : 'text-accent-coral'
                 }`}
               >
-                {stats.delta >= 0 ? '↗' : '↘'} {Math.abs(stats.percent).toFixed(1)}%
+                {stats.delta >= 0 ? '↗' : '↘'} {percentText(Math.abs(stats.percent), { digits: 1 })}
               </p>
             )}
 
@@ -181,8 +192,10 @@ export default function AssetYearPage({ userId }: { userId: string }) {
                 { label: `최저 ${monthNumber(stats.trough.month)}월`, value: formatCurrency(stats.trough.totalAssetKrw) },
               ]}
             />
+            </>)}
           </section>
 
+          {stats.hasComparison && (
           <section className={CARD}>
             <h2 className="text-base font-semibold text-text-primary sm:text-lg">월별 자산 증감</h2>
             <p className="mt-1 text-xs text-text-muted">
@@ -202,6 +215,7 @@ export default function AssetYearPage({ userId }: { userId: string }) {
               </span>
             </div>
           </section>
+          )}
 
           <section className={CARD}>
             <h2 className="text-base font-semibold text-text-primary sm:text-lg">연간 현금흐름</h2>

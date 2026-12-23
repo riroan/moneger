@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { YearFlowChart } from '@/components/charts';
 import { MdBarChart, MdEmojiEvents, MdInsights, MdCategory, MdPayments, MdSavings, MdShowChart } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
+import { percentText } from '@/lib/utils/percent';
 import { useAppStore } from '@/stores';
 import { getGoalIcon } from '@/components/savings/constants';
 import type { YearReviewCategory, YearReviewResult } from '@/lib/services/year-review.service';
@@ -58,7 +59,7 @@ function YoY({
     <span className={`whitespace-nowrap text-xs tabular-nums ${good ? 'text-accent-mint' : 'text-accent-coral'}`}>
       {compact ? '' : '작년 대비 '}
       {up ? '+' : '-'}
-      {Math.abs(pct).toFixed(0)}% {up ? '↗' : '↘'}
+      {percentText(Math.abs(pct))} {up ? '↗' : '↘'}
     </span>
   );
 }
@@ -245,7 +246,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
                   value: formatSignedCurrency(data.totals.net),
                   tone: data.totals.net >= 0 ? 'text-accent-mint' : 'text-accent-coral',
                 },
-                { label: '저축률', value: data.savingsRate === null ? '-' : `${data.savingsRate.toFixed(1)}%` },
+                { label: '저축률', value: data.savingsRate === null ? '-' : percentText(data.savingsRate, { digits: 1 }) },
               ]}
             />
           </section>
