@@ -393,7 +393,7 @@ export default function SettingsPage() {
         />
 
         {/* Main Content with Sidebar */}
-        <div className="flex flex-col md:flex-row gap-4 md:gap-8">
+        <main className="flex flex-col md:flex-row gap-4 md:gap-8">
           {/* Mobile Tab Bar */}
           <div className="md:hidden">
             <Segmented label="설정 종류" options={SETTINGS_TABS} value={activeTab} onChange={setActiveTab} />
@@ -439,7 +439,7 @@ export default function SettingsPage() {
           </aside>
 
           {/* Content */}
-          <main className="flex-1 animate-[fadeIn_0.2s_ease-out]">
+          <div className="min-w-0 flex-1 animate-[fadeIn_0.2s_ease-out]">
             {isBooting && <PageSkeleton heroRows={0} rows={4} />}
 
             {activeTab === 'account' && !isBooting && (
@@ -477,8 +477,8 @@ export default function SettingsPage() {
                 onOpenBudgetModal={openBudgetModal}
               />
             )}
-          </main>
-        </div>
+          </div>
+        </main>
 
         <Footer />
       </div>

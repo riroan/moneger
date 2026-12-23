@@ -224,7 +224,7 @@ export default function DashboardTab({
             </h2>
             <button
               onClick={() => setChartViewMode(chartViewMode === 'category' ? 'calendar' : 'category')}
-              aria-label={chartViewMode === 'category' ? '달력으로 보기' : '카테고리 차트로 보기'}
+              aria-label={chartViewMode === 'category' ? '달력 보기' : '차트 보기'}
               className="tap-target flex items-center gap-1 text-xs sm:text-sm text-text-muted hover:text-text-secondary bg-bg-secondary hover:bg-bg-card-hover rounded-lg transition-colors cursor-pointer py-1.5 px-2.5"
             >
               {chartViewMode === 'category' ? (

@@ -113,6 +113,7 @@ export default function CategoryFormModal({
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
+        aria-label={`${categoryType === 'INCOME' ? '수입' : '지출'} 카테고리 ${mode === 'add' ? '추가' : '수정'}`}
         className="bg-bg-card border border-[var(--border)] sheet rounded-t-[24px] sm:rounded-[24px] border-b-0 sm:border-b w-full max-w-md max-h-[92dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-[slideUp_0.25s_ease-out] sm:animate-[fadeInUp_0.3s_ease-out] sm:m-5 pt-5 sm:pt-0"
         onClick={(e) => e.stopPropagation()}
       >

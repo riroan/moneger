@@ -32,8 +32,8 @@ export default function LegalPage({ title, effectiveDate, intro, children }: Leg
 
       <div className="relative z-10 mx-auto max-w-[800px] p-4 sm:p-10">
         <header className="mb-8 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-3">
-            <Image src="/logo.svg" alt="MONEGER" width={44} height={44} className="h-11 w-11 rounded-[12px]" />
+          <Link href="/" aria-label="MONEGER 홈으로" className="flex items-center gap-3">
+            <Image src="/logo.svg" alt="" width={44} height={44} className="h-11 w-11 rounded-[12px]" />
             <span className="hidden text-xl font-bold tracking-tight text-text-primary sm:block">MONEGER</span>
           </Link>
 

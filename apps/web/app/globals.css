@@ -43,11 +43,11 @@
   /* Accent Colors - darkened for light mode: these carry text, solid-fill
      white text, and control borders, all of which need >=4.5:1 on white.
      The dark-mode shades sit at 2.15-4.23:1 here, so they are not reusable. */
-  --accent-mint: #136e34;
-  --accent-coral: #bd1010;
-  --accent-blue: #0a57d6;
+  --accent-mint: #136b33;
+  --accent-coral: #b50f0f;
+  --accent-blue: #0a53cd;
   --accent-purple: #6c31f4;
-  --accent-yellow: #855605;
+  --accent-yellow: #815305;
 
   /* Text Colors */
   --text-primary: #0f172a;

@@ -15,7 +15,7 @@ export default function QuickAmounts({ amounts, onAdd }: QuickAmountsProps) {
           data-fill
           type="button"
           onClick={() => onAdd(amount)}
-          aria-label={`${label(amount)}원 더하기`}
+          aria-label={`+${label(amount)} 원 더하기`}
           className="min-h-11 cursor-pointer rounded-lg border border-[var(--border)] bg-bg-secondary text-sm font-medium tabular-nums text-text-secondary transition-colors hover:bg-bg-card-hover active:bg-bg-card-hover"
         >
           +{label(amount)}

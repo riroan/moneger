@@ -204,7 +204,7 @@ export default function LoginPage() {
 
   // 세션 확인을 기다리지 않고 첫 HTML부터 폼을 보인다. 지난번에 로그인돼 있던 사람은 곧 홈으로 가므로 확인 전까지 가린다(.boot-landing)
   return (
-    <div className={`${isAuthChecked ? '' : 'boot-landing '}min-h-screen bg-bg-primary flex items-center justify-center px-3 sm:px-4 py-4 sm:py-8 overflow-x-hidden`}>
+    <main className={`${isAuthChecked ? '' : 'boot-landing '}min-h-screen bg-bg-primary flex items-center justify-center px-3 sm:px-4 py-4 sm:py-8 overflow-x-hidden`}>
       <div
         className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[24px] w-full max-w-[calc(100vw-24px)] sm:max-w-md py-5 px-4"
       >
@@ -498,6 +498,6 @@ export default function LoginPage() {
           </button>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

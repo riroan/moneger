@@ -313,9 +313,9 @@ export default function FilterPanel({
         </div>
 
         {/* 데스크탑 필터 헤더 */}
-        <h3 className="hidden lg:flex text-base font-semibold items-center gap-2 mb-4">
+        <h2 className="hidden lg:flex text-base font-semibold items-center gap-2 mb-4">
           <MdSearch className="text-lg" /> 필터
-        </h3>
+        </h2>
 
         {/* 필터 내용 */}
         <div>

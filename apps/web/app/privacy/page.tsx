@@ -276,7 +276,7 @@ export default function PrivacyPage() {
       {/* Section 9 */}
       <LegalSection num={9} title="문의">
         <div className="p-5 rounded-[12px] border border-[var(--border)] bg-bg-card my-4">
-          <h4 className="text-sm font-semibold text-text-primary mb-2">개인정보 관련 문의</h4>
+          <h3 className="text-sm font-semibold text-text-primary mb-2">개인정보 관련 문의</h3>
           <p className="text-sm text-text-secondary">
             이메일:{' '}
             <a href="mailto:riroan@naver.com" className="inline-flex min-h-11 items-center text-accent-blue hover:underline">
