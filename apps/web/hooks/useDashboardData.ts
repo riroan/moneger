@@ -109,17 +109,20 @@ export function useDashboardData({ load = true }: { load?: boolean } = {}) {
     const month = currentDate.getMonth() + 1;
 
     try {
-      const [recentRes, summaryRes, todayRes] = await Promise.all([
+      const [recentRes, summaryRes, todayRes, oldestRes] = await Promise.all([
         fetch(`/api/transactions/recent?limit=10`),
         fetch(summaryUrl(year, month)),
         fetch(`/api/transactions/today`),
+        // 지금까지보다 앞선 달을 적으면 '이전 달'로 갈 수 있는 범위도 늘어난다
+        fetch(`/api/transactions/oldest-date`),
       ]);
 
       // Skip parsing failed responses; an HTML error page would throw inside .json()
-      const [recentData, summaryData, todayData] = await Promise.all([
+      const [recentData, summaryData, todayData, oldestData] = await Promise.all([
         recentRes.ok ? recentRes.json() : null,
         summaryRes.ok ? summaryRes.json() : null,
         todayRes.ok ? todayRes.json() : null,
+        oldestRes.ok ? oldestRes.json() : null,
       ]);
 
       const s = useTransactionStore.getState();
@@ -133,6 +136,11 @@ export function useDashboardData({ load = true }: { load?: boolean } = {}) {
 
       if (todayData?.success) {
         s.setTodaySummary(todayData.data);
+      }
+
+      if (oldestData?.success) {
+        const { year: oldestYear, month: oldestMonth } = oldestData.data;
+        s.setOldestTransactionDate(oldestYear && oldestMonth ? { year: oldestYear, month: oldestMonth } : null);
       }
     } catch (error) {
       console.error('Failed to refresh dashboard data:', error instanceof Error ? error.message : 'Unknown error');
