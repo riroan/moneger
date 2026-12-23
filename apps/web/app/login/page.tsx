@@ -247,7 +247,7 @@ export default function LoginPage() {
               className={`w-full bg-bg-secondary border rounded-[8px] sm:rounded-[12px] text-text-primary text-base focus:outline-none transition-colors py-2.5 px-3 ${
                 emailError
                   ? 'border-accent-coral focus:border-accent-coral'
-                  : 'border-[var(--border)] focus:border-accent-mint'
+                  : 'border-[var(--border)] focus:border-accent-blue'
               }`}
             />
             {emailError && (
@@ -272,7 +272,7 @@ export default function LoginPage() {
                 className={`w-full bg-bg-secondary border rounded-[8px] sm:rounded-[12px] text-text-primary text-base focus:outline-none transition-colors py-2.5 px-3 ${
                   nameError
                     ? 'border-accent-coral focus:border-accent-coral'
-                    : 'border-[var(--border)] focus:border-accent-mint'
+                    : 'border-[var(--border)] focus:border-accent-blue'
                 }`}
               />
               {nameError && (
@@ -298,7 +298,7 @@ export default function LoginPage() {
                 className={`w-full bg-bg-secondary border rounded-[8px] sm:rounded-[12px] text-text-primary text-base focus:outline-none transition-colors py-2.5 pl-3 pr-10 ${
                   passwordError
                     ? 'border-accent-coral focus:border-accent-coral'
-                    : 'border-[var(--border)] focus:border-accent-mint'
+                    : 'border-[var(--border)] focus:border-accent-blue'
                 }`}
               />
               <button
@@ -350,7 +350,7 @@ export default function LoginPage() {
                   className={`w-full bg-bg-secondary border rounded-[8px] sm:rounded-[12px] text-text-primary text-base focus:outline-none transition-colors py-2.5 pl-3 pr-10 ${
                     passwordConfirmError
                       ? 'border-accent-coral focus:border-accent-coral'
-                      : 'border-[var(--border)] focus:border-accent-mint'
+                      : 'border-[var(--border)] focus:border-accent-blue'
                   }`}
                 />
                 <button

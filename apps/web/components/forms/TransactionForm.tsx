@@ -121,7 +121,7 @@ export default function TransactionForm({
           className={`w-full bg-bg-secondary border rounded-[12px] text-base text-text-primary focus:outline-none transition-colors py-3.5 px-4 ${
             errors.descriptionError
               ? 'border-accent-coral focus:border-accent-coral'
-              : 'border-[var(--border)] focus:border-accent-mint'
+              : 'border-[var(--border)] focus:border-accent-blue'
           }`}
         />
         {errors.descriptionError && (
@@ -166,7 +166,7 @@ export default function TransactionForm({
           type="date"
           value={formState.date}
           onChange={(e) => setters.setDate(e.target.value)}
-          className="w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] text-base text-text-primary focus:outline-none focus:border-accent-mint transition-colors py-3.5 px-4"
+          className="w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] text-base text-text-primary focus:outline-none focus:border-accent-blue transition-colors py-3.5 px-4"
         />
       </div>
 

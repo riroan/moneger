@@ -28,4 +28,8 @@ report "DESIGN.md:42 차트 글자 12px 미만 금지 (recharts fontSize)" \
 report "세로 스크롤 컨테이너에 overflow-x-hidden 필요 (iOS 가로 밀림)" \
   "$(grep -rnE 'className=.*overflow-(y-)?auto' components app --include='*.tsx' | grep -v 'overflow-x-')"
 
+# 초점은 파랑 하나 — 초록은 수입·늘어남의 뜻(DESIGN.md 2026-12-23 결정 로그)
+report "초점 테두리는 accent-blue로 (accent-mint 금지)" \
+  "$(grep -rnE 'focus(-visible)?:[a-z-]*accent-mint' components app --include='*.tsx')"
+
 exit $fail

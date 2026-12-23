@@ -195,7 +195,7 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
               if (e.target.value.trim()) setNameError('');
             }}
             placeholder="예: 내 집 마련, 여행 자금"
-            className={`w-full bg-bg-secondary border rounded-[12px] text-base text-text-primary focus:outline-none focus:border-accent-mint transition-colors py-3.5 px-4 ${
+            className={`w-full bg-bg-secondary border rounded-[12px] text-base text-text-primary focus:outline-none focus:border-accent-blue transition-colors py-3.5 px-4 ${
               nameError ? 'border-accent-coral' : 'border-[var(--border)]'
             }`}
             autoFocus
@@ -282,7 +282,7 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
                   setIsYearOpen(false);
                   setIsMonthOpen(false);
                 }}
-                className="w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] text-text-primary focus:outline-none focus:border-accent-mint transition-colors cursor-pointer flex items-center justify-between py-3.5 px-4"
+                className="w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] text-text-primary focus:outline-none focus:border-accent-blue transition-colors cursor-pointer flex items-center justify-between py-3.5 px-4"
               >
                 <span>{startYear}</span>
                 <span className="text-text-muted flex items-center">
@@ -341,7 +341,7 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
                   setIsYearOpen(false);
                   setIsMonthOpen(false);
                 }}
-                className="w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] text-text-primary focus:outline-none focus:border-accent-mint transition-colors cursor-pointer flex items-center justify-between py-3.5 px-4"
+                className="w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] text-text-primary focus:outline-none focus:border-accent-blue transition-colors cursor-pointer flex items-center justify-between py-3.5 px-4"
               >
                 <span>{startMonth}</span>
                 <span className="text-text-muted flex items-center">
@@ -404,7 +404,7 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
                   setIsStartYearOpen(false);
                   setIsStartMonthOpen(false);
                 }}
-                className="w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] text-text-primary focus:outline-none focus:border-accent-mint transition-colors cursor-pointer flex items-center justify-between py-3.5 px-4"
+                className="w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] text-text-primary focus:outline-none focus:border-accent-blue transition-colors cursor-pointer flex items-center justify-between py-3.5 px-4"
               >
                 <span>{targetYear}</span>
                 <span className="text-text-muted flex items-center">
@@ -459,7 +459,7 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
                   setIsStartYearOpen(false);
                   setIsStartMonthOpen(false);
                 }}
-                className="w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] text-text-primary focus:outline-none focus:border-accent-mint transition-colors cursor-pointer flex items-center justify-between py-3.5 px-4"
+                className="w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] text-text-primary focus:outline-none focus:border-accent-blue transition-colors cursor-pointer flex items-center justify-between py-3.5 px-4"
               >
                 <span>{targetMonth}</span>
                 <span className="text-text-muted flex items-center">

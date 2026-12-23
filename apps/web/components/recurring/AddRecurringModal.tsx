@@ -148,7 +148,7 @@ export default function AddRecurringModal({ isOpen, onClose, onSave }: AddRecurr
               if (e.target.value.trim()) setDescriptionError('');
             }}
             placeholder="예: 월세, Netflix, 보험료"
-            className={`w-full bg-bg-secondary border rounded-[12px] text-base text-text-primary focus:outline-none focus:border-accent-mint transition-colors py-3.5 px-4 ${
+            className={`w-full bg-bg-secondary border rounded-[12px] text-base text-text-primary focus:outline-none focus:border-accent-blue transition-colors py-3.5 px-4 ${
               descriptionError ? 'border-accent-coral' : 'border-[var(--border)]'
             }`}
             autoFocus
@@ -188,7 +188,7 @@ export default function AddRecurringModal({ isOpen, onClose, onSave }: AddRecurr
                 }
                 setIsDayOpen(!isDayOpen);
               }}
-              className="w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] text-text-primary focus:outline-none focus:border-accent-mint transition-colors cursor-pointer flex items-center justify-between py-3.5 px-4"
+              className="w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] text-text-primary focus:outline-none focus:border-accent-blue transition-colors cursor-pointer flex items-center justify-between py-3.5 px-4"
             >
               <span>매월 {dayOfMonth}일</span>
               <MdKeyboardArrowDown className={`text-lg text-text-muted transition-transform ${isDayOpen ? 'rotate-180' : ''}`} />

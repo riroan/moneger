@@ -52,7 +52,7 @@ export default function CurrencyInput({
         placeholder={placeholder}
         disabled={disabled}
         autoFocus={autoFocus}
-        className={`w-full bg-bg-secondary border rounded-[12px] text-right text-lg text-text-primary focus:outline-none focus:border-accent-mint transition-colors py-3.5 pr-4 pl-8 ${
+        className={`w-full bg-bg-secondary border rounded-[12px] text-right text-lg text-text-primary focus:outline-none focus:border-accent-blue transition-colors py-3.5 pr-4 pl-8 ${
           hasError ? 'border-accent-coral' : 'border-[var(--border)]'
         } ${disabled ? 'opacity-50 cursor-not-allowed' : ''} ${className}`}
       />
