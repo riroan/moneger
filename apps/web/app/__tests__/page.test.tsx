@@ -143,8 +143,8 @@ describe('HomePage', () => {
     renderWithTheme(<HomePage />);
 
     await waitFor(() => {
-      // Header의 logo가 포함되어 있어야 함 (alt="MONEGER")
-      expect(screen.getAllByAltText('MONEGER').length).toBeGreaterThan(0);
+      // Header의 로고 버튼
+      expect(screen.getByRole('button', { name: 'MONEGER 홈 새로고침' })).toBeInTheDocument();
     }, { timeout: 3000 });
   }, 10000);
 
@@ -183,8 +183,8 @@ describe('HomePage', () => {
 
     await waitFor(() => {
       // 로그인 상태이므로 MainLayout이 렌더링되어야 함
-      // Header의 logo가 포함되어 있어야 함 (alt="MONEGER")
-      expect(screen.getAllByAltText('MONEGER').length).toBeGreaterThan(0);
+      // Header의 로고 버튼
+      expect(screen.getByRole('button', { name: 'MONEGER 홈 새로고침' })).toBeInTheDocument();
     }, { timeout: 3000 });
   });
 });
