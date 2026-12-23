@@ -3,6 +3,7 @@
 import { useRef } from 'react';
 import { useEscapeKey } from '@/hooks';
 import { useDialogFocus } from '@/hooks/useDialogFocus';
+import { useKeepInput } from '@/hooks/useKeepInput';
 
 interface ModalOverlayProps {
   children: React.ReactNode;
@@ -25,6 +26,7 @@ export default function ModalOverlay({
   const sheetRef = useRef<HTMLDivElement>(null);
   // 위에 삭제 확인 모달이 떠 있으면(escapeActive=false) 초점 가두기를 그쪽에 양보한다
   useDialogFocus(sheetRef, escapeActive);
+  useKeepInput(sheetRef, true);
 
   // 모바일 바텀시트: 손잡이·제목 줄을 아래로 끌어 닫기. 본문은 스크롤해야 하므로 끌기 영역은 위쪽 줄로 한정.
   const drag = useRef<{ startY: number; dy: number } | null>(null);

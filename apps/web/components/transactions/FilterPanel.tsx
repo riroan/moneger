@@ -142,7 +142,7 @@ export default function FilterPanel({
   setRecurringFilter,
   resultCount,
 }: FilterPanelProps) {
-  const sheetRef = useBottomSheet(() => setIsFilterOpen(false), { open: isFilterOpen });
+  const sheetRef = useBottomSheet(() => setIsFilterOpen(false), { open: isFilterOpen, keepInput: false });
   useEscapeKey(isFilterOpen, () => setIsFilterOpen(false));
   useBodyScrollLock(isFilterOpen);
   // 시트를 연 채 다른 화면에 갔다 오면 열려 있지 않게

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { useDialogFocus } from './useDialogFocus';
+import { useKeepInput } from './useKeepInput';
 
 /** 이만큼(px) 끌어내리면 닫는다. 덜 끌면 제자리로 */
 const SWIPE_CLOSE_PX = 100;
@@ -9,7 +10,8 @@ const SWIPE_CLOSE_PX = 100;
 const DRAG_ZONE_PX = 72;
 
 /**
- * 모바일 바텀시트 공통 동작: 초점 관리(useDialogFocus) + 위쪽을 아래로 끌어 닫기.
+ * 모바일 바텀시트 공통 동작: 초점 관리(useDialogFocus) + 위쪽을 아래로 끌어 닫기 + 적던 내용 지키기(useKeepInput).
+ * 고르는 즉시 적용돼 잃을 것이 없는 시트는 keepInput: false.
  * 패널 요소에 ref를 붙이고 tabIndex={-1}을 준다.
  *
  * 끌기는 네이티브 touch 리스너(passive: false)로 받는다 — pointer 이벤트는 브라우저 스크롤을 막을 수 없어
@@ -18,10 +20,11 @@ const DRAG_ZONE_PX = 72;
  */
 export function useBottomSheet<T extends HTMLElement = HTMLDivElement>(
   onClose: () => void,
-  { trapActive = true, open = true }: { trapActive?: boolean; open?: boolean } = {}
+  { trapActive = true, open = true, keepInput = true }: { trapActive?: boolean; open?: boolean; keepInput?: boolean } = {}
 ) {
   const ref = useRef<T>(null);
   useDialogFocus(ref, trapActive, open);
+  useKeepInput(ref, open && keepInput);
 
   const onCloseRef = useRef(onClose);
   useEffect(() => {

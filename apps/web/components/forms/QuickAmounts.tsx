@@ -12,6 +12,7 @@ export default function QuickAmounts({ amounts, onAdd }: QuickAmountsProps) {
       {amounts.map((amount) => (
         <button
           key={amount}
+          data-fill
           type="button"
           onClick={() => onAdd(amount)}
           aria-label={`${label(amount)}원 더하기`}
