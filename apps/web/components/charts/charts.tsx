@@ -23,7 +23,6 @@ import {
 } from 'recharts';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import type { AnalyticsResult } from '@/lib/services/analytics.service';
-import { formatNumber } from '@/utils/formatters';
 import { othersLabel } from './others-label';
 
 // DESIGN.md accent tokens — CSS 변수라 라이트 모드 재정의를 함께 받는다
@@ -76,6 +75,11 @@ function formatXAxisLabel(label: string, isMobile: boolean) {
   return label.replace(/^\d{4}년 /, '');
 }
 
+/** 말풍선의 줄 순서를 범례와 같게 — recharts 기본은 가나다순이다 */
+function inOrder(names: string[]) {
+  return (item: { name?: unknown }) => names.indexOf(String(item.name));
+}
+
 function dayLabel(date: string): string {
   const [, , day] = date.split('-');
   return `${Number(day)}일`;
@@ -105,7 +109,7 @@ export function MonthlyFlowChart({
   monthlyTarget,
   isMobile,
 }: {
-  data: { label: string; 수입: number; 지출: number; 저축: number; 순저축: number }[];
+  data: { label: string; 수입: number; 지출: number; 저축: number; '남은 돈': number }[];
   monthlyTarget: number | null;
   isMobile: boolean;
 }) {
@@ -113,10 +117,11 @@ export function MonthlyFlowChart({
     <ResponsiveContainer width="100%" height="100%">
       <ComposedChart data={data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
         <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
-        <XAxis dataKey="label" tickFormatter={(label) => formatXAxisLabel(label, isMobile)} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
+        <XAxis dataKey="label" tickFormatter={(label) => formatXAxisLabel(label, isMobile)} minTickGap={1} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
         <YAxis yAxisId="amount" tickFormatter={axisMoney} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} width={64} />
         <Tooltip
-          formatter={(value, name) => [`₩${formatNumber(Number(value) || 0)}`, String(name)]}
+          formatter={(value, name) => [formatCurrency(Number(value) || 0), String(name)]}
+          itemSorter={inOrder(['수입', '지출', '저축', '남은 돈'])}
           contentStyle={tooltipStyle}
         />
         {monthlyTarget != null && (
@@ -125,7 +130,7 @@ export function MonthlyFlowChart({
         <Bar {...DRAW} yAxisId="amount" dataKey="수입"   fill={COLOR_MINT}   radius={[4,4,0,0]} maxBarSize={28} />
         <Bar {...DRAW} yAxisId="amount" dataKey="지출"   fill={COLOR_CORAL}  radius={[4,4,0,0]} maxBarSize={28} />
         <Bar {...DRAW} yAxisId="amount" dataKey="저축"   fill={COLOR_BLUE}   radius={[4,4,0,0]} maxBarSize={28} />
-        <Line {...DRAW} yAxisId="amount" type="monotone" dataKey="순저축" stroke={COLOR_PURPLE} strokeWidth={2} strokeDasharray="5 4" dot={{ r: 3, fill: COLOR_PURPLE, strokeWidth: 0 }} />
+        <Line {...DRAW} yAxisId="amount" type="monotone" dataKey="남은 돈" stroke={COLOR_PURPLE} strokeWidth={2} strokeDasharray="5 4" dot={{ r: 3, fill: COLOR_PURPLE, strokeWidth: 0 }} />
       </ComposedChart>
     </ResponsiveContainer>
   );
@@ -140,7 +145,7 @@ export function WeekdayChart({ data }: { data: AnalyticsResult['dowPattern'] }) 
         <YAxis tickFormatter={axisMoney} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} width={64} />
         <Tooltip
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          formatter={((v: any, n: string) => [`₩${formatNumber(Number(v) || 0)}`, n]) as any}
+          formatter={((v: any, n: string) => [formatCurrency(Number(v) || 0), n]) as any}
           contentStyle={tooltipStyle}
           itemStyle={{ color: 'var(--text-primary)' }}
         />
@@ -162,11 +167,13 @@ export function CategoryTrendsChart({ trends, isMobile }: { trends: AnalyticsRes
     <ResponsiveContainer width="100%" height="100%">
       <ComposedChart data={trends.data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
         <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
-        <XAxis dataKey="label" tickFormatter={(label) => formatXAxisLabel(label, isMobile)} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} padding={isMobile ? { left: 10, right: 10 } : { left: 24, right: 24 }} />
+        <XAxis dataKey="label" tickFormatter={(label) => formatXAxisLabel(label, isMobile)} minTickGap={1} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} padding={isMobile ? { left: 10, right: 10 } : { left: 24, right: 24 }} />
         <YAxis tickFormatter={axisMoney} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} width={64} />
         <Tooltip
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          formatter={((v: any, n: string) => [`₩${formatNumber(Number(v) || 0)}`, n]) as any}
+          formatter={((v: any, n: string) => [formatCurrency(Number(v) || 0), n]) as any}
+          // 많이 쓴 것부터
+          itemSorter={(item) => -Number(item.value ?? 0)}
           contentStyle={tooltipStyle}
         />
         {trends.categories.map((cat, i) => (
@@ -222,7 +229,7 @@ export function SavingsFlowChart({ data }: { data: { label: string; amount: numb
           labelStyle={{ color: 'var(--text-secondary)', marginBottom: '4px' }}
           formatter={(value: number | undefined, name: string | undefined) => {
             const label = name === 'amount' ? '월 저축' : '누적';
-            return [`₩${formatNumber(value ?? 0)}`, label];
+            return [formatCurrency(value ?? 0), label];
           }}
         />
         <Bar {...DRAW}
@@ -271,6 +278,8 @@ export function YearFlowChart({ data }: { data: object[] }) {
           cursor={{ stroke: 'var(--border)' }}
           contentStyle={tooltipStyle}
           formatter={(value, name) => [formatCurrency(Number(value ?? 0)), String(name)]}
+          itemSorter={inOrder(['수입', '지출', '저축'])}
+          labelFormatter={(label) => `${label}월`}
         />
         {/* 아직 오지 않은 달은 null이라 선이 거기서 끊긴다(connectNulls 기본 false) — 0으로 떨어지지 않게 */}
         {[
@@ -365,6 +374,7 @@ export function AssetTrendChart({ snapshots }: { snapshots: AssetTrendSnapshot[]
           <Tooltip
             contentStyle={tooltipStyle}
             formatter={(value, name) => [money(Number(value ?? 0)), String(name)]}
+            itemSorter={inOrder(['총자산', '현금', '투자', '저축', '기타'])}
           />
           <Area {...DRAW} type="monotone" dataKey="현금" stackId="asset" stroke={COLORS.cash} fill={COLORS.cash} fillOpacity={0.55} />
           <Area {...DRAW} type="monotone" dataKey="투자" stackId="asset" stroke={COLORS.investment} fill={COLORS.investment} fillOpacity={0.55} />
@@ -429,8 +439,9 @@ export function ExpenseCumulativeChart({ data, hasBudget }: { data: DailyExpense
             contentStyle={tooltipStyle}
 	            formatter={(value, name) => [
 	              money(Number(value ?? 0)),
-	              name === 'pace' ? '고정비 반영 페이스' : name === 'trend' ? '선형 추세선' : '누적 소비',
+	              name === 'pace' ? '예산대로라면' : name === 'trend' ? '추세' : '쓴 돈',
 	            ]}
+            itemSorter={inOrder(['spent', 'pace', 'trend'])}
           />
           <Area {...DRAW}
             type="monotone"

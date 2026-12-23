@@ -40,13 +40,13 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
   const openTransactionModal = useModalStore((state) => state.openTransactionModal);
   const { months, averages, monthlyTarget, categoryTrends, dowPattern } = data;
 
-  // --- 차트 1: 수입/지출/저축/순저축 ---
+  // --- 차트 1: 수입/지출/저축/남은 돈 ---
   const barData = months.map((m) => ({
     label: monthLabel(m.year, m.month),
     수입: m.income,
     지출: m.expense,
     저축: m.savingsDeposit,
-    순저축: m.net,
+    '남은 돈': m.net,
   }));
 
   // 요약 카드
@@ -103,7 +103,7 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
                     }]
                   : []),
                 {
-                  label: `${selectedMonths}개월 순저축`,
+                  label: `${selectedMonths}개월 남은 돈`,
                   value: formatSignedCurrency(totalNet),
                   tone: totalNet >= 0 ? 'text-accent-mint' : 'text-accent-coral',
                 },
@@ -134,8 +134,8 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
           { label: '수입',   color: COLOR_MINT,   type: 'rect' },
           { label: '지출',   color: COLOR_CORAL,  type: 'rect' },
           { label: '저축',   color: COLOR_BLUE,   type: 'rect' },
-          { label: '순저축', color: COLOR_PURPLE, type: 'line' },
-          ...(monthlyTarget != null ? [{ label: '목표 저축액', color: COLOR_YELLOW, type: 'line' as const }] : []),
+          { label: '남은 돈', color: COLOR_PURPLE, type: 'dashed' },
+          ...(monthlyTarget != null ? [{ label: '목표 저축액', color: COLOR_YELLOW, type: 'dashed' as const }] : []),
         ]} />
       </div>
       )}
@@ -176,7 +176,7 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
               type: 'line' as const,
             })),
             ...(categoryTrends.data.some((d) => 'others' in d)
-              ? [{ label: othersLabel(categoryTrends), color: 'var(--text-muted)', type: 'line' as const }]
+              ? [{ label: othersLabel(categoryTrends), color: 'var(--text-muted)', type: 'dashed' as const }]
               : []),
           ]} />
         </div>
