@@ -1,4 +1,4 @@
-import { successResponse, errorResponse } from '@/lib/api-utils';
+import { successResponse, errorResponse, isErrorResponse, isNonNegativeAmount, parseRequiredText } from '@/lib/api-utils';
 import { authenticatedHandler } from '@/lib/auth-handler';
 import { requireFeature } from '@/lib/entitlements-server';
 import { prisma } from '@/lib/prisma';
@@ -16,13 +16,22 @@ export const GET = authenticatedHandler('fetch savings goals', async (request, {
 // POST /api/savings - 저축 목표 생성
 export const POST = authenticatedHandler('create savings goal', async (request, { userId }) => {
   const body = await request.json();
-  const { name, icon, targetAmount, currentAmount, startYear, startMonth, targetYear, targetMonth } = body;
+  const { icon, targetAmount, currentAmount, startYear, startMonth, targetYear, targetMonth } = body;
 
   const featureError = await requireFeature(userId, 'SAVINGS');
   if (featureError) return featureError;
 
-  if (!name || !icon || !targetAmount || !targetYear || !targetMonth) {
+  const name = parseRequiredText(body.name, '목표 이름을', 100);
+  if (isErrorResponse(name)) return name;
+
+  if (!icon || !targetAmount || !targetYear || !targetMonth) {
     return errorResponse('Missing required fields', 400);
+  }
+  if (!isNonNegativeAmount(targetAmount) || Number(targetAmount) === 0 || (currentAmount && !isNonNegativeAmount(currentAmount))) {
+    return errorResponse('금액을 확인해주세요', 400);
+  }
+  if (!Number.isInteger(targetYear) || !Number.isInteger(targetMonth) || targetMonth < 1 || targetMonth > 12) {
+    return errorResponse('목표 날짜를 확인해주세요', 400);
   }
 
   const savingsGoal = await prisma.savingsGoal.create({

@@ -3,6 +3,9 @@ import {
   listResponse,
   successResponseWithMessage,
   errorResponse,
+  isErrorResponse,
+  isNonNegativeAmount,
+  parseRequiredText,
   validateTransactionType,
 } from '@/lib/api-utils';
 import { authenticatedHandler } from '@/lib/auth-handler';
@@ -32,12 +35,12 @@ export const GET = authenticatedHandler('fetch categories', async (request, { us
 // POST /api/categories - 카테고리 생성
 export const POST = authenticatedHandler('create category', async (request, { userId }) => {
   const body = await request.json();
-  const { name, type, color, icon, defaultBudget } = body;
+  const { type, color, icon, defaultBudget } = body;
 
   // 유효성 검사
-  if (!name) {
-    return errorResponse('name is required', 400);
-  }
+  const name = parseRequiredText(body.name, '카테고리 이름을');
+  if (isErrorResponse(name)) return name;
+  if (defaultBudget != null && !isNonNegativeAmount(defaultBudget)) return errorResponse('예산 금액을 확인해주세요', 400);
 
   const typeError = validateTransactionType(type);
   if (typeError) return typeError;

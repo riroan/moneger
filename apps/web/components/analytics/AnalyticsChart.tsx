@@ -6,6 +6,7 @@ import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { useAppStore } from '@/stores';
 import { usePlan } from '@/hooks';
 import { CategoryTrendsChart, MonthlyFlowChart, WeekdayChart } from '@/components/charts';
+import { othersLabel } from '@/components/charts/others-label';
 import ChartLegend from './ChartLegend';
 import AssetTrendCard from '@/components/analytics/AssetTrendCard';
 import { SummaryHero } from '@/components/common';
@@ -154,8 +155,8 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
               color: cat.color ?? CATEGORY_FALLBACK_COLORS[i % CATEGORY_FALLBACK_COLORS.length],
               type: 'line' as const,
             })),
-            ...(categoryTrends.data.some((d) => '기타' in d)
-              ? [{ label: '기타', color: 'var(--text-muted)', type: 'line' as const }]
+            ...(categoryTrends.data.some((d) => 'others' in d)
+              ? [{ label: othersLabel(categoryTrends), color: 'var(--text-muted)', type: 'line' as const }]
               : []),
           ]} />
         </div>

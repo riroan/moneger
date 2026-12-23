@@ -1,10 +1,14 @@
 import {
   successResponse,
   errorResponse,
+  isErrorResponse,
+  parseRequiredText,
 } from '@/lib/api-utils';
 import { authenticatedHandlerWithParams } from '@/lib/auth-handler';
 import { requireFeature } from '@/lib/entitlements-server';
+import { findCategory } from '@/lib/services/category.service';
 import {
+  findRecurringExpense,
   updateRecurringExpense,
   deleteRecurringExpense,
 } from '@/lib/services/recurring.service';
@@ -14,7 +18,7 @@ export const PUT = authenticatedHandlerWithParams<{ id: string }>(
   'update recurring expense',
   async (request, { id }, { userId }) => {
     const body = await request.json();
-    const { amount, description, categoryId, dayOfMonth, isActive } = body;
+    const { amount, categoryId, dayOfMonth, isActive } = body;
 
     const featureError = await requireFeature(userId, 'RECURRING');
     if (featureError) return featureError;
@@ -25,6 +29,15 @@ export const PUT = authenticatedHandlerWithParams<{ id: string }>(
 
     if (dayOfMonth !== undefined && (dayOfMonth < 1 || dayOfMonth > 31)) {
       return errorResponse('dayOfMonth must be between 1 and 31', 400);
+    }
+
+    const description = body.description === undefined ? undefined : parseRequiredText(body.description, '설명을');
+    if (isErrorResponse(description)) return description;
+
+    // 남의 카테고리 id로 연결하지 못하게 소유 확인. 지운 카테고리를 그대로 둔 수정은 받는다
+    if (categoryId && !(await findCategory(categoryId, userId))) {
+      const current = await findRecurringExpense(id, userId);
+      if (current?.categoryId !== categoryId) return errorResponse('Invalid category', 400);
     }
 
     const result = await updateRecurringExpense(id, userId, {

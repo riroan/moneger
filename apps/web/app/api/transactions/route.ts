@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { TransactionType } from '@prisma/client';
+import { PAGINATION } from '@/lib/constants';
 import {
   successResponseWithMessage,
   errorResponse,
@@ -16,21 +17,33 @@ import {
   validateCategory,
 } from '@/lib/services/transaction.service';
 
+const SORTS = ['recent', 'oldest', 'expensive', 'cheapest'] as const;
+const MAX_LIMIT = 500;
+
+/** 주소에 이상한 값이 와도 500이 아니라 기본값으로 */
+function parseLimit(raw: string | null): number {
+  const n = parseInt(raw ?? '', 10);
+  return Number.isFinite(n) && n > 0 ? Math.min(n, MAX_LIMIT) : PAGINATION.DEFAULT_LIMIT;
+}
+
 // GET /api/transactions - 거래 목록 조회
 export const GET = authenticatedHandler('fetch transactions', async (request, { userId }) => {
   const searchParams = request.nextUrl.searchParams;
+
+  const type = searchParams.get('type');
+  const sort = SORTS.find((s) => s === searchParams.get('sort')) ?? 'recent';
 
   const input = {
     userId,
     year: searchParams.get('year') ? parseInt(searchParams.get('year')!) : undefined,
     month: searchParams.get('month') ? parseInt(searchParams.get('month')!) : undefined,
     day: searchParams.get('day') ? parseInt(searchParams.get('day')!) : undefined,
-    type: searchParams.get('type') as TransactionType | undefined,
+    type: type === 'INCOME' || type === 'EXPENSE' ? (type as TransactionType) : undefined,
     categoryIds: searchParams.getAll('categoryId'),
     search: searchParams.get('search') || undefined,
-    sort: (searchParams.get('sort') || 'recent') as 'recent' | 'oldest' | 'expensive' | 'cheapest',
+    sort,
     cursor: searchParams.get('cursor') || undefined,
-    limit: parseInt(searchParams.get('limit') || '20'),
+    limit: parseLimit(searchParams.get('limit')),
     startYear: searchParams.get('startYear') ? parseInt(searchParams.get('startYear')!) : undefined,
     startMonth: searchParams.get('startMonth') ? parseInt(searchParams.get('startMonth')!) : undefined,
     endYear: searchParams.get('endYear') ? parseInt(searchParams.get('endYear')!) : undefined,

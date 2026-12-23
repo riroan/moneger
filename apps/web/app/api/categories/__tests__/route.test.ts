@@ -223,7 +223,7 @@ describe('POST /api/categories', () => {
     const data = await response.json();
 
     expect(response.status).toBe(400);
-    expect(data.error).toBe('name is required');
+    expect(data.error).toBe('카테고리 이름을 입력해주세요');
   });
 
   it('세션이 없으면 401 에러를 반환해야 함', async () => {

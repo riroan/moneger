@@ -17,6 +17,7 @@ jest.mock('@/lib/prisma', () => ({
     },
     category: {
       findMany: jest.fn(),
+      findFirst: jest.fn().mockResolvedValue({ id: 'cat-1' }),
     },
     user: {
       findUnique: jest.fn(),

@@ -3,7 +3,7 @@ import { TransactionType, Prisma } from '@prisma/client';
 import { updateDailyBalanceInTransaction } from './daily-balance.service';
 import { CATEGORY_SELECT } from '@/lib/prisma-selects';
 import { getDayRangeKST, getMonthRangeKST, getKSTDayStartUTC, getKSTDayEndUTC, getKSTDateParts } from '@/lib/date-utils';
-import { PAGINATION } from '@/lib/constants';
+import { PAGINATION, UNCATEGORIZED_ID } from '@/lib/constants';
 
 interface CreateTransactionInput {
   userId: string;
@@ -223,6 +223,11 @@ export async function findTransaction(id: string, userId: string) {
   });
 }
 
+/** Prisma contains는 LIKE로 나가면서 %·_를 그대로 둔다 — '100%'나 '_'를 찾으면 전부 걸렸다 */
+function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, '\\$&');
+}
+
 /**
  * 거래 필터 WHERE 절 빌드
  */
@@ -250,8 +255,13 @@ function buildTransactionWhere(input: GetTransactionsInput): Prisma.TransactionW
     }
   }
 
-  if (categoryIds?.length) where.categoryId = { in: categoryIds };
-  if (search) where.description = { contains: search };
+  if (categoryIds?.length) {
+    const ids = categoryIds.filter((id) => id !== UNCATEGORIZED_ID);
+    if (ids.length === categoryIds.length) where.categoryId = { in: ids };
+    else if (ids.length === 0) where.categoryId = null;
+    else where.OR = [{ categoryId: { in: ids } }, { categoryId: null }];
+  }
+  if (search) where.description = { contains: escapeLike(search) };
   if (input.groupId) where.groupId = input.groupId;
 
   // 저축 필터 (우선순위 순):

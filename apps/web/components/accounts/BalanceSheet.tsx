@@ -28,7 +28,7 @@ export default function BalanceSheet({ account, onClose, onSaved, onAddTransacti
   const diff = entered === null ? null : entered - account.balance;
 
   const save = async () => {
-    if (entered === null) return setError('잔액을 입력해 주세요');
+    if (entered === null) return setError('잔액을 입력해주세요');
     setIsSaving(true);
     setError('');
     try {

@@ -72,6 +72,16 @@ function advanceNextDueDate(currentDueDate: Date, dayOfMonth: number): Date {
   return new Date(Date.UTC(nextYear, actualNextMonth, clampedDay));
 }
 
+/** 이 고정비로 만들어진 내역이 그 달(KST)에 이미 있는지 */
+function findProcessedInMonth(db: Pick<typeof prisma, 'transaction'>, recurringExpenseId: string, dueDate: Date) {
+  // dueDate는 @db.Date(UTC 자정)라 UTC 연·월이 곧 한국 달력의 연·월이다
+  const { startDate, endDate } = getMonthRangeKST(dueDate.getUTCFullYear(), dueDate.getUTCMonth() + 1);
+  return db.transaction.findFirst({
+    where: { recurringExpenseId, date: { gte: startDate, lte: endDate }, deletedAt: null },
+    select: { id: true },
+  });
+}
+
 /**
  * 정기 지출 생성
  */
@@ -126,12 +136,16 @@ export async function updateRecurringExpense(
     if (input.description !== undefined) updateData.description = input.description;
     if (input.categoryId !== undefined) updateData.categoryId = input.categoryId || null;
     if (input.isActive !== undefined) updateData.isActive = input.isActive;
-    if (input.dayOfMonth !== undefined) {
-      updateData.dayOfMonth = input.dayOfMonth;
-      updateData.nextDueDate = calculateNextDueDate(input.dayOfMonth);
-    } else if (input.isActive === true && !existing.isActive) {
-      // 멈춰 있던 동안 지난 결제일이 남아 있으면 재개하자마자 자동 처리가 지출을 만들어 버린다 — 다음 결제일부터 다시 시작
-      updateData.nextDueDate = calculateNextDueDate(existing.dayOfMonth);
+    if (input.dayOfMonth !== undefined) updateData.dayOfMonth = input.dayOfMonth;
+    const dayChanged = input.dayOfMonth !== undefined && input.dayOfMonth !== existing.dayOfMonth;
+    // 멈춰 있던 동안 지난 결제일이 남아 있으면 재개하자마자 자동 처리가 지출을 만들어 버린다 — 다음 결제일부터 다시 시작
+    const resumed = input.isActive === true && !existing.isActive;
+    if (dayChanged || resumed) {
+      const day = input.dayOfMonth ?? existing.dayOfMonth;
+      const next = calculateNextDueDate(day);
+      // 이번 달 몫이 이미 나갔으면 다음 달부터. 안 그러면 '남은 고정비'에 같은 달 것이 한 번 더 잡힌다
+      const processed = await findProcessedInMonth(tx, id, next);
+      updateData.nextDueDate = processed ? advanceNextDueDate(next, day) : next;
     }
 
     return tx.recurringExpense.update({
@@ -178,10 +192,8 @@ export async function getRecurringExpenses(userId: string) {
 
   const kstOffset = 9 * 60 * 60 * 1000;
   const kstNow = new Date(Date.now() + kstOffset);
-  const year = kstNow.getUTCFullYear();
-  const month = kstNow.getUTCMonth();
-  const monthStart = new Date(Date.UTC(year, month, 1));
-  const monthEnd = new Date(Date.UTC(year, month + 1, 0, 23, 59, 59, 999));
+  // UTC로 자르면 1일 0~9시(KST)로 적힌 내역이 지난달로 밀린다
+  const { startDate: monthStart, endDate: monthEnd } = getMonthRangeKST(kstNow.getUTCFullYear(), kstNow.getUTCMonth() + 1);
 
   const processedTxs = await prisma.transaction.findMany({
     where: {
@@ -271,12 +283,13 @@ export async function getRecurringSummary(userId: string) {
   const kstNow = new Date(Date.now() + kstOffset);
   const year = kstNow.getUTCFullYear();
   const month = kstNow.getUTCMonth(); // 0-based
-  const monthStart = new Date(Date.UTC(year, month, 1));
+  const { startDate: monthStart, endDate: monthEndKST } = getMonthRangeKST(year, month + 1);
+  // nextDueDate(@db.Date)와 견줄 이번 달 말일
   const monthEnd = new Date(Date.UTC(year, month + 1, 0));
 
   const [balance, remainingExpenses, allActiveExpenses, processedCount] = await Promise.all([
     // 홈 '잔액' 카드와 같은 값(이번 달 말 기준, 생활 계좌 맞추기 반영)
-    getCashBalanceAt(userId, getMonthRangeKST(year, month + 1).endDate),
+    getCashBalanceAt(userId, monthEndKST),
     // 이번 달 남은 정기 지출. 처리되면 nextDueDate가 다음 달로 넘어가므로,
     // 오늘이 결제일인데 아직 처리 전인 것(과 밀린 것)도 '남은 지출'이다.
     prisma.recurringExpense.findMany({
@@ -298,7 +311,7 @@ export async function getRecurringSummary(userId: string) {
       where: {
         userId,
         recurringExpenseId: { not: null },
-        date: { gte: monthStart, lte: monthEnd },
+        date: { gte: monthStart, lte: monthEndKST },
         deletedAt: null,
       },
     }),
@@ -362,6 +375,9 @@ export async function getUpcomingAlerts(userId: string) {
   });
 }
 
+/** 자동 처리가 밀렸을 때 거슬러 올라가 기록할 한도. 요금제가 끊겼다 돌아온 회원에게 몇 달 치가 쏟아지지 않게 한다 */
+const CATCH_UP_MS = 31 * 24 * 60 * 60 * 1000;
+
 /**
  * Cron: 만기된 정기 지출 처리
  */
@@ -389,47 +405,27 @@ export async function processRecurringExpenses() {
 
   for (const expense of eligibleExpenses) {
     try {
-      // 멱등성 체크: 이번 월에 이미 이 recurringExpenseId로 생성된 거래가 있는지
-      const kstOffset = 9 * 60 * 60 * 1000;
-      const kstNow = new Date(Date.now() + kstOffset);
-      const year = kstNow.getUTCFullYear();
-      const month = kstNow.getUTCMonth();
-      const monthStart = new Date(Date.UTC(year, month, 1));
-      const monthEnd = new Date(Date.UTC(year, month + 1, 0, 23, 59, 59, 999));
+      // 결제일 기준으로 처리한다. 크론이 하루 늦게 돌아 달이 넘어가도(30일 → 1일) 그 달 몫으로 남기고,
+      // 다음 달 몫은 '이미 처리됨'으로 건너뛰지 않게 된다.
+      let due = expense.nextDueDate;
+      while (today.getTime() - due.getTime() > CATCH_UP_MS) due = advanceNextDueDate(due, expense.dayOfMonth);
 
-      const existing = await prisma.transaction.findFirst({
-        where: {
+      // 멱등성: 결제일이 속한 달에 이미 이 고정비로 만든 거래가 있으면 날짜만 넘긴다
+      if (due.getTime() <= today.getTime() && !(await findProcessedInMonth(prisma, expense.id, due))) {
+        await createTransaction({
+          userId: expense.userId,
+          type: expense.type,
+          amount: expense.amount,
+          description: expense.description,
+          categoryId: expense.categoryId,
           recurringExpenseId: expense.id,
-          date: { gte: monthStart, lte: monthEnd },
-          deletedAt: null,
-        },
-      });
-
-      if (existing) {
-        // 이미 처리됨 — nextDueDate만 이동
-        await prisma.recurringExpense.update({
-          where: { id: expense.id },
-          data: { nextDueDate: advanceNextDueDate(expense.nextDueDate, expense.dayOfMonth) },
+          date: due,
         });
-        processed++;
-        continue;
       }
 
-      // 거래 생성
-      await createTransaction({
-        userId: expense.userId,
-        type: expense.type,
-        amount: expense.amount,
-        description: expense.description,
-        categoryId: expense.categoryId,
-        recurringExpenseId: expense.id,
-        date: today,
-      });
-
-      // nextDueDate 이동
       await prisma.recurringExpense.update({
         where: { id: expense.id },
-        data: { nextDueDate: advanceNextDueDate(expense.nextDueDate, expense.dayOfMonth) },
+        data: { nextDueDate: due.getTime() <= today.getTime() ? advanceNextDueDate(due, expense.dayOfMonth) : due },
       });
 
       processed++;

@@ -169,9 +169,34 @@ export async function createCategory(input: CreateCategoryInput) {
 }
 
 /**
+ * 지운 카테고리가 쥔 이름을 비켜 준다. (userId, name, type) 유니크 때문에 지운 이름으로 바꾸면 저장이 실패했다.
+ * 지운 카테고리도 예전 내역에 이름이 보이므로 행은 남기고 '식비 (삭제됨)'처럼 옮긴다.
+ */
+async function releaseDeletedCategoryName(userId: string, name: string, type: TransactionType) {
+  const deleted = await findSoftDeletedCategory(userId, name, type);
+  if (!deleted) return;
+  const base = `${name.slice(0, 170)} (삭제됨`;
+  const taken = await prisma.category.count({ where: { userId, type, name: { startsWith: base } } });
+  await prisma.category.update({
+    where: { id: deleted.id },
+    data: { name: taken === 0 ? `${base})` : `${base} ${taken + 1})` },
+  });
+}
+
+/**
  * 카테고리 수정
  */
-export async function updateCategory(id: string, input: UpdateCategoryInput) {
+export async function updateCategory(
+  id: string,
+  input: UpdateCategoryInput,
+  existing?: { userId: string; name: string; type: TransactionType }
+) {
+  const name = input.name ?? existing?.name;
+  const type = input.type ?? existing?.type;
+  if (existing && name && type && (name !== existing.name || type !== existing.type)) {
+    await releaseDeletedCategoryName(existing.userId, name, type);
+  }
+
   const updateData: Prisma.CategoryUpdateInput = {};
 
   if (input.name !== undefined) updateData.name = input.name;

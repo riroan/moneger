@@ -36,9 +36,10 @@ export const PATCH = authenticatedHandlerWithParams<{ id: string }>('update tran
     if (amountError) return amountError;
   }
 
-  // 카테고리 검증
-  if (categoryId !== undefined && categoryId !== null) {
-    const targetType = type || existingTransaction.type;
+  // 카테고리 검증. 지운 카테고리의 내역도 금액·내용은 고칠 수 있게, 그대로 둔 카테고리는 다시 묻지 않는다
+  const targetType = type || existingTransaction.type;
+  const categoryKept = categoryId === existingTransaction.categoryId && targetType === existingTransaction.type;
+  if (categoryId && !categoryKept) {
     const category = await validateCategory(categoryId, userId, targetType);
     if (!category) {
       return errorResponse('Invalid category or category type mismatch', 400);

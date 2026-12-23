@@ -1,4 +1,4 @@
-import { successResponse, errorResponse } from '@/lib/api-utils';
+import { successResponse, errorResponse, isErrorResponse, parseRequiredText } from '@/lib/api-utils';
 import { authenticatedHandler } from '@/lib/auth-handler';
 import { requireFeature } from '@/lib/entitlements-server';
 import { getGroupsWithSummary, createGroup, findDuplicateGroup } from '@/lib/services/group.service';
@@ -15,20 +15,20 @@ export const GET = authenticatedHandler('fetch groups', async (request, { userId
 // POST /api/groups - 그룹 생성
 export const POST = authenticatedHandler('create group', async (request, { userId }) => {
   const body = await request.json();
-  const { name, description, icon, color } = body;
+  const { description, icon, color } = body;
 
   const featureError = await requireFeature(userId, 'GROUPS');
   if (featureError) return featureError;
 
-  if (!name || !name.trim()) {
-    return errorResponse('그룹 이름을 입력해주세요', 400);
-  }
+  const name = parseRequiredText(body.name, '그룹 이름을');
+  if (isErrorResponse(name)) return name;
+  if (typeof description === 'string' && description.length > 191) return errorResponse('설명이 너무 깁니다', 400);
 
-  const duplicate = await findDuplicateGroup(userId, name.trim());
+  const duplicate = await findDuplicateGroup(userId, name);
   if (duplicate) {
     return errorResponse('이미 존재하는 그룹 이름입니다', 409);
   }
 
-  const group = await createGroup(userId, { name: name.trim(), description, icon, color });
+  const group = await createGroup(userId, { name, description, icon, color });
   return successResponse(group, 201);
 });

@@ -3,9 +3,11 @@ import {
   successResponse,
   successResponseWithMessage,
   errorResponse,
+  isNonNegativeAmount,
 } from '@/lib/api-utils';
 import { authenticatedHandler } from '@/lib/auth-handler';
 import { getMonthRangeKST } from '@/lib/date-utils';
+import { findCategory } from '@/lib/services/category.service';
 
 // GET /api/budgets - 예산 목록 조회
 export const GET = authenticatedHandler('fetch budgets', async (request, { userId }) => {
@@ -63,11 +65,12 @@ export const GET = authenticatedHandler('fetch budgets', async (request, { userI
 // POST /api/budgets - 예산 생성/업데이트
 export const POST = authenticatedHandler('save budget', async (request, { userId }) => {
   const body = await request.json();
-  const { categoryId, amount, year, month, scope } = body;
+  const { categoryId, year, month, scope } = body;
 
-  if (amount === undefined || amount < 0) {
+  if (!isNonNegativeAmount(body.amount)) {
     return errorResponse('amount must be 0 or greater', 400);
   }
+  const amount = Number(body.amount);
 
   if (scope === 'default') {
     const user = await prisma.user.update({
@@ -88,6 +91,9 @@ export const POST = authenticatedHandler('save budget', async (request, { userId
 
   const monthDate = new Date(year, month - 1, 1);
   const budgetCategoryId = categoryId ?? null;
+  if (budgetCategoryId !== null && !(await findCategory(budgetCategoryId, userId))) {
+    return errorResponse('Category not found', 404);
+  }
 
   const existingBudget = await prisma.budget.findFirst({
     where: {

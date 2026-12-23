@@ -1,6 +1,9 @@
 import {
   successResponseWithMessage,
   errorResponse,
+  isErrorResponse,
+  isNonNegativeAmount,
+  parseRequiredText,
   validateTransactionType,
 } from '@/lib/api-utils';
 import { authenticatedHandlerWithParams } from '@/lib/auth-handler';
@@ -14,7 +17,7 @@ import {
 // PATCH /api/categories/[id] - 카테고리 수정
 export const PATCH = authenticatedHandlerWithParams<{ id: string }>('update category', async (request, { id }, { userId }) => {
   const body = await request.json();
-  const { name, type, color, icon, defaultBudget } = body;
+  const { type, color, icon, defaultBudget } = body;
 
   // 카테고리 존재 여부 확인
   const existingCategory = await findCategory(id, userId);
@@ -28,6 +31,10 @@ export const PATCH = authenticatedHandlerWithParams<{ id: string }>('update cate
     if (typeError) return typeError;
   }
 
+  const name = body.name === undefined ? undefined : parseRequiredText(body.name, '카테고리 이름을');
+  if (isErrorResponse(name)) return name;
+  if (defaultBudget != null && !isNonNegativeAmount(defaultBudget)) return errorResponse('예산 금액을 확인해주세요', 400);
+
   // 이름 또는 타입이 변경되는 경우 중복 확인
   if (name || type) {
     const checkName = name || existingCategory.name;
@@ -39,7 +46,7 @@ export const PATCH = authenticatedHandlerWithParams<{ id: string }>('update cate
   }
 
   // 카테고리 업데이트
-  const updatedCategory = await updateCategory(id, { name, type, color, icon, defaultBudget });
+  const updatedCategory = await updateCategory(id, { name, type, color, icon, defaultBudget }, existingCategory);
 
   return successResponseWithMessage(updatedCategory, 'Category updated successfully');
 });

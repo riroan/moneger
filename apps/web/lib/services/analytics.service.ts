@@ -1,5 +1,8 @@
 import { prisma } from '@/lib/prisma';
-import { getKSTDateParts, getMonthRangeKST } from '@/lib/date-utils';
+import { getKSTDateParts, getMonthRangeKST, toKST } from '@/lib/date-utils';
+
+/** 카테고리 없이 만든 고정비 등. 상위 카테고리 선으로 그리지 않고 '기타'에 더한다 */
+const UNCATEGORIZED = 'uncategorized';
 
 export interface MonthlyAnalytics {
   year: number;
@@ -103,7 +106,8 @@ export async function getAnalytics(userId: string, months: number): Promise<Anal
     const bucket = bucketOf(tx.date);
     if (!bucket) continue;
     bucket.expense += tx.amount;
-    if (tx.categoryId) bucket.byCategory.set(tx.categoryId, (bucket.byCategory.get(tx.categoryId) ?? 0) + tx.amount);
+    const key = tx.categoryId ?? UNCATEGORIZED;
+    bucket.byCategory.set(key, (bucket.byCategory.get(key) ?? 0) + tx.amount);
   }
   for (const tx of incomeAndSavings) {
     const bucket = bucketOf(tx.date);
@@ -144,6 +148,7 @@ export async function getAnalytics(userId: string, months: number): Promise<Anal
   });
 
   const top5Ids = [...totalByCategory.entries()]
+    .filter(([id]) => id !== UNCATEGORIZED)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 5)
     .map(([id]) => id);
@@ -160,14 +165,14 @@ export async function getAnalytics(userId: string, months: number): Promise<Anal
     const label = `${year}년 ${month}월`;
     const rowMap = categoryRows[i];
     const entry: Record<string, number | string> = { label };
-    top5Ids.forEach((id) => {
-      const cat = orderedCategories.find((c) => c.id === id);
-      if (cat) entry[cat.name] = rowMap.get(id) ?? 0;
+    // 이름이 아니라 id로 담는다 — '기타'라는 카테고리가 있으면 나머지 합계가 그 값을 덮어썼다
+    orderedCategories.forEach((cat) => {
+      entry[cat.id] = rowMap.get(cat.id) ?? 0;
     });
     const othersTotal = [...rowMap.entries()]
       .filter(([id]) => !top5Ids.includes(id))
       .reduce((sum, [, v]) => sum + v, 0);
-    if (othersTotal > 0) entry['기타'] = othersTotal;
+    if (othersTotal > 0) entry.others = othersTotal;
     return entry;
   });
 
@@ -175,7 +180,8 @@ export async function getAnalytics(userId: string, months: number): Promise<Anal
   const DOW_LABELS = ['일', '월', '화', '수', '목', '금', '토'];
   const dowSums = new Array(7).fill(0);
   allExpenses.forEach((tx) => {
-    const dow = new Date(tx.date).getDay();
+    // 서버 시간대(UTC)로 요일을 보면 오전 9시 전에 쓴 돈이 전날로 잡힌다
+    const dow = toKST(tx.date).getUTCDay();
     dowSums[dow] += tx.amount;
   });
   // 일~토 순으로 정렬

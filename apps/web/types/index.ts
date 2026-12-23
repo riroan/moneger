@@ -71,6 +71,7 @@ export interface CategorySummary {
   id: string;
   name: string;
   icon: string | null;
+  color: string | null;
   total: number;
   count: number;
   budget?: number;

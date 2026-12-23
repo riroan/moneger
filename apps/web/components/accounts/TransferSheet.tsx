@@ -32,9 +32,9 @@ export default function TransferSheet({ accounts, defaultToId, onClose, onSaved 
   const label = (a: Account) => `${a.name}${a.isLiving ? ' (생활)' : ''} · ${formatCurrency(a.balance)}`;
 
   const save = async () => {
-    if (!fromId || !toId) return setError('계좌를 골라 주세요');
-    if (fromId === toId) return setError('서로 다른 계좌를 골라 주세요');
-    if (!(Number(amount) > 0)) return setError('금액을 입력해 주세요');
+    if (!fromId || !toId) return setError('계좌를 골라주세요');
+    if (fromId === toId) return setError('서로 다른 계좌를 골라주세요');
+    if (!(Number(amount) > 0)) return setError('금액을 입력해주세요');
     setIsSaving(true);
     setError('');
     try {

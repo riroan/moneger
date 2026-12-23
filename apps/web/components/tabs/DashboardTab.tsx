@@ -100,7 +100,8 @@ export default function DashboardTab({
         return {
           ...cat,
           amount: cat.total,
-          color: fullCategory?.color || null,
+          // 지운 카테고리는 목록에 없다 — 서버가 준 색을 쓴다
+          color: fullCategory?.color ?? cat.color ?? null,
         };
       }),
     [summary?.categories, categories]

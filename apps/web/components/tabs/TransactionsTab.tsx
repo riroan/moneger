@@ -8,6 +8,7 @@ import TransactionsToolbar, { type ActiveFilter } from '@/components/transaction
 import TransactionList from '@/components/transactions/TransactionList';
 import { LoadError, Skeleton } from '@/components/common';
 import { useApi } from '@/lib/client/api';
+import { UNCATEGORIZED_ID } from '@/lib/constants';
 import { MdReceipt } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import type { TransactionWithCategory } from '@/types';
@@ -145,7 +146,7 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
       : []),
     ...filterCategories.map((id) => ({
       key: id,
-      label: categories.find((c) => c.id === id)?.name ?? '카테고리',
+      label: id === UNCATEGORIZED_ID ? '미분류' : categories.find((c) => c.id === id)?.name ?? '카테고리',
       onRemove: () => setFilterCategories(filterCategories.filter((c) => c !== id)),
     })),
     ...(amountRange ? [{ key: 'amount', label: '금액 범위', onRemove: () => setAmountRange(null) }] : []),

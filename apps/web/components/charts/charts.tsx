@@ -24,6 +24,7 @@ import {
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import type { AnalyticsResult } from '@/lib/services/analytics.service';
 import { formatNumber } from '@/utils/formatters';
+import { othersLabel } from './others-label';
 
 // DESIGN.md accent tokens — CSS 변수라 라이트 모드 재정의를 함께 받는다
 const COLOR_MINT = 'var(--accent-mint)';
@@ -175,15 +176,16 @@ export function CategoryTrendsChart({ trends, isMobile }: { trends: AnalyticsRes
           <Line {...DRAW}
             key={cat.id}
             type="monotone"
-            dataKey={cat.name}
+            dataKey={cat.id}
+            name={cat.name}
             stroke={cat.color ?? CATEGORY_FALLBACK_COLORS[i % CATEGORY_FALLBACK_COLORS.length]}
             strokeWidth={2}
             dot={{ r: 3, fill: cat.color ?? CATEGORY_FALLBACK_COLORS[i % CATEGORY_FALLBACK_COLORS.length] }}
             activeDot={{ r: 4 }}
           />
         ))}
-        {trends.data.some((d) => '기타' in d) && (
-          <Line {...DRAW} type="monotone" dataKey="기타" stroke="var(--text-muted)" strokeWidth={1.5} strokeDasharray="4 3" dot={{ r: 2 }} />
+        {trends.data.some((d) => 'others' in d) && (
+          <Line {...DRAW} type="monotone" dataKey="others" name={othersLabel(trends)} stroke="var(--text-muted)" strokeWidth={1.5} strokeDasharray="4 3" dot={{ r: 2 }} />
         )}
       </ComposedChart>
     </ResponsiveContainer>

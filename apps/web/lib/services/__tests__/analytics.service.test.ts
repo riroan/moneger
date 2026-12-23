@@ -103,5 +103,25 @@ describe('analytics.service', () => {
 
       expect(result.months.map(({ month, expense }) => [month, expense])).toEqual([[2, 1000], [3, 2000]]);
     });
+
+    it("요일은 한국 시간으로 세고, '기타' 카테고리와 나머지 합계를 섞지 않는다", async () => {
+      const cats = ['기타', '식비', '교통', '쇼핑', '의료', '통신'].map((name, i) => ({ id: `c${i}`, name, color: null }));
+      byQuery(
+        [
+          // 3월 4일(월) 08:30 KST = 3월 3일(일) 23:30 UTC
+          ...cats.map((c, i) => ({ id: c.id, amount: 600 - i * 100, description: 'x', date: new Date('2024-03-03T23:30:00Z'), categoryId: c.id, category: c })),
+          { id: 'n', amount: 50, description: '고정비', date: new Date('2024-03-03T23:30:00Z'), categoryId: null, category: null },
+        ],
+        []
+      );
+      (prisma.savingsGoal.findFirst as jest.Mock).mockResolvedValueOnce(null);
+      (prisma.category.findMany as jest.Mock).mockResolvedValueOnce(cats.slice(0, 5));
+
+      const result = await getAnalytics('user-1', 1);
+
+      expect(result.dowPattern.find((d) => d.day === '월')!.amount).toBe(2150);
+      expect(result.dowPattern.find((d) => d.day === '일')!.amount).toBe(0);
+      expect(result.categoryTrends.data[0]).toEqual({ label: '2024년 3월', c0: 600, c1: 500, c2: 400, c3: 300, c4: 200, others: 150 });
+    });
   });
 });

@@ -34,6 +34,9 @@ export const WISHLIST_LIMITS = {
 } as const;
 
 // 카테고리
+/** 카테고리 없는 거래(고정비 등)를 가리키는 자리 id. 홈 카테고리별 지출과 내역 필터가 같이 쓴다 */
+export const UNCATEGORIZED_ID = 'none';
+
 export const CATEGORY_LIMITS = {
   MAX_PER_TYPE: 30,
 } as const;
@@ -94,7 +97,7 @@ export const CARD_COLORS = {
 // 기본 카테고리 설정
 export const DEFAULT_CATEGORY = {
   color: '#6366F1',
-  icon: '💰',
+  icon: 'money', // ICON_MAP ID — 이모지를 넣으면 화면에서 '$'로 보인다
 } as const;
 
 // API 응답 메시지

@@ -2,11 +2,14 @@ import {
   successResponse,
   successResponseWithMessage,
   errorResponse,
+  isErrorResponse,
+  parseRequiredText,
   validateAmount,
 } from '@/lib/api-utils';
 import { authenticatedHandler } from '@/lib/auth-handler';
 import { requireFeature } from '@/lib/entitlements-server';
 import { RECURRING_EXPENSE_LIMITS } from '@/lib/constants';
+import { findCategory } from '@/lib/services/category.service';
 import {
   createRecurringExpense,
   getRecurringExpenses,
@@ -24,7 +27,7 @@ export const GET = authenticatedHandler('fetch recurring expenses', async (reque
 // POST /api/recurring - 정기 지출 등록
 export const POST = authenticatedHandler('create recurring expense', async (request, { userId }) => {
   const body = await request.json();
-  const { amount, description, type, categoryId, dayOfMonth } = body;
+  const { amount, type, categoryId, dayOfMonth } = body;
 
   const featureError = await requireFeature(userId, 'RECURRING');
   if (featureError) return featureError;
@@ -32,8 +35,12 @@ export const POST = authenticatedHandler('create recurring expense', async (requ
   const amountError = validateAmount(amount);
   if (amountError) return amountError;
 
-  if (!description || typeof description !== 'string') {
-    return errorResponse('description is required', 400);
+  const description = parseRequiredText(body.description, '설명을');
+  if (isErrorResponse(description)) return description;
+
+  // 남의 카테고리 id로 연결하지 못하게 소유 확인
+  if (categoryId && !(await findCategory(categoryId, userId))) {
+    return errorResponse('Invalid category', 400);
   }
 
   if (!dayOfMonth || dayOfMonth < 1 || dayOfMonth > 31) {

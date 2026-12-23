@@ -1,4 +1,4 @@
-import { successResponse, errorResponse } from '@/lib/api-utils';
+import { successResponse, errorResponse, isErrorResponse, isNonNegativeAmount, parseRequiredText } from '@/lib/api-utils';
 import { authenticatedHandlerWithParams } from '@/lib/auth-handler';
 import { requireFeature } from '@/lib/entitlements-server';
 import {
@@ -12,7 +12,7 @@ import {
 // PUT /api/savings/[id] - 저축 목표 수정 (+ 증권 계좌 연결)
 export const PUT = authenticatedHandlerWithParams<{ id: string }>('update savings goal', async (request, { id }, { userId }) => {
   const body = await request.json();
-  const { name, icon, targetAmount, targetYear, targetMonth, isPrimary, brokerageAccountIds } = body;
+  const { icon, targetAmount, targetYear, targetMonth, isPrimary, brokerageAccountIds } = body;
 
   const featureError = await requireFeature(userId, 'SAVINGS');
   if (featureError) return featureError;
@@ -20,6 +20,12 @@ export const PUT = authenticatedHandlerWithParams<{ id: string }>('update saving
   const existingGoal = await findSavingsGoal(id, userId);
   if (!existingGoal) {
     return errorResponse('Savings goal not found', 404);
+  }
+
+  const name = body.name === undefined ? undefined : parseRequiredText(body.name, '목표 이름을', 100);
+  if (isErrorResponse(name)) return name;
+  if (targetAmount !== undefined && (!isNonNegativeAmount(targetAmount) || Number(targetAmount) === 0)) {
+    return errorResponse('금액을 확인해주세요', 400);
   }
 
   // 증권 계좌 연결 변경이 포함된 경우: 소유권 검증 후 적용. 실패 시 목표 수정도 막는다.

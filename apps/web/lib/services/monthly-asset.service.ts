@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { getKSTDateParts, getMonthRangeKST } from '@/lib/date-utils';
+import { UNCATEGORIZED_ID } from '@/lib/constants';
 import { accountName } from '@/lib/utils/account-name';
 import { calculateEffectiveMonthlyBudget } from './budget-calculation';
 import { getLoanBalanceAt } from './loan.service';
@@ -948,8 +949,9 @@ async function getCurrentMonthReportDetail(
       },
     }),
     prisma.category.findMany({
-      where: { userId, deletedAt: null, type: 'EXPENSE' },
-      select: { id: true, name: true, color: true, defaultBudget: true },
+      // 지운 카테고리도 이름이 필요하다 — 빼면 그 지출이 카테고리별 목록에서 사라져 합계가 총 지출보다 적었다
+      where: { userId, type: 'EXPENSE' },
+      select: { id: true, name: true, color: true, defaultBudget: true, deletedAt: true },
     }),
     prisma.transaction.groupBy({
       by: ['categoryId'],
@@ -959,7 +961,6 @@ async function getCurrentMonthReportDetail(
         date: { gte: startDate, lte: endDate },
         type: 'EXPENSE',
         savingsGoalId: null,
-        categoryId: { not: null },
       },
       _sum: { amount: true },
     }),
@@ -1010,7 +1011,7 @@ async function getCurrentMonthReportDetail(
 
   const categoryMap = new Map(categories.map((category) => [category.id, category]));
   const budgetByCategory = new Map(budgets.map((budget) => [budget.categoryId, budget.amount]));
-  const totalBudget = calculateEffectiveMonthlyBudget(categories, budgets, userBudgetSetting?.defaultExpenseBudget);
+  const totalBudget = calculateEffectiveMonthlyBudget(categories.filter((c) => !c.deletedAt), budgets, userBudgetSetting?.defaultExpenseBudget);
   const dailyExpenses = buildDailyExpenses(year, month, dailyExpenseAmounts, totalBudget, fixedExpenseByDay);
   const depositByGoal = new Map(
     savingsDepositRows
@@ -1046,11 +1047,13 @@ async function getCurrentMonthReportDetail(
 
   const expenseCategories = expenseRows
     .map((row) => {
-      const categoryId = row.categoryId!;
-      const category = categoryMap.get(categoryId);
+      const categoryId = row.categoryId ?? UNCATEGORIZED_ID;
+      const category = row.categoryId === null
+        ? { name: '미분류', color: null, defaultBudget: null, deletedAt: null }
+        : categoryMap.get(row.categoryId);
       if (!category) return null;
       const amount = roundWon(row._sum.amount ?? 0);
-      const budget = budgetByCategory.get(categoryId) ?? category.defaultBudget ?? null;
+      const budget = category.deletedAt ? null : budgetByCategory.get(categoryId) ?? category.defaultBudget ?? null;
       return {
         categoryId,
         name: category.name,

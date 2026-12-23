@@ -103,6 +103,24 @@ export function validateAmount(amount: number | null | undefined): NextResponse 
 }
 
 /**
+ * 이름·설명처럼 꼭 있어야 하는 글자 검증. 앞뒤 공백을 뗀 값을 돌려준다.
+ * 열 너비(191)를 넘기면 DB 오류로 500이 나므로 여기서 이유를 알려 준다.
+ */
+export function parseRequiredText(value: unknown, label: string, max = 191): string | NextResponse {
+  const text = typeof value === 'string' ? value.trim() : '';
+  if (!text) return errorResponse(`${label} 입력해주세요`, 400);
+  if (text.length > max) return errorResponse(`${label} ${max}자까지 입력할 수 있습니다`, 400);
+  return text;
+}
+
+/** 예산처럼 0도 되는 금액인지 (글자로 온 숫자도 허용) */
+export function isNonNegativeAmount(value: unknown): boolean {
+  if (typeof value !== 'number' && (typeof value !== 'string' || value.trim() === '')) return false;
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0;
+}
+
+/**
  * year, month 쿼리 파라미터 파싱 및 검증
  */
 export function parseYearMonth(searchParams: URLSearchParams): { year: number; month: number } | NextResponse {

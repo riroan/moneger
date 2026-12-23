@@ -24,12 +24,21 @@ export async function findDuplicateGroup(userId: string, name: string, excludeId
 }
 
 /**
+ * 지운 그룹이 쥐고 있는 이름을 놓아준다. (userId, name) 유니크 때문에 지운 이름을 다시 쓰면 저장이 실패했다.
+ * 그룹을 지울 때 내역 연결은 이미 풀었으므로 남은 행에는 아무것도 딸려 있지 않다.
+ */
+function releaseDeletedGroupName(userId: string, name: string) {
+  return prisma.transactionGroup.deleteMany({ where: { userId, name, deletedAt: { not: null } } });
+}
+
+/**
  * 그룹 생성
  */
 export async function createGroup(
   userId: string,
   data: { name: string; description?: string; icon?: string; color?: string }
 ) {
+  await releaseDeletedGroupName(userId, data.name);
   return prisma.transactionGroup.create({
     data: {
       userId,
@@ -46,8 +55,10 @@ export async function createGroup(
  */
 export async function updateGroup(
   id: string,
+  userId: string,
   data: { name?: string; description?: string; icon?: string; color?: string }
 ) {
+  if (data.name) await releaseDeletedGroupName(userId, data.name);
   return prisma.transactionGroup.update({
     where: { id },
     data,

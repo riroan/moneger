@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { UNCATEGORIZED_ID } from '@/lib/constants';
 import { CATEGORY_WITH_BUDGET_SELECT } from '@/lib/prisma-selects';
 import { getMonthRangeKST, getLastNDaysRange, getDateKey } from '@/lib/date-utils';
 import { calculateEffectiveMonthlyBudget } from './budget-calculation';
@@ -57,15 +58,15 @@ export async function getMonthlyStats(userId: string, year: number, month: numbe
         date: { gte: startDate, lte: endDate },
         type: 'EXPENSE',
         savingsGoalId: null,
-        categoryId: { not: null },
       },
       _sum: { amount: true },
       _count: true,
     }),
     // 카테고리 정보 (한 번만 조회)
     prisma.category.findMany({
-      where: { userId, deletedAt: null, type: 'EXPENSE' },
-      select: CATEGORY_WITH_BUDGET_SELECT,
+      // 지운 카테고리도 이름이 필요하다. 예산 합계에서는 아래에서 뺀다
+      where: { userId, type: 'EXPENSE' },
+      select: { ...CATEGORY_WITH_BUDGET_SELECT, deletedAt: true },
     }),
     prisma.budget.findMany({
       where: {
@@ -91,10 +92,12 @@ export async function getMonthlyStats(userId: string, year: number, month: numbe
   // 카테고리별 지출 통계 생성
   const categoryBreakdown: CategoryStat[] = categoryGrouped
     .map((group) => {
-      const cat = categoryMap.get(group.categoryId!);
+      const cat = group.categoryId === null
+        ? { name: '미분류', color: null, icon: null }
+        : categoryMap.get(group.categoryId);
       if (!cat) return null;
       return {
-        categoryId: group.categoryId!,
+        categoryId: group.categoryId ?? UNCATEGORIZED_ID,
         categoryName: cat.name,
         color: cat.color,
         icon: cat.icon,
@@ -105,7 +108,7 @@ export async function getMonthlyStats(userId: string, year: number, month: numbe
     .filter((item): item is CategoryStat => item !== null)
     .sort((a, b) => b.total - a.total);
 
-  const budgetAmount = calculateEffectiveMonthlyBudget(categories, budgets, userBudgetSetting?.defaultExpenseBudget);
+  const budgetAmount = calculateEffectiveMonthlyBudget(categories.filter((c) => !c.deletedAt), budgets, userBudgetSetting?.defaultExpenseBudget);
   const budgetUsed = totalExpense;
   const budgetRemaining = Math.max(0, budgetAmount - budgetUsed);
   const budgetUsagePercent = budgetAmount > 0

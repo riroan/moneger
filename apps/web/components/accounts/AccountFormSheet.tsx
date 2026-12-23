@@ -33,8 +33,8 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
   const [error, setError] = useState('');
 
   const save = async () => {
-    if (!name.trim()) return setError('계좌 이름을 입력해 주세요');
-    if (!isEdit && balance === '') return setError('지금 잔액을 입력해 주세요');
+    if (!name.trim()) return setError('계좌 이름을 입력해주세요');
+    if (!isEdit && balance === '') return setError('지금 잔액을 입력해주세요');
     setIsSaving(true);
     setError('');
     try {

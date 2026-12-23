@@ -141,7 +141,7 @@ describe('category.service', () => {
         name: '새 카테고리',
         type: 'EXPENSE',
         color: '#6366F1',
-        icon: '💰',
+        icon: 'money',
         userId: 'user-1',
         defaultBudget: 100000,
       };
@@ -160,7 +160,7 @@ describe('category.service', () => {
           name: '새 카테고리',
           type: 'EXPENSE',
           color: '#6366F1',
-          icon: '💰',
+          icon: 'money',
           defaultBudget: 100000,
         },
       });
@@ -212,7 +212,7 @@ describe('category.service', () => {
       expect(prisma.category.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           color: '#6366F1',
-          icon: '💰',
+          icon: 'money',
         }),
       });
     });

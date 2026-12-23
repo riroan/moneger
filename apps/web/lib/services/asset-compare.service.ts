@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { getMonthRangeKST } from '@/lib/date-utils';
 import { formatMonthKey, kstMonthEndUTC, kstMonthKey, ymFromMonthKey } from '@/lib/utils/asset-month';
+import { UNCATEGORIZED_ID } from '@/lib/constants';
 import { accountName } from '@/lib/utils/account-name';
 import {
   getComparableSnapshot,
@@ -261,7 +262,6 @@ async function categoryRanking(
         deletedAt: null,
         type,
         savingsGoalId: null,
-        categoryId: { not: null },
         date: { gte: startDate, lte: endDate },
       },
       _sum: { amount: true },
@@ -269,15 +269,17 @@ async function categoryRanking(
   };
 
   const [fromRows, toRows] = await Promise.all([monthlyTotals(fromYm), monthlyTotals(toYm)]);
-  const fromByKey = new Map(fromRows.map((row) => [row.categoryId!, won(row._sum.amount ?? 0)]));
-  const toByKey = new Map(toRows.map((row) => [row.categoryId!, won(row._sum.amount ?? 0)]));
+  const fromByKey = new Map(fromRows.map((row) => [row.categoryId ?? UNCATEGORIZED_ID, won(row._sum.amount ?? 0)]));
+  const toByKey = new Map(toRows.map((row) => [row.categoryId ?? UNCATEGORIZED_ID, won(row._sum.amount ?? 0)]));
   if (fromByKey.size === 0 && toByKey.size === 0) return [];
 
   const categories = await prisma.category.findMany({
     where: { id: { in: [...new Set([...fromByKey.keys(), ...toByKey.keys()])] } },
     select: { id: true, name: true },
   });
-  return flowRows(fromByKey, toByKey, new Map(categories.map((c) => [c.id, c.name])), '삭제된 카테고리');
+  const names = new Map(categories.map((c) => [c.id, c.name]));
+  names.set(UNCATEGORIZED_ID, '미분류');
+  return flowRows(fromByKey, toByKey, names, '삭제된 카테고리');
 }
 
 /** 저축 목표별 한 달치 이체액. getCashAt과 같은 기준(type 무관, savingsGoalId 있는 거래 전부). */

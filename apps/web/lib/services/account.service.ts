@@ -255,10 +255,10 @@ function cleanText(value: unknown, max: number): string | null {
 
 function validAmount(value: unknown, { allowNegative = false } = {}): number {
   // Number('')·Number(null)은 0이라 빈 값이 0원으로 저장되던 것을 막는다
-  if (typeof value === 'string' && value.trim() === '') throw new AccountError('금액을 확인해 주세요');
-  if (typeof value !== 'number' && typeof value !== 'string') throw new AccountError('금액을 확인해 주세요');
+  if (typeof value === 'string' && value.trim() === '') throw new AccountError('금액을 확인해주세요');
+  if (typeof value !== 'number' && typeof value !== 'string') throw new AccountError('금액을 확인해주세요');
   const n = typeof value === 'number' ? value : Number(value);
-  if (!Number.isFinite(n)) throw new AccountError('금액을 확인해 주세요');
+  if (!Number.isFinite(n)) throw new AccountError('금액을 확인해주세요');
   if (!allowNegative && n < 0) throw new AccountError('금액은 0 이상이어야 합니다');
   if (Math.abs(n) > ACCOUNT_LIMITS.MAX_AMOUNT) throw new AccountError('금액이 너무 큽니다');
   return Math.round(n);
@@ -278,9 +278,9 @@ export interface AccountInput {
  */
 export async function createAccount(userId: string, input: AccountInput, now = new Date()) {
   const name = cleanText(input.name, ACCOUNT_LIMITS.NAME_MAX);
-  if (!name) throw new AccountError('계좌 이름을 입력해 주세요');
+  if (!name) throw new AccountError('계좌 이름을 입력해주세요');
   const kind = ACCOUNT_KINDS.includes(input.kind as AccountKind) ? (input.kind as AccountKind) : null;
-  if (!kind) throw new AccountError('계좌 종류를 골라 주세요');
+  if (!kind) throw new AccountError('계좌 종류를 골라주세요');
   const isLiving = input.isLiving === true;
   const amount = validAmount(input.balance, { allowNegative: isLiving });
 
@@ -316,12 +316,12 @@ export async function updateAccount(userId: string, accountId: string, input: Ac
   const data: Prisma.AccountUpdateInput = {};
   if (input.name !== undefined) {
     const name = cleanText(input.name, ACCOUNT_LIMITS.NAME_MAX);
-    if (!name) throw new AccountError('계좌 이름을 입력해 주세요');
+    if (!name) throw new AccountError('계좌 이름을 입력해주세요');
     data.name = name;
   }
   if (input.institution !== undefined) data.institution = cleanText(input.institution, ACCOUNT_LIMITS.INSTITUTION_MAX);
   if (input.kind !== undefined) {
-    if (!ACCOUNT_KINDS.includes(input.kind as AccountKind)) throw new AccountError('계좌 종류를 골라 주세요');
+    if (!ACCOUNT_KINDS.includes(input.kind as AccountKind)) throw new AccountError('계좌 종류를 골라주세요');
     data.kind = input.kind as AccountKind;
   }
   return prisma.account.update({ where: { id: account.id }, data });
@@ -374,11 +374,11 @@ export interface TransferInput {
 
 export async function createTransfer(userId: string, input: TransferInput, now = new Date()) {
   if (typeof input.fromAccountId !== 'string' || typeof input.toAccountId !== 'string') {
-    throw new AccountError('보내는 계좌와 받는 계좌를 골라 주세요');
+    throw new AccountError('보내는 계좌와 받는 계좌를 골라주세요');
   }
-  if (input.fromAccountId === input.toAccountId) throw new AccountError('서로 다른 계좌를 골라 주세요');
+  if (input.fromAccountId === input.toAccountId) throw new AccountError('서로 다른 계좌를 골라주세요');
   const amount = validAmount(input.amount);
-  if (amount <= 0) throw new AccountError('0보다 큰 금액을 입력해 주세요');
+  if (amount <= 0) throw new AccountError('0보다 큰 금액을 입력해주세요');
   const [from, to] = await Promise.all([
     ownedAccount(userId, input.fromAccountId),
     ownedAccount(userId, input.toAccountId),
@@ -386,7 +386,7 @@ export async function createTransfer(userId: string, input: TransferInput, now =
   let date = now;
   if (typeof input.date === 'string' && input.date) {
     const parsed = new Date(input.date);
-    if (Number.isNaN(parsed.getTime())) throw new AccountError('날짜를 확인해 주세요');
+    if (Number.isNaN(parsed.getTime())) throw new AccountError('날짜를 확인해주세요');
     if (parsed > now) throw new AccountError('미래 날짜로는 이체를 기록할 수 없습니다');
     date = parsed;
   }
@@ -483,7 +483,7 @@ export async function linkGoalToAccount(userId: string, goalId: string, accountI
   if (!goal) throw new AccountError('저축 목표를 찾을 수 없습니다');
   if (accountId !== null) {
     const account = await ownedAccount(userId, accountId);
-    if (account.isLiving) throw new AccountError('생활 계좌에는 연결할 수 없습니다 — 예금·적금 같은 보관 계좌를 골라 주세요');
+    if (account.isLiving) throw new AccountError('생활 계좌에는 연결할 수 없습니다 — 예금·적금 같은 보관 계좌를 골라주세요');
   }
   return prisma.savingsGoal.update({ where: { id: goal.id }, data: { accountId } });
 }

@@ -240,7 +240,6 @@ describe('summary.service', () => {
           where: expect.objectContaining({
             type: 'EXPENSE',
             savingsGoalId: null,
-            categoryId: { not: null },
           }),
         })
       );
