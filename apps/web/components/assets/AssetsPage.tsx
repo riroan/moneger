@@ -869,7 +869,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           <div className="text-sm text-text-secondary">총 자산</div>
           <div
             className={`mt-1 tabular-nums font-bold leading-tight tracking-tight whitespace-nowrap text-text-primary sm:text-5xl ${
-              money(current.totalAssetKrw).length >= 13 ? 'text-3xl' : 'text-4xl'
+              money(current.totalAssetKrw).length >= 15 ? 'text-2xl' : money(current.totalAssetKrw).length >= 13 ? 'text-3xl' : 'text-4xl'
             }`}
           >
             {money(current.totalAssetKrw)}
@@ -1044,7 +1044,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           {monthlyStatusItems.map((item) => (
             <div key={item.key} className="max-md:grid max-md:grid-cols-[auto_1fr] max-md:items-baseline max-md:gap-x-3 max-md:py-3 md:rounded-xl md:border md:border-[var(--border)] md:bg-bg-primary md:px-4 md:py-4">
               <div className="text-sm font-medium text-text-secondary">{item.label}</div>
-              <div className={`tabular-nums whitespace-nowrap text-lg font-bold max-md:text-right md:mt-3 md:min-h-7 md:text-xl ${item.valueClass}`}>{item.value}</div>
+              <div className={`tabular-nums whitespace-nowrap font-bold max-md:text-right md:mt-3 md:min-h-7 md:text-xl ${item.value.length >= 15 ? 'text-sm min-[360px]:text-lg' : 'text-lg'} ${item.valueClass}`}>{item.value}</div>
               <div className="mt-1 [overflow-wrap:anywhere] text-xs text-text-muted max-md:col-span-2">{item.sub}</div>
             </div>
           ))}

@@ -219,7 +219,7 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
       />
 
       <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
-        <div className="mb-2 flex items-baseline justify-between gap-3 sm:mb-4">
+        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 sm:mb-4">
           <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2">
             <MdReceipt aria-hidden className="hidden sm:block text-xl text-accent-purple" />
             <span className="sm:hidden">합계</span>
@@ -228,7 +228,7 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
               <span className="text-sm text-text-muted font-normal">{totalCount.toLocaleString()}건</span>
             )}
           </h2>
-          <span className="whitespace-nowrap text-lg font-bold tabular-nums sm:hidden">
+          <span className="ml-auto whitespace-nowrap text-lg font-bold tabular-nums sm:hidden">
             {isFirstLoad ? <Skeleton className="h-6 w-28" /> : formatSignedCurrency(allTransactionsSummary.balance)}
           </span>
         </div>

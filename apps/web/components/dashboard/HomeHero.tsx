@@ -106,9 +106,12 @@ function HomeHero(props: HomeHeroProps) {
             >
               <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${row.dot}`} />
               <span className="text-sm text-text-secondary">{row.label}</span>
-              {!isLoading && <span className="text-xs text-text-muted">{row.count}건</span>}
+              {!isLoading && (
+                // 100억이 넘으면 좁은 화면에선 건수를 접는다 — 금액이 화살표를 카드 밖으로 밀어냈다
+                <span className={`text-xs text-text-muted ${row.amount >= 10_000_000_000 ? 'max-[359px]:hidden' : ''}`}>{row.count}건</span>
+              )}
               {isLoading && <Skeleton className="ml-auto h-4 w-24" />}
-              <span className={`${isLoading ? 'hidden' : 'ml-auto'} whitespace-nowrap text-base font-semibold tabular-nums ${row.amount === 0 ? 'text-text-muted' : row.tone}`}>
+              <span className={`${isLoading ? 'hidden' : 'ml-auto'} whitespace-nowrap font-semibold tabular-nums ${row.amount >= 10_000_000_000 ? 'text-sm' : 'text-base'} ${row.amount === 0 ? 'text-text-muted' : row.tone}`}>
                 {row.sign === 0 ? formatCurrency(row.amount) : formatSignedCurrency(row.sign * row.amount)}
               </span>
               <MdChevronRight aria-hidden className="-mr-1 shrink-0 text-lg text-text-muted" />
