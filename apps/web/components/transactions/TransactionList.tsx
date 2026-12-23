@@ -56,7 +56,12 @@ interface DayGroupProps {
 const DayGroup = memo(
   function DayGroup({ date, transactions, onTransactionClick }: DayGroupProps) {
     return (
-      <div>
+      // 화면 밖의 날은 브라우저가 배치를 건너뛴다 — 오래 내린 목록에서 시트를 열 때 전체를 다시 배치하느라 멈칫했다.
+      // 상자 밖은 잘리므로 초점 테두리 몫(4px)만큼 넓혀 둔다
+      <div
+        className="-m-1 p-1"
+        style={{ contentVisibility: 'auto', containIntrinsicSize: `auto ${2.5 + transactions.length * 4.25}rem` }}
+      >
         <div className="flex items-baseline justify-between gap-3 border-b border-[var(--border)] pb-2 text-xs">
           <h3 className="font-semibold text-text-secondary">{formatDateHeader(date)}</h3>
           <DayTotals transactions={transactions} />
