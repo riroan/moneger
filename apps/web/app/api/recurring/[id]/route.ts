@@ -3,6 +3,7 @@ import {
   errorResponse,
   isErrorResponse,
   parseRequiredText,
+  validateAmount,
 } from '@/lib/api-utils';
 import { authenticatedHandlerWithParams } from '@/lib/auth-handler';
 import { requireFeature } from '@/lib/entitlements-server';
@@ -23,11 +24,12 @@ export const PUT = authenticatedHandlerWithParams<{ id: string }>(
     const featureError = await requireFeature(userId, 'RECURRING');
     if (featureError) return featureError;
 
-    if (amount !== undefined && (isNaN(amount) || amount <= 0)) {
-      return errorResponse('amount must be greater than 0', 400);
+    if (amount !== undefined) {
+      const amountError = validateAmount(amount);
+      if (amountError) return amountError;
     }
 
-    if (dayOfMonth !== undefined && (dayOfMonth < 1 || dayOfMonth > 31)) {
+    if (dayOfMonth !== undefined && (!Number.isInteger(Number(dayOfMonth)) || dayOfMonth < 1 || dayOfMonth > 31)) {
       return errorResponse('dayOfMonth must be between 1 and 31', 400);
     }
 

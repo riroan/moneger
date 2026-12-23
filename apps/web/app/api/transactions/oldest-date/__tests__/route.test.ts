@@ -36,6 +36,7 @@ describe('GET /api/transactions/oldest-date', () => {
     expect(data.success).toBe(true);
     expect(data.data.year).toBe(2024);
     expect(data.data.month).toBe(1);
+    expect(data.data.latest).toEqual({ year: 2024, month: 1 });
   });
 
   it('거래가 없으면 null을 반환해야 함', async () => {
@@ -52,6 +53,7 @@ describe('GET /api/transactions/oldest-date', () => {
     expect(data.data.date).toBeNull();
     expect(data.data.year).toBeNull();
     expect(data.data.month).toBeNull();
+    expect(data.data.latest).toBeNull();
   });
 
   it('세션이 없으면 401 에러를 반환해야 함', async () => {

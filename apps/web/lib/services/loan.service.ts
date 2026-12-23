@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma';
+import { LOAN_LIMITS } from '@/lib/constants';
 
-export const MAX_LOANS = 20;
 export const LOAN_NAME_MAX_LEN = 30;
 export const LOAN_NOTE_MAX_LEN = 100;
 export const LOAN_RATE_MAX = 100;
@@ -60,7 +60,7 @@ export async function createLoan(userId: string, data: LoanInput) {
   }
 
   const count = await prisma.loan.count({ where: { userId, deletedAt: null } });
-  if (count >= MAX_LOANS) throw new Error(`maximum ${MAX_LOANS} loans reached`);
+  if (count >= LOAN_LIMITS.MAX_COUNT) throw new Error(`대출은 ${LOAN_LIMITS.MAX_COUNT}개까지 등록할 수 있습니다`);
 
   return prisma.loan.create({
     data: {

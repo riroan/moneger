@@ -5,6 +5,7 @@ import {
   isErrorResponse,
   parseRequiredText,
   validateAmount,
+  validateTransactionType,
 } from '@/lib/api-utils';
 import { authenticatedHandler } from '@/lib/auth-handler';
 import { requireFeature } from '@/lib/entitlements-server';
@@ -43,7 +44,12 @@ export const POST = authenticatedHandler('create recurring expense', async (requ
     return errorResponse('Invalid category', 400);
   }
 
-  if (!dayOfMonth || dayOfMonth < 1 || dayOfMonth > 31) {
+  if (type !== undefined) {
+    const typeError = validateTransactionType(type);
+    if (typeError) return typeError;
+  }
+
+  if (!Number.isInteger(Number(dayOfMonth)) || dayOfMonth < 1 || dayOfMonth > 31) {
     return errorResponse('dayOfMonth must be between 1 and 31', 400);
   }
 

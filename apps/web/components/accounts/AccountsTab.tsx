@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { FaPlus } from 'react-icons/fa';
 import { MdClose, MdCreditCard, MdKeyboardArrowDown, MdSwapHoriz } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { useModalStore } from '@/stores';
@@ -18,7 +17,8 @@ import {
   type AccountHistoryEntry,
   type CashOverview,
 } from './types';
-import { EmptyState, LoadError, PageSkeleton, SummaryHero } from '@/components/common';
+import { ACCOUNT_LIMITS } from '@/lib/constants';
+import { EmptyState, ListAddButton, LoadError, PageSkeleton, SummaryHero } from '@/components/common';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
@@ -354,14 +354,7 @@ export default function AccountsTab() {
                 <MdSwapHoriz className="text-base" /> 이체
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => setSheet({ type: 'form', account: null })}
-              aria-label="계좌 추가"
-              className="tap-target text-xs sm:text-sm text-text-muted hover:text-text-secondary transition-colors cursor-pointer flex items-center gap-1"
-            >
-              <FaPlus className="text-xs" /> 추가
-            </button>
+            <ListAddButton label="계좌 추가" isFull={accounts.length >= ACCOUNT_LIMITS.MAX_COUNT} onClick={() => setSheet({ type: 'form', account: null })} />
           </div>
         </div>
 

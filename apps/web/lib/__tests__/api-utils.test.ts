@@ -155,6 +155,11 @@ describe('api-utils', () => {
       expect(body.error).toBe('amount must be greater than 0');
     });
 
+    it('소수점 금액은 원 단위로 적어 달라고 알린다', async () => {
+      const body = await validateAmount(1.5)!.json();
+      expect(body.error).toBe('금액은 원 단위로 입력해주세요');
+    });
+
     it('음수 금액은 에러 응답을 반환해야 함', async () => {
       const result = validateAmount(-100);
       expect(result).not.toBeNull();

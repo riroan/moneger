@@ -11,7 +11,7 @@ import { MdExpandMore } from 'react-icons/md';
 import { FaPlus, FaGift, FaHeartbeat, FaStar, FaRegStar } from 'react-icons/fa';
 import { MdSavings, MdTrendingUp, MdHome, MdDirectionsCar, MdSchool, MdFlight, MdDevices, MdEdit, MdDelete, MdCalendarToday, MdCheckCircle } from 'react-icons/md';
 import ConfirmModal from '@/components/settings/ConfirmModal';
-import { EmptyState, LoadError, PageSkeleton, SummaryHero } from '@/components/common';
+import { EmptyState, ListAddButton, LoadError, PageSkeleton, SummaryHero } from '@/components/common';
 import { refreshCachedApi, useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
 
@@ -303,16 +303,9 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
               <MdSavings className="text-lg sm:text-xl text-accent-yellow" /> 저축 목표
               <span className="text-xs sm:text-sm text-text-muted font-normal">({savingsGoals.length}/{MAX_GOALS})</span>
             </h2>
-            {canAddGoal ? (
-              <button
-                onClick={() => setIsAddModalOpen(true)}
-                className="tap-target text-xs sm:text-sm text-text-muted hover:text-text-secondary transition-colors cursor-pointer flex items-center gap-1"
-              >
-                <FaPlus className="text-xs" /> 목표 추가
-              </button>
-            ) : (
-              <span className="text-xs sm:text-sm text-text-muted">최대 개수 도달</span>
-            )}
+            <ListAddButton label="저축 목표 추가" isFull={!canAddGoal} onClick={() => setIsAddModalOpen(true)}>
+              목표 추가
+            </ListAddButton>
           </div>
 
           {savingsGoals.length > 0 ? (

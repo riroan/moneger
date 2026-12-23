@@ -9,6 +9,7 @@ import { formatYearMonth } from '@/utils/formatters';
 import type { Plan } from '@prisma/client';
 import { PlanBadge } from '@/components/common';
 import ProfileMenu from './ProfileMenu';
+import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { PAGES_WITH_OWN_H1, desktopNav, pageTitle } from './nav';
 import type { Feature } from '@/lib/entitlements';
 
@@ -50,6 +51,8 @@ export default function Header({
   const datePickerRef = useRef<HTMLDivElement>(null);
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
   const [pickerYear, setPickerYear] = useState(() => new Date().getFullYear());
+
+  useEscapeKey(isDatePickerOpen, () => setIsDatePickerOpen(false));
 
   // Close date picker when clicking outside
   useEffect(() => {

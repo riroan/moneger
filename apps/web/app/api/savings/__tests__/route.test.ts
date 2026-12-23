@@ -14,6 +14,7 @@ jest.mock('@/lib/prisma', () => ({
   prisma: {
     savingsGoal: {
       findMany: jest.fn(),
+      count: jest.fn().mockResolvedValue(0),
       create: jest.fn(),
     },
     transaction: {
@@ -205,6 +206,19 @@ describe('POST /api/savings', () => {
 
     expect(response.status).toBe(401);
     expect(data.error).toBe('Unauthorized');
+  });
+
+  it('목표가 10개면 더 만들지 않는다', async () => {
+    (prisma.savingsGoal.count as jest.Mock).mockResolvedValueOnce(10);
+    const response = await POST(
+      new NextRequest('http://localhost:3000/api/savings', {
+        method: 'POST',
+        body: JSON.stringify({ name: '열한 번째', icon: 'home', targetAmount: 1000, targetYear: 2027, targetMonth: 1 }),
+      })
+    );
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toBe('저축 목표는 10개까지 만들 수 있습니다');
+    expect(prisma.savingsGoal.create).not.toHaveBeenCalled();
   });
 
   it('currentAmount를 지정하여 생성할 수 있음', async () => {

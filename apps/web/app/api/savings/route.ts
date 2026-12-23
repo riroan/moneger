@@ -2,6 +2,7 @@ import { successResponse, errorResponse, isErrorResponse, isNonNegativeAmount, p
 import { authenticatedHandler } from '@/lib/auth-handler';
 import { requireFeature } from '@/lib/entitlements-server';
 import { prisma } from '@/lib/prisma';
+import { SAVINGS_GOAL } from '@/lib/constants';
 import { getActiveSavingsGoalsWithProgress } from '@/lib/services/savings.service';
 
 // GET /api/savings - 저축 목표 목록 조회
@@ -32,6 +33,12 @@ export const POST = authenticatedHandler('create savings goal', async (request, 
   }
   if (!Number.isInteger(targetYear) || !Number.isInteger(targetMonth) || targetMonth < 1 || targetMonth > 12) {
     return errorResponse('목표 날짜를 확인해주세요', 400);
+  }
+
+  // 화면이 버튼을 감춰도 두 창에서 동시에 추가하면 넘을 수 있다
+  const count = await prisma.savingsGoal.count({ where: { userId, deletedAt: null } });
+  if (count >= SAVINGS_GOAL.MAX_COUNT) {
+    return errorResponse(`저축 목표는 ${SAVINGS_GOAL.MAX_COUNT}개까지 만들 수 있습니다`, 400);
   }
 
   const savingsGoal = await prisma.savingsGoal.create({

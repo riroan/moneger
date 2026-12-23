@@ -2,12 +2,12 @@
 
 import { useState } from 'react';
 import { lazyClient, usePreload } from '@/lib/client/lazy-client';
-import { FaPlus } from 'react-icons/fa';
 import { MdDelete, MdEdit, MdOutlineAccountBalance } from 'react-icons/md';
 import { formatCurrency } from '@moneger/shared';
 import { dateOnly, daysUntilMaturity, formatRemaining } from '@/lib/utils/loan';
 import type { Loan } from './types';
-import { EmptyState, LoadError, PageSkeleton, SummaryHero } from '@/components/common';
+import { LOAN_LIMITS } from '@/lib/constants';
+import { EmptyState, ListAddButton, LoadError, PageSkeleton, SummaryHero } from '@/components/common';
 import { useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
 import ConfirmModal from '@/components/settings/ConfirmModal';
@@ -77,19 +77,16 @@ export default function LoansTab() {
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2">
             <MdOutlineAccountBalance className="text-lg sm:text-xl text-accent-purple" /> 대출
-            <span className="text-xs sm:text-sm text-text-muted font-normal">({loans.length})</span>
+            <span className="text-xs sm:text-sm text-text-muted font-normal">({loans.length}/{LOAN_LIMITS.MAX_COUNT})</span>
           </h2>
-          <button
-            type="button"
+          <ListAddButton
+            label="대출 추가"
+            isFull={loans.length >= LOAN_LIMITS.MAX_COUNT}
             onClick={() => {
               setFormLoan(null);
               setIsFormOpen(true);
             }}
-            aria-label="대출 추가"
-            className="tap-target text-xs sm:text-sm text-text-muted hover:text-text-secondary transition-colors cursor-pointer flex items-center gap-1"
-          >
-            <FaPlus className="text-xs" /> 추가
-          </button>
+          />
         </div>
 
         {loans.length === 0 ? (

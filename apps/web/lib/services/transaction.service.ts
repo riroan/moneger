@@ -387,6 +387,16 @@ export async function getOldestTransactionDate(userId: string): Promise<Date | n
   return oldest?.date || null;
 }
 
+/** 가장 나중 날짜. 앞날로 적어 둔 내역이 있으면 오늘보다 뒤다 */
+export async function getLatestTransactionDate(userId: string): Promise<Date | null> {
+  const latest = await prisma.transaction.findFirst({
+    where: { userId, deletedAt: null },
+    orderBy: { date: 'desc' },
+    select: { date: true },
+  });
+  return latest?.date || null;
+}
+
 /**
  * 카테고리 유효성 검증
  */

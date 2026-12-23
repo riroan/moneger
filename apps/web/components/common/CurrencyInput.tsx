@@ -2,6 +2,7 @@
 
 import { formatNumber } from '@/utils/formatters';
 import { AMOUNT_LIMITS } from '@/lib/constants';
+import { useWholeWon } from '@/hooks/useWholeWon';
 
 interface CurrencyInputProps {
   value: string;
@@ -27,14 +28,14 @@ export default function CurrencyInput({
   className = '',
   id,
 }: CurrencyInputProps) {
+  const won = useWholeWon(value ? formatNumber(parseInt(value, 10)) : '');
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const numericValue = e.target.value.replace(/[^0-9]/g, '');
+    const numericValue = won.read(e.target.value).replace(/[^0-9]/g, '');
     if (numericValue === '' || parseInt(numericValue, 10) <= maxAmount) {
       onChange(numericValue);
     }
   };
-
-  const displayValue = value ? formatNumber(parseInt(value, 10)) : '';
 
   return (
     <div className="relative">
@@ -45,8 +46,9 @@ export default function CurrencyInput({
         id={id}
         type="text"
         inputMode="numeric"
-        value={displayValue}
+        value={won.value}
         onChange={handleChange}
+        onBlur={won.clearDot}
         placeholder={placeholder}
         disabled={disabled}
         autoFocus={autoFocus}

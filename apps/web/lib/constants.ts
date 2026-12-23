@@ -19,3 +19,13 @@ export {
   SORT_OPTIONS,
   API_ENDPOINTS,
 } from '@moneger/shared';
+
+export const LOAN_LIMITS = { MAX_COUNT: 20 } as const;
+
+export const ACCOUNT_LIMITS = {
+  MAX_COUNT: 30,
+  NAME_MAX: 30,
+  INSTITUTION_MAX: 30,
+  NOTE_MAX: 100,
+  MAX_AMOUNT: 100_000_000_000,
+};

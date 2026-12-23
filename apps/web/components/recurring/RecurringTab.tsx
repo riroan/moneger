@@ -3,13 +3,12 @@
 import { useState, useCallback } from 'react';
 import { lazyClient, usePreload } from '@/lib/client/lazy-client';
 import { formatNumber, formatDateOnly } from '@/utils/formatters';
-import { FaPlus } from 'react-icons/fa';
 import { MdEventRepeat, MdEdit, MdDelete, MdHistory, MdExpandMore, MdPieChart, MdSchedule, MdCheckCircle, MdAccessTime, MdPause, MdPlayArrow } from 'react-icons/md';
 import { RECURRING_EXPENSE_LIMITS } from '@/lib/constants';
 import { useModalStore } from '@/stores';
 import type { TransactionWithCategory } from '@/types';
 import ConfirmModal from '@/components/settings/ConfirmModal';
-import { Donut, EmptyState, LoadError, PageSkeleton, SummaryHero } from '@/components/common';
+import { Donut, EmptyState, ListAddButton, LoadError, PageSkeleton, SummaryHero } from '@/components/common';
 import { formatCurrency } from '@moneger/shared';
 import { useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
@@ -195,12 +194,11 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
               <MdEventRepeat className="text-lg sm:text-xl text-accent-coral" /> 고정비
               <span className="text-xs sm:text-sm text-text-muted font-normal">({expenses.length}/{RECURRING_EXPENSE_LIMITS.MAX_COUNT})</span>
             </h2>
-            <button
+            <ListAddButton
+              label="고정비 추가"
+              isFull={expenses.length >= RECURRING_EXPENSE_LIMITS.MAX_COUNT}
               onClick={() => setIsAddModalOpen(true)}
-              className="tap-target text-xs sm:text-sm text-text-muted hover:text-text-secondary transition-colors cursor-pointer flex items-center gap-1"
-            >
-              <FaPlus className="text-xs" /> 추가
-            </button>
+            />
           </div>
 
           {expenses.length > 0 ? (

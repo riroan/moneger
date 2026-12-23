@@ -67,7 +67,7 @@ export const PATCH = authenticatedHandlerWithParams<{ id: string }>('update tran
     {
       type,
       amount: amount !== undefined ? parseFloat(amount) : undefined,
-      description,
+      description: typeof description === 'string' ? description.trim() : description,
       categoryId,
       groupId,
       date: date ? new Date(date) : undefined,

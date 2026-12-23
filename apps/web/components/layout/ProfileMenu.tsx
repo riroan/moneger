@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useOutsideClick } from '@/hooks';
+import { useEscapeKey, useOutsideClick } from '@/hooks';
 import { MdSettings, MdLogout } from 'react-icons/md';
 import type { Plan } from '@prisma/client';
 import { PlanBadge } from '@/components/common';
@@ -26,6 +26,7 @@ export default function ProfileMenu({ userName, userEmail, plan, features, onLog
   const router = useRouter();
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const closeProfileMenu = useCallback(() => setIsProfileMenuOpen(false), []);
+  useEscapeKey(isProfileMenuOpen, closeProfileMenu);
   const profileMenuRef = useOutsideClick<HTMLDivElement>(closeProfileMenu, isProfileMenuOpen);
 
   return (

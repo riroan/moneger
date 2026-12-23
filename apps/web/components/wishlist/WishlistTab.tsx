@@ -2,13 +2,12 @@
 
 import { useState } from 'react';
 import { lazyClient, usePreload } from '@/lib/client/lazy-client';
-import { FaPlus } from 'react-icons/fa';
 import { MdOutlineShoppingBag } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { WISHLIST_LIMITS } from '@/lib/constants';
 import { daysUntilReady, findDropHint } from '@/lib/utils/wishlist';
 import type { WishlistItem } from './types';
-import { EmptyState, LoadError, PageSkeleton, SummaryHero } from '@/components/common';
+import { EmptyState, ListAddButton, LoadError, PageSkeleton, SummaryHero } from '@/components/common';
 import { useApi } from '@/lib/client/api';
 
 const WishlistFormModal = lazyClient(() => import('./WishlistFormModal'));
@@ -98,17 +97,16 @@ export default function WishlistTab() {
               ({items.length}/{WISHLIST_LIMITS.MAX_COUNT})
             </span>
           </h2>
-          <button
-            type="button"
+          <ListAddButton
+            label="위시리스트에 담기"
+            isFull={items.length >= WISHLIST_LIMITS.MAX_COUNT}
             onClick={() => {
               setFormItem(null);
               setIsFormOpen(true);
             }}
-            aria-label="위시리스트에 담기"
-            className="tap-target text-xs sm:text-sm text-text-muted hover:text-text-secondary transition-colors cursor-pointer flex items-center gap-1"
           >
-            <FaPlus className="text-xs" /> 담기
-          </button>
+            담기
+          </ListAddButton>
         </div>
 
         {items.length === 0 ? (

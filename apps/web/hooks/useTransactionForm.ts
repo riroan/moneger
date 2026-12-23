@@ -91,7 +91,7 @@ export function useTransactionForm(options: UseTransactionFormOptions = {}) {
     }
 
     if (parseInt(rawValue) === 0) {
-      setAmountError('0보다 큰 금액을 입력하세요');
+      setAmountError('0보다 큰 금액을 입력해주세요');
       setAmount(rawValue);
       return;
     }

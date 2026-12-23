@@ -40,6 +40,7 @@ export default function AddRecurringModal({ isOpen, onClose, onSave }: AddRecurr
 
   const closeDayDropdown = useCallback(() => setIsDayOpen(false), []);
   useOutsideClickWithRef(dayRef, closeDayDropdown);
+  useEscapeKey(isDayOpen, closeDayDropdown);
 
   const resetForm = () => {
     setDescription('');

@@ -1,5 +1,6 @@
 'use client';
 
+import { useWholeWon } from '@/hooks/useWholeWon';
 import QuickAmounts from './QuickAmounts';
 
 interface AmountInputProps {
@@ -20,13 +21,16 @@ export default function AmountInput({
   placeholder = '0',
   quickAdd = false,
 }: AmountInputProps) {
+  const won = useWholeWon(value);
+
   const add = (delta: number) => {
+    won.clearDot();
     const current = parseInt(value.replace(/,/g, ''), 10) || 0;
     onChange(String(current + delta));
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    onChange(e.target.value);
+    onChange(won.read(e.target.value));
   };
 
   return (
@@ -40,8 +44,9 @@ export default function AmountInput({
           type="text"
           inputMode="numeric"
           placeholder={placeholder}
-          value={value}
+          value={won.value}
           onChange={handleChange}
+          onBlur={won.clearDot}
           className={`w-full bg-bg-secondary border rounded-[12px] text-right text-text-primary text-lg focus:outline-none transition-colors py-3.5 pr-4 pl-8 ${
             error
               ? 'border-accent-coral focus:border-accent-coral'

@@ -6,10 +6,9 @@ import { lazyClient, usePreload } from '@/lib/client/lazy-client';
 import { formatNumber } from '@/utils/formatters';
 import { useModalStore } from '@/stores';
 import TransactionItem from '@/components/transactions/TransactionItem';
-import { FaPlus } from 'react-icons/fa';
 import { MdFolder, MdFlight, MdHome, MdCelebration, MdWork, MdSchool, MdShoppingBag, MdFavorite, MdEdit, MdDelete } from 'react-icons/md';
 import type { TransactionWithCategory } from '@/types';
-import { EmptyState, ListSkeleton, LoadError, PageSkeleton, StatRows, SummaryHero } from '@/components/common';
+import { EmptyState, ListAddButton, ListSkeleton, LoadError, PageSkeleton, StatRows, SummaryHero } from '@/components/common';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { pressable } from '@/lib/utils/pressable';
@@ -183,16 +182,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
               <MdFolder className="text-lg sm:text-xl text-accent-purple" /> 거래 그룹
               <span className="text-xs sm:text-sm text-text-muted font-normal">({groups.length}/{MAX_GROUPS})</span>
             </h2>
-            {canAddGroup ? (
-              <button
-                onClick={() => setIsAddModalOpen(true)}
-                className="tap-target text-xs sm:text-sm text-text-muted hover:text-text-secondary transition-colors cursor-pointer flex items-center gap-1"
-              >
-                <FaPlus className="text-xs" /> 추가
-              </button>
-            ) : (
-              <span className="text-xs sm:text-sm text-text-muted">최대</span>
-            )}
+            <ListAddButton label="그룹 추가" isFull={!canAddGroup} onClick={() => setIsAddModalOpen(true)} />
           </div>
 
           {groups.length > 0 ? (

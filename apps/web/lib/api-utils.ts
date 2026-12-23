@@ -103,6 +103,9 @@ export function validateAmount(amount: number | null | undefined): NextResponse 
   if (Number(amount) > AMOUNT_LIMITS.TRANSACTION_MAX) {
     return errorResponse('1000억 원을 초과할 수 없습니다', 400);
   }
+  if (!Number.isInteger(Number(amount))) {
+    return errorResponse('금액은 원 단위로 입력해주세요', 400);
+  }
   return null;
 }
 

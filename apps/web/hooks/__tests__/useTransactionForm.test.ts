@@ -85,7 +85,7 @@ describe('useTransactionForm', () => {
         result.current.setters.setAmount('0');
       });
 
-      expect(result.current.errors.amountError).toBe('0보다 큰 금액을 입력하세요');
+      expect(result.current.errors.amountError).toBe('0보다 큰 금액을 입력해주세요');
     });
 
     it('should show error for amount exceeding 1000억', () => {

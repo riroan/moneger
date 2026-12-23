@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { MdCompareArrows, MdExpandMore, MdInfoOutline, MdRefresh } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency, shortMoney } from '@moneger/shared';
 import { pnlClass, signedPercent } from '@/lib/utils/pnl';
@@ -64,16 +65,10 @@ function MonthDropdown({
     const onPointerDown = (e: MouseEvent) => {
       if (!ref.current?.contains(e.target as Node)) setOpen(false);
     };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
     document.addEventListener('mousedown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
+    return () => document.removeEventListener('mousedown', onPointerDown);
   }, [open]);
+  useEscapeKey(open, () => setOpen(false));
 
   return (
     // 폭은 내용에 맞춘다. flex-1로 늘리면 "2026년 6월" 한 줄에 화면 절반을 쓴다.

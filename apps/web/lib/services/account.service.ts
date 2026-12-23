@@ -1,5 +1,6 @@
 import type { AccountKind, Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { ACCOUNT_LIMITS } from '@/lib/constants';
 import { getKSTDateParts, getMonthRangeKST } from '@/lib/date-utils';
 
 /**
@@ -12,20 +13,12 @@ import { getKSTDateParts, getMonthRangeKST } from '@/lib/date-utils';
  * 그래서 '잔액 맞추기'는 기준점을 다시 찍는 일이고, 그 뒤로는 내역 기록으로 실시간으로 움직인다.
  * 기준점이 절대값이라 맞춘 날 이전 날짜로 빠뜨린 내역을 나중에 넣어도(이미 통장에 반영된 돈) 잔액이 두 번 줄지 않는다.
  *
- * 생활 계좌가 없으면 offset은 0 — 지금까지처럼 처음부터 쌓은 수입−지출이 잔액이다.
+ * 생활 계좌가 없으면 처음부터 쌓은 수입−지출이 잔액이다(지운 생활 계좌에서 다른 계좌로 옮긴 돈만 뺀다).
  *
  * 보관 계좌(예금·적금·파킹)의 움직임: 계좌 이체 ± 이 계좌에 연결된 저축 목표의 저축하기.
  */
 
 export const ACCOUNT_KINDS: AccountKind[] = ['CHECKING', 'PARKING', 'DEPOSIT', 'INSTALLMENT', 'OTHER'];
-
-export const ACCOUNT_LIMITS = {
-  MAX_COUNT: 30,
-  NAME_MAX: 30,
-  INSTITUTION_MAX: 30,
-  NOTE_MAX: 100,
-  MAX_AMOUNT: 100_000_000_000,
-};
 
 /** 자산 구성비에서 어느 칸으로 셀지 — 입출금·파킹은 현금, 예금·적금은 저축 */
 export function accountBucket(kind: AccountKind): 'cash' | 'savings' | 'other' {
@@ -102,12 +95,32 @@ export function getLivingAccount(userId: string) {
 }
 
 /**
+ * 생활 계좌를 지운 뒤에도 남는 이체 몫(들어온 돈 − 나간 돈). 적금으로 옮긴 30만 원은 적금 잔액에 그대로 있으므로,
+ * 생활 계좌를 지웠다고 현금에 되돌리면 총자산에 두 번 잡힌다. 받은 계좌까지 지웠으면 기록만으로 돌아간다.
+ */
+async function detachedTransferNet(userId: string, upTo: Date): Promise<number> {
+  const where = { userId, deletedAt: null, date: { lte: upTo } };
+  const storage = { isLiving: false, deletedAt: null };
+  const [incoming, outgoing] = await Promise.all([
+    prisma.accountTransfer.aggregate({
+      where: { ...where, toAccount: { isLiving: true }, fromAccount: storage },
+      _sum: { amount: true },
+    }),
+    prisma.accountTransfer.aggregate({
+      where: { ...where, fromAccount: { isLiving: true }, toAccount: storage },
+      _sum: { amount: true },
+    }),
+  ]);
+  return (incoming._sum.amount ?? 0) - (outgoing._sum.amount ?? 0);
+}
+
+/**
  * Moneger 기록으로 쌓은 현금(rawCashFlow 처음~T)에 더하면 생활 계좌 잔액이 되는 값.
  * DailyBalance처럼 기록만으로 계산한 잔액을 쓰는 곳은 여기에 이 값을 더하면 된다.
  */
 export async function getLivingOffsetAt(userId: string, at: Date): Promise<number> {
   const living = await getLivingAccount(userId);
-  if (!living) return 0;
+  if (!living) return detachedTransferNet(userId, at);
   const anchor = await latestBalanceAt(living.id, at);
   if (!anchor) return transferNet(living.id, { after: null, upTo: at });
   const [rawAtAnchor, transfersSince] = await Promise.all([
@@ -227,20 +240,21 @@ export async function listAccounts(userId: string, now = new Date()): Promise<Ac
  * 계좌 화면 머리 정보.
  *   cashNow       지금 생활 계좌(= Moneger) 잔액 — 통장과 맞춰 볼 값
  *   cashMonthEnd  이번 달 말 잔액 — 홈 '잔액' 카드 값. 이번 달 남은 날짜로 넣은 예정 내역이 있으면 cashNow와 다르다
- *   recordedNow   내역 기록만으로 쌓은 잔액 — 생활 계좌를 처음 등록하거나 지울 때 바뀌는 폭을 보여 주는 데 쓴다
+ *   recordedNow   생활 계좌가 없을 때의 잔액(내역 기록 ± 다른 계좌로 옮긴 돈) — 생활 계좌를 처음 등록하거나 지울 때 바뀌는 폭을 보여 주는 데 쓴다
  */
 export async function getCashOverview(userId: string, now = new Date()) {
   const { year, month } = getKSTDateParts(now);
   const { endDate } = getMonthRangeKST(year, month);
-  const [cashNow, cashMonthEnd, recordedNow] = await Promise.all([
+  const [cashNow, cashMonthEnd, recorded, detached] = await Promise.all([
     getCashBalanceAt(userId, now),
     getCashBalanceAt(userId, endDate),
     rawCashFlow(userId, { after: null, upTo: now }),
+    detachedTransferNet(userId, now),
   ]);
   return {
     cashNow: Math.round(cashNow),
     cashMonthEnd: Math.round(cashMonthEnd),
-    recordedNow: Math.round(recordedNow),
+    recordedNow: Math.round(recorded + detached),
   };
 }
 
@@ -409,16 +423,43 @@ export async function createTransfer(userId: string, input: TransferInput, now =
   });
 }
 
+/**
+ * 이체를 지우면 이 계좌 잔액이 다시 계산되는가.
+ * 이체 뒤에 잔액을 확인한 계좌는 그 금액이 기준이라 그대로다. 합계에 들지 않는 지운 계좌는 null.
+ */
+async function movesWithTransfer(userId: string, accountId: string, transferDate: Date, now: Date) {
+  const account = await prisma.account.findFirst({ where: { id: accountId, userId } });
+  if (!account) return null;
+  if (account.deletedAt) {
+    // 지운 생활 계좌의 이체는 새 생활 계좌를 두기 전까지 현금에서 빠져 있다(detachedTransferNet)
+    if (!account.isLiving || (await getLivingAccount(userId))) return null;
+    return { name: account.name, moves: true };
+  }
+  const anchor = await latestBalanceAt(account.id, now);
+  return { name: account.name, moves: !anchor || transferDate > anchor.date };
+}
+
 export async function deleteTransfer(userId: string, transferId: string, now = new Date()) {
   const transfer = await prisma.accountTransfer.findFirst({ where: { id: transferId, userId, deletedAt: null } });
   if (!transfer) throw new AccountError('이체 기록을 찾을 수 없습니다');
+  // 한쪽만 다시 계산되면 옮긴 금액만큼 총자산이 늘거나 준다
+  const [from, received] = await Promise.all([
+    movesWithTransfer(userId, transfer.fromAccountId, transfer.date, now),
+    movesWithTransfer(userId, transfer.toAccountId, transfer.date, now),
+  ]);
+  if (from && received && from.moves !== received.moves) {
+    const [fixed, moving] = from.moves ? [received, from] : [from, received];
+    throw new AccountError(
+      `이체한 뒤에 ${fixed.name} 잔액을 직접 확인해서 삭제할 수 없습니다. ${moving.name} 잔액이 실제와 다르면 잔액을 갱신해주세요`
+    );
+  }
   // 받은 계좌에서 그 돈을 이미 다시 옮겼으면 지울 때 보관 계좌가 마이너스가 된다(createTransfer와 같은 규칙)
   const to = await prisma.account.findFirst({ where: { id: transfer.toAccountId, isLiving: false, deletedAt: null } });
   const anchor = to && (await latestBalanceAt(to.id, now));
   if (to && anchor && transfer.date > anchor.date) {
     const balance = (await getStorageBalanceAt(to.id, now)) ?? 0;
     if (balance < transfer.amount) {
-      throw new AccountError(`${to.name}에서 이미 옮긴 돈이라 삭제할 수 없습니다. 그 뒤의 이체부터 삭제하거나 잔액을 갱신해주세요`);
+      throw new AccountError(`${to.name}에서 이미 옮긴 돈이라 삭제할 수 없습니다. 그 뒤의 이체부터 삭제해주세요`);
     }
   }
   return prisma.accountTransfer.update({ where: { id: transfer.id }, data: { deletedAt: now } });

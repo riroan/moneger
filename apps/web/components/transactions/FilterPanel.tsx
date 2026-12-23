@@ -6,6 +6,7 @@ import { FaMoneyBillWave, FaCreditCard } from 'react-icons/fa';
 import { getIconComponent } from '@/components/settings/constants';
 import { AMOUNT_LIMITS } from '@/lib/constants';
 import { useBodyScrollLock, useBottomSheet, useEscapeKey } from '@/hooks';
+import { useApi } from '@/lib/client/api';
 
 interface Category {
   id: string;
@@ -59,6 +60,7 @@ interface CustomSelectProps {
 function CustomSelect({ value, options, onChange, placeholder }: CustomSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  useEscapeKey(isOpen, () => setIsOpen(false));
 
   useEffect(() => {
     if (!isOpen) return;
@@ -169,6 +171,14 @@ export default function FilterPanel({
   const currentYear = now.getFullYear();
   const currentMonth = now.getMonth();
   const minYear = oldestDate?.year || currentYear;
+  // 앞날로 적어 둔 내역이 있으면 그달까지 고를 수 있게
+  const { data: bounds } = useApi<{ latest?: { year: number; month: number } | null }>(
+    isFilterOpen || isDateFilterEnabled ? '/api/transactions/oldest-date' : null
+  );
+  const latest = bounds?.latest;
+  const hasFuture = !!latest && latest.year * 12 + latest.month > currentYear * 12 + currentMonth + 1;
+  const maxYear = hasFuture ? latest.year : currentYear;
+  const lastMonth = hasFuture ? latest.month - 1 : currentMonth;
 
   const hasActiveFilters = filterType !== 'ALL' || filterCategories.length > 0 || searchKeyword || sortOrder !== 'recent' || dateRange !== null || amountRange !== null || recurringFilter !== 'all';
 
@@ -244,17 +254,17 @@ export default function FilterPanel({
   // 연도 옵션 메모이제이션
   const yearOptions = useMemo(() => {
     const years = [];
-    for (let year = minYear; year <= currentYear; year++) {
+    for (let year = minYear; year <= maxYear; year++) {
       years.push({ value: year, label: `${year}년` });
     }
     return years;
-  }, [minYear, currentYear]);
+  }, [minYear, maxYear]);
 
   // 월 옵션 생성 함수 (startYear/endYear에 따라 다름)
   const getMonthOptions = useMemo(() => {
     return (year: number, isEnd: boolean = false) => {
       const months = [];
-      const maxMonth = year === currentYear ? currentMonth : 11;
+      const maxMonth = year === maxYear ? lastMonth : 11;
 
       for (let month = 0; month <= maxMonth; month++) {
         if (isEnd && dateRange) {
@@ -266,7 +276,7 @@ export default function FilterPanel({
       }
       return months;
     };
-  }, [currentYear, currentMonth, dateRange]);
+  }, [maxYear, lastMonth, dateRange]);
 
   const incomeCategories = useMemo(() => categories.filter((category) => category.type === 'INCOME'), [categories]);
   const expenseCategories = useMemo(() => categories.filter((category) => category.type === 'EXPENSE'), [categories]);
@@ -347,7 +357,7 @@ export default function FilterPanel({
                       value={dateRange.startYear}
                       options={yearOptions}
                       onChange={(newYear) => {
-                        const maxMonth = newYear === currentYear ? currentMonth : 11;
+                        const maxMonth = newYear === maxYear ? lastMonth : 11;
                         const newStartMonth = dateRange.startMonth > maxMonth ? maxMonth : dateRange.startMonth;
                         let newEndYear = dateRange.endYear;
                         let newEndMonth = dateRange.endMonth;
@@ -380,7 +390,7 @@ export default function FilterPanel({
                       value={dateRange.endYear}
                       options={yearOptions.filter(opt => opt.value >= dateRange.startYear)}
                       onChange={(newYear) => {
-                        const maxMonth = newYear === currentYear ? currentMonth : 11;
+                        const maxMonth = newYear === maxYear ? lastMonth : 11;
                         let newEndMonth = dateRange.endMonth > maxMonth ? maxMonth : dateRange.endMonth;
                         if (newYear < dateRange.startYear || (newYear === dateRange.startYear && newEndMonth < dateRange.startMonth)) {
                           newEndMonth = dateRange.startMonth;

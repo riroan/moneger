@@ -5,6 +5,8 @@ import { formatCurrency } from '@moneger/shared';
 import { useBottomSheet, useEscapeKey } from '@/hooks';
 import type { WishlistItem } from './types';
 import { errorText } from '@/lib/client/error-text';
+import ConfirmModal from '@/components/settings/ConfirmModal';
+import { useToast } from '@/contexts/ToastContext';
 
 interface WishlistItemSheetProps {
   item: WishlistItem;
@@ -17,16 +19,19 @@ interface WishlistItemSheetProps {
 export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: WishlistItemSheetProps) {
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const { showToast } = useToast();
 
   useEscapeKey(true, onClose);
   const sheetRef = useBottomSheet(onClose);
 
-  const send = async (url: string, init: RequestInit) => {
+  const send = async (url: string, init: RequestInit, done: string) => {
     setIsBusy(true);
     setError('');
     try {
       const res = await fetch(url, init);
       if (res.ok) {
+        showToast(done, 'success');
         onDone();
         return;
       }
@@ -44,9 +49,15 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ as }),
-    });
+    }, as === 'BOUGHT' ? '구매 완료로 정리했습니다' : '사지 않기로 정리했습니다');
+
+  const remove = async () => {
+    await send(`/api/wishlist/${item.id}`, { method: 'DELETE' }, '위시리스트에서 삭제했습니다');
+    setConfirmDelete(false);
+  };
 
   return (
+    <>
     <div
       className="fixed inset-0 z-[200] bg-black/70 flex items-end sm:items-center justify-center"
       onClick={onClose}
@@ -104,7 +115,7 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
           </button>
           <button
             type="button"
-            onClick={() => send(`/api/wishlist/${item.id}`, { method: 'DELETE' })}
+            onClick={() => setConfirmDelete(true)}
             disabled={isBusy}
             className="bg-bg-secondary text-accent-coral rounded-lg text-sm hover:bg-bg-card-hover transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed py-3"
           >
@@ -123,5 +134,15 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
         </button>
       </div>
     </div>
+    <ConfirmModal
+      isOpen={confirmDelete}
+      title={`'${item.name}' 항목을 삭제할까요?`}
+      message="삭제하면 되돌릴 수 없습니다."
+      confirmText="삭제"
+      isLoading={isBusy}
+      onConfirm={remove}
+      onCancel={() => setConfirmDelete(false)}
+    />
+    </>
   );
 }

@@ -222,7 +222,7 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
             account.isLiving
               ? `잔액이 다시 내역 기록만으로 계산됩니다${
                   recordedNow !== null
-                    ? ` (홈 잔액 ${formatCurrency(account.balance)} → ${formatCurrency(recordedNow)}). 이 계좌로 주고받은 이체도 잔액에서 빠집니다.`
+                    ? ` (홈 잔액 ${formatCurrency(account.balance)} → ${formatCurrency(recordedNow)}). 다른 계좌로 옮긴 돈은 그 계좌에 그대로 남습니다.`
                     : '.'
                 }`
               : '자산에서 빠지고, 연결된 저축 목표는 연결만 풀립니다.'

@@ -59,6 +59,7 @@ export default function EditRecurringModal({ isOpen, expense, onClose, onSave, o
 
   const closeDayDropdown = useCallback(() => setIsDayOpen(false), []);
   useOutsideClickWithRef(dayRef, closeDayDropdown);
+  useEscapeKey(isDayOpen, closeDayDropdown);
 
   useEffect(() => {
     if (isOpen && expense) {
