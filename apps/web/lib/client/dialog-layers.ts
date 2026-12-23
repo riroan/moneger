@@ -17,6 +17,7 @@ const isGuard = (state: unknown) => Boolean((state as Record<string, unknown> | 
 
 let onGuard = false;
 let guardHref = '';
+let leaving: (() => void) | null = null;
 
 /** 지금 히스토리 항목이 문지기인지 다시 본다. 화면이 바뀔 때마다 부른다 */
 export function syncDialogGuard() {
@@ -34,6 +35,11 @@ function ensureGuard() {
 function onPopState(event: PopStateEvent) {
   const cameOffGuard = onGuard && window.location.href === guardHref && !isGuard(event.state);
   syncDialogGuard();
+  if (leaving) {
+    event.stopImmediatePropagation();
+    leaving();
+    return;
+  }
   if (!cameOffGuard) return;
 
   // 같은 화면 안에서 한 칸 내려온 것이라 라우터가 할 일은 없다
@@ -56,6 +62,21 @@ if (typeof window !== 'undefined') {
   // 라우터보다 먼저 받아야 막을 수 있다
   window.addEventListener('popstate', onPopState, true);
   window.addEventListener('keydown', onKeyDown);
+}
+
+/**
+ * 창에서 고른 값으로 같은 화면의 주소를 바꾸기(router.replace) 전에 부른다.
+ * 문지기 위에서 바꾸면 새 주소가 문지기 자리에 들어가고 옛 주소가 밑에 남아, 뒤로를 고른 횟수만큼 눌러야 했다.
+ */
+export function leaveDialogGuard(): Promise<void> {
+  if (!isGuard(window.history.state)) return Promise.resolve();
+  return new Promise((resolve) => {
+    leaving = () => {
+      leaving = null;
+      resolve();
+    };
+    window.history.back();
+  });
 }
 
 /** 창을 맨 위에 올린다. 돌려받은 함수로 내린다 */

@@ -9,6 +9,7 @@ import { formatCurrency, formatSignedCurrency, shortMoney } from '@moneger/share
 import { pnlClass, signedPercent } from '@/lib/utils/pnl';
 import type { AssetCompareResult } from '@/lib/services/asset-compare.service';
 import { errorText } from '@/lib/client/error-text';
+import { leaveDialogGuard } from '@/lib/client/dialog-layers';
 
 const CARD = 'min-w-0 rounded-[16px] border border-[var(--border)] bg-bg-card p-4 sm:rounded-[20px] sm:p-5';
 const ICON_BTN =
@@ -392,7 +393,7 @@ export default function AssetComparePage({ userId }: { userId: string }) {
   const selectRange = (nextFrom: string, nextTo: string) => {
     // 역순 선택은 조용히 스왑한다. 의도가 명백하고 결과 화면이 곧 피드백이다.
     const [earlier, later] = nextFrom <= nextTo ? [nextFrom, nextTo] : [nextTo, nextFrom];
-    router.replace(`/assets/compare?from=${earlier}&to=${later}`);
+    void leaveDialogGuard().then(() => router.replace(`/assets/compare?from=${earlier}&to=${later}`));
   };
 
   // 화면 간 이동은 헤더 메뉴가 이미 담당한다(/assets, /assets/compare, /analytics).

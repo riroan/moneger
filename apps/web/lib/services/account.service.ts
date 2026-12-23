@@ -97,17 +97,19 @@ export function getLivingAccount(userId: string) {
 /**
  * 생활 계좌를 지운 뒤에도 남는 이체 몫(들어온 돈 − 나간 돈). 적금으로 옮긴 30만 원은 적금 잔액에 그대로 있으므로,
  * 생활 계좌를 지웠다고 현금에 되돌리면 총자산에 두 번 잡힌다. 받은 계좌까지 지웠으면 기록만으로 돌아간다.
+ * includeActive — 지금 쓰는 생활 계좌도 지운 것으로 치고 센다(지우면 남을 금액을 미리 보여 줄 때).
  */
-async function detachedTransferNet(userId: string, upTo: Date): Promise<number> {
+async function detachedTransferNet(userId: string, upTo: Date, { includeActive = false } = {}): Promise<number> {
+  const living = { isLiving: true, ...(!includeActive && { deletedAt: { not: null } }) };
   const where = { userId, deletedAt: null, date: { lte: upTo } };
   const storage = { isLiving: false, deletedAt: null };
   const [incoming, outgoing] = await Promise.all([
     prisma.accountTransfer.aggregate({
-      where: { ...where, toAccount: { isLiving: true }, fromAccount: storage },
+      where: { ...where, toAccount: living, fromAccount: storage },
       _sum: { amount: true },
     }),
     prisma.accountTransfer.aggregate({
-      where: { ...where, fromAccount: { isLiving: true }, toAccount: storage },
+      where: { ...where, fromAccount: living, toAccount: storage },
       _sum: { amount: true },
     }),
   ]);
@@ -122,7 +124,14 @@ export async function getLivingOffsetAt(userId: string, at: Date): Promise<numbe
   const living = await getLivingAccount(userId);
   if (!living) return detachedTransferNet(userId, at);
   const anchor = await latestBalanceAt(living.id, at);
-  if (!anchor) return transferNet(living.id, { after: null, upTo: at });
+  if (!anchor) {
+    // 이 계좌를 등록하기 전 — 그때 쓰던(지금은 지운) 생활 계좌에서 옮긴 돈도 빠져 있어야 지난달 총자산이 맞다
+    const [own, detached] = await Promise.all([
+      transferNet(living.id, { after: null, upTo: at }),
+      detachedTransferNet(userId, at),
+    ]);
+    return own + detached;
+  }
   const [rawAtAnchor, transfersSince] = await Promise.all([
     rawCashFlow(userId, { after: null, upTo: anchor.date }),
     transferNet(living.id, { after: anchor.date, upTo: at }),
@@ -249,7 +258,7 @@ export async function getCashOverview(userId: string, now = new Date()) {
     getCashBalanceAt(userId, now),
     getCashBalanceAt(userId, endDate),
     rawCashFlow(userId, { after: null, upTo: now }),
-    detachedTransferNet(userId, now),
+    detachedTransferNet(userId, now, { includeActive: true }),
   ]);
   return {
     cashNow: Math.round(cashNow),
@@ -431,9 +440,12 @@ async function movesWithTransfer(userId: string, accountId: string, transfer: { 
   const account = await prisma.account.findFirst({ where: { id: accountId, userId } });
   if (!account) return null;
   if (account.deletedAt) {
-    // 지운 생활 계좌의 이체는 새 생활 계좌를 두기 전까지 현금에서 빠져 있다(detachedTransferNet)
-    if (!account.isLiving || (await getLivingAccount(userId))) return null;
-    return { name: account.name, moves: true, confirmedSince: false };
+    if (!account.isLiving) return null;
+    // 지운 생활 계좌의 이체는 현금에서 빠져 있다(detachedTransferNet). 새 생활 계좌의 잔액을 확인한 뒤로는 그 금액이 기준이라 그대로다
+    const living = await getLivingAccount(userId);
+    const confirmed = living && (await latestBalanceAt(living.id, now));
+    if (!living || !confirmed) return { name: account.name, moves: true, confirmedSince: false };
+    return { name: living.name, moves: false, confirmedSince: confirmed.createdAt > transfer.createdAt };
   }
   const anchor = await latestBalanceAt(account.id, now);
   return {
@@ -460,8 +472,9 @@ export async function deleteTransfer(userId: string, transferId: string, now = n
       );
     }
   }
-  // 받은 계좌에서 그 돈을 이미 다시 옮겼으면 지울 때 보관 계좌가 마이너스가 된다(createTransfer와 같은 규칙)
-  const to = await prisma.account.findFirst({ where: { id: transfer.toAccountId, isLiving: false, deletedAt: null } });
+  // 받은 계좌에서 그 돈을 이미 다시 옮겼으면 지울 때 보관 계좌가 마이너스가 된다(createTransfer와 같은 규칙).
+  // 지운 계좌도 본다 — 만기로 돌려받고 지운 적금의 첫 이체만 지우면 돌려받은 돈이 두 번 잡힌다
+  const to = await prisma.account.findFirst({ where: { id: transfer.toAccountId, isLiving: false } });
   const anchor = to && (await latestBalanceAt(to.id, now));
   if (to && anchor && transfer.date > anchor.date) {
     const balance = (await getStorageBalanceAt(to.id, now)) ?? 0;

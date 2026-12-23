@@ -19,7 +19,8 @@ import {
 } from '@/lib/services/transaction.service';
 
 const SORTS = ['recent', 'oldest', 'expensive', 'cheapest'] as const;
-const MAX_LIMIT = 500;
+// 그룹 내역의 '더 보기'는 처음부터 다시 받아 limit이 계속 커진다 — 너무 낮으면 그 뒤를 볼 수 없다
+const MAX_LIMIT = 10_000;
 
 /** 주소에 이상한 값이 와도 500이 아니라 기본값으로 */
 function parseLimit(raw: string | null): number {

@@ -932,12 +932,12 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
               const delta = prevRatio === null || item.negative ? null : item.ratio - prevRatio;
               return (
                 <div key={item.key} className="flex items-baseline justify-between gap-3 py-2.5 text-sm tabular-nums">
-                  <dt className="flex items-baseline gap-2 text-text-secondary">
+                  <dt className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-text-secondary">
                     <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-[4px]" style={{ backgroundColor: item.color }} />
                     {item.label}
                     <span className="font-semibold text-text-primary">{item.negative ? '제외' : `${item.ratio.toFixed(0)}%`}</span>
                     {delta !== null && Math.abs(delta) >= 0.05 && (
-                      <span className="text-xs text-text-muted">{percentagePoint(delta)}</span>
+                      <span className="whitespace-nowrap text-xs text-text-muted">{percentagePoint(delta)}</span>
                     )}
                   </dt>
                   <dd className={`whitespace-nowrap font-semibold ${item.negative ? 'text-accent-coral' : 'text-text-primary'}`}>
@@ -1186,12 +1186,12 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
 
         {selectedReport === 'expense' && (
           <section className={PANEL}>
-            <div className="flex items-center justify-between gap-3">
-              <h3 className="flex items-center gap-2 text-lg font-bold text-text-primary">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <h3 className="flex items-center gap-2 whitespace-nowrap text-lg font-bold text-text-primary">
                 <MdSouthEast className="text-xl" style={{ color: COLORS.expense }} />
                 소비 분석
               </h3>
-              <span className="text-sm font-semibold text-text-muted">
+              <span className="whitespace-nowrap text-sm font-semibold text-text-muted">
                 예산 {data.report.expenseBudgetKrw > 0 ? money(data.report.expenseBudgetKrw) : '-'}
               </span>
             </div>

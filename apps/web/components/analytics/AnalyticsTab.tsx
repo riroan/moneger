@@ -26,7 +26,10 @@ export default function AnalyticsTab() {
           className="ml-auto inline-flex min-h-11 self-stretch items-center gap-1 whitespace-nowrap rounded-[12px] border border-[var(--border)] bg-bg-card px-3 text-sm font-medium text-text-secondary transition-colors hover:bg-bg-card-hover hover:text-text-primary"
         >
           <MdEmojiEvents aria-hidden className="hidden text-base text-accent-yellow min-[360px]:inline" />
-          연말 결산
+          {/* 글자가 큰 좁은 화면에서는 기간 버튼이 눌리지 않게 줄인다 */}
+          <span className="hidden min-[360px]:inline">연말 결산</span>
+          <span className="min-[360px]:hidden" aria-hidden>결산</span>
+          <span className="sr-only min-[360px]:hidden">연말 결산</span>
         </Link>
       </div>
 

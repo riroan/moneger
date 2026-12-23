@@ -82,6 +82,9 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
   const closeYearDropdown = useCallback(() => setIsYearOpen(false), []);
   const closeMonthDropdown = useCallback(() => setIsMonthOpen(false), []);
 
+  // 시트보다 위 — Esc·뒤로가 펼친 목록만 닫는다
+  useEscapeKey(isYearOpen, closeYearDropdown);
+  useEscapeKey(isMonthOpen, closeMonthDropdown);
   useOutsideClickWithRef(yearRef, closeYearDropdown);
   useOutsideClickWithRef(monthRef, closeMonthDropdown);
 

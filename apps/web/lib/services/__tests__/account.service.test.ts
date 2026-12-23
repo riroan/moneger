@@ -83,6 +83,15 @@ describe('생활 계좌 잔액 (getLivingOffsetAt / getCashBalanceAt)', () => {
     await expect(getCashBalanceAt('u1', now)).resolves.toBe(1_150_000);
   });
 
+  it('새 생활 계좌를 등록하기 전 시점에는 지운 생활 계좌에서 옮긴 돈도 빠져 있다', async () => {
+    accountFind.mockResolvedValueOnce(living);
+    balanceFind.mockResolvedValueOnce(null);
+    transfer(0, 0); // 새 생활 계좌의 이체
+    transfer(0, 300_000); // 지운 생활 계좌 → 적금
+    await expect(getLivingOffsetAt('u1', now)).resolves.toBe(-300_000);
+    expect(transfers.mock.calls[3][0].where.fromAccount).toEqual({ isLiving: true, deletedAt: { not: null } });
+  });
+
   it('생활 계좌는 있는데 아직 맞춘 적 없으면 이체만 반영', async () => {
     accountFind.mockResolvedValueOnce(living);
     balanceFind.mockResolvedValueOnce(null);
@@ -279,5 +288,20 @@ describe('이체 기록 삭제', () => {
   it('지운 생활 계좌에서 온 이체도 받은 계좌를 확인한 뒤면 막는다', async () => {
     given([{ ...living, name: '월급통장', deletedAt: new Date() } as never, savings], { acc1: after });
     await expect(deleteTransfer('u1', 't1', now)).rejects.toThrow('적금 잔액을 직접 확인해서');
+  });
+
+  it('새 생활 계좌 잔액을 확인했으면 지운 생활 계좌에서 온 이체는 막는다 — 받은 쪽만 줄어든다', async () => {
+    given([{ ...living, name: '월급통장', deletedAt: new Date() } as never, savings], { acc1: before, living2: after });
+    const lookup = (prisma.account.findFirst as jest.Mock).getMockImplementation()!;
+    (prisma.account.findFirst as jest.Mock).mockImplementation((args) =>
+      args.where.isLiving === true ? Promise.resolve({ ...living, id: 'living2', name: '새 통장' }) : lookup(args)
+    );
+    await expect(deleteTransfer('u1', 't1', now)).rejects.toThrow('새 통장 잔액을 직접 확인해서');
+  });
+
+  it('돌려받고 지운 적금이라도 첫 이체만 지울 수는 없다 — 돌려받은 돈이 두 번 잡힌다', async () => {
+    given([parking, { ...savings, deletedAt: new Date() }], { park: before, acc1: before });
+    transfer(500_000, 500_000);
+    await expect(deleteTransfer('u1', 't1', now)).rejects.toThrow('이미 옮긴 돈이라');
   });
 });

@@ -80,7 +80,11 @@ export default function SearchSelect({
   };
 
   // 목록만 닫는다 — 시트까지 닫혀 입력이 사라지지 않게
-  useEscapeKey(isOpen, close);
+  useEscapeKey(isOpen, () => {
+    close();
+    // 키보드로 이어서 치면 고른 이름을 갈아 끼우게 — 이름 뒤에 붙어 '식비교'로 검색되던 것
+    if (hasKeyboard()) requestAnimationFrame(() => document.activeElement === inputRef.current && inputRef.current?.select());
+  });
 
   useEffect(() => {
     if (!isOpen) return;

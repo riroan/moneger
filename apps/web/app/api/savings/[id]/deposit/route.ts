@@ -1,4 +1,4 @@
-import { successResponse, errorResponse } from '@/lib/api-utils';
+import { successResponse, errorResponse, validateAmount } from '@/lib/api-utils';
 import { authenticatedHandlerWithParams } from '@/lib/auth-handler';
 import { requireFeature } from '@/lib/entitlements-server';
 import { prisma } from '@/lib/prisma';
@@ -16,6 +16,9 @@ export const POST = authenticatedHandlerWithParams<{ id: string }>('deposit to s
   if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0) {
     return errorResponse('Amount must be greater than 0', 400);
   }
+
+  const amountError = validateAmount(amount);
+  if (amountError) return amountError;
 
   const savingsGoal = await findSavingsGoal(id, userId);
   if (!savingsGoal) {

@@ -23,7 +23,7 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
   const { showToast } = useToast();
 
   useEscapeKey(true, onClose);
-  const sheetRef = useBottomSheet(onClose);
+  const sheetRef = useBottomSheet(onClose, { trapActive: !confirmDelete });
 
   const send = async (url: string, init: RequestInit, done: string) => {
     setIsBusy(true);

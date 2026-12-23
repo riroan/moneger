@@ -68,6 +68,12 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
   const years = Array.from({ length: SAVINGS_GOAL.YEARS_RANGE }, (_, i) => currentYear + i);
   const months = Array.from({ length: 12 }, (_, i) => i + 1);
 
+  // 시트보다 위 — Esc·뒤로가 펼친 목록만 닫는다
+  useEscapeKey(isStartYearOpen, () => setIsStartYearOpen(false));
+  useEscapeKey(isStartMonthOpen, () => setIsStartMonthOpen(false));
+  useEscapeKey(isYearOpen, () => setIsYearOpen(false));
+  useEscapeKey(isMonthOpen, () => setIsMonthOpen(false));
+
   // 시작 월 필터: 시작 연도가 현재 연도면 현재 월까지만
   const filteredStartMonths = startYear === currentYear
     ? months.filter((m) => m <= currentMonth)

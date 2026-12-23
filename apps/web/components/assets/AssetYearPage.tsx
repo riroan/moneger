@@ -61,7 +61,7 @@ export default function AssetYearPage({ userId }: { userId: string }) {
 
     // 앱을 연중에 시작했으면 1월 총자산은 0이다. 0을 기준으로 삼으면 증가율이 거짓말이 되므로
     // 실제 자산이 잡힌 첫 달을 기준월로 쓰고, 그 달을 화면에 표시한다.
-    const baseIndex = snapshots.findIndex((s) => s.totalAssetKrw > 0);
+    const baseIndex = snapshots.findIndex((s) => s.totalAssetKrw !== 0);
     if (baseIndex === -1) return null;
 
     const base = snapshots[baseIndex];
@@ -83,9 +83,9 @@ export default function AssetYearPage({ userId }: { userId: string }) {
     return { base, latest, delta, percent, peak, trough, income, expense, savings, hasComparison };
   }, [snapshots]);
 
-  // 기록을 시작한 달부터. 그 전 달의 ₩0은 자산이 0원이었다는 뜻이 아니다
+  // 기록을 시작한 달부터. 그 전 달의 ₩0은 자산이 0원이었다는 뜻이 아니다(마이너스인 달은 기록이 있는 달이다)
   const rows = useMemo(() => {
-    const active = snapshots.slice(Math.max(0, snapshots.findIndex((s) => s.totalAssetKrw > 0)));
+    const active = snapshots.slice(Math.max(0, snapshots.findIndex((s) => s.totalAssetKrw !== 0)));
     return active.map((snapshot, i) => ({
       month: snapshot.month,
       total: snapshot.totalAssetKrw,
