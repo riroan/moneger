@@ -3,8 +3,8 @@ import {
   errorResponse,
   validateTransactionType,
   validateAmount,
-  isValidDateInput,
 } from '@/lib/api-utils';
+import { isValidDateInput } from '@/lib/date-utils';
 import { authenticatedHandlerWithParams } from '@/lib/auth-handler';
 import { findGroup } from '@/lib/services/group.service';
 import {

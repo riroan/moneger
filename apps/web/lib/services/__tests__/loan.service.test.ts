@@ -29,6 +29,7 @@ describe('parseDateOnly', () => {
   it('형식이 틀리거나 없는 날짜는 거부한다', () => {
     expect(() => parseDateOnly('2027-1-5', 'maturityDate')).toThrow('YYYY-MM-DD');
     expect(() => parseDateOnly('2027-02-30', 'maturityDate')).toThrow('valid date');
+    expect(() => parseDateOnly('0202-12-23', 'maturityDate')).toThrow('연도');
     expect(parseDateOnly('2027-02-28', 'maturityDate').toISOString()).toBe('2027-02-28T00:00:00.000Z');
   });
 });

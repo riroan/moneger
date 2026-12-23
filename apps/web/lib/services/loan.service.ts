@@ -14,6 +14,8 @@ export function parseDateOnly(value: unknown, field: string): Date {
   if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== value) {
     throw new Error(`${field} must be a valid date`);
   }
+  // 연도를 치다 만 값('0202-12-23')
+  if (d.getUTCFullYear() < 1950 || d.getUTCFullYear() > 2150) throw new Error('날짜의 연도를 확인해주세요');
   return d;
 }
 

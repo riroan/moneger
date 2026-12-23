@@ -1,7 +1,7 @@
 import type { AccountKind, Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { ACCOUNT_LIMITS } from '@/lib/constants';
-import { getKSTDateParts, getMonthRangeKST } from '@/lib/date-utils';
+import { getKSTDateParts, getMonthRangeKST, isValidDateInput } from '@/lib/date-utils';
 
 /**
  * 계좌 잔액 계산.
@@ -409,7 +409,7 @@ export async function createTransfer(userId: string, input: TransferInput, now =
   let date = now;
   if (typeof input.date === 'string' && input.date) {
     const parsed = new Date(input.date);
-    if (Number.isNaN(parsed.getTime())) throw new AccountError('날짜를 확인해주세요');
+    if (!isValidDateInput(input.date)) throw new AccountError('날짜를 확인해주세요');
     if (parsed > now) throw new AccountError('미래 날짜로는 이체를 기록할 수 없습니다');
     date = parsed;
   }

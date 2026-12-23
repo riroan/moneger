@@ -120,14 +120,6 @@ export function parseRequiredText(value: unknown, label: string, max = 191): str
   return text;
 }
 
-/** 날짜 문자열 검증. '2026-02-30'을 3월 2일로 넘겨 버리지 않게 달력에 있는 날인지도 본다 */
-export function isValidDateInput(value: unknown): boolean {
-  if (typeof value !== 'string' && typeof value !== 'number') return false;
-  if (Number.isNaN(new Date(value).getTime())) return false;
-  const day = typeof value === 'string' ? /^(\d{4}-\d{2}-\d{2})/.exec(value)?.[1] : undefined;
-  return !day || new Date(`${day}T00:00:00Z`).toISOString().slice(0, 10) === day;
-}
-
 /** 예산처럼 0도 되는 금액인지 (글자로 온 숫자도 허용) */
 export function isNonNegativeAmount(value: unknown): boolean {
   if (typeof value !== 'number' && (typeof value !== 'string' || value.trim() === '')) return false;
