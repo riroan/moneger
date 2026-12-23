@@ -1277,9 +1277,10 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                       category.budgetKrw == null ? null : category.budgetKrw - category.amount;
                     return (
                       <div key={category.categoryId}>
-                        <div className="mb-2 flex items-center justify-between gap-3 text-sm font-semibold">
+                        {/* 이름이 길면 금액을 다음 줄로 — 한 줄에 버티면 이름이 한 글자씩 세로로 늘어선다 */}
+                        <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-sm font-semibold">
                           <span className="min-w-0 [overflow-wrap:anywhere] text-text-secondary">{category.name}</span>
-                          <span className="shrink-0 tabular-nums text-text-muted">
+                          <span className="ml-auto shrink-0 tabular-nums text-text-muted">
                             {money(category.amount)} · {category.usedPercent == null ? '예산 없음' : `${category.usedPercent}%`}
                           </span>
                         </div>
@@ -1737,8 +1738,8 @@ function ReportLine({
 }) {
   return (
     <div className={`flex items-center justify-between gap-3 ${bordered ? 'border-b border-[var(--border)] pb-3 last:border-b-0 last:pb-0' : ''}`}>
-      <span className="font-semibold text-text-muted">{label}</span>
-      <span className={`text-right tabular-nums font-bold text-text-primary ${valueClass ?? ''}`}>{value}</span>
+      <span className="shrink-0 font-semibold text-text-muted">{label}</span>
+      <span className={`min-w-0 [overflow-wrap:anywhere] text-right tabular-nums font-bold text-text-primary ${valueClass ?? ''}`}>{value}</span>
     </div>
   );
 }
