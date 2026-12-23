@@ -167,7 +167,7 @@ export default function AssetYearPage({ userId }: { userId: string }) {
             {stats.hasComparison && (<>
             <p
               className={`mt-3 text-3xl font-bold tabular-nums sm:text-4xl ${
-                stats.delta >= 0 ? 'text-accent-mint' : 'text-accent-coral'
+                stats.delta > 0 ? 'text-accent-mint' : stats.delta < 0 ? 'text-accent-coral' : 'text-text-primary'
               }`}
             >
               {formatSignedCurrency(stats.delta)}
@@ -175,10 +175,10 @@ export default function AssetYearPage({ userId }: { userId: string }) {
             {stats.percent !== null && (
               <p
                 className={`mt-1 text-sm font-medium tabular-nums ${
-                  stats.delta >= 0 ? 'text-accent-mint' : 'text-accent-coral'
+                  stats.delta > 0 ? 'text-accent-mint' : stats.delta < 0 ? 'text-accent-coral' : 'text-text-primary'
                 }`}
               >
-                {stats.delta >= 0 ? '↗' : '↘'} {percentText(Math.abs(stats.percent), { digits: 1 })}
+                {stats.delta > 0 ? '↗ ' : stats.delta < 0 ? '↘ ' : ''}{percentText(Math.abs(stats.percent), { digits: 1 })}
               </p>
             )}
 
