@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { errorText } from './error-text';
+import { reportSignedOut } from './signed-out';
 
 /**
  * 화면용 GET 캐시. 다시 온 화면은 지난 데이터를 바로 보여 주고, 뒤에서 새로 받아 바뀐 것만 갈아 끼운다.
@@ -39,6 +40,7 @@ export function loadApi(url: string, { force = false }: { force?: boolean } = {}
     await Promise.resolve();
     try {
       const res = await fetch(url);
+      reportSignedOut(res);
       const json = await res.json().catch(() => null);
       if (!json || json.success === false || res.ok === false) {
         throw new Error(errorText(json?.error, res.status === 404 ? NOT_FOUND_ERROR : DEFAULT_ERROR));

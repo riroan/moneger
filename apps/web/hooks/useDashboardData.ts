@@ -3,6 +3,7 @@
 import { useEffect, useCallback } from 'react';
 import { useAuthStore, useAppStore, useTransactionStore, useCategoryStore } from '@/stores';
 import { loadApi, peekApi } from '@/lib/client/api';
+import { reportSignedOut } from '@/lib/client/signed-out';
 import type { TransactionSummary } from '@/types';
 
 const summaryUrl = (year: number, month: number) => `/api/transactions/summary?year=${year}&month=${month}`;
@@ -41,6 +42,7 @@ export function useDashboardData({ load = true }: { load?: boolean } = {}) {
     const fetchInitialData = async () => {
       try {
         const response = await fetch(`/api/dashboard/bootstrap?year=${year}&month=${month}&recentLimit=10`);
+        reportSignedOut(response);
         const bootstrapData = response.ok ? await response.json() : null;
         if (cancelled || !bootstrapData?.success) return;
 

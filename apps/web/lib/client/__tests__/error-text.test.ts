@@ -1,4 +1,4 @@
-import { errorText, OFFLINE_ERROR } from '../error-text';
+import { errorText, OFFLINE_ERROR, SIGNED_OUT_ERROR } from '../error-text';
 
 describe('errorText', () => {
   it('우리말 이유는 그대로 보여 준다', () => {
@@ -10,6 +10,10 @@ describe('errorText', () => {
     expect(errorText('Group not found', '실패')).toBe('실패');
     expect(errorText(new SyntaxError('Unexpected token <'), '실패')).toBe('실패');
     expect(errorText(undefined, '실패')).toBe('실패');
+  });
+
+  it('로그인이 풀렸으면 다시 로그인하라고 안내한다', () => {
+    expect(errorText('Unauthorized', '거래 추가에 실패했습니다')).toBe(SIGNED_OUT_ERROR);
   });
 
   it('연결이 끊기면 인터넷 연결을 안내한다', () => {

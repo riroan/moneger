@@ -5,6 +5,7 @@ import { peekApi, putApi } from '@/lib/client/api';
 import { useAuthStore } from '@/stores/useAuthStore';
 import type { TransactionWithCategory } from '@/types';
 import { errorText } from '@/lib/client/error-text';
+import { reportSignedOut } from '@/lib/client/signed-out';
 
 interface DateRange {
   startYear: number;
@@ -125,6 +126,7 @@ export function useTransactions({
     setIsLoading(true);
     try {
       const response = await fetch(url, { signal: controller.signal });
+      reportSignedOut(response);
       const json = await response.json();
       if (controller.signal.aborted) return;
       if (!json.success) throw new Error(errorText(json.error, '내역을 불러오지 못했습니다'));

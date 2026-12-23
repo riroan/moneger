@@ -18,6 +18,9 @@ import BottomNav from './BottomNav';
 import { QUICK_PICKS_URL } from '@/lib/client/quick-picks-url';
 import { preloadCharts } from '@/components/charts';
 import { syncDialogGuard } from '@/lib/client/dialog-layers';
+import { onSignedOut } from '@/lib/client/signed-out';
+import { SIGNED_OUT_ERROR } from '@/lib/client/error-text';
+import { useToast } from '@/contexts/ToastContext';
 
 const TransactionModal = lazyClient(() => import('@/components/modals/TransactionModal'));
 const EditTransactionModal = lazyClient(() => import('@/components/modals/EditTransactionModal'));
@@ -42,6 +45,7 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
   const pathname = usePathname();
   const router = useRouter();
   const isHome = pathname === '/';
+  const { showToast } = useToast();
 
   // 시트를 닫고 다른 화면으로 옮겨 가면 '뒤로'를 지키는 자리도 바뀐다
   useEffect(syncDialogGuard, [pathname]);
@@ -145,6 +149,20 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
   useEffect(() => {
     if (!isAuthLoading && !userId && !isHome) router.push('/');
   }, [isAuthLoading, userId, isHome, router]);
+
+  // 로그인이 풀렸는데 '다시 시도'만 보이던 것 — 세션을 다시 확인하고, 정말 풀렸으면 이유와 함께 첫 화면으로.
+  // 시트에 적던 것이 있으면 내보내지 않는다(저장할 때 시트 안에서 알려 준다)
+  useEffect(() => {
+    let checking = false;
+    return onSignedOut(() => {
+      if (checking || document.querySelector('[role=dialog]')) return;
+      checking = true;
+      void fetchSession({ force: true }).then((isSignedIn) => {
+        checking = false;
+        if (!isSignedIn) showToast(SIGNED_OUT_ERROR, 'error');
+      });
+    });
+  }, [fetchSession, showToast]);
 
   // 홈 화면 앱은 며칠씩 떠 있다 — 1분 넘게 숨어 있다가 돌아오면 숫자를 새로 받는다
   useEffect(() => {
