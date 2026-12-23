@@ -17,6 +17,7 @@ import Footer from '@/components/layout/Footer';
 import BottomNav from './BottomNav';
 import { QUICK_PICKS_URL } from '@/lib/client/quick-picks-url';
 import { preloadCharts } from '@/components/charts';
+import { syncDialogGuard } from '@/lib/client/dialog-layers';
 
 const TransactionModal = lazyClient(() => import('@/components/modals/TransactionModal'));
 const EditTransactionModal = lazyClient(() => import('@/components/modals/EditTransactionModal'));
@@ -41,6 +42,9 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
   const pathname = usePathname();
   const router = useRouter();
   const isHome = pathname === '/';
+
+  // 시트를 닫고 다른 화면으로 옮겨 가면 '뒤로'를 지키는 자리도 바뀐다
+  useEffect(syncDialogGuard, [pathname]);
 
   // Auth store
   const { userId, userName, userEmail, isLoading: isAuthLoading, fetchSession, logout } = useAuthStore();

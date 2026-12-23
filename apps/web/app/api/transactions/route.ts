@@ -7,6 +7,7 @@ import {
   paginatedResponse,
   validateTransactionType,
   validateAmount,
+  isValidDateInput,
 } from '@/lib/api-utils';
 import { authenticatedHandler } from '@/lib/auth-handler';
 import { findGroup } from '@/lib/services/group.service';
@@ -103,15 +104,15 @@ export const POST = authenticatedHandler('create transaction', async (request, {
     return errorResponse('내용이 너무 깁니다', 400);
   }
 
-  if (date && Number.isNaN(new Date(date).getTime())) {
-    return errorResponse('Invalid date', 400);
+  if (date && !isValidDateInput(date)) {
+    return errorResponse('날짜를 확인해주세요', 400);
   }
 
   const transaction = await createTransaction({
     userId,
     type,
     amount: parseFloat(amount),
-    description,
+    description: typeof description === 'string' ? description.trim() || undefined : undefined,
     categoryId,
     groupId: groupId || null,
     date: date ? new Date(date) : undefined,

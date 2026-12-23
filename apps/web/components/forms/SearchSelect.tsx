@@ -1,0 +1,236 @@
+'use client';
+
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
+import { MdClose, MdKeyboardArrowDown } from 'react-icons/md';
+import { useEscapeKey } from '@/hooks/useEscapeKey';
+
+export interface SelectOption {
+  id: string;
+  name: string;
+  icon: ReactNode;
+  color: string;
+}
+
+interface SearchSelectProps {
+  label: ReactNode;
+  /** 화면 읽기 프로그램이 부르는 이름이자 안내 문구의 주어. 예: '카테고리' */
+  noun: string;
+  options: SelectOption[];
+  selectedId: string;
+  /** 목록에는 없지만 이미 골라져 있는 값(지운 카테고리 등)도 이름을 보여 준다 */
+  missingSelected?: SelectOption;
+  onSelect: (id: string) => void;
+  /** 고른 것을 비울 수 있는 칸이면 */
+  onClear?: () => void;
+  error?: string;
+}
+
+/**
+ * 검색되는 선택 칸(카테고리·그룹).
+ *
+ * 처음 누르면 목록만 연다 — 글자 칸이라 누를 때마다 키보드가 올라와 목록을 가렸다. 한 번 더 누르면 키보드가 나와 검색한다.
+ * 키보드가 있는 기기에서는 바로 쳐서 찾고 ↑↓·Enter로 고른다.
+ */
+export default function SearchSelect({
+  label,
+  noun,
+  options,
+  selectedId,
+  missingSelected,
+  onSelect,
+  onClear,
+  error,
+}: SearchSelectProps) {
+  const id = useId();
+  const [isOpen, setIsOpen] = useState(false);
+  const [isTyping, setIsTyping] = useState(false);
+  const [search, setSearch] = useState('');
+  const [active, setActive] = useState(-1);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const wasOpen = useRef(false);
+
+  const selected = options.find((o) => o.id === selectedId) ?? (missingSelected?.id === selectedId ? missingSelected : undefined);
+  const shown = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return q ? options.filter((o) => o.name.toLowerCase().includes(q)) : options;
+  }, [options, search]);
+
+  const open = () => {
+    if (isOpen) return;
+    setSearch('');
+    setActive(-1);
+    setIsOpen(true);
+  };
+  const close = () => {
+    setIsOpen(false);
+    setIsTyping(false);
+    setSearch('');
+    setActive(-1);
+  };
+  const choose = (optionId: string) => {
+    onSelect(optionId);
+    close();
+    inputRef.current?.blur();
+  };
+
+  // 목록만 닫는다 — 시트까지 닫혀 입력이 사라지지 않게
+  useEscapeKey(isOpen, close);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (!boxRef.current?.contains(e.target as Node)) close();
+    };
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
+  }, [isOpen]);
+
+  // 열리면 목록이, 검색할 때는 입력 칸이 보이게 시트를 스크롤한다
+  useEffect(() => {
+    if (!isOpen) return;
+    if (isTyping) boxRef.current?.scrollIntoView({ block: 'start' });
+    else listRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [isOpen, isTyping]);
+
+  useEffect(() => {
+    if (active >= 0) listRef.current?.children[active]?.scrollIntoView({ block: 'nearest' });
+  }, [active]);
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.nativeEvent.isComposing) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!isOpen) return open();
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      setActive((i) => (shown.length === 0 ? -1 : (i + step + shown.length) % shown.length));
+    } else if (e.key === 'Enter' && isOpen) {
+      // 폼이 저장돼 버리지 않게 막고, 짚은 것(없으면 검색 결과 맨 위)을 고른다
+      e.preventDefault();
+      const target = shown[active] ?? (search.trim() ? shown[0] : undefined);
+      if (target) choose(target.id);
+    } else if (e.key === 'Tab') {
+      close();
+    }
+  };
+
+  return (
+    <div ref={boxRef} className="scroll-mt-4">
+      <label htmlFor={id} className="mb-2 block text-sm font-medium text-text-secondary">
+        {label}
+      </label>
+      <div className="relative">
+        <div
+          className={`flex w-full items-center rounded-[12px] border bg-bg-secondary pl-4 text-text-primary transition-colors ${
+            error ? 'border-accent-coral focus-within:border-accent-coral' : 'border-[var(--border)] focus-within:border-accent-mint'
+          }`}
+        >
+          {selected && !isOpen && (
+            <span aria-hidden className="mr-2" style={{ color: selected.color }}>
+              {selected.icon}
+            </span>
+          )}
+          <input
+            ref={inputRef}
+            id={id}
+            type="text"
+            role="combobox"
+            aria-expanded={isOpen}
+            aria-controls={`${id}-list`}
+            aria-autocomplete="list"
+            aria-activedescendant={active >= 0 ? `${id}-${active}` : undefined}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? `${id}-error` : undefined}
+            autoComplete="off"
+            enterKeyHint="done"
+            inputMode={isTyping ? 'text' : 'none'}
+            placeholder={isOpen ? (isTyping ? `${noun} 검색` : '한 번 더 누르면 검색') : `${noun} 선택`}
+            value={isOpen ? search : selected?.name ?? ''}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setActive(-1);
+              setIsOpen(true);
+            }}
+            onPointerDown={() => {
+              wasOpen.current = isOpen;
+            }}
+            onClick={(e) => {
+              if (!isOpen) return open();
+              if (!wasOpen.current || isTyping) return;
+              // 키보드는 초점을 받을 때의 inputMode로 정해진다 — 바꾼 뒤 다시 초점을 준다
+              const input = e.currentTarget;
+              flushSync(() => setIsTyping(true));
+              input.blur();
+              input.focus();
+            }}
+            onFocus={open}
+            onKeyDown={onKeyDown}
+            className="h-[52px] min-w-0 flex-1 bg-transparent text-base text-text-primary outline-none placeholder:text-text-muted"
+          />
+          {selected && onClear && !isOpen && (
+            <button
+              type="button"
+              aria-label={`${noun} 선택 해제`}
+              onClick={onClear}
+              className="-mr-2 flex h-[52px] w-11 shrink-0 cursor-pointer items-center justify-center text-text-muted transition-colors hover:text-text-secondary"
+            >
+              <MdClose className="text-base" />
+            </button>
+          )}
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label={`${noun} 목록 ${isOpen ? '닫기' : '열기'}`}
+            aria-expanded={isOpen}
+            onClick={() => (isOpen ? close() : open())}
+            className="flex h-[52px] w-12 shrink-0 cursor-pointer items-center justify-center text-text-secondary transition-colors hover:text-text-primary"
+          >
+            <MdKeyboardArrowDown className={`text-xl transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+          </button>
+        </div>
+
+        {isOpen && (
+          <div
+            ref={listRef}
+            id={`${id}-list`}
+            role="listbox"
+            aria-label={`${noun} 목록`}
+            className={`absolute left-0 right-0 top-full z-20 mt-2 scroll-mb-2 overflow-y-auto overflow-x-hidden overscroll-contain rounded-[12px] border border-[var(--border)] bg-bg-card shadow-2xl ${
+              isTyping ? 'max-h-44' : 'max-h-60'
+            }`}
+          >
+            {shown.map((option, i) => (
+              <button
+                key={option.id}
+                id={`${id}-${i}`}
+                type="button"
+                role="option"
+                tabIndex={-1}
+                aria-selected={option.id === selectedId}
+                onClick={() => choose(option.id)}
+                className={`flex min-h-12 w-full cursor-pointer items-center gap-3 border-b border-[var(--border)] px-4 py-3 text-left text-base text-text-primary transition-colors last:border-b-0 hover:bg-bg-card-hover ${
+                  i === active || option.id === selectedId ? 'bg-bg-card-hover' : ''
+                }`}
+              >
+                <span aria-hidden className="shrink-0" style={{ color: option.color }}>
+                  {option.icon}
+                </span>
+                <span className="min-w-0 [overflow-wrap:anywhere]">{option.name}</span>
+              </button>
+            ))}
+            {shown.length === 0 && (
+              <p className="px-4 py-3 text-center text-sm text-text-muted">일치하는 {noun === '카테고리' ? '카테고리가' : `${noun}이`} 없습니다</p>
+            )}
+          </div>
+        )}
+      </div>
+      {error && (
+        <p id={`${id}-error`} className="mt-1.5 text-xs text-accent-coral">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}

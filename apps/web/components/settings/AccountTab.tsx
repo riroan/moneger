@@ -6,6 +6,7 @@ import { useAuthStore } from '@/stores/useAuthStore';
 import { usePlan } from '@/hooks';
 import { PlanBadge } from '@/components/common';
 import { errorText } from '@/lib/client/error-text';
+import { PASSWORD_HINT, passwordProblem } from '@/lib/password-rule';
 
 interface AccountTabProps {
   userName: string;
@@ -40,8 +41,9 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
       return;
     }
 
-    if (newPassword.length < 6) {
-      setPasswordError('새 비밀번호는 최소 6자 이상이어야 합니다');
+    const problem = passwordProblem(newPassword);
+    if (problem) {
+      setPasswordError(problem);
       return;
     }
 
@@ -144,6 +146,7 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
                   }}
                   className="w-full bg-bg-secondary border border-[var(--border)] rounded-[10px] text-text-primary text-base focus:outline-none focus:border-accent-blue transition-colors py-2.5 px-3"
                   placeholder="현재 비밀번호 입력"
+                  autoComplete="current-password"
                 />
               </div>
               )}
@@ -160,8 +163,11 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
                     setPasswordSuccess('');
                   }}
                   className="w-full bg-bg-secondary border border-[var(--border)] rounded-[10px] text-text-primary text-base focus:outline-none focus:border-accent-blue transition-colors py-2.5 px-3"
-                  placeholder="새 비밀번호 입력 (6자 이상)"
+                  placeholder="새 비밀번호 입력"
+                  autoComplete="new-password"
+                  aria-describedby="account-tab-2-hint"
                 />
+                <p id="account-tab-2-hint" className="mt-1.5 text-xs text-text-muted">{PASSWORD_HINT}</p>
               </div>
               <div>
                 <label htmlFor="account-tab-3" className="block text-sm text-text-muted mb-2">
@@ -177,6 +183,7 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
                   }}
                   className="w-full bg-bg-secondary border border-[var(--border)] rounded-[10px] text-text-primary text-base focus:outline-none focus:border-accent-blue transition-colors py-2.5 px-3"
                   placeholder="새 비밀번호 다시 입력"
+                  autoComplete="new-password"
                 />
               </div>
               {passwordError && (

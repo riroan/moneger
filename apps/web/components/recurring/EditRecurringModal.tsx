@@ -261,6 +261,7 @@ export default function EditRecurringModal({ isOpen, expense, onClose, onSave, o
           <CategoryDropdown
             categories={categories}
             selectedId={categoryId}
+            current={expense.category}
             onSelect={setCategoryId}
             type="EXPENSE"
           />

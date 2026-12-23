@@ -45,6 +45,8 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
 
       closeTransactionModal();
       notifyTransactionChange();
+      // 검색·필터를 걸어 둔 화면에서는 새 내역이 목록에 안 보일 수 있다
+      showToast('내역을 추가했습니다', 'success');
       if (onSuccess) await onSuccess();
       if (onAllTransactionsRefresh) onAllTransactionsRefresh();
       return true;
@@ -74,6 +76,7 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
 
       closeEditModal();
       notifyTransactionChange();
+      showToast('내역을 수정했습니다', 'success');
       if (onSuccess) await onSuccess();
       if (onAllTransactionsRefresh) onAllTransactionsRefresh();
       return true;

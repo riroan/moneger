@@ -49,7 +49,7 @@ describe('PATCH /api/auth/password', () => {
       method: 'PATCH',
       body: JSON.stringify({
         currentPassword: 'oldPassword123',
-        newPassword: 'newPassword123',
+        newPassword: 'newPassword123!',
       }),
     });
 
@@ -68,7 +68,7 @@ describe('PATCH /api/auth/password', () => {
       method: 'PATCH',
       body: JSON.stringify({
         currentPassword: 'oldPassword123',
-        newPassword: 'newPassword123',
+        newPassword: 'newPassword123!',
       }),
     });
 
@@ -95,7 +95,7 @@ describe('PATCH /api/auth/password', () => {
     expect(data.error).toBe('모든 필드를 입력해주세요');
   });
 
-  it('새 비밀번호가 6자 미만이면 400 에러를 반환해야 함', async () => {
+  it('새 비밀번호가 8자 미만이면 400 에러를 반환해야 함', async () => {
     const request = new NextRequest('http://localhost:3000/api/auth/password', {
       method: 'PATCH',
       body: JSON.stringify({
@@ -108,7 +108,7 @@ describe('PATCH /api/auth/password', () => {
     const data = await response.json();
 
     expect(response.status).toBe(400);
-    expect(data.error).toBe('새 비밀번호는 최소 6자 이상이어야 합니다');
+    expect(data.error).toBe('비밀번호는 최소 8자 이상이어야 합니다');
   });
 
   it('사용자를 찾을 수 없으면 404 에러를 반환해야 함', async () => {
@@ -118,7 +118,7 @@ describe('PATCH /api/auth/password', () => {
       method: 'PATCH',
       body: JSON.stringify({
         currentPassword: 'oldPassword123',
-        newPassword: 'newPassword123',
+        newPassword: 'newPassword123!',
       }),
     });
 
@@ -137,7 +137,7 @@ describe('PATCH /api/auth/password', () => {
       method: 'PATCH',
       body: JSON.stringify({
         currentPassword: 'wrongPassword',
-        newPassword: 'newPassword123',
+        newPassword: 'newPassword123!',
       }),
     });
 
@@ -155,7 +155,7 @@ describe('PATCH /api/auth/password', () => {
       method: 'PATCH',
       body: JSON.stringify({
         currentPassword: 'oldPassword123',
-        newPassword: 'newPassword123',
+        newPassword: 'newPassword123!',
       }),
     });
 
@@ -172,7 +172,7 @@ describe('PATCH /api/auth/password', () => {
 
     const request = new NextRequest('http://localhost:3000/api/auth/password', {
       method: 'PATCH',
-      body: JSON.stringify({ newPassword: 'newPassword123' }),
+      body: JSON.stringify({ newPassword: 'newPassword123!' }),
     });
 
     const response = await PATCH(request);
@@ -190,7 +190,7 @@ describe('PATCH /api/auth/password', () => {
 
     const request = new NextRequest('http://localhost:3000/api/auth/password', {
       method: 'PATCH',
-      body: JSON.stringify({ newPassword: 'newPassword123' }),
+      body: JSON.stringify({ newPassword: 'newPassword123!' }),
     });
 
     const response = await PATCH(request);

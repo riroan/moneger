@@ -1,6 +1,7 @@
 'use client';
 
 import { useTransactionForm, kstDateInputValue, type TransactionFormData } from '@/hooks/useTransactionForm';
+import { usePlan } from '@/hooks/usePlan';
 import AmountInput from './AmountInput';
 import CategoryDropdown from './CategoryDropdown';
 import GroupDropdown from './GroupDropdown';
@@ -40,6 +41,8 @@ export default function TransactionForm({
     initialTransaction,
     mode,
   });
+
+  const { features } = usePlan(userId);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -98,6 +101,7 @@ export default function TransactionForm({
       <CategoryDropdown
         categories={categories}
         selectedId={formState.selectedCategory}
+        current={initialTransaction?.category}
         onSelect={setters.setCategory}
         type={formState.type}
         error={errors.categoryError}
@@ -167,11 +171,14 @@ export default function TransactionForm({
       </div>
 
       {/* Group Dropdown */}
-      <GroupDropdown
-        userId={userId}
-        selectedId={formState.selectedGroup}
-        onSelect={setters.setGroup}
-      />
+      {/* 그룹을 쓸 수 없는 요금제에는 내지 않는다 — '메뉴에서 만들어주세요'라고 해 놓고 그 화면은 잠겨 있었다 */}
+      {features.includes('GROUPS') && (
+        <GroupDropdown
+          userId={userId}
+          selectedId={formState.selectedGroup}
+          onSelect={setters.setGroup}
+        />
+      )}
 
       {/* Action Buttons — 시트 하단에 고정. 작은 화면에선 폼이 길어 '추가'까지 스크롤해야 했다 */}
       <div className="sheet-footer sheet-footer-lg">

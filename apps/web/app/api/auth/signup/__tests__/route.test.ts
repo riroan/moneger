@@ -125,7 +125,7 @@ describe('POST /api/auth/signup', () => {
     expect(data.error).toBe('이메일과 비밀번호를 입력해주세요');
   });
 
-  it('비밀번호가 6자 미만이면 400 에러를 반환해야 함', async () => {
+  it('비밀번호가 8자 미만이면 400 에러를 반환해야 함', async () => {
     (authService.findUserByEmail as jest.Mock).mockResolvedValue(null);
 
     const request = new NextRequest('http://localhost:3000/api/auth/signup', {
@@ -141,7 +141,7 @@ describe('POST /api/auth/signup', () => {
     const data = await response.json();
 
     expect(response.status).toBe(400);
-    expect(data.error).toBe('비밀번호는 최소 6자 이상이어야 합니다');
+    expect(data.error).toBe('비밀번호는 최소 8자 이상이어야 합니다');
   });
 
   it('데이터베이스 에러 시 500 에러를 반환해야 함', async () => {

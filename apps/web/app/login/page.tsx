@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { FcGoogle } from 'react-icons/fc';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { errorText } from '@/lib/client/error-text';
+import { PASSWORD_HINT, passwordProblem } from '@/lib/password-rule';
 
 // Google 로그인에서 돌아올 때 /login?error=... 로 오는 이유
 const GOOGLE_ERRORS: Record<string, string> = {
@@ -15,6 +16,15 @@ const GOOGLE_ERRORS: Record<string, string> = {
   google_failed: 'Google 로그인에 실패했습니다. 다시 시도해주세요',
   google_state: 'Google 로그인이 만료되었습니다. 다시 시도해주세요',
 };
+
+async function postJson(url: string, body: object) {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  return { ok: response.ok, data: await response.json().catch(() => ({})) };
+}
 
 export default function LoginPage() {
   const router = useRouter();
@@ -81,33 +91,12 @@ export default function LoginPage() {
     }
   };
 
-  // 비밀번호 유효성 검사: 8자 이상, 숫자+영문+특수문자 조합
-  const validatePassword = (password: string): { valid: boolean; message: string } => {
-    if (password.length < 8) {
-      return { valid: false, message: '비밀번호는 최소 8자 이상이어야 합니다' };
-    }
-
-    const hasNumber = /[0-9]/.test(password);
-    const hasLetter = /[a-zA-Z]/.test(password);
-    const hasSpecial = /[!@#$%^&*(),.?":{}|<>]/.test(password);
-
-    if (!hasNumber || !hasLetter || !hasSpecial) {
-      return { valid: false, message: '숫자, 영문, 특수문자를 모두 포함해야 합니다' };
-    }
-
-    return { valid: true, message: '' };
-  };
-
   const handlePasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     setPassword(value);
 
-    if (value) {
-      const validation = validatePassword(value);
-      setPasswordError(validation.valid ? '' : validation.message);
-    } else {
-      setPasswordError('');
-    }
+    // 규칙은 새로 정할 때만 알린다. 로그인에서 막으면 예전 규칙으로 만든 비밀번호로는 들어올 수 없다
+    setPasswordError(isSignup && value ? passwordProblem(value) ?? '' : '');
 
     // 비밀번호 확인 필드도 재검증
     if (passwordConfirm && value !== passwordConfirm) {
@@ -154,10 +143,10 @@ export default function LoginPage() {
     if (!password) {
       setPasswordError('비밀번호를 입력해주세요');
       hasError = true;
-    } else {
-      const passwordValidation = validatePassword(password);
-      if (!passwordValidation.valid) {
-        setPasswordError(passwordValidation.message);
+    } else if (isSignup) {
+      const problem = passwordProblem(password);
+      if (problem) {
+        setPasswordError(problem);
         hasError = true;
       }
     }
@@ -186,52 +175,26 @@ export default function LoginPage() {
     setIsLoading(true);
 
     try {
-      const endpoint = isSignup ? '/api/auth/signup' : '/api/auth/login';
-      const body = isSignup
-        ? { email, password, name }
-        : { email, password };
-
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(body),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(errorText(data.error, '오류가 발생했습니다'));
+      if (isSignup) {
+        const signup = await postJson('/api/auth/signup', { email, password, name });
+        if (!signup.ok) throw new Error(errorText(signup.data.error, '오류가 발생했습니다'));
       }
 
-      if (isSignup) {
-        // 회원가입 성공 - 로그인 화면으로 전환
+      // 가입했으면 방금 정한 비밀번호로 바로 들어간다 — 같은 것을 다시 치게 하지 않는다
+      const login = await postJson('/api/auth/login', { email, password });
+      if (!login.ok) {
+        if (!isSignup) throw new Error(errorText(login.data.error, '오류가 발생했습니다'));
         setIsSignup(false);
-        setEmail('');
         setPassword('');
         setPasswordConfirm('');
-        setName('');
-        setError('');
-        setEmailError('');
-        setNameError('');
-        setPasswordError('');
-        setPasswordConfirmError('');
-        setAgreeTerms(false);
-        setAgreePrivacy(false);
-        setAgreementError('');
         setSuccessMessage('회원가입이 완료되었습니다. 로그인해주세요.');
-        // 3초 후 성공 메시지 제거
-        setTimeout(() => setSuccessMessage(''), 3000);
-      } else {
-        // 로그인 성공 - 세션 쿠키는 서버가 설정, 클라이언트 상태만 갱신 후 메인 페이지로 이동
-        setAuth({
-          userId: data.data.user.id,
-          userName: data.data.user.name || '',
-          userEmail: data.data.user.email,
-        });
-        router.push('/');
+        return;
       }
+
+      // 세션 쿠키는 서버가 설정, 클라이언트 상태만 갱신 후 메인 페이지로 이동
+      const { user } = login.data.data;
+      setAuth({ userId: user.id, userName: user.name || '', userEmail: user.email });
+      router.push('/');
     } catch (err) {
       setError(errorText(err, '오류가 발생했습니다'));
     } finally {
@@ -276,10 +239,12 @@ export default function LoginPage() {
             </label>
             <input id="login-page-1"
               type="email"
+              autoComplete="username"
+              autoCapitalize="none"
               value={email}
               onChange={handleEmailChange}
               placeholder="example@email.com"
-              className={`w-full bg-bg-secondary border rounded-[8px] sm:rounded-[12px] text-text-primary text-sm focus:outline-none transition-colors py-2.5 px-3 ${
+              className={`w-full bg-bg-secondary border rounded-[8px] sm:rounded-[12px] text-text-primary text-base focus:outline-none transition-colors py-2.5 px-3 ${
                 emailError
                   ? 'border-accent-coral focus:border-accent-coral'
                   : 'border-[var(--border)] focus:border-accent-mint'
@@ -300,10 +265,11 @@ export default function LoginPage() {
               </label>
               <input id="login-page-2"
                 type="text"
+                autoComplete="nickname"
                 value={name}
                 onChange={handleNameChange}
                 placeholder="홍길동"
-                className={`w-full bg-bg-secondary border rounded-[8px] sm:rounded-[12px] text-text-primary text-sm focus:outline-none transition-colors py-2.5 px-3 ${
+                className={`w-full bg-bg-secondary border rounded-[8px] sm:rounded-[12px] text-text-primary text-base focus:outline-none transition-colors py-2.5 px-3 ${
                   nameError
                     ? 'border-accent-coral focus:border-accent-coral'
                     : 'border-[var(--border)] focus:border-accent-mint'
@@ -325,10 +291,11 @@ export default function LoginPage() {
             <div className="relative">
               <input id="login-page-3"
                 type={showPassword ? 'text' : 'password'}
+                autoComplete={isSignup ? 'new-password' : 'current-password'}
                 value={password}
                 onChange={handlePasswordChange}
                 placeholder="••••••••"
-                className={`w-full bg-bg-secondary border rounded-[8px] sm:rounded-[12px] text-text-primary text-sm focus:outline-none transition-colors py-2.5 pl-3 pr-10 ${
+                className={`w-full bg-bg-secondary border rounded-[8px] sm:rounded-[12px] text-text-primary text-base focus:outline-none transition-colors py-2.5 pl-3 pr-10 ${
                   passwordError
                     ? 'border-accent-coral focus:border-accent-coral'
                     : 'border-[var(--border)] focus:border-accent-mint'
@@ -362,7 +329,7 @@ export default function LoginPage() {
               </p>
             ) : isSignup ? (
               <p className="text-xs text-text-muted mt-1">
-                8자 이상, 숫자+영문+특수문자 조합
+                {PASSWORD_HINT}
               </p>
             ) : null}
           </div>
@@ -376,10 +343,11 @@ export default function LoginPage() {
               <div className="relative">
                 <input id="login-page-4"
                   type={showPasswordConfirm ? 'text' : 'password'}
+                  autoComplete="new-password"
                   value={passwordConfirm}
                   onChange={handlePasswordConfirmChange}
                   placeholder="••••••••"
-                  className={`w-full bg-bg-secondary border rounded-[8px] sm:rounded-[12px] text-text-primary text-sm focus:outline-none transition-colors py-2.5 pl-3 pr-10 ${
+                  className={`w-full bg-bg-secondary border rounded-[8px] sm:rounded-[12px] text-text-primary text-base focus:outline-none transition-colors py-2.5 pl-3 pr-10 ${
                     passwordConfirmError
                       ? 'border-accent-coral focus:border-accent-coral'
                       : 'border-[var(--border)] focus:border-accent-mint'

@@ -3,6 +3,7 @@ import {
   errorResponse,
   validateTransactionType,
   validateAmount,
+  isValidDateInput,
 } from '@/lib/api-utils';
 import { authenticatedHandlerWithParams } from '@/lib/auth-handler';
 import { findGroup } from '@/lib/services/group.service';
@@ -55,8 +56,8 @@ export const PATCH = authenticatedHandlerWithParams<{ id: string }>('update tran
     return errorResponse('내용이 너무 깁니다', 400);
   }
 
-  if (date && Number.isNaN(new Date(date).getTime())) {
-    return errorResponse('Invalid date', 400);
+  if (date && !isValidDateInput(date)) {
+    return errorResponse('날짜를 확인해주세요', 400);
   }
 
   // 거래 수정

@@ -287,4 +287,37 @@ describe('LoginPage', () => {
       expect(screen.getByText('스마트한 가계부 관리')).toBeInTheDocument();
     });
   });
+
+  it('예전 규칙으로 만든 짧은 비밀번호로도 로그인을 시도할 수 있어야 함', async () => {
+    const user = userEvent.setup({ delay: null });
+    await renderLoginForm();
+    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ data: { user: { id: '1', email: 'a@b.co', name: null } } }) });
+
+    await user.type(screen.getByPlaceholderText('example@email.com'), 'a@b.co');
+    await user.type(screen.getByPlaceholderText('••••••••'), 'abc123');
+    await user.click(screen.getByRole('button', { name: '로그인' }));
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/'));
+  });
+
+  it('가입하면 다시 로그인하지 않고 바로 들어간다', async () => {
+    const user = userEvent.setup({ delay: null });
+    await renderLoginForm();
+    await user.click(screen.getByRole('button', { name: /계정이 없으신가요/ }));
+    mockFetch
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ data: {} }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ data: { user: { id: '1', email: 'a@b.co', name: '이름' } } }) });
+
+    await user.type(screen.getByPlaceholderText('example@email.com'), 'a@b.co');
+    await user.type(screen.getByPlaceholderText('홍길동'), '이름');
+    const [pw, confirm] = screen.getAllByPlaceholderText('••••••••');
+    await user.type(pw, 'Password-123');
+    await user.type(confirm, 'Password-123');
+    for (const box of screen.getAllByRole('checkbox')) await user.click(box);
+    await user.click(screen.getByRole('button', { name: '회원가입' }));
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/'));
+    const urls = mockFetch.mock.calls.map(([url]) => url);
+    expect(urls.slice(-2)).toEqual(['/api/auth/signup', '/api/auth/login']);
+  });
 });
