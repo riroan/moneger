@@ -29,7 +29,7 @@ const CTA =
 
 const FEATURES: { Icon: IconType; title: string; description: string; tone: string }[] = [
   { Icon: FaMoneyBillWave, title: '수입 관리', description: '다양한 수입원을 등록하고 현금 흐름을 한눈에 파악하세요', tone: 'bg-accent-mint/15 text-accent-mint' },
-  { Icon: FaCreditCard, title: '지출 분석', description: '카테고리별 지출을 자동 분류하고 소비 패턴을 분석하세요', tone: 'bg-accent-coral/15 text-accent-coral' },
+  { Icon: FaCreditCard, title: '지출 분석', description: '카테고리마다 얼마를 썼는지 보고 소비 패턴을 분석하세요', tone: 'bg-accent-coral/15 text-accent-coral' },
   { Icon: FaChartLine, title: '저축 목표', description: '목표를 설정하고 저축 현황을 시각적으로 추적하세요', tone: 'bg-accent-blue/15 text-accent-blue' },
   { Icon: MdAccountBalanceWallet, title: '잔액 관리', description: '전월 대비 잔액 변화를 확인하고 재정 상태를 파악하세요', tone: 'bg-accent-purple/15 text-accent-purple' },
 ];
@@ -50,7 +50,7 @@ function SampleStat({ label, value, tone }: { label: string; value: string; tone
   return (
     <div className={`${CARD} min-w-0 p-3 sm:p-4`}>
       <p className="whitespace-nowrap text-xs text-text-muted">{label}</p>
-      <p className={`mt-1 whitespace-nowrap text-sm font-bold tabular-nums sm:text-lg ${tone}`}>{value}</p>
+      <p className={`mt-1 whitespace-nowrap text-[min(0.875rem,4vw)] font-bold tabular-nums sm:text-lg ${tone}`}>{value}</p>
     </div>
   );
 }
@@ -123,7 +123,7 @@ export default function LandingPage() {
       <header className="relative z-10 mx-auto flex max-w-[1152px] items-center justify-between px-4 pt-[calc(1rem+env(safe-area-inset-top))] sm:px-6">
         <div className="flex items-center gap-3">
           <Image src="/logo.svg" alt="" width={40} height={40} loading="eager" className="h-10 w-10 rounded-[12px]" />
-          <span className="text-lg font-bold tracking-tight">MONEGER</span>
+          <span className="text-lg font-bold tracking-tight max-[359px]:sr-only">MONEGER</span>
         </div>
         <div className="flex items-center gap-2">
           <button

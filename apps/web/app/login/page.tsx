@@ -385,8 +385,8 @@ export default function LoginPage() {
 
           {/* Agreement Checkboxes (회원가입 시에만) */}
           {isSignup && (
-            <div className="flex flex-col gap-2 mt-1">
-              <label className="flex items-start gap-2 cursor-pointer">
+            <div className="flex flex-col">
+              <label className="flex min-h-11 items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={agreeTerms}
@@ -394,7 +394,7 @@ export default function LoginPage() {
                     setAgreeTerms(e.target.checked);
                     if (e.target.checked && agreePrivacy) setAgreementError('');
                   }}
-                  className="mt-0.5 w-4 h-4 accent-accent-mint cursor-pointer"
+                  className="w-5 h-5 shrink-0 accent-accent-mint cursor-pointer"
                 />
                 <span className="text-xs text-text-secondary">
                   <Link href="/terms" target="_blank" className="text-accent-mint hover:underline">
@@ -403,7 +403,7 @@ export default function LoginPage() {
                   에 동의합니다 (필수)
                 </span>
               </label>
-              <label className="flex items-start gap-2 cursor-pointer">
+              <label className="flex min-h-11 items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={agreePrivacy}
@@ -411,7 +411,7 @@ export default function LoginPage() {
                     setAgreePrivacy(e.target.checked);
                     if (agreeTerms && e.target.checked) setAgreementError('');
                   }}
-                  className="mt-0.5 w-4 h-4 accent-accent-mint cursor-pointer"
+                  className="w-5 h-5 shrink-0 accent-accent-mint cursor-pointer"
                 />
                 <span className="text-xs text-text-secondary">
                   <Link href="/privacy" target="_blank" className="text-accent-mint hover:underline">
