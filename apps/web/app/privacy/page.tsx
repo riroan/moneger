@@ -79,10 +79,85 @@ export default function PrivacyPage() {
           <li>이용자가 사전에 동의한 경우</li>
           <li>법령에 따라 수사기관의 요청이 있는 경우</li>
         </ul>
+        <p className="text-sm mb-3">
+          AI 기능을 위해 외부 업체에 보내는 정보는 아래 4항에서 안내합니다.
+        </p>
       </LegalSection>
 
-      {/* Section 4 */}
-      <LegalSection num={4} title="이용자의 권리">
+      {/* Section 4 — 보내는 항목은 lib/services/ai-summary.ts의 buildMessages와 같아야 한다 */}
+      <LegalSection num={4} title="AI 기능의 외부 처리 및 국외 이전">
+        <p className="text-sm mb-3">
+          서비스는 자산 화면의 &quot;AI 한 줄 평&quot;을 만들기 위해 아래와 같이 자산 요약 지표를 국외 업체에 전송합니다.
+        </p>
+        <div className="my-4">
+          <table className="w-full border-collapse text-sm">
+            <tbody>
+              <tr>
+                <th scope="row" className="w-24 p-3 text-left align-top border border-[var(--border)] bg-bg-secondary font-semibold text-text-primary [word-break:keep-all] sm:w-36">
+                  이전받는 자
+                </th>
+                <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all] [overflow-wrap:anywhere]">
+                  OpenAI OpCo, LLC (privacy@openai.com)
+                </td>
+              </tr>
+              <tr>
+                <th scope="row" className="w-24 p-3 text-left align-top border border-[var(--border)] bg-bg-secondary font-semibold text-text-primary [word-break:keep-all] sm:w-36">
+                  이전 국가
+                </th>
+                <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all] [overflow-wrap:anywhere]">
+                  미국
+                </td>
+              </tr>
+              <tr>
+                <th scope="row" className="w-24 p-3 text-left align-top border border-[var(--border)] bg-bg-secondary font-semibold text-text-primary [word-break:keep-all] sm:w-36">
+                  이전 항목
+                </th>
+                <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all] [overflow-wrap:anywhere]">
+                  대상 월의 자산 요약 지표: 총자산, 현금·투자·저축·기타 비율, 월 수입·소비·저축 합계와 현금흐름, 소비 예산과 사용률, 저축률, 비상금 여력, 투자 평가손익, 그리고 이 값들의 전월 대비 변화
+                </td>
+              </tr>
+              <tr>
+                <th scope="row" className="w-24 p-3 text-left align-top border border-[var(--border)] bg-bg-secondary font-semibold text-text-primary [word-break:keep-all] sm:w-36">
+                  이전 시기·방법
+                </th>
+                <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all] [overflow-wrap:anywhere]">
+                  이용자가 자산 화면에서 AI 한 줄 평의 “생성” 또는 “다시 생성”을 누를 때마다 암호화 통신으로 전송
+                </td>
+              </tr>
+              <tr>
+                <th scope="row" className="w-24 p-3 text-left align-top border border-[var(--border)] bg-bg-secondary font-semibold text-text-primary [word-break:keep-all] sm:w-36">
+                  이용 목적
+                </th>
+                <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all] [overflow-wrap:anywhere]">
+                  AI 한 줄 평 문장 생성
+                </td>
+              </tr>
+              <tr>
+                <th scope="row" className="w-24 p-3 text-left align-top border border-[var(--border)] bg-bg-secondary font-semibold text-text-primary [word-break:keep-all] sm:w-36">
+                  보유 기간
+                </th>
+                <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all] [overflow-wrap:anywhere]">
+                  OpenAI 정책에 따라 최대 30일 보관 후 삭제 (법령상 의무나 서비스 보호를 위해 필요한 경우 더 길 수 있음)
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <ul className="list-disc pl-5 my-3 space-y-2 text-sm">
+          <li>
+            <strong className="text-text-primary">보내지 않는 정보:</strong> 이메일, 닉네임, 개별 거래 내역, 계좌 정보, 보유 종목명, 저축 목표명은 전송하지 않습니다.
+          </li>
+          <li>
+            <strong className="text-text-primary">학습 이용:</strong> OpenAI는 API로 받은 데이터를 기본적으로 모델 학습에 사용하지 않는다고 밝히고 있습니다.
+          </li>
+          <li>
+            <strong className="text-text-primary">거부 방법:</strong> AI 한 줄 평을 생성하지 않으면 전송되지 않습니다. 이 경우 AI 한 줄 평만 볼 수 없고, 다른 기능은 그대로 이용할 수 있습니다.
+          </li>
+        </ul>
+      </LegalSection>
+
+      {/* Section 5 */}
+      <LegalSection num={5} title="이용자의 권리">
         <p className="text-sm mb-3">이용자는 언제든지 다음의 권리를 행사할 수 있습니다:</p>
         <ul className="list-disc pl-5 my-3 space-y-2 text-sm">
           <li><strong className="text-text-primary">열람:</strong> 본인의 개인정보 열람 요청</li>
@@ -95,8 +170,8 @@ export default function PrivacyPage() {
         </p>
       </LegalSection>
 
-      {/* Section 5 */}
-      <LegalSection num={5} title="개인정보 보호 조치">
+      {/* Section 6 */}
+      <LegalSection num={6} title="개인정보 보호 조치">
         <p className="text-sm mb-3">
           서비스는 이용자의 개인정보를 안전하게 보호하기 위해 다음과 같은 기술적·관리적 조치를 취하고 있습니다.
         </p>
@@ -110,8 +185,8 @@ export default function PrivacyPage() {
         </div>
       </LegalSection>
 
-      {/* Section 6 */}
-      <LegalSection num={6} title="로컬 스토리지">
+      {/* Section 7 */}
+      <LegalSection num={7} title="로컬 스토리지">
         <p className="text-sm mb-3">
           서비스는 로그인 유지 및 사용자 설정 저장을 위해 브라우저 로컬 스토리지를 사용합니다.
         </p>
@@ -155,15 +230,15 @@ export default function PrivacyPage() {
         </p>
       </LegalSection>
 
-      {/* Section 7 */}
-      <LegalSection num={7} title="처리방침 변경">
+      {/* Section 8 */}
+      <LegalSection num={8} title="처리방침 변경">
         <p className="text-sm mb-3">
           개인정보 처리방침이 변경되는 경우 시행 7일 전부터 화면 내 알림을 통해 안내드립니다.
         </p>
       </LegalSection>
 
-      {/* Section 8 */}
-      <LegalSection num={8} title="문의">
+      {/* Section 9 */}
+      <LegalSection num={9} title="문의">
         <div className="p-5 rounded-[12px] border border-[var(--border)] bg-bg-card my-4">
           <h4 className="text-sm font-semibold text-text-primary mb-2">개인정보 관련 문의</h4>
           <p className="text-sm text-text-secondary">
