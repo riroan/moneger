@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { successResponseWithMessage, errorResponse, apiHandler } from '@/lib/api-utils';
 import { clearLimit, consume, refund, tooManyRequests } from '@/lib/rate-limit';
-import { clientIp, readSmallJson } from '@/lib/request-guard';
+import { clientIp, distinctIp, readSmallJson } from '@/lib/request-guard';
 import { findUserByEmail, verifyPassword, publicUser } from '@/lib/services/auth.service';
 import { createSession, buildSessionCookie } from '@/lib/session';
 
@@ -14,13 +14,12 @@ export const POST = apiHandler('login', async (request: NextRequest) => {
     return errorResponse('이메일과 비밀번호를 입력해주세요', 400);
   }
 
-  const ip = clientIp(request) ?? 'unknown';
+  const ip = distinctIp(request);
   const account = email.trim().toLowerCase().slice(0, 191);
-  const waitSec = Math.max(
-    consume('LOGIN_ACCOUNT_IP', `${account}|${ip}`),
-    consume('LOGIN_ACCOUNT', account),
-    consume('LOGIN_IP', ip)
-  );
+  // 앞에서 막히면 뒤는 세지 않는다 — 막힌 사람이 계속 두드려 그 계정을 모두에게 잠그지 못하게
+  const waitSec =
+    (ip && (consume('LOGIN_IP', ip) || consume('LOGIN_ACCOUNT_IP', `${account}|${ip}`))) ||
+    consume('LOGIN_ACCOUNT', account);
   if (waitSec > 0) return tooManyRequests(waitSec, '로그인 시도');
 
   const user = await findUserByEmail(email);
@@ -30,9 +29,11 @@ export const POST = apiHandler('login', async (request: NextRequest) => {
     return errorResponse('이메일 또는 비밀번호가 올바르지 않습니다', 401);
   }
 
-  clearLimit('LOGIN_ACCOUNT_IP', `${account}|${ip}`);
   refund('LOGIN_ACCOUNT', account);
-  refund('LOGIN_IP', ip);
+  if (ip) {
+    clearLimit('LOGIN_ACCOUNT_IP', `${account}|${ip}`);
+    refund('LOGIN_IP', ip);
+  }
 
   const { token, expiresAt } = await createSession(user.id, {
     userAgent: request.headers.get('user-agent'),

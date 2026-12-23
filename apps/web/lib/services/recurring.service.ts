@@ -433,11 +433,10 @@ export async function processRecurringExpenses() {
       failed++;
       errors.push({
         id: expense.id,
-        error: error instanceof Error ? error.message : String(error),
+        error: 'processing failed', // 이유는 로그에. 응답은 크론 작업 로그에 남고, DB 오류 글에는 금액이 들어 있다
       });
       logger.error(`Failed to process recurring expense ${expense.id}`, error as Error, {
         userId: expense.userId,
-        description: expense.description,
       });
     }
   }

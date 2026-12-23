@@ -19,7 +19,8 @@ describe('POST /api/auth/login', () => {
     __resetRateLimits();
   });
 
-  const login = (body: unknown, headers: Record<string, string> = {}) =>
+  const from = (ip: string) => ({ 'x-forwarded-for': ip });
+  const login = (body: unknown, headers: Record<string, string> = from('203.0.113.1')) =>
     POST(new NextRequest('http://localhost:3000/api/auth/login', { method: 'POST', body: JSON.stringify(body), headers }));
 
   it.each([{ startsWith: 'a' }, { not: '' }, ['a@b.c'], 1])('이메일 자리에 글자가 아닌 값(%j)이 오면 DB를 찾지 않음', async (email) => {
@@ -49,6 +50,26 @@ describe('POST /api/auth/login', () => {
     expect(Number(blocked.headers.get('Retry-After'))).toBeGreaterThan(0);
     expect((await blocked.json()).error).toMatch(/15분 뒤에 다시 시도해주세요/);
     expect((await login({ email: 'b@example.com', password: 'x' })).status).toBe(401);
+  });
+
+  it('한 곳에서 아무리 두드려도 주인은 다른 곳에서 들어올 수 있음', async () => {
+    (authService.findUserByEmail as jest.Mock).mockResolvedValue({ id: 'u', email: 'a@example.com', name: null, password: 'h' });
+    (authService.verifyPassword as jest.Mock).mockResolvedValue(false);
+    for (let i = 0; i < RATE_LIMITS.LOGIN_ACCOUNT.max * 2; i++) await login({ email: 'a@example.com', password: 'x' });
+    expect((await login({ email: 'a@example.com', password: 'x' })).status).toBe(429);
+
+    (authService.verifyPassword as jest.Mock).mockResolvedValue(true);
+    expect((await login({ email: 'a@example.com', password: 'ok' }, from('198.51.100.7'))).status).toBe(200);
+  });
+
+  it('모두가 서버 내부 주소로 보이는 환경에서는 한 계정만 막히고 다른 사람은 들어올 수 있음', async () => {
+    (authService.findUserByEmail as jest.Mock).mockResolvedValue({ id: 'u', email: 'b@example.com', name: null, password: 'h' });
+    (authService.verifyPassword as jest.Mock).mockResolvedValue(false);
+    for (let i = 0; i < RATE_LIMITS.LOGIN_IP.max * 2; i++) await login({ email: 'a@example.com', password: 'x' }, from('10.42.0.1'));
+    expect((await login({ email: 'a@example.com', password: 'x' }, from('10.42.0.1'))).status).toBe(429);
+
+    (authService.verifyPassword as jest.Mock).mockResolvedValue(true);
+    expect((await login({ email: 'b@example.com', password: 'ok' }, from('10.42.0.1'))).status).toBe(200);
   });
 
   it('맞게 들어오면 그동안 틀린 횟수를 지움', async () => {

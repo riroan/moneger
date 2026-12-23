@@ -54,6 +54,17 @@ export function clientIp(request: NextRequest): string | null {
   return last ? last.slice(0, 64) : null;
 }
 
+const INTERNAL_IP = /^(::ffff:)?(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)|^::1$|^f[cd][0-9a-f]{2}:/i;
+
+/**
+ * 사람을 가를 수 있는 주소만. 앞단 설정에 따라 모든 사람이 서버 내부 주소 하나로 보일 수 있는데,
+ * 그 주소로 횟수를 세면 한 사람이 모두의 로그인을 막게 된다.
+ */
+export function distinctIp(request: NextRequest): string | null {
+  const ip = clientIp(request);
+  return ip && !INTERNAL_IP.test(ip) ? ip : null;
+}
+
 /** Authorization: Bearer <비밀값> 확인(크론·내부 API). 걸린 시간으로 비밀값을 짐작하지 못하게 해시끼리 비교한다 */
 export function hasBearerSecret(request: NextRequest, secret: string | undefined): boolean {
   const given = request.headers.get('authorization');

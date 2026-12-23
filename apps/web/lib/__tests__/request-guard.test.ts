@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { clientIp, hasBearerSecret, rejectUnsafeRequest } from '../request-guard';
+import { clientIp, distinctIp, hasBearerSecret, rejectUnsafeRequest } from '../request-guard';
 
 const req = (method: string, headers: Record<string, string> = {}) =>
   new NextRequest('http://localhost/api/x', { method, headers });
@@ -27,6 +27,16 @@ describe('clientIp', () => {
     expect(clientIp(req('POST', { 'x-forwarded-for': '1.1.1.1, 203.0.113.9' }))).toBe('203.0.113.9');
     expect(clientIp(req('POST'))).toBeNull();
   });
+});
+
+describe('distinctIp', () => {
+  it.each(['10.42.0.1', '172.16.0.1', '172.31.9.9', '192.168.0.8', '127.0.0.1', '::1', '::ffff:10.0.0.1', 'fd00::1'])(
+    '%s는 사람을 가를 수 없는 내부 주소',
+    (ip) => expect(distinctIp(req('POST', { 'x-forwarded-for': ip }))).toBeNull()
+  );
+  it.each(['203.0.113.9', '172.32.0.1', '100.1.1.1', '2001:db8::1', '::ffff:203.0.113.9'])('%s는 그대로', (ip) =>
+    expect(distinctIp(req('POST', { 'x-forwarded-for': ip }))).toBe(ip)
+  );
 });
 
 describe('hasBearerSecret', () => {
