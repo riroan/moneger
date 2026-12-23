@@ -53,6 +53,16 @@ const formatLogEntry = (entry: LogEntry): string => {
   return parts.join(' ');
 };
 
+/**
+ * Prisma 오류 글에는 쿼리에 넘긴 값(이메일·비밀번호 해시·금액·메모)이 통째로 들어 있다.
+ * 운영 로그에는 어느 쿼리가 왜 실패했는지만 남긴다 — 첫 줄(무슨 호출)과 마지막 줄(이유).
+ */
+const logSafeMessage = (error: Error): string => {
+  if (process.env.NODE_ENV !== 'production' || !error.name.startsWith('PrismaClient')) return error.message;
+  const lines = error.message.split('\n').map((line) => line.trim()).filter(Boolean);
+  return [...new Set([lines[0], lines.at(-1)])].join(' ');
+};
+
 const createLogEntry = (
   level: LogLevel,
   message: string,
@@ -72,7 +82,7 @@ const createLogEntry = (
   if (error) {
     entry.error = {
       name: error.name,
-      message: error.message,
+      message: logSafeMessage(error),
       stack: error.stack,
     };
   }
