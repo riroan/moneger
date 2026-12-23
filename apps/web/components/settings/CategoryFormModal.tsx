@@ -159,7 +159,7 @@ export default function CategoryFormModal({
             <p id="category-form-modal-group-1" className="block text-sm font-medium text-text-secondary mb-2">
               아이콘
             </p>
-            <div role="group" aria-labelledby="category-form-modal-group-1" className="grid grid-cols-6 sm:grid-cols-8 gap-2">
+            <div role="group" aria-labelledby="category-form-modal-group-1" className="grid grid-cols-5 min-[360px]:grid-cols-6 sm:grid-cols-8 gap-2">
               {ICON_LIST.map((iconId) => {
                 const IconComponent = ICON_MAP[iconId];
                 return (
@@ -207,6 +207,16 @@ export default function CategoryFormModal({
 
           {/* Action Buttons */}
           <div className="sheet-footer sheet-footer-lg">
+            {mode === 'edit' && onDelete && (
+              <button
+                type="button"
+                onClick={onDelete}
+                className="bg-bg-secondary text-accent-coral border border-accent-coral rounded-[12px] font-medium hover:bg-accent-coral hover:text-bg-primary transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed px-4 py-3.5"
+                disabled={isSubmitting}
+              >
+                삭제
+              </button>
+            )}
             <button
               type="button"
               onClick={handleClose}
@@ -215,22 +225,12 @@ export default function CategoryFormModal({
             >
               취소
             </button>
-            {mode === 'edit' && onDelete && (
-              <button
-                type="button"
-                onClick={onDelete}
-                className="flex-1 bg-bg-secondary text-accent-coral border border-accent-coral rounded-[12px] font-medium hover:bg-accent-coral hover:text-bg-primary transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed p-3.5"
-                disabled={isSubmitting}
-              >
-                삭제
-              </button>
-            )}
             <button
               type="submit"
               disabled={isSubmitting || !categoryName}
               className="flex-1 rounded-[12px] font-medium transition-all hover:shadow-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed p-3.5 bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary"
             >
-              {isSubmitting ? (mode === 'add' ? '추가 중...' : '수정 중...') : (mode === 'add' ? '추가' : '수정')}
+              {isSubmitting ? (mode === 'add' ? '추가 중...' : '저장 중...') : (mode === 'add' ? '추가' : '저장')}
             </button>
           </div>
         </form>

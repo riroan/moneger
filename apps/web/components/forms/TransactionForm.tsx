@@ -182,6 +182,16 @@ export default function TransactionForm({
 
       {/* Action Buttons — 시트 하단에 고정. 작은 화면에선 폼이 길어 '추가'까지 스크롤해야 했다 */}
       <div className="sheet-footer sheet-footer-lg">
+        {mode === 'edit' && onDelete && (
+          <button
+            type="button"
+            onClick={onDelete}
+            className="bg-bg-secondary text-accent-coral border border-accent-coral rounded-[12px] font-medium hover:bg-accent-coral hover:text-bg-primary transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed px-4 py-3.5"
+            disabled={isSubmitting}
+          >
+            삭제
+          </button>
+        )}
         <button
           type="button"
           onClick={handleCancel}
@@ -190,22 +200,12 @@ export default function TransactionForm({
         >
           취소
         </button>
-        {mode === 'edit' && onDelete && (
-          <button
-            type="button"
-            onClick={onDelete}
-            className="flex-1 bg-bg-secondary text-accent-coral border border-accent-coral rounded-[12px] font-medium hover:bg-accent-coral hover:text-bg-primary transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed p-3.5"
-            disabled={isSubmitting}
-          >
-            삭제
-          </button>
-        )}
         <button
           type="submit"
           disabled={isSubmitting || !!errors.amountError || !formState.amount}
           className="flex-1 rounded-[12px] font-medium transition-all hover:shadow-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed p-3.5 bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary"
         >
-          {isSubmitting ? (mode === 'add' ? '추가 중...' : '수정 중...') : (mode === 'add' ? '추가' : '수정')}
+          {isSubmitting ? (mode === 'add' ? '추가 중...' : '저장 중...') : (mode === 'add' ? '추가' : '저장')}
         </button>
       </div>
     </form>
