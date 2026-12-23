@@ -26,6 +26,9 @@ interface SearchSelectProps {
   error?: string;
 }
 
+/** 마우스를 쓰는 기기는 자판이 늘 있어 한 번 더 누를 필요가 없다 */
+const hasKeyboard = () => window.matchMedia?.('(hover: hover) and (pointer: fine)').matches ?? false;
+
 /**
  * 검색되는 선택 칸(카테고리·그룹).
  *
@@ -146,7 +149,7 @@ export default function SearchSelect({
             autoComplete="off"
             enterKeyHint="done"
             inputMode={isTyping ? 'text' : 'none'}
-            placeholder={isOpen ? (isTyping ? `${noun} 검색` : '한 번 더 누르면 검색') : `${noun} 선택`}
+            placeholder={isOpen ? (isTyping || hasKeyboard() ? `${noun} 검색` : '한 번 더 누르면 검색') : `${noun} 선택`}
             value={isOpen ? search : selected?.name ?? ''}
             onChange={(e) => {
               setSearch(e.target.value);

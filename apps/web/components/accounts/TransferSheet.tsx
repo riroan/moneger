@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { MdKeyboardArrowDown } from 'react-icons/md';
 import { CurrencyInput } from '@/components/common';
 import { formatCurrency } from '@moneger/shared';
 import { kstDateInputValue } from '@/hooks/useTransactionForm';
@@ -16,6 +17,55 @@ interface Props {
   onSaved: () => void;
 }
 
+interface AccountSelectProps {
+  id: string;
+  label: string;
+  accounts: Account[];
+  value: string;
+  onChange: (id: string) => void;
+  /** 옮긴 뒤 달라질 금액(보내면 음수). 0이면 지금 잔액만 */
+  delta: number;
+  /** 이체 시각. 오늘이면 null(지금) */
+  at: Date | null;
+}
+
+/** 칸에는 이름만, 잔액은 아래 줄에. 한 칸에 같이 넣으면 좁은 화면에서 ₩1,450,000이 '₩1,450,0'으로 잘려 다른 금액으로 읽힌다 */
+function AccountSelect({ id, label, accounts, value, onChange, delta, at }: AccountSelectProps) {
+  const account = accounts.find((a) => a.id === value);
+  // 이체 날짜 뒤에 잔액을 확인한 계좌는 이미 반영된 금액이라 바뀌지 않는다
+  const reflected = !!account?.confirmedAt && at !== null && new Date(account.confirmedAt) >= at;
+  const after = account ? account.balance + (reflected ? 0 : delta) : 0;
+  return (
+    <div>
+      <label htmlFor={id} className={LABEL}>{label}</label>
+      <div className="relative">
+        <select
+          id={id}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          aria-describedby={`${id}-balance`}
+          className={`${INPUT} min-h-11 cursor-pointer appearance-none truncate pr-11`}
+        >
+          {accounts.map((a) => (
+            <option key={a.id} value={a.id}>{a.name}{a.isLiving ? ' (생활)' : ''}</option>
+          ))}
+        </select>
+        <MdKeyboardArrowDown aria-hidden className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-lg text-text-muted" />
+      </div>
+      {account && (
+        <p id={`${id}-balance`} className="mt-1.5 flex flex-wrap justify-end gap-x-1.5 text-xs text-text-muted tabular-nums">
+          <span className="whitespace-nowrap">잔액 {formatCurrency(account.balance)}</span>
+          {delta !== 0 && (reflected ? (
+            <span className="[overflow-wrap:anywhere]">· 그 뒤에 확인한 잔액이라 그대로입니다</span>
+          ) : (
+            <span className={`whitespace-nowrap font-medium ${after < 0 ? 'text-accent-coral' : 'text-text-secondary'}`}>→ {formatCurrency(after)}</span>
+          ))}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** 계좌 이체 — 수입·지출이 아니라 통계·예산에 잡히지 않는다 */
 export default function TransferSheet({ accounts, defaultToId, onClose, onSaved }: Props) {
   const living = accounts.find((a) => a.isLiving);
@@ -29,8 +79,6 @@ export default function TransferSheet({ accounts, defaultToId, onClose, onSaved 
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
 
-  const label = (a: Account) => `${a.name}${a.isLiving ? ' (생활)' : ''} · ${formatCurrency(a.balance)}`;
-
   const save = async () => {
     if (!fromId || !toId) return setError('계좌를 골라주세요');
     if (fromId === toId) return setError('서로 다른 계좌를 골라주세요');
@@ -38,7 +86,6 @@ export default function TransferSheet({ accounts, defaultToId, onClose, onSaved 
     setIsSaving(true);
     setError('');
     try {
-      const isToday = date === kstDateInputValue(0);
       const res = await fetch('/api/accounts/transfers', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -46,8 +93,7 @@ export default function TransferSheet({ accounts, defaultToId, onClose, onSaved 
           fromAccountId: fromId,
           toAccountId: toId,
           amount: Number(amount),
-          // 오늘이면 지금 시각(맞추기 기준점보다 뒤로), 다른 날이면 그날 KST 정오
-          date: isToday ? undefined : `${date}T12:00:00+09:00`,
+          date: isToday ? undefined : dateTime,
           note: note.trim() || null,
         }),
       });
@@ -65,6 +111,14 @@ export default function TransferSheet({ accounts, defaultToId, onClose, onSaved 
     setFromId(toId);
     setToId(fromId);
   };
+  // 반대쪽과 같은 계좌를 고르면 두 칸을 맞바꾼다 — 저장할 때 막히지 않게
+  const pickFrom = (id: string) => (id === toId ? swap() : setFromId(id));
+  const pickTo = (id: string) => (id === fromId ? swap() : setToId(id));
+  const moved = fromId === toId ? 0 : Number(amount) || 0;
+  const isToday = date === kstDateInputValue(0);
+  // 오늘이면 지금 시각(맞추기 기준점보다 뒤로), 다른 날이면 그날 KST 정오
+  const dateTime = `${date}T12:00:00+09:00`;
+  const movedAt = isToday ? null : new Date(dateTime);
 
   return (
     <Sheet
@@ -86,16 +140,9 @@ export default function TransferSheet({ accounts, defaultToId, onClose, onSaved 
         내 계좌끼리 옮긴 돈을 기록합니다. 수입·지출로 치지 않아 소비 통계와 예산에 영향이 없습니다.
       </p>
 
-      <div className="mb-3">
-        <label htmlFor="transfer-from" className={LABEL}>보내는 계좌</label>
-        <select id="transfer-from" value={fromId} onChange={(e) => setFromId(e.target.value)} className={`${INPUT} min-h-11`}>
-          {accounts.map((a) => (
-            <option key={a.id} value={a.id}>{label(a)}</option>
-          ))}
-        </select>
-      </div>
+      <AccountSelect id="transfer-from" label="보내는 계좌" accounts={accounts} value={fromId} onChange={pickFrom} delta={-moved} at={movedAt} />
 
-      <div className="flex justify-center mb-3">
+      <div className="my-1 flex justify-center">
         <button
           type="button"
           onClick={swap}
@@ -107,12 +154,7 @@ export default function TransferSheet({ accounts, defaultToId, onClose, onSaved 
       </div>
 
       <div className="mb-5">
-        <label htmlFor="transfer-to" className={LABEL}>받는 계좌</label>
-        <select id="transfer-to" value={toId} onChange={(e) => setToId(e.target.value)} className={`${INPUT} min-h-11`}>
-          {accounts.map((a) => (
-            <option key={a.id} value={a.id}>{label(a)}</option>
-          ))}
-        </select>
+        <AccountSelect id="transfer-to" label="받는 계좌" accounts={accounts} value={toId} onChange={pickTo} delta={moved} at={movedAt} />
       </div>
 
       <div className="mb-5">

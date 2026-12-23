@@ -207,9 +207,10 @@ describe('쓰기', () => {
 describe('이체 기록 삭제', () => {
   const parking = { id: 'park', userId: 'u1', name: '파킹', isLiving: false, kind: 'PARKING', deletedAt: null };
   const savings = { id: 'acc1', userId: 'u1', name: '적금', isLiving: false, kind: 'INSTALLMENT', deletedAt: null };
-  const record = { id: 't1', userId: 'u1', amount: 500_000, fromAccountId: 'park', toAccountId: 'acc1', date: new Date('2026-12-10T03:00:00Z') };
-  const before = { amount: 0, date: new Date('2026-12-01T00:00:00Z') };
-  const after = { amount: 0, date: new Date('2026-12-15T00:00:00Z') };
+  const record = { id: 't1', userId: 'u1', amount: 500_000, fromAccountId: 'park', toAccountId: 'acc1', date: new Date('2026-12-10T03:00:00Z'), createdAt: new Date('2026-12-10T03:00:00Z') };
+  const at = (day: string) => ({ amount: 0, date: new Date(`${day}T00:00:00Z`), createdAt: new Date(`${day}T00:00:00Z`) });
+  const before = at('2026-12-01');
+  const after = at('2026-12-15');
 
   /** 계좌와 마지막으로 확인한 잔액을 id로 찾아 준다 */
   function given(accounts: { id: string; isLiving: boolean; deletedAt: Date | null }[], anchors: Record<string, typeof before>) {
@@ -258,6 +259,14 @@ describe('이체 기록 삭제', () => {
     given([parking, savings], { park: after, acc1: before });
     await expect(deleteTransfer('u1', 't1', now)).rejects.toThrow('이체한 뒤에 파킹 잔액을 직접 확인해서');
     expect(prisma.accountTransfer.update).not.toHaveBeenCalled();
+  });
+
+  it('잔액을 확인한 뒤에 지난 날짜로 적은 이체는 지울 수 있다 — 적기 전으로 돌아갈 뿐이다', async () => {
+    given([parking, savings], { park: after, acc1: before });
+    (prisma.accountTransfer.findFirst as jest.Mock).mockResolvedValue({ ...record, createdAt: new Date('2026-12-20T00:00:00Z') });
+    transfer(500_000, 0);
+    await deleteTransfer('u1', 't1', now);
+    expectDeleted();
   });
 
   it('지운 보관 계좌와의 이체는 남은 계좌만 보고 지운다', async () => {

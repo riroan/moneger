@@ -427,16 +427,21 @@ export async function createTransfer(userId: string, input: TransferInput, now =
  * 이체를 지우면 이 계좌 잔액이 다시 계산되는가.
  * 이체 뒤에 잔액을 확인한 계좌는 그 금액이 기준이라 그대로다. 합계에 들지 않는 지운 계좌는 null.
  */
-async function movesWithTransfer(userId: string, accountId: string, transferDate: Date, now: Date) {
+async function movesWithTransfer(userId: string, accountId: string, transfer: { date: Date; createdAt: Date }, now: Date) {
   const account = await prisma.account.findFirst({ where: { id: accountId, userId } });
   if (!account) return null;
   if (account.deletedAt) {
     // 지운 생활 계좌의 이체는 새 생활 계좌를 두기 전까지 현금에서 빠져 있다(detachedTransferNet)
     if (!account.isLiving || (await getLivingAccount(userId))) return null;
-    return { name: account.name, moves: true };
+    return { name: account.name, moves: true, confirmedSince: false };
   }
   const anchor = await latestBalanceAt(account.id, now);
-  return { name: account.name, moves: !anchor || transferDate > anchor.date };
+  return {
+    name: account.name,
+    moves: !anchor || transfer.date > anchor.date,
+    // 이체를 적은 뒤에 확인한 잔액인가. 확인한 뒤에 지난 날짜로 적은 이체는 지우면 적기 전으로 돌아갈 뿐이다
+    confirmedSince: anchor !== null && anchor.createdAt > transfer.createdAt,
+  };
 }
 
 export async function deleteTransfer(userId: string, transferId: string, now = new Date()) {
@@ -444,14 +449,16 @@ export async function deleteTransfer(userId: string, transferId: string, now = n
   if (!transfer) throw new AccountError('이체 기록을 찾을 수 없습니다');
   // 한쪽만 다시 계산되면 옮긴 금액만큼 총자산이 늘거나 준다
   const [from, received] = await Promise.all([
-    movesWithTransfer(userId, transfer.fromAccountId, transfer.date, now),
-    movesWithTransfer(userId, transfer.toAccountId, transfer.date, now),
+    movesWithTransfer(userId, transfer.fromAccountId, transfer, now),
+    movesWithTransfer(userId, transfer.toAccountId, transfer, now),
   ]);
   if (from && received && from.moves !== received.moves) {
     const [fixed, moving] = from.moves ? [received, from] : [from, received];
-    throw new AccountError(
-      `이체한 뒤에 ${fixed.name} 잔액을 직접 확인해서 삭제할 수 없습니다. ${moving.name} 잔액이 실제와 다르면 잔액을 갱신해주세요`
-    );
+    if (fixed.confirmedSince) {
+      throw new AccountError(
+        `이체한 뒤에 ${fixed.name} 잔액을 직접 확인해서 삭제할 수 없습니다. ${moving.name} 잔액이 실제와 다르면 잔액을 갱신해주세요`
+      );
+    }
   }
   // 받은 계좌에서 그 돈을 이미 다시 옮겼으면 지울 때 보관 계좌가 마이너스가 된다(createTransfer와 같은 규칙)
   const to = await prisma.account.findFirst({ where: { id: transfer.toAccountId, isLiving: false, deletedAt: null } });
