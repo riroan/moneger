@@ -88,6 +88,15 @@ export default function DashboardTab({
     [dailyBalances]
   );
 
+  // 지난달을 볼 때는 '오늘'이 아니라 그 달의 내역을 보여 준다
+  const now = new Date();
+  const isThisMonth = year === now.getFullYear() && month === now.getMonth() + 1;
+  const { data: monthTransactions, isLoading: isLoadingMonth } = useApi<TransactionWithCategory[]>(
+    userId && !isThisMonth ? `/api/transactions?year=${year}&month=${month}&limit=10&includeSavings=true` : null
+  );
+  const listed = isThisMonth ? recentTransactions : monthTransactions ?? [];
+  const isLoadingList = isThisMonth ? isLoadingTransactions : isLoadingMonth;
+
   const totalIncome = summary?.summary?.totalIncome || 0;
   const totalExpense = summary?.summary?.totalExpense || 0;
 
@@ -160,7 +169,7 @@ export default function DashboardTab({
         {/* 모바일은 세로 한 줄이라 열 묶음을 풀고(contents) 자주 보는 순서로: 오늘 → 최근 내역 → 카테고리 → 고정비 → 저축 → 그룹 → 증권 */}
         <div className="contents lg:flex lg:flex-col lg:order-1 lg:gap-4">
           <div className="order-1 empty:hidden">
-            <TodaySummaryCard data={todaySummary} isLoading={isLoadingTodaySummary} onAdd={openTransactionModal} />
+            {isThisMonth && <TodaySummaryCard data={todaySummary} isLoading={isLoadingTodaySummary} onAdd={openTransactionModal} />}
           </div>
 
           {features.includes('RECURRING') && (
@@ -250,20 +259,21 @@ export default function DashboardTab({
           >
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2">
-                <MdHistory className="text-lg sm:text-xl text-accent-mint" /> 최근 내역
+                <MdHistory className="text-lg sm:text-xl text-accent-mint" /> {isThisMonth ? '최근 내역' : `${month}월 내역`}
               </h2>
               <button
-                onClick={onViewAllTransactions}
+                onClick={isThisMonth ? onViewAllTransactions : handleBalanceClick}
+                aria-label={isThisMonth ? '내역 전체보기' : `${month}월 내역 전체보기`}
                 className="tap-target text-xs sm:text-sm text-text-muted hover:text-text-secondary transition-colors cursor-pointer"
               >
                 전체보기 →
               </button>
             </div>
             <div className="flex flex-col divide-y divide-[var(--border)]">
-              {isLoadingTransactions ? (
+              {isLoadingList ? (
                 <ListSkeleton rows={5} />
-              ) : recentTransactions.length > 0 ? (
-                recentTransactions.slice(0, isMobile ? 5 : 10).map((tx) => (
+              ) : listed.length > 0 ? (
+                listed.slice(0, isMobile ? 5 : 10).map((tx) => (
                   <TransactionItem key={tx.id} transaction={tx} onClick={() => onTransactionClick(tx)} />
                 ))
               ) : (

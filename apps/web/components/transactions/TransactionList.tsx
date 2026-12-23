@@ -23,7 +23,9 @@ const formatDateHeader = (dateString: string) => {
   // 로컬 시간대로 Date 생성 (시간대 문제 방지)
   const date = new Date(year, month - 1, day);
   const dayOfWeek = DAY_NAMES[date.getDay()];
-  return `${month}월 ${day}일 (${dayOfWeek})`;
+  // 올해가 아니면 연도까지 — 몇 년 치를 내려가다 보면 어느 해인지 알 수 없었다
+  const yearText = year === new Date().getFullYear() ? '' : `${year}년 `;
+  return `${yearText}${month}월 ${day}일 (${dayOfWeek})`;
 };
 
 /** 날짜 머리글 오른쪽의 그날 합계 — 수입·지출(저축 포함)이 있을 때만 */

@@ -130,7 +130,7 @@ async function buildCategoryStats(
 
   const [categories, allBudgets] = await Promise.all([
     categoryIds.length > 0
-      ? prisma.category.findMany({ where: { id: { in: categoryIds } }, select: CATEGORY_WITH_BUDGET_SELECT })
+      ? prisma.category.findMany({ where: { id: { in: categoryIds } }, select: { ...CATEGORY_WITH_BUDGET_SELECT, deletedAt: true } })
       : [],
     prisma.budget.findMany({
       where: {
@@ -152,14 +152,17 @@ async function buildCategoryStats(
     .map((stat): CategorySummary | null => {
       // 카테고리 없이 만든 고정비 등. 빼면 목록 합계가 총 지출보다 적게 나온다
       const category = stat.categoryId === null
-        ? { id: UNCATEGORIZED_ID, name: '미분류', icon: null, color: null, defaultBudget: null }
+        ? { id: UNCATEGORIZED_ID, name: '미분류', icon: null, color: null, defaultBudget: null, deletedAt: null }
         : categoryMap.get(stat.categoryId);
       if (!category) return null;
 
       // categoryId가 null인 예산은 '전체 예산'이라 미분류에 붙이지 않는다
       const hasMonthlyBudget = stat.categoryId !== null && budgetMap.has(stat.categoryId);
       const monthlyBudget = budgetMap.get(stat.categoryId);
-      const effectiveBudget = hasMonthlyBudget ? monthlyBudget : (category.defaultBudget ?? undefined);
+      // 지운 카테고리의 예산은 전체 예산에서도 빠진다 — 쓴 돈만 남긴다
+      const effectiveBudget = category.deletedAt
+        ? undefined
+        : hasMonthlyBudget ? monthlyBudget : (category.defaultBudget ?? undefined);
       const spent = stat._sum.amount || 0;
 
       const prevTotal = prevMap.has(stat.categoryId) ? prevMap.get(stat.categoryId)! : undefined;

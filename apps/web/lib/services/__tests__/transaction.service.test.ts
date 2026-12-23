@@ -381,10 +381,19 @@ describe('transaction.service', () => {
       expect(prisma.transaction.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
-            description: { contains: '점심' },
+            AND: [{ OR: [{ description: { contains: '점심' } }, { category: { name: { contains: '점심' } } }] }],
           }),
         })
       );
+    });
+
+    it("금액처럼 생긴 검색어는 같은 금액의 내역도 찾는다", async () => {
+      (prisma.transaction.findMany as jest.Mock).mockResolvedValue([]);
+
+      await getTransactions({ userId: 'user-1', search: '12,000원' });
+
+      const { where } = (prisma.transaction.findMany as jest.Mock).mock.calls.at(-1)[0];
+      expect(where.AND[0].OR).toContainEqual({ amount: 12000 });
     });
 
     it('페이지네이션이 작동해야 함', async () => {

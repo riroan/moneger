@@ -261,7 +261,18 @@ function buildTransactionWhere(input: GetTransactionsInput): Prisma.TransactionW
     else if (ids.length === 0) where.categoryId = null;
     else where.OR = [{ categoryId: { in: ids } }, { categoryId: null }];
   }
-  if (search) where.description = { contains: escapeLike(search) };
+  if (search) {
+    // 내용뿐 아니라 카테고리 이름('식비')과 금액('12,000')으로도 찾는다
+    const contains = escapeLike(search);
+    const digits = search.replace(/[,\s₩원]/g, '');
+    where.AND = [{
+      OR: [
+        { description: { contains } },
+        { category: { name: { contains } } },
+        ...(/^\d{1,12}$/.test(digits) ? [{ amount: Number(digits) }] : []),
+      ],
+    }];
+  }
   if (input.groupId) where.groupId = input.groupId;
 
   // 저축 필터 (우선순위 순):

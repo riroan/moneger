@@ -297,7 +297,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
                                     e.stopPropagation();
                                     router.push(`/groups/${group.id}`);
                                   }}
-                                  className="text-xs text-text-muted hover:text-text-secondary text-center py-2 cursor-pointer"
+                                  className="text-xs text-text-muted hover:text-text-secondary text-center min-h-11 cursor-pointer"
                                 >
                                   전체 {group.transactionCount}건 보기 →
                                 </button>

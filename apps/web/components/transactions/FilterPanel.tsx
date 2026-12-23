@@ -317,7 +317,7 @@ export default function FilterPanel({
             type="text"
             value={searchKeyword}
             onChange={(e) => setSearchKeyword(e.target.value)}
-            placeholder="내역 검색..."
+            placeholder="내용·카테고리·금액"
             className="w-full bg-bg-secondary border border-[var(--border)] rounded-[10px] text-text-primary text-base focus:outline-none focus:border-accent-blue transition-colors py-2.5 px-3"
           />
         </div>
@@ -326,7 +326,7 @@ export default function FilterPanel({
         <div className="mb-4">
           <div className="flex items-center justify-between mb-2">
             <p id="filter-panel-group-1" className="text-sm text-text-muted">기간</p>
-            <label className="flex items-center gap-2 cursor-pointer">
+            <label className="flex min-h-11 items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
                 checked={isDateFilterEnabled}
@@ -404,7 +404,7 @@ export default function FilterPanel({
         <div className="mb-4">
           <div className="flex items-center justify-between mb-2">
             <p id="filter-panel-group-4" className="text-sm text-text-muted">금액 범위</p>
-            <label className="flex items-center gap-2 cursor-pointer">
+            <label className="flex min-h-11 items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
                 checked={isAmountFilterEnabled}
@@ -445,6 +445,9 @@ export default function FilterPanel({
                     />
                   </div>
                 </div>
+                {amountRange.minAmount !== null && amountRange.maxAmount !== null && amountRange.minAmount > amountRange.maxAmount && (
+                  <p role="alert" className="text-xs text-accent-coral">최소 금액이 최대 금액보다 큽니다</p>
+                )}
               </div>
             </div>
           )}

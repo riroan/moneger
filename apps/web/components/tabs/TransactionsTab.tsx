@@ -133,6 +133,13 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
   const hasFilter =
     searchKeyword !== '' || filterType !== 'ALL' || filterCategories.length > 0 || amountRange !== null || dateRange !== null || recurringFilter !== 'all';
   const monthText = (year: number, month: number) => `${year}.${month + 1}`;
+  // 지운 카테고리는 목록에 없다 — 걸러 낸 내역에 붙어 있는 이름을 쓴다
+  const categoryLabel = (id: string) =>
+    id === UNCATEGORIZED_ID
+      ? '미분류'
+      : categories.find((c) => c.id === id)?.name ??
+        allTransactions.find((tx) => tx.categoryId === id)?.category?.name ??
+        '카테고리';
   const activeFilters: ActiveFilter[] = [
     ...(dateRange
       ? [{
@@ -146,7 +153,7 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
       : []),
     ...filterCategories.map((id) => ({
       key: id,
-      label: id === UNCATEGORIZED_ID ? '미분류' : categories.find((c) => c.id === id)?.name ?? '카테고리',
+      label: categoryLabel(id),
       onRemove: () => setFilterCategories(filterCategories.filter((c) => c !== id)),
     })),
     ...(amountRange ? [{ key: 'amount', label: '금액 범위', onRemove: () => setAmountRange(null) }] : []),

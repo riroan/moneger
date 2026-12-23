@@ -48,6 +48,7 @@ function GroupsCard({ userId, onViewAll }: GroupsCardProps) {
         {onViewAll && (
           <button
             onClick={onViewAll}
+            aria-label="그룹 전체보기"
             className="tap-target text-xs sm:text-sm text-text-muted hover:text-text-secondary transition-colors cursor-pointer"
           >
             전체보기 →

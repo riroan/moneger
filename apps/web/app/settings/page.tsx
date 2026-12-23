@@ -510,7 +510,7 @@ export default function SettingsPage() {
       <ConfirmModal
         isOpen={isDeleteCategoryConfirmOpen && !!editingCategory}
         title={`'${editingCategory?.name ?? ''}' 카테고리를 삭제할까요?`}
-        message="되돌릴 수 없습니다."
+        message="지금까지의 내역은 이 이름으로 그대로 남고, 예산은 사라집니다. 되돌릴 수 없습니다."
         confirmText="삭제"
         isLoading={isSubmitting}
         onConfirm={handleDeleteCategory}

@@ -22,7 +22,7 @@ export default function ColorSwatches({ labelledBy, options, value, onChange, co
             onClick={() => onChange(color.value)}
             aria-label={color.name}
             aria-pressed={isPicked}
-            className={`flex h-10 items-center justify-center rounded-[10px] cursor-pointer ${
+            className={`flex h-11 items-center justify-center rounded-[10px] cursor-pointer ${
               isPicked ? 'ring-2 ring-text-primary ring-offset-2 ring-offset-bg-card' : ''
             }`}
             style={{ backgroundColor: color.value }}

@@ -103,8 +103,14 @@ export default function Header({
   const isRootTab = isHome || pathname === '/transactions' || pathname === '/assets';
   const goBack = () => {
     if (pathname?.startsWith('/groups/')) router.push('/groups');
-    else if (window.history.length > 1) router.back();
-    else router.push('/');
+    else if (window.history.length > 1) {
+      const from = window.location.href;
+      router.back();
+      // 주소로 바로 들어와 앞 화면이 없으면 제자리다 — 그때는 홈으로
+      window.setTimeout(() => {
+        if (window.location.href === from) router.push('/');
+      }, 400);
+    } else router.push('/');
   };
 
   return (
@@ -145,7 +151,7 @@ export default function Header({
             router.push('/');
           }
         }}
-        className={`${isHome ? 'flex' : 'hidden sm:flex'} shrink-0 items-center gap-2 sm:gap-3 cursor-pointer rounded-[14px]`}
+        className={`${isHome ? 'flex' : 'hidden sm:flex'} tap-target shrink-0 items-center gap-2 sm:gap-3 cursor-pointer rounded-[14px]`}
       >
         <Image
           src="/logo.svg"
@@ -186,7 +192,7 @@ export default function Header({
             <button aria-label="이전 달"
               onClick={onPreviousMonth}
               disabled={isBooting || isPreviousMonthDisabled()}
-              className="inline-flex h-11 w-10 items-center justify-center text-2xl text-text-secondary hover:text-text-primary transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+              className="inline-flex h-11 w-11 items-center justify-center text-2xl text-text-secondary hover:text-text-primary transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
             >
               <MdChevronLeft aria-hidden />
             </button>
@@ -203,7 +209,7 @@ export default function Header({
             <button aria-label="다음 달"
               onClick={onNextMonth}
               disabled={isBooting || isNextMonthDisabled()}
-              className="inline-flex h-11 w-10 items-center justify-center text-2xl text-text-secondary hover:text-text-primary transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+              className="inline-flex h-11 w-11 items-center justify-center text-2xl text-text-secondary hover:text-text-primary transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
             >
               <MdChevronRight aria-hidden />
             </button>
@@ -218,7 +224,7 @@ export default function Header({
                 <button aria-label="이전 해"
                   onClick={() => setPickerYear(prev => prev - 1)}
                   disabled={isPastYear(pickerYear - 1)}
-                  className="text-text-secondary hover:text-text-primary transition-colors text-lg cursor-pointer w-8 h-8 flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed"
+                  className="text-text-secondary hover:text-text-primary transition-colors text-lg cursor-pointer w-11 h-11 -my-1.5 flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed"
                 >
                   <MdChevronLeft aria-hidden className="text-2xl" />
                 </button>
@@ -228,7 +234,7 @@ export default function Header({
                 <button aria-label="다음 해"
                   onClick={() => setPickerYear(prev => prev + 1)}
                   disabled={pickerYear >= new Date().getFullYear()}
-                  className="text-text-secondary hover:text-text-primary transition-colors text-lg cursor-pointer w-8 h-8 flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed"
+                  className="text-text-secondary hover:text-text-primary transition-colors text-lg cursor-pointer w-11 h-11 -my-1.5 flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed"
                 >
                   <MdChevronRight aria-hidden className="text-2xl" />
                 </button>
@@ -250,7 +256,7 @@ export default function Header({
                         setIsDatePickerOpen(false);
                       }}
                       disabled={isDisabled}
-                      className={`rounded-[8px] font-medium transition-all py-2.5 text-sm ${
+                      className={`rounded-[8px] font-medium transition-all min-h-11 text-sm ${
                         isDisabled
                           ? 'bg-bg-secondary text-text-muted opacity-30 cursor-not-allowed'
                           : isSelected
