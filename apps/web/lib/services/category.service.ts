@@ -103,7 +103,8 @@ export async function getOrSeedCategories(userId: string) {
 /**
  * 카테고리 단일 조회
  */
-export async function findCategory(id: string, userId: string) {
+export async function findCategory(id: unknown, userId: string) {
+  if (typeof id !== 'string') return null; // 본문에서 온 객체가 DB 조건으로 쓰이지 않게
   return prisma.category.findFirst({
     where: { id, userId, deletedAt: null },
   });

@@ -400,7 +400,8 @@ export async function getLatestTransactionDate(userId: string): Promise<Date | n
 /**
  * 카테고리 유효성 검증
  */
-export async function validateCategory(categoryId: string, userId: string, type: TransactionType) {
+export async function validateCategory(categoryId: unknown, userId: string, type: TransactionType) {
+  if (typeof categoryId !== 'string') return null; // 본문에서 온 객체가 DB 조건으로 쓰이지 않게
   return prisma.category.findFirst({
     where: { id: categoryId, userId, type, deletedAt: null },
   });

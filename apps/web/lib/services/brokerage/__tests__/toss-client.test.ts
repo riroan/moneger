@@ -32,6 +32,16 @@ describe('TossClient', () => {
     expect(fetchMock.mock.calls[0][1].body.toString()).toContain('grant_type=client_credentials');
   });
 
+  it('남의 앱 ID를 알아도 시크릿이 틀리면 캐시된 토큰을 쓰지 못한다', async () => {
+    fetchMock.mockResolvedValueOnce(jsonRes(tokenBody)).mockResolvedValue(jsonRes({}, 401));
+
+    await new TossClient(creds).validateCredentials();
+    await expect(new TossClient({ ...creds, clientSecret: 'wrong' }).validateCredentials()).rejects.toMatchObject({ kind: 'auth' });
+    // 주인은 캐시된 토큰을 그대로 쓴다(1분에 한 번만 발급되므로 다시 받지 않아야 한다)
+    await expect(new TossClient(creds).validateCredentials()).resolves.toBeUndefined();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it('listAccounts: 계좌 목록을 공통 계좌 ref로 정규화한다', async () => {
     fetchMock
       .mockResolvedValueOnce(jsonRes(tokenBody))

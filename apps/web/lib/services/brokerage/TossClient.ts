@@ -86,7 +86,7 @@ export class TossClient extends BaseBrokerageClient {
   }
 
   protected tokenCacheKey(): string {
-    return `TOSS:${this.baseUrl}:${this.creds.clientId}`;
+    return `TOSS:${this.baseUrl}:${this.creds.clientId}:${this.secretTag(this.creds.clientSecret)}`;
   }
 
   protected async fetchToken() {

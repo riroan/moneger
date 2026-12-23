@@ -2,7 +2,10 @@ import { NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
 
+// API 문서. 외부 스크립트(unpkg)를 앱과 같은 주소에서 실행하므로 개발 중에만 연다 — 그쪽이 뚫리면 로그인한 사용자의 권한이 넘어간다
 export async function GET() {
+  if (process.env.NODE_ENV === 'production') return NextResponse.json({ error: 'Not found' }, { status: 404 });
+
   const swaggerPath = path.join(process.cwd(), 'swagger.yaml');
   const swaggerContent = fs.readFileSync(swaggerPath, 'utf-8');
 

@@ -82,7 +82,7 @@ export class KISClient extends BaseBrokerageClient {
   }
 
   protected tokenCacheKey(): string {
-    return `KIS:${this.baseUrl}:${this.creds.appKey}`;
+    return `KIS:${this.baseUrl}:${this.creds.appKey}:${this.secretTag(this.creds.appSecret)}`;
   }
 
   protected async fetchToken() {

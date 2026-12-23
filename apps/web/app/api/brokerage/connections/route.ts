@@ -1,6 +1,7 @@
 import { errorResponse, successResponse } from '@/lib/api-utils';
 import { authenticatedHandler } from '@/lib/auth-handler';
 import { requireFeature } from '@/lib/entitlements-server';
+import { consume, tooManyRequests } from '@/lib/rate-limit';
 import {
   listConnections,
   createConnection,
@@ -31,6 +32,8 @@ export const POST = authenticatedHandler('create brokerage connection', async (r
   if (!credentials || typeof credentials !== 'object') {
     return errorResponse('credentials are required', 400);
   }
+  const waitSec = consume('BROKERAGE_CREDENTIALS', userId);
+  if (waitSec > 0) return tooManyRequests(waitSec, '증권사 연결 시도');
 
   try {
     await ensureBrokerageSlotAvailable(userId, broker);

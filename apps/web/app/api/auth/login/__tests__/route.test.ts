@@ -1,15 +1,13 @@
 import { NextRequest } from 'next/server';
 import { POST } from '../route';
 import * as authService from '@/lib/services/auth.service';
+import { RATE_LIMITS, __resetRateLimits } from '@/lib/rate-limit';
 
 // Mock auth service
 jest.mock('@/lib/services/auth.service', () => ({
   findUserByEmail: jest.fn(),
   verifyPassword: jest.fn(),
-  excludePassword: jest.fn((user: Record<string, unknown>) => {
-    const { password: _, ...rest } = user;
-    return rest;
-  }),
+  publicUser: jest.requireActual('@/lib/services/auth.service').publicUser,
 }));
 
 // Mock session issuance (login creates a Session row via prisma)
@@ -18,6 +16,64 @@ jest.mock('@/lib/session');
 describe('POST /api/auth/login', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    __resetRateLimits();
+  });
+
+  const login = (body: unknown, headers: Record<string, string> = {}) =>
+    POST(new NextRequest('http://localhost:3000/api/auth/login', { method: 'POST', body: JSON.stringify(body), headers }));
+
+  it.each([{ startsWith: 'a' }, { not: '' }, ['a@b.c'], 1])('이메일 자리에 글자가 아닌 값(%j)이 오면 DB를 찾지 않음', async (email) => {
+    const response = await login({ email, password: 'password123' });
+
+    expect(response.status).toBe(400);
+    expect(authService.findUserByEmail).not.toHaveBeenCalled();
+  });
+
+  it('없는 계정이어도 비밀번호 확인을 똑같이 해서 응답 시간으로 구분되지 않음', async () => {
+    (authService.findUserByEmail as jest.Mock).mockResolvedValue(null);
+    (authService.verifyPassword as jest.Mock).mockResolvedValue(false);
+
+    await login({ email: 'nobody@example.com', password: 'password123' });
+
+    expect(authService.verifyPassword).toHaveBeenCalledWith('password123', undefined);
+  });
+
+  it('같은 계정을 계속 틀리면 막고, 다른 계정은 그대로 들어올 수 있음', async () => {
+    (authService.findUserByEmail as jest.Mock).mockResolvedValue(null);
+    (authService.verifyPassword as jest.Mock).mockResolvedValue(false);
+    const { max } = RATE_LIMITS.LOGIN_ACCOUNT_IP;
+    for (let i = 0; i < max; i++) expect((await login({ email: 'a@example.com', password: `x${i}` })).status).toBe(401);
+
+    const blocked = await login({ email: 'A@example.com ', password: 'x' });
+    expect(blocked.status).toBe(429);
+    expect(Number(blocked.headers.get('Retry-After'))).toBeGreaterThan(0);
+    expect((await blocked.json()).error).toMatch(/15분 뒤에 다시 시도해주세요/);
+    expect((await login({ email: 'b@example.com', password: 'x' })).status).toBe(401);
+  });
+
+  it('맞게 들어오면 그동안 틀린 횟수를 지움', async () => {
+    const user = { id: 'u', email: 'a@example.com', name: null, password: 'h' };
+    (authService.findUserByEmail as jest.Mock).mockResolvedValue(user);
+    const { max } = RATE_LIMITS.LOGIN_ACCOUNT_IP;
+    for (let round = 0; round < 2; round++) {
+      (authService.verifyPassword as jest.Mock).mockResolvedValue(false);
+      for (let i = 0; i < max - 1; i++) await login({ email: 'a@example.com', password: 'x' });
+      (authService.verifyPassword as jest.Mock).mockResolvedValue(true);
+      expect((await login({ email: 'a@example.com', password: 'ok' })).status).toBe(200);
+    }
+  });
+
+  it('다른 사이트에서 보낸 로그인 요청은 거절함', async () => {
+    const response = await login({ email: 'a@example.com', password: 'x' }, { 'sec-fetch-site': 'cross-site' });
+    expect(response.status).toBe(403);
+  });
+
+  it('화면에 필요한 정보만 돌려줌', async () => {
+    (authService.findUserByEmail as jest.Mock).mockResolvedValue({ id: 'u', email: 'a@example.com', name: '이름', password: 'h', googleSub: 'g', plan: 'PRO', deletedAt: null });
+    (authService.verifyPassword as jest.Mock).mockResolvedValue(true);
+
+    const { data } = await (await login({ email: 'a@example.com', password: 'ok' })).json();
+    expect(data.user).toEqual({ id: 'u', email: 'a@example.com', name: '이름' });
   });
 
   it('올바른 이메일과 비밀번호로 로그인에 성공해야 함', async () => {
@@ -163,6 +219,7 @@ describe('POST /api/auth/login', () => {
     const response = await POST(request);
 
     expect(response.status).toBe(401);
-    expect(authService.verifyPassword).not.toHaveBeenCalled();
+    // 확인은 똑같이 거친다 — 건너뛰면 응답이 빨라져 Google 가입자라는 것이 드러난다
+    expect(authService.verifyPassword).toHaveBeenCalledWith('anything', null);
   });
 });

@@ -3,7 +3,8 @@ import { prisma } from '@/lib/prisma';
 /**
  * 그룹 단일 조회 (soft delete 제외)
  */
-export async function findGroup(id: string, userId: string) {
+export async function findGroup(id: unknown, userId: string) {
+  if (typeof id !== 'string') return null; // 본문에서 온 객체가 DB 조건으로 쓰이지 않게
   return prisma.transactionGroup.findFirst({
     where: { id, userId, deletedAt: null },
   });

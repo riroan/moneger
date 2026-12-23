@@ -22,7 +22,6 @@ export async function GET() {
         message: 'Server is running but database connection failed',
         database: 'disconnected',
         timestamp: new Date().toISOString(),
-        error: error instanceof Error ? error.message : 'Unknown error',
       },
       { status: 503 }
     );

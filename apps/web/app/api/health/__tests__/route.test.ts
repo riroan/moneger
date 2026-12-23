@@ -36,6 +36,7 @@ describe('GET /api/health', () => {
     expect(data.status).toBe('error');
     expect(data.message).toBe('Server is running but database connection failed');
     expect(data.database).toBe('disconnected');
-    expect(data.error).toBe('Connection failed');
+    // 누구나 볼 수 있는 응답이라 원인(DB 주소가 들어 있다)은 로그에만 남긴다
+    expect(data.error).toBeUndefined();
   });
 });

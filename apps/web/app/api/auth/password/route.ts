@@ -3,12 +3,13 @@ import { successResponseWithMessage, errorResponse } from '@/lib/api-utils';
 import { authenticatedHandler } from '@/lib/auth-handler';
 import { findUserById, verifyPassword, hashPassword } from '@/lib/services/auth.service';
 import { passwordProblem } from '@/lib/password-rule';
+import { clearLimit, consume, tooManyRequests } from '@/lib/rate-limit';
 import { deleteOtherSessionsForUser } from '@/lib/session';
 
 // PATCH /api/auth/password - 비밀번호 변경
 export const PATCH = authenticatedHandler('change password', async (request, { userId, sessionToken }) => {
   const body = await request.json();
-  const { currentPassword, newPassword } = body;
+  const { currentPassword, newPassword } = body ?? {};
 
   if (!newPassword) {
     return errorResponse('모든 필드를 입력해주세요', 400);
@@ -26,8 +27,13 @@ export const PATCH = authenticatedHandler('change password', async (request, { u
   if (user.password && !currentPassword) {
     return errorResponse('모든 필드를 입력해주세요', 400);
   }
-  if (user.password && !(currentPassword && (await verifyPassword(currentPassword, user.password)))) {
-    return errorResponse('현재 비밀번호가 일치하지 않습니다', 401);
+  if (user.password) {
+    const waitSec = consume('PASSWORD_CHECK', userId);
+    if (waitSec > 0) return tooManyRequests(waitSec, '비밀번호 확인');
+    if (typeof currentPassword !== 'string' || !(await verifyPassword(currentPassword, user.password))) {
+      return errorResponse('현재 비밀번호가 일치하지 않습니다', 401);
+    }
+    clearLimit('PASSWORD_CHECK', userId);
   }
 
   if (user.password && currentPassword === newPassword) {

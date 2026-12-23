@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { AMOUNT_LIMITS } from '@/lib/constants';
 import { logger } from '@/lib/logger';
+import { rejectUnsafeRequest } from '@/lib/request-guard';
 
 // 캐시 헤더 옵션
 interface CacheOptions {
@@ -161,7 +162,7 @@ export function isErrorResponse(result: unknown): result is NextResponse {
 export function apiHandler(operationName: string, handler: (request: NextRequest) => Promise<NextResponse>) {
   return async (request: NextRequest) => {
     try {
-      return await handler(request);
+      return rejectUnsafeRequest(request) ?? (await handler(request));
     } catch (error) {
       logger.error(`Failed to ${operationName}`, error);
       return errorResponse(`Failed to ${operationName}`, 500);
@@ -178,6 +179,8 @@ export function apiHandlerWithParams<P extends Record<string, string>>(
 ) {
   return async (request: NextRequest, { params }: { params: Promise<P> }) => {
     try {
+      const rejected = rejectUnsafeRequest(request);
+      if (rejected) return rejected;
       const resolvedParams = await params;
       return await handler(request, resolvedParams);
     } catch (error) {

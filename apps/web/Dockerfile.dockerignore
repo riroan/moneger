@@ -1,0 +1,11 @@
+# 빌드 위치(context)가 저장소 루트라 apps/web/.dockerignore는 읽히지 않는다. BuildKit은 <Dockerfile>.dockerignore를 읽는다.
+# 비밀값과 로컬 산출물이 이미지에 들어가지 않게 한다.
+.git
+**/.env*
+**/*.pem
+**/node_modules
+**/.next
+**/coverage
+**/*.tsbuildinfo
+**/.DS_Store
+apps/mobile

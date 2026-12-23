@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { logger } from '@/lib/logger';
+import { hasBearerSecret } from '@/lib/request-guard';
 import { toKST } from '@/lib/date-utils';
 import { upsertMonthlyAssetSnapshot } from '@/lib/services/monthly-asset.service';
 import { formatMonthKey, kstMonthKeyFromYM, parseMonthKey } from '@/lib/utils/asset-month';
@@ -20,10 +21,7 @@ function currentKstMonth() {
 // 과거 달 백필은 ?month=YYYY-MM (sourceStatus='backfill'로 구분 저장). ?dryRun=true면
 // 저장하지 않고 저장될 값만 돌려준다 — 실행 전 확인용.
 export async function POST(request: NextRequest) {
-  const authHeader = request.headers.get('authorization');
-  const cronSecret = process.env.CRON_SECRET;
-
-  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
+  if (!hasBearerSecret(request, process.env.CRON_SECRET)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -59,11 +57,9 @@ export async function POST(request: NextRequest) {
     const results = [];
     for (const user of users) {
       try {
-        results.push({
-          userId: user.id,
-          ok: true,
-          snapshot: await upsertMonthlyAssetSnapshot(user.id, monthKey, sourceStatus, dryRun),
-        });
+        const snapshot = await upsertMonthlyAssetSnapshot(user.id, monthKey, sourceStatus, dryRun);
+        // 금액은 사람이 직접 부른 백필·미리보기에만 — 정기 실행의 응답은 크론 작업 로그에 그대로 남는다
+        results.push({ userId: user.id, ok: true, ...((monthParam || dryRun) && { snapshot }) });
       } catch (error) {
         logger.error(`[cron/assets-monthly] snapshot failed for user ${user.id}`, error as Error);
         results.push({ userId: user.id, ok: false, error: 'snapshot failed' });

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { logger } from '@/lib/logger';
 import { errorResponse } from '@/lib/api-utils';
+import { rejectUnsafeRequest } from '@/lib/request-guard';
 import { getTokenFromRequest, verifySessionToken } from '@/lib/session';
 
 export interface AuthContext {
@@ -17,6 +18,8 @@ export function authenticatedHandler(
 ) {
   return async (request: NextRequest) => {
     try {
+      const rejected = rejectUnsafeRequest(request);
+      if (rejected) return rejected;
       const token = getTokenFromRequest(request);
       const session = await verifySessionToken(token);
       if (!session || !token) {
@@ -39,6 +42,8 @@ export function authenticatedHandlerWithParams<P extends Record<string, string>>
 ) {
   return async (request: NextRequest, { params }: { params: Promise<P> }) => {
     try {
+      const rejected = rejectUnsafeRequest(request);
+      if (rejected) return rejected;
       const token = getTokenFromRequest(request);
       const session = await verifySessionToken(token);
       if (!session || !token) {

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { logger } from '@/lib/logger';
 import { OAUTH_STATE_COOKIE, appOrigin, exchangeCode, modeOf } from '@/lib/google-oauth';
+import { clientIp } from '@/lib/request-guard';
 import { buildSessionCookie, createSession, getTokenFromRequest, verifySessionToken } from '@/lib/session';
 
 // GET /api/auth/google/callback - Google에서 돌아오는 곳
@@ -51,7 +52,7 @@ export async function GET(request: NextRequest) {
 
     const { token, expiresAt } = await createSession(userId, {
       userAgent: request.headers.get('user-agent'),
-      ipAddress: request.headers.get('x-forwarded-for'),
+      ipAddress: clientIp(request),
     });
     const response = go('/');
     response.cookies.set(buildSessionCookie(token, expiresAt));

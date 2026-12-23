@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import { logger } from '@/lib/logger';
 import {
   type Broker,
@@ -28,8 +29,15 @@ const DEFAULT_RETRIES = 2;
 export abstract class BaseBrokerageClient implements BrokerageClient {
   abstract readonly broker: Broker;
 
-  /** 토큰 캐시 키. 시크릿은 넣지 않는다(appKey 등 식별자만). */
+  /**
+   * 토큰 캐시 키. 시크릿은 그대로 넣지 말고 secretTag로 넣는다 — 식별자만 쓰면 남의 앱 키를 아는 사람이
+   * 틀린 시크릿으로도 캐시된 토큰을 받아 그 사람의 계좌를 볼 수 있다.
+   */
   protected abstract tokenCacheKey(): string;
+
+  protected secretTag(secret: unknown): string {
+    return createHash('sha256').update(String(secret)).digest('hex').slice(0, 32);
+  }
 
   /** 증권사별 토큰 발급. 만료 시각(epoch ms) 포함. */
   protected abstract fetchToken(): Promise<CachedToken>;

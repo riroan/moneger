@@ -2,16 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { syncAllConnections } from '@/lib/services/brokerage-snapshot.service';
 import { logger } from '@/lib/logger';
+import { hasBearerSecret } from '@/lib/request-guard';
 
 // POST /api/cron/brokerage - 외부 스케줄러(1분 주기)가 호출.
 // 활성 증권사 연결을 가진 모든 사용자의 스냅샷을 동기화한다.
 // 저장은 syncAllConnections 안에서 기존 BrokerageSnapshot의 "오늘 행"을 멱등 upsert(덮어쓰기)로 수행.
 export async function POST(request: NextRequest) {
   // CRON_SECRET 인증 (다른 cron과 동일)
-  const authHeader = request.headers.get('authorization');
-  const cronSecret = process.env.CRON_SECRET;
-
-  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
+  if (!hasBearerSecret(request, process.env.CRON_SECRET)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

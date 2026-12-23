@@ -10,6 +10,7 @@ import {
   templateSummary,
   type AiSummarySource,
 } from '@/lib/services/ai-summary';
+import { consume, tooManyRequests } from '@/lib/rate-limit';
 import { getMonthlyAssetReport } from '@/lib/services/monthly-asset.service';
 import { parseMonthKey } from '@/lib/utils/asset-month';
 
@@ -105,6 +106,9 @@ export const POST = authenticatedHandler('generate asset AI summary', async (req
       return successNoStore(serializeSummary(cached));
     }
   }
+
+  const waitSec = consume('AI_SUMMARY', userId);
+  if (waitSec > 0) return tooManyRequests(waitSec, 'AI 한 줄 평 생성');
 
   const report = await getMonthlyAssetReport(userId, monthKey, REPORT_RANGE_MONTHS, { detail: 'summary' });
   const facts = buildAiFacts(report);

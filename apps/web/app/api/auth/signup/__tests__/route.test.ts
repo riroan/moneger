@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { POST } from '../route';
 import { prisma } from '@/lib/prisma';
 import * as authService from '@/lib/services/auth.service';
+import { RATE_LIMITS, __resetRateLimits } from '@/lib/rate-limit';
 
 // Prisma mock
 jest.mock('@/lib/prisma', () => ({
@@ -16,15 +17,37 @@ jest.mock('@/lib/prisma', () => ({
 jest.mock('@/lib/services/auth.service', () => ({
   findUserByEmail: jest.fn(),
   hashPassword: jest.fn(),
-  excludePassword: jest.fn((user: Record<string, unknown>) => {
-    const { password: _, ...rest } = user;
-    return rest;
-  }),
+  publicUser: jest.requireActual('@/lib/services/auth.service').publicUser,
 }));
 
 describe('POST /api/auth/signup', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    __resetRateLimits();
+  });
+
+  const signup = (body: unknown) =>
+    POST(new NextRequest('http://localhost:3000/api/auth/signup', { method: 'POST', body: JSON.stringify(body) }));
+
+  it('한 곳에서 가입 여부를 계속 물어보면 막음', async () => {
+    (authService.findUserByEmail as jest.Mock).mockResolvedValue({ id: 'user-1' });
+    for (let i = 0; i < RATE_LIMITS.SIGNUP_IP.max; i++) {
+      expect((await signup({ email: `a${i}@example.com`, password: 'Password123!' })).status).toBe(409);
+    }
+    expect((await signup({ email: 'z@example.com', password: 'Password123!' })).status).toBe(429);
+  });
+
+  it('bcrypt가 버리는 72바이트 뒤까지 쓴 비밀번호는 받지 않음', async () => {
+    const response = await signup({ email: 'a@example.com', password: 'Aa1!' + 'x'.repeat(69) });
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toMatch(/너무 깁니다/);
+  });
+
+  it('너무 큰 본문과 깨진 본문은 읽지 않고 거절함', async () => {
+    expect((await signup({ email: 'a@example.com', password: 'Password123!', name: 'x'.repeat(20_000) })).status).toBe(400);
+    const broken = new NextRequest('http://localhost:3000/api/auth/signup', { method: 'POST', body: '{"email":' });
+    expect((await POST(broken)).status).toBe(400);
+    expect(authService.findUserByEmail).not.toHaveBeenCalled();
   });
 
   it('새 사용자를 성공적으로 생성해야 함', async () => {

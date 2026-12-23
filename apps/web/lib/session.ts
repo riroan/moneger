@@ -26,12 +26,15 @@ export async function createSession(
   const tokenHash = hashToken(token);
   const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
 
+  // 끝난 세션에는 접속 주소와 기기 정보가 남아 있다. 필요 없어졌으니 로그인이 있을 때마다 모두 지운다
+  await prisma.session.deleteMany({ where: { expiresAt: { lt: new Date() } } });
+
   await prisma.session.create({
     data: {
       userId,
       tokenHash,
       expiresAt,
-      userAgent: meta?.userAgent ?? null,
+      userAgent: meta?.userAgent?.slice(0, 500) ?? null,
       ipAddress: meta?.ipAddress ?? null,
     },
   });
