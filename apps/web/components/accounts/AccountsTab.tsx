@@ -121,27 +121,27 @@ export default function AccountsTab() {
           type="button"
           onClick={() => toggle(account.id)}
           aria-expanded={expanded}
-          className="w-full min-h-11 flex items-start justify-between gap-3 py-4 sm:px-4 text-left cursor-pointer"
+          className="w-full min-h-11 py-4 sm:px-4 text-left cursor-pointer"
         >
-          <span className="min-w-0">
-            <span className="flex items-center gap-2 flex-wrap">
+          <span className="flex items-start justify-between gap-3">
+            <span className="flex min-w-0 items-center gap-2 flex-wrap">
               <span className="text-sm sm:text-base font-medium break-all">{account.name}</span>
               <span className="text-xs px-1.5 py-0.5 rounded-lg whitespace-nowrap bg-bg-card text-text-muted">
                 {account.isLiving ? '생활' : KIND_LABELS[account.kind]}
               </span>
             </span>
-            <span className="block text-xs text-text-muted mt-1">
-              {account.institution ? `${account.institution} · ` : ''}
-              {confirmedLabel(account.confirmedAt)}
-              {account.linkedGoals.length > 0 && ` · 목표 ${account.linkedGoals.map((g) => g.name).join(', ')}`}
+            <span className="flex items-center gap-1 shrink-0">
+              <span className="text-sm sm:text-base font-semibold tabular-nums">{formatCurrency(account.balance)}</span>
+              <MdKeyboardArrowDown
+                aria-hidden
+                className={`text-lg text-text-muted transition-transform ${expanded ? 'rotate-180' : ''}`}
+              />
             </span>
           </span>
-          <span className="flex items-center gap-1 shrink-0">
-            <span className="text-sm sm:text-base font-semibold tabular-nums">{formatCurrency(account.balance)}</span>
-            <MdKeyboardArrowDown
-              aria-hidden
-              className={`text-lg text-text-muted transition-transform ${expanded ? 'rotate-180' : ''}`}
-            />
+          <span className="block text-xs text-text-muted mt-1 [overflow-wrap:anywhere]">
+            {account.institution ? `${account.institution} · ` : ''}
+            <span className="whitespace-nowrap">{confirmedLabel(account.confirmedAt)}</span>
+            {account.linkedGoals.length > 0 && ` · 목표 ${account.linkedGoals.map((g) => g.name).join(', ')}`}
           </span>
         </button>
 

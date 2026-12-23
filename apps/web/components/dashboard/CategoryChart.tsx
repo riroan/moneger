@@ -138,43 +138,27 @@ function CategoryChart({
                   <div className="text-xs sm:text-sm text-text-muted">{category.count}건</div>
                 </div>
                 <div className="text-right">
-                  <div className="flex items-center justify-end gap-1.5">
-                    <span className="text-sm sm:text-base font-semibold">
-                      <CurrencyDisplay amount={`₩${formatNumber(category.amount)}`} />
-                    </span>
+                  <div className="text-sm sm:text-base font-semibold mb-1">
+                    <CurrencyDisplay amount={`₩${formatNumber(category.amount)}`} />
+                  </div>
+                  {/* 지난달과 견준 값은 금액 아래 — 옆에 두면 큰 글씨에서 '문화생/활'처럼 이름이 꺾인다 */}
+                  <div className="text-xs font-medium">
                     {category.prevTotal === undefined ? (
-                      <span className="text-xs font-medium px-1 py-0.5 rounded bg-accent-blue/15 text-accent-blue">신규</span>
+                      <span className="px-1 py-0.5 rounded bg-accent-blue/15 text-accent-blue">신규</span>
                     ) : category.changePercent !== undefined && category.changePercent >= 3 ? (
-                      <span className="text-xs font-medium px-1 py-0.5 rounded bg-accent-coral/15 text-accent-coral">{category.changePercent}% ↗</span>
+                      <span className="px-1 py-0.5 rounded bg-accent-coral/15 text-accent-coral">{category.changePercent}% ↗</span>
                     ) : category.changePercent !== undefined && category.changePercent <= -3 ? (
-                      <span className="text-xs font-medium px-1 py-0.5 rounded bg-accent-mint/15 text-accent-mint">{Math.abs(category.changePercent)}% ↘</span>
+                      <span className="px-1 py-0.5 rounded bg-accent-mint/15 text-accent-mint">{Math.abs(category.changePercent)}% ↘</span>
                     ) : (
-                      <span className="text-xs text-text-muted">→</span>
+                      <span className="font-normal text-text-muted">→</span>
                     )}
                   </div>
-                  {category.budget !== undefined && category.budget > 0 && (
-                    <div className="text-xs text-text-muted">
-                      / <span className="mr-px">₩</span>{formatNumber(category.budget)}{' '}
-                      <span
-                        className="font-medium"
-                        style={{
-                          color: usagePercent >= 90
-                            ? 'var(--accent-coral)'
-                            : usagePercent >= 66
-                            ? 'var(--accent-yellow)'
-                            : 'var(--accent-mint)'
-                        }}
-                      >
-                        ({usagePercent}%)
-                      </span>
-                    </div>
-                  )}
                 </div>
               </div>
 
               {/* Budget Progress Bar */}
               {category.budget !== undefined && category.budget > 0 && (
-                <div className="mt-2">
+                <div className="mt-2.5">
                   <div
                     className="w-full h-2 bg-bg-card rounded-full overflow-hidden"
                   >
@@ -188,6 +172,20 @@ function CategoryChart({
                       }`}
                       style={{ width: `${Math.max(Math.min(usagePercent, 100), category.amount > 0 ? 1 : 0)}%` }}
                     />
+                  </div>
+                  <div className="mt-1 flex justify-between gap-2 text-xs text-text-muted">
+                    <span className="whitespace-nowrap">예산 ₩{formatNumber(category.budget)}</span>
+                    <span
+                      className={`font-medium ${
+                        usagePercent >= 90
+                          ? 'text-accent-coral'
+                          : usagePercent >= 66
+                          ? 'text-accent-yellow'
+                          : 'text-accent-mint'
+                      }`}
+                    >
+                      {usagePercent}%
+                    </span>
                   </div>
                 </div>
               )}

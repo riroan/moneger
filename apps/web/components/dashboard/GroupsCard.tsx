@@ -72,12 +72,12 @@ function GroupsCard({ userId, onViewAll }: GroupsCardProps) {
                   className="shrink-0"
                   style={{ color: group.color || 'var(--accent-purple)' }}
                 />
-                <span className="flex-1 min-w-0 [overflow-wrap:anywhere]">{group.name}</span>
+                <span className="flex-1 min-w-0 [overflow-wrap:anywhere]">
+                  {group.name}{' '}
+                  <span className="whitespace-nowrap text-xs text-text-muted tabular-nums">{group.transactionCount}건</span>
+                </span>
                 <span className="shrink-0 font-medium tabular-nums">
                   <span className="mr-px">₩</span>{formatNumber(group.totalExpense)}
-                </span>
-                <span className="shrink-0 text-xs text-text-muted tabular-nums w-9 text-right">
-                  {group.transactionCount}건
                 </span>
               </div>
             );

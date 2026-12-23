@@ -63,17 +63,17 @@ function TodaySummaryCard({ data, isLoading, onAdd }: TodaySummaryCardProps) {
     <div
       className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-[fadeIn_0.2s_ease-out] p-4"
     >
-      <div className="flex min-h-11 items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-base sm:text-lg font-semibold text-text-primary">
+      <div className="flex min-h-11 items-center justify-between gap-2">
+        <h2 className="flex flex-wrap items-center gap-x-2 text-base sm:text-lg font-semibold text-text-primary">
           <MdToday className="text-lg sm:text-xl text-accent-yellow" aria-hidden />
-          오늘 <span className="text-sm font-normal text-text-muted">{month}월 {day}일 {DAY_NAMES[dayOfWeek]}</span>
+          오늘 <span className="whitespace-nowrap text-sm font-normal text-text-muted">{month}월 {day}일 {DAY_NAMES[dayOfWeek]}</span>
         </h2>
         {rows.length === 0 && onAdd && (
           <button
             type="button"
             onClick={onAdd}
             aria-label="오늘 내역 추가"
-            className="min-h-11 shrink-0 rounded-[10px] bg-accent-mint/15 px-3.5 text-sm font-medium text-accent-mint cursor-pointer hover:opacity-80"
+            className="min-h-11 shrink-0 rounded-[10px] bg-accent-mint/15 px-3 text-sm font-medium text-accent-mint cursor-pointer hover:opacity-80"
           >
             + 추가
           </button>
