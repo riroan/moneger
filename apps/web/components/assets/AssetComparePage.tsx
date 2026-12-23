@@ -399,7 +399,7 @@ export default function AssetComparePage({ userId }: { userId: string }) {
   // 픽커는 제목과 같은 줄에 둔다. 좁으면 wrap되는데 ml-auto라 그때도 오른쪽에 붙는다.
   const headerRow = (right?: ReactNode) => (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="hidden sm:flex min-w-0 items-center gap-3">
+      <div className="hidden lg:flex min-w-0 items-center gap-3">
         <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-bg-card text-text-secondary">
           <MdCompareArrows className="text-2xl" />
         </span>

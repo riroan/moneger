@@ -370,7 +370,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                               {goal.progressPercent >= 100 ? '목표를 채웠습니다' : '수정에서 목표일을 늘릴 수 있습니다'}
                             </span>
                           ) : goal.thisMonthSavings >= goal.monthlyTarget ? (
-                            <span className="font-medium text-accent-mint">이번 달 완료!</span>
+                            <span className="font-medium text-accent-mint">이번 달 목표 달성</span>
                           ) : (
                             <span className="text-text-secondary">이번 달 ₩{formatNumber(goal.monthlyTarget - goal.thisMonthSavings)} 더 필요</span>
                           )}
@@ -572,7 +572,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                           <span className="mr-px">₩</span>{formatNumber(goal.monthlyTarget)}
                         </p>
                         {isComplete && (
-                          <p className="text-xs font-medium text-accent-mint">완료!</p>
+                          <p className="text-xs font-medium text-accent-mint">목표 달성</p>
                         )}
                       </div>
                     </div>

@@ -87,7 +87,18 @@ function GroupsCard({ userId, onViewAll }: GroupsCardProps) {
           )}
         </>
       ) : (
-        <p className="text-sm text-text-muted">여행, 이사 등 특별 지출을 그룹으로 관리해보세요</p>
+        <>
+          <p className="text-sm text-text-muted">여행·이사처럼 한 번에 묶어 볼 지출을 모읍니다</p>
+          {onViewAll && (
+            <button
+              type="button"
+              onClick={onViewAll}
+              className="mt-3 flex w-full min-h-11 cursor-pointer items-center justify-center rounded-[10px] border border-dashed border-[var(--border)] text-sm font-medium text-text-secondary transition-colors hover:bg-bg-card-hover"
+            >
+              그룹 만들러 가기
+            </button>
+          )}
+        </>
       )}
     </div>
   );

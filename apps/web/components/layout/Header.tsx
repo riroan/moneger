@@ -120,9 +120,9 @@ export default function Header({
     <header
       className="relative flex justify-between items-center gap-3 mb-4 sm:mb-6 min-h-11"
     >
-      {/* 모바일: 로고 대신 '지금 어느 화면인지'와 뒤로 가기. 홈만 로고를 둔다 */}
+      {/* 위쪽 메뉴가 없는 폭(폰·태블릿): 로고 대신 '지금 어느 화면인지'와 뒤로 가기. 홈만 로고를 둔다 */}
       {title && (
-        <div className={`flex min-w-0 items-center gap-1 ${isHome ? 'sr-only' : 'sm:hidden'}`}>
+        <div className={`flex min-w-0 items-center gap-1 ${isHome ? 'sr-only' : 'lg:hidden'}`}>
           {!isRootTab && (
             <button
               type="button"
@@ -142,7 +142,7 @@ export default function Header({
         </div>
       )}
       {title && !isHome && !PAGES_WITH_OWN_H1.includes(pathname ?? '') && !pathname?.startsWith('/groups/') && (
-        <h1 className="hidden sm:block sm:sr-only">{title}</h1>
+        <h1 className="hidden lg:block lg:sr-only">{title}</h1>
       )}
       <button
         type="button"
@@ -154,7 +154,7 @@ export default function Header({
             router.push('/');
           }
         }}
-        className={`${isHome ? 'flex' : 'hidden sm:flex'} tap-target shrink-0 items-center gap-2 sm:gap-3 cursor-pointer rounded-[14px]`}
+        className={`${isHome || !title ? 'flex' : 'hidden lg:flex'} tap-target shrink-0 items-center gap-2 sm:gap-3 cursor-pointer rounded-[14px]`}
       >
         <Image
           src="/logo.svg"

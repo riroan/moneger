@@ -148,7 +148,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
   const isEmpty = data !== null && data.highlights.transactionCount === 0;
   const period = data && data.isCurrentYear ? `1–${data.endMonth}월` : '1–12월';
 
-  // 아직 오지 않은 달은 null로 두어 막대를 그리지 않는다. 0으로 그리면 "안 썼다"로 읽힌다.
+  // 아직 오지 않은 달은 null로 두어 선을 잇지 않는다. 0으로 그리면 "안 썼다"로 읽힌다.
   const chartData = data
     ? data.months.map((m) => ({
         label: isMobile ? String(m.month) : `${m.month}월`,
@@ -161,15 +161,15 @@ export default function YearReviewPage({ userId }: { userId: string }) {
   return (
     <div className="space-y-4 animate-[fadeIn_0.2s_ease-out]">
       {/* 모바일은 두 줄: 제목 / 이동 컨트롤. 한 줄에 몰면 글자가 큰 기기에서 제목이 잘린다 */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="hidden sm:flex items-center gap-3">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="hidden lg:flex items-center gap-3">
           <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-bg-card text-accent-yellow">
             <MdEmojiEvents className="text-2xl" />
           </span>
           <h1 className="whitespace-nowrap text-xl font-bold tracking-tight text-text-primary sm:text-3xl">연말 결산</h1>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center justify-between gap-2">
           <Link
             href="/analytics"
             className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-bg-card px-3 text-sm text-text-secondary transition-colors hover:bg-bg-card-hover hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70"
