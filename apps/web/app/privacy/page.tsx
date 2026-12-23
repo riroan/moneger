@@ -14,7 +14,7 @@ export default function PrivacyPage() {
     >
       {/* Section 1 */}
       <LegalSection num={1} title="수집하는 개인정보">
-        <h3 className="text-base font-semibold text-text-primary mt-5 mb-3">필수 수집 항목</h3>
+        <h3 className="text-base font-semibold text-text-primary mt-5 mb-3">수집 항목</h3>
         <div className="overflow-x-auto my-4">
           <table className="w-full border-collapse text-sm">
             <thead>
@@ -39,11 +39,25 @@ export default function PrivacyPage() {
                 <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">회원 식별 및 서비스 제공</td>
               </tr>
               <tr>
+                <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">Google 로그인</td>
+                <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">
+                  이메일, 이름, Google 계정 고유 번호
+                </td>
+                <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">회원 식별 및 로그인</td>
+              </tr>
+              <tr>
                 <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">서비스 이용</td>
                 <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">
-                  수입·지출 내역, 카테고리, 예산 정보
+                  수입·지출 내역, 카테고리, 예산, 고정비, 거래 그룹, 저축 목표, 계좌(이름·금융기관·잔액·이체), 대출, 기타 자산, 위시리스트
                 </td>
                 <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">서비스 제공</td>
+              </tr>
+              <tr>
+                <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">증권사 연결 (선택)</td>
+                <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">
+                  증권사 API 인증 정보 (암호화 저장), 계좌번호, 잔고, 보유 종목
+                </td>
+                <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">증권 자산 조회</td>
               </tr>
               <tr>
                 <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">자동 수집</td>
@@ -186,9 +200,9 @@ export default function PrivacyPage() {
       </LegalSection>
 
       {/* Section 7 */}
-      <LegalSection num={7} title="로컬 스토리지">
+      <LegalSection num={7} title="쿠키와 로컬 스토리지">
         <p className="text-sm mb-3">
-          서비스는 로그인 유지 및 사용자 설정 저장을 위해 브라우저 로컬 스토리지를 사용합니다.
+          서비스는 로그인 유지와 화면 설정 저장을 위해 브라우저의 쿠키와 로컬 스토리지를 사용합니다. 광고나 이용 행태 추적에는 사용하지 않습니다.
         </p>
         <div className="overflow-x-auto my-4">
           <table className="w-full border-collapse text-sm">
@@ -207,13 +221,38 @@ export default function PrivacyPage() {
             </thead>
             <tbody>
               <tr>
-                <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">userId, userName, userEmail</td>
-                <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">로그인 상태 유지</td>
-                <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">로그아웃 시 자동 삭제</td>
+                <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">쿠키: 로그인</td>
+                <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">
+                  로그인 상태 유지
+                </td>
+                <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">로그아웃·탈퇴 시 또는 30일 후</td>
               </tr>
               <tr>
-                <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">theme</td>
-                <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">다크/라이트 모드 설정</td>
+                <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">쿠키: Google 로그인 확인</td>
+                <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">
+                  로그인 요청 위조 방지
+                </td>
+                <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">로그인 직후 (최대 10분)</td>
+              </tr>
+              <tr>
+                <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">로컬 스토리지: 로그인 표시 (회원 번호, 이름, 요금제)</td>
+                <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">
+                  다시 열 때 화면을 바로 표시
+                </td>
+                <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">로그아웃·탈퇴 시</td>
+              </tr>
+              <tr>
+                <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">로컬 스토리지: 화면 기록 (홈 배치, 닫은 알림, AI 안내 확인)</td>
+                <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">
+                  이용 편의
+                </td>
+                <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">탈퇴 시 또는 브라우저 데이터 삭제 시</td>
+              </tr>
+              <tr>
+                <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">로컬 스토리지: 테마</td>
+                <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">
+                  다크/라이트 모드 설정
+                </td>
                 <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">브라우저 데이터 삭제 시</td>
               </tr>
             </tbody>
@@ -221,13 +260,10 @@ export default function PrivacyPage() {
         </div>
         <ul className="list-disc pl-5 my-3 space-y-2 text-sm">
           <li>
-            <strong className="text-text-primary">거부 방법:</strong> 브라우저 설정에서 &quot;사이트 데이터&quot; 또는 &quot;로컬 스토리지&quot;를 삭제하거나 차단할 수 있습니다.
+            <strong className="text-text-primary">거부 방법:</strong> 브라우저 설정에서 쿠키와 사이트 데이터를 삭제하거나 차단할 수 있습니다.
           </li>
-          <li>로컬 스토리지를 차단하면 로그인 상태 유지 및 테마 설정 기능을 사용할 수 없습니다.</li>
+          <li>쿠키를 차단하면 로그인할 수 없고, 로컬 스토리지를 차단하면 화면 설정이 저장되지 않습니다.</li>
         </ul>
-        <p className="text-sm text-text-secondary">
-          본 서비스는 쿠키를 사용하지 않습니다.
-        </p>
       </LegalSection>
 
       {/* Section 8 */}

@@ -21,7 +21,6 @@ export const verifySessionToken = jest.fn(async () =>
 export const getTokenFromRequest = jest.fn(() => 'mock-token');
 
 export const deleteSessionByToken = jest.fn(async () => {});
-export const deleteAllSessionsForUser = jest.fn(async () => {});
 export const deleteOtherSessionsForUser = jest.fn(async () => {});
 
 export const buildSessionCookie = jest.fn(() => ({

@@ -2,9 +2,9 @@ import { prisma } from '@/lib/prisma';
 import { successResponse, errorResponse } from '@/lib/api-utils';
 import { authenticatedHandler } from '@/lib/auth-handler';
 import { findUserById, verifyPassword } from '@/lib/services/auth.service';
-import { deleteAllSessionsForUser, buildClearedSessionCookie } from '@/lib/session';
+import { buildClearedSessionCookie } from '@/lib/session';
 
-// DELETE /api/auth/delete - 계정 삭제 (soft delete)
+// DELETE /api/auth/delete - 계정과 모든 데이터를 완전히 삭제
 export const DELETE = authenticatedHandler('delete account', async (request, { userId }) => {
   const body = await request.json();
   const { password } = body;
@@ -22,13 +22,9 @@ export const DELETE = authenticatedHandler('delete account', async (request, { u
     return errorResponse('비밀번호가 일치하지 않습니다', 401);
   }
 
-  await prisma.user.update({
-    where: { id: userId },
-    data: { deletedAt: new Date() },
-  });
-
-  // soft delete는 onDelete:Cascade를 트리거하지 않으므로 세션을 명시적으로 폐기
-  await deleteAllSessionsForUser(userId);
+  // 회원에 딸린 모든 표가 onDelete: Cascade라 한 문장으로 전부 지워진다(중간에 실패하면 아무것도 지워지지 않는다).
+  // 약관·처리방침이 '즉시 삭제'를 약속하므로 표시만 남기지 않는다. 동시에 두 번 눌러도 오류가 나지 않게 deleteMany.
+  await prisma.user.deleteMany({ where: { id: userId } });
 
   const response = successResponse({ message: '계정이 삭제되었습니다' });
   response.cookies.set(buildClearedSessionCookie());

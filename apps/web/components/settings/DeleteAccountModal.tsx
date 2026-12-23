@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useDialogFocus, useEscapeKey } from '@/hooks';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { errorText } from '@/lib/client/error-text';
+import { clearDeviceData } from '@/lib/client/session';
 
 interface DeleteAccountModalProps {
   isOpen: boolean;
@@ -50,6 +51,7 @@ export default function DeleteAccountModal({ isOpen, userId, onClose }: DeleteAc
       }
 
       setAuth({ userId: null, userName: '', userEmail: '' });
+      clearDeviceData();
       router.push('/login');
     } catch (error) {
       setDeleteError(errorText(error, '계정 삭제에 실패했습니다'));

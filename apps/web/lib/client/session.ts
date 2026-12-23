@@ -42,3 +42,15 @@ export function clearSessionHint() {
   }
   document.documentElement.removeAttribute('data-signed-in');
 }
+
+/** 탈퇴했을 때: 이 기기에 남은 앱 기록(로그인 표시·홈 배치·닫은 알림 등)을 모두 지운다. 화면 테마만 남긴다 */
+export function clearDeviceData() {
+  try {
+    Object.keys(localStorage)
+      .filter((key) => key.startsWith('moneger.'))
+      .forEach((key) => localStorage.removeItem(key));
+  } catch {
+    // 위와 같다
+  }
+  clearSessionHint();
+}

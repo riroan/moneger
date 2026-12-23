@@ -10,7 +10,7 @@ jest.mock('@/lib/session');
 jest.mock('@/lib/prisma', () => ({
   prisma: {
     user: {
-      update: jest.fn(),
+      deleteMany: jest.fn(),
     },
   },
 }));
@@ -38,10 +38,7 @@ describe('DELETE /api/auth/delete', () => {
   it('계정을 성공적으로 삭제해야 함', async () => {
     (authService.findUserById as jest.Mock).mockResolvedValue(mockUser);
     (authService.verifyPassword as jest.Mock).mockResolvedValue(true);
-    (prisma.user.update as jest.Mock).mockResolvedValue({
-      ...mockUser,
-      deletedAt: new Date(),
-    });
+    (prisma.user.deleteMany as jest.Mock).mockResolvedValue({ count: 1 });
 
     const request = new NextRequest('http://localhost:3000/api/auth/delete', {
       method: 'DELETE',
@@ -56,6 +53,9 @@ describe('DELETE /api/auth/delete', () => {
     expect(response.status).toBe(200);
     expect(data.success).toBe(true);
     expect(data.data.message).toBe('계정이 삭제되었습니다');
+    // 표시만 남기는 게 아니라 실제로, 그 회원만 지운다
+    expect(prisma.user.deleteMany).toHaveBeenCalledWith({ where: { id: 'user-1' } });
+    expect(response.headers.get('set-cookie')).toMatch(/moneger_session=;/);
   });
 
   it('세션이 없으면 401 에러를 반환해야 함', async () => {
@@ -123,6 +123,7 @@ describe('DELETE /api/auth/delete', () => {
 
     expect(response.status).toBe(401);
     expect(data.error).toBe('비밀번호가 일치하지 않습니다');
+    expect(prisma.user.deleteMany).not.toHaveBeenCalled();
   });
 
   it('데이터베이스 에러 시 500 에러를 반환해야 함', async () => {
@@ -154,6 +155,6 @@ describe('DELETE /api/auth/delete', () => {
 
     expect(response.status).toBe(200);
     expect(authService.verifyPassword).not.toHaveBeenCalled();
-    expect(prisma.user.update).toHaveBeenCalled();
+    expect(prisma.user.deleteMany).toHaveBeenCalled();
   });
 });

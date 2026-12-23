@@ -70,10 +70,6 @@ export async function deleteSessionByToken(token: string): Promise<void> {
   await prisma.session.deleteMany({ where: { tokenHash: hashToken(token) } });
 }
 
-export async function deleteAllSessionsForUser(userId: string): Promise<void> {
-  await prisma.session.deleteMany({ where: { userId } });
-}
-
 // 비밀번호 변경 시: 지금 쓰고 있는 세션(currentToken)은 남기고 나머지 전부 무효화
 export async function deleteOtherSessionsForUser(userId: string, currentToken: string): Promise<void> {
   await prisma.session.deleteMany({
