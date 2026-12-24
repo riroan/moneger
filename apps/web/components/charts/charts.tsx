@@ -201,60 +201,37 @@ export function CategoryTrendsChart({ trends, isMobile }: { trends: AnalyticsRes
   );
 }
 
+/** 월 저축 막대 하나. 지금까지 모은 돈은 화면 위 숫자에 있어, 단위가 다른 세로축을 하나 더 세우지 않는다 */
 export function SavingsFlowChart({ data }: { data: { label: string; amount: number; cumulative: number }[] }) {
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <ComposedChart data={data} margin={{ top: 5, right: 2, left: 2, bottom: 5 }}>
+      <BarChart data={data} margin={{ top: 5, right: 0, left: 0, bottom: 0 }}>
         <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
         <XAxis
           dataKey="label"
           tick={{ fontSize: 12, fill: 'var(--text-muted)' }}
-          axisLine={{ stroke: 'var(--border)' }}
-          tickLine={false}
-        />
-        <YAxis
-          yAxisId="left"
-          width={44}
-          tick={{ fontSize: 12, fill: 'var(--accent-mint)' }}
           axisLine={false}
           tickLine={false}
-          tickFormatter={axisMoney}
         />
         <YAxis
-          yAxisId="right"
-          orientation="right"
-          width={44}
-          tick={{ fontSize: 12, fill: 'var(--accent-blue)' }}
+          width={48}
+          tick={{ fontSize: 12, fill: 'var(--text-muted)' }}
           axisLine={false}
           tickLine={false}
           tickFormatter={axisMoney}
         />
         <Tooltip
+          cursor={{ fill: 'var(--bg-card-hover)' }}
           contentStyle={tooltipStyle}
           labelStyle={{ color: 'var(--text-secondary)', marginBottom: '4px' }}
-          formatter={(value: number | undefined, name: string | undefined) => {
-            const label = name === 'amount' ? '월 저축' : '누적';
-            return [formatCurrency(value ?? 0), label];
-          }}
+          itemStyle={{ color: 'var(--text-primary)' }}
+          formatter={(value: number | undefined, _name, item) => [
+            `${formatCurrency(value ?? 0)} (누적 ${formatCurrency(item.payload.cumulative)})`,
+            '저축',
+          ]}
         />
-        <Bar {...DRAW}
-          yAxisId="left"
-          dataKey="amount"
-          fill="var(--accent-mint)"
-          opacity={0.7}
-          radius={[4, 4, 0, 0]}
-          barSize={data.length > 6 ? 20 : 32}
-        />
-        <Line {...DRAW}
-          yAxisId="right"
-          type="monotone"
-          dataKey="cumulative"
-          stroke="var(--accent-blue)"
-          strokeWidth={2}
-          dot={{ fill: 'var(--accent-blue)', r: 3 }}
-          activeDot={{ r: 5 }}
-        />
-      </ComposedChart>
+        <Bar {...DRAW} dataKey="amount" fill={COLOR_BLUE} radius={[4, 4, 0, 0]} maxBarSize={28} />
+      </BarChart>
     </ResponsiveContainer>
   );
 }

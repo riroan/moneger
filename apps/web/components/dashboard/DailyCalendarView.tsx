@@ -2,7 +2,7 @@
 
 import { useMemo, useState, memo } from 'react';
 import { getHolidayDaysInMonth } from '@/lib/korean-holidays';
-import { shortMoney } from '@moneger/shared';
+import { formatCurrency, formatSignedCurrency, shortMoney } from '@moneger/shared';
 import { formatNumber } from '@/utils/formatters';
 import { useAppStore, useAuthStore } from '@/stores';
 import TransactionItem from '@/components/transactions/TransactionItem';
@@ -144,7 +144,7 @@ function DailyCalendarView({
   return (
     <div>
       {/* 요일 헤더 */}
-      <div className="grid grid-cols-7 mb-2">
+      <div className="mb-1 grid grid-cols-7 sm:mb-2">
         {WEEKDAYS.map((day, index) => (
           <div
             key={day}
@@ -158,12 +158,12 @@ function DailyCalendarView({
       </div>
 
       {/* 달력 그리드 */}
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1 sm:gap-0 sm:divide-y sm:divide-[var(--border)]">
         {calendarData.map((week, weekIndex) => (
-          <div key={weekIndex} className="grid grid-cols-7 gap-1">
+          <div key={weekIndex} className="grid grid-cols-7 gap-1 sm:py-1">
             {week.map((dayData, dayIndex) => {
               if (!dayData) {
-                return <div key={dayIndex} className="sm:min-h-[95px] min-h-[44px]" />;
+                return <div key={dayIndex} className="min-h-11 sm:min-h-[72px]" />;
               }
 
               const day = new Date(dayData.date).getDate();
@@ -183,61 +183,36 @@ function DailyCalendarView({
                   onClick={() => setSelectedDay(day)}
                   aria-pressed={isSelected}
                   aria-label={dayLabel(month, dayData, day)}
-                  className={`flex min-w-0 flex-col items-stretch justify-start rounded-lg sm:rounded-xl transition-colors cursor-pointer sm:min-h-[95px] min-h-[44px] py-1.5 px-1 ${
-                    isSelected
-                      ? 'bg-accent-blue/20 ring-1 ring-accent-blue'
-                      : isToday
-                      ? 'bg-accent-mint/20 ring-1 ring-accent-mint'
-                      : 'bg-bg-secondary hover:bg-bg-card-hover'
+                  className={`flex min-h-11 min-w-0 cursor-pointer flex-col items-center gap-0.5 rounded-[10px] py-1 transition-colors sm:min-h-[72px] ${
+                    isSelected ? 'bg-accent-blue/20' : 'hover:bg-bg-card-hover'
                   }`}
                 >
-                  <div
-                    className={`text-xs sm:text-sm font-medium text-center ${
-                      isSelected
-                        ? 'text-accent-blue'
-                        : isToday
-                        ? 'text-accent-mint'
-                        : isSunday || isHoliday
-                        ? 'text-accent-coral'
-                        : isSaturday
-                        ? 'text-accent-blue'
-                        : 'text-text-primary'
+                  {/* 오늘은 색 대신 채운 동그라미 — 초록은 수입, 파랑은 고른 날 */}
+                  <span
+                    className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full text-xs tabular-nums sm:text-sm ${
+                      isToday
+                        ? 'bg-text-primary font-semibold text-bg-card'
+                        : `${isSelected ? 'font-semibold' : 'font-medium'} ${
+                            isSunday || isHoliday
+                              ? 'text-accent-coral'
+                              : isSaturday || isSelected
+                                ? 'text-accent-blue'
+                                : 'text-text-primary'
+                          }`
                     }`}
                   >
                     {day}
-                  </div>
+                  </span>
                   {/* 모바일: 점으로 표시 */}
                   {isMobile ? (
-                    <div className="flex justify-center items-center gap-1 mt-1">
-                      {hasIncome && hasExpense && hasSavings ? (
-                        /* 수입, 지출, 저축 모두 있을 때: 금색 점 */
-                        <div
-                          style={{
-                            width: '12px',
-                            height: '12px',
-                            borderRadius: '50%',
-                            background: 'linear-gradient(145deg, #fef3c7, #fbbf24, #f59e0b, #d97706)',
-                            boxShadow: '0 0 6px rgba(251, 191, 36, 0.6)',
-                          }}
-                        />
-                      ) : (
-                        /* 일부만 있을 때: 개별 점들 */
-                        <>
-                          {hasIncome && (
-                            <div className="w-2 h-2 rounded-full bg-accent-mint" />
-                          )}
-                          {hasExpense && (
-                            <div className="w-2 h-2 rounded-full bg-accent-coral" />
-                          )}
-                          {hasSavings && (
-                            <div className="w-2 h-2 rounded-full bg-accent-blue" />
-                          )}
-                        </>
-                      )}
-                    </div>
+                    <span className="flex items-center justify-center gap-0.5">
+                      {hasIncome && <span className="h-1.5 w-1.5 rounded-full bg-accent-mint" />}
+                      {hasExpense && <span className="h-1.5 w-1.5 rounded-full bg-accent-coral" />}
+                      {hasSavings && <span className="h-1.5 w-1.5 rounded-full bg-accent-blue" />}
+                    </span>
                   ) : (
                     /* PC: 금액 표시 */
-                    <div className="flex flex-col items-center gap-px">
+                    <div className="flex w-full flex-col items-center">
                       {hasIncome && (
                         <div className="text-xs font-medium truncate w-full text-center text-accent-mint">
                           +{cellAmount(dayData.income)}
@@ -266,20 +241,20 @@ function DailyCalendarView({
       <div
         className="mt-4 border-t border-[var(--border)] pt-4"
       >
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-3">
-          <span className="text-sm font-semibold text-text-primary whitespace-nowrap">
+        <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <h3 className="whitespace-nowrap text-sm font-semibold text-text-primary sm:text-base">
             {month}월 {selectedDay}일
-          </span>
+          </h3>
           {selectedDayData && (
-            <div className="flex flex-wrap gap-2 sm:gap-3 text-xs">
+            <div className="flex flex-wrap gap-x-3 text-xs font-medium tabular-nums sm:text-sm">
               {selectedDayData.income > 0 && (
-                <span className="text-accent-mint">+{formatNumber(selectedDayData.income)}</span>
+                <span className="text-accent-mint">{formatSignedCurrency(selectedDayData.income)}</span>
               )}
               {selectedDayData.expense > 0 && (
-                <span className="text-accent-coral">-{formatNumber(selectedDayData.expense)}</span>
+                <span className="text-accent-coral">{formatSignedCurrency(-selectedDayData.expense)}</span>
               )}
               {(selectedDayData.savings || 0) > 0 && (
-                <span className="text-accent-blue">₩{formatNumber(selectedDayData.savings)}</span>
+                <span className="text-accent-blue">{formatCurrency(selectedDayData.savings)}</span>
               )}
             </div>
           )}

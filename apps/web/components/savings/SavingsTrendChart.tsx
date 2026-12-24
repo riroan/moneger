@@ -48,7 +48,7 @@ export default function SavingsTrendChart({ userId }: SavingsTrendChartProps) {
   // 한 달치로는 추세가 없다. 막대 하나가 카드를 꽉 채우는 대신 숫자로
   if (data.length === 1) {
     return (
-      <p className="py-2 text-sm text-text-muted">
+      <p className="text-sm text-text-muted">
         {Number(data[0].month.split('-')[1])}월 저축 <span className="font-semibold text-text-primary tabular-nums">₩{formatNumber(data[0].amount)}</span>
         <br />
         다음 달부터 추세를 보여줍니다
@@ -56,27 +56,19 @@ export default function SavingsTrendChart({ userId }: SavingsTrendChartProps) {
     );
   }
 
-  const chartData = data.map((d) => ({
-    ...d,
-    label: formatMonth(d.month),
-  }));
+  const chartData = data.map((d) => ({ ...d, label: formatMonth(d.month) }));
+  const total = data.reduce((sum, d) => sum + d.amount, 0);
+  const figure = 'font-semibold tabular-nums text-text-primary';
 
   return (
-    <div className="w-full">
-      {/* 두 세로축은 단위가 달라(월 저축 / 누적) 축 글자색을 계열 색에 맞추고 범례로 어느 쪽인지 밝힌다 */}
-      <div className="flex items-center justify-between gap-2 text-xs text-text-muted mb-2">
-        <span className="flex items-center gap-1.5">
-          <span aria-hidden className="inline-block w-2.5 h-2.5 rounded-sm bg-accent-mint/70" />
-          월 저축 · 왼쪽 축
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span aria-hidden className="inline-block w-3 h-0.5 rounded-full bg-accent-blue" />
-          누적 · 오른쪽 축
-        </span>
+    <>
+      <p className="mb-4 flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-text-muted">
+        <span className="whitespace-nowrap">최근 {data.length}개월 저축 <span className={figure}>₩{formatNumber(total)}</span></span>
+        <span className="whitespace-nowrap">한 달 평균 <span className={figure}>₩{formatNumber(Math.round(total / data.length))}</span></span>
+      </p>
+      <div className="h-[200px] w-full sm:h-[240px]">
+        <SavingsFlowChart data={chartData} />
       </div>
-      <div className="w-full h-[260px] sm:h-[300px]">
-      <SavingsFlowChart data={chartData} />
-      </div>
-    </div>
+    </>
   );
 }

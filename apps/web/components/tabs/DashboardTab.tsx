@@ -192,7 +192,7 @@ export default function DashboardTab({
 
         {/* 가운데: 차트/캘린더 */}
         <div
-          className={`${CARD} animate-[fadeIn_0.2s_ease-out] order-3 lg:order-2 ${isBrandNew ? 'max-lg:hidden' : ''}`}
+          className={`${CARD} animate-[fadeIn_0.2s_ease-out] order-3 lg:order-2 lg:self-start ${isBrandNew ? 'max-lg:hidden' : ''}`}
         >
           <CardTitle
             className="mb-4"
