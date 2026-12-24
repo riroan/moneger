@@ -5,7 +5,7 @@ import Link from 'next/link';
 import type { IconType } from 'react-icons';
 import { FaMoneyBillWave, FaCreditCard, FaChartLine } from 'react-icons/fa';
 import { MdAccountBalanceWallet, MdArrowForward, MdDarkMode, MdLightMode, MdLock } from 'react-icons/md';
-import { formatCurrency } from '@moneger/shared';
+import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import ShareBar from '@/components/common/ShareBar';
 import { useTheme } from '@/contexts/ThemeContext';
 import { CARD_FRAME } from '@/components/common';
@@ -25,9 +25,9 @@ const FEATURES: { Icon: IconType; title: string; description: string; tone: stri
 
 // 예시 숫자끼리는 맞아떨어진다: 수입 280만 − 지출 64만 − 저축 50만 = 잔액 166만, 카테고리 합 = 지출
 const SAMPLE_ROWS = [
-  { label: '수입', amount: 2_800_000, tone: 'text-accent-mint', dot: 'bg-accent-mint' },
-  { label: '지출', amount: 640_000, tone: 'text-accent-coral', dot: 'bg-accent-coral' },
-  { label: '저축', amount: 500_000, tone: 'text-accent-blue', dot: 'bg-accent-blue' },
+  { label: '수입', value: formatSignedCurrency(2_800_000), tone: 'text-accent-mint', dot: 'bg-accent-mint' },
+  { label: '지출', value: formatSignedCurrency(-640_000), tone: 'text-accent-coral', dot: 'bg-accent-coral' },
+  { label: '저축', value: formatCurrency(500_000), tone: 'text-accent-blue', dot: 'bg-accent-blue' },
 ];
 
 const SAMPLE_CATEGORIES = [
@@ -55,7 +55,7 @@ function AppPreview() {
             <li key={row.label} className="flex min-h-11 items-center gap-2">
               <span className={`h-2 w-2 shrink-0 rounded-full ${row.dot}`} />
               <span className="text-sm text-text-secondary">{row.label}</span>
-              <span className={`ml-auto whitespace-nowrap font-semibold tabular-nums ${row.tone}`}>{formatCurrency(row.amount)}</span>
+              <span className={`ml-auto whitespace-nowrap font-semibold tabular-nums ${row.tone}`}>{row.value}</span>
             </li>
           ))}
         </ul>

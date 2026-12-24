@@ -40,7 +40,7 @@ describe('LoginPage', () => {
 
     // 로그인 폼의 주요 요소들이 렌더링되는지 확인
     expect(screen.getByPlaceholderText('example@email.com')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('••••••••')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('비밀번호 입력')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '로그인' })).toBeInTheDocument();
     expect(screen.getByText('MONEGER')).toBeInTheDocument();
     expect(screen.getByText('스마트한 가계부 관리')).toBeInTheDocument();
@@ -51,7 +51,7 @@ describe('LoginPage', () => {
     await renderLoginForm();
 
     const emailInput = screen.getByPlaceholderText('example@email.com');
-    const passwordInputs = screen.getAllByPlaceholderText('••••••••');
+    const passwordInputs = screen.getAllByPlaceholderText(/^비밀번호/);
     const passwordInput = passwordInputs[0]; // 첫 번째가 비밀번호 입력 필드
 
     // 이메일 입력
@@ -84,7 +84,7 @@ describe('LoginPage', () => {
     });
 
     const emailInput = screen.getByPlaceholderText('example@email.com');
-    const passwordInputs = screen.getAllByPlaceholderText('••••••••');
+    const passwordInputs = screen.getAllByPlaceholderText(/^비밀번호/);
     const passwordInput = passwordInputs[0];
     const loginButton = screen.getByRole('button', { name: '로그인' });
 
@@ -121,7 +121,7 @@ describe('LoginPage', () => {
     });
 
     const emailInput = screen.getByPlaceholderText('example@email.com');
-    const passwordInputs = screen.getAllByPlaceholderText('••••••••');
+    const passwordInputs = screen.getAllByPlaceholderText(/^비밀번호/);
     const passwordInput = passwordInputs[0];
     const loginButton = screen.getByRole('button', { name: '로그인' });
 
@@ -165,7 +165,7 @@ describe('LoginPage', () => {
     const user = userEvent.setup({ delay: null });
     await renderLoginForm();
 
-    const passwordInputs = screen.getAllByPlaceholderText('••••••••');
+    const passwordInputs = screen.getAllByPlaceholderText(/^비밀번호/);
     const passwordInput = passwordInputs[0] as HTMLInputElement;
     // 레이블 '비밀번호'가 입력칸에 연결돼 있어 getAllByLabelText는 입력칸도 잡는다 — 버튼만 고른다
     const toggleButtons = screen.getAllByRole('button', { name: /비밀번호 (보기|숨기기)/ });
@@ -213,7 +213,7 @@ describe('LoginPage', () => {
     // 폼 입력
     const emailInput = screen.getByPlaceholderText('example@email.com');
     const nameInput = screen.getByPlaceholderText('홍길동');
-    const passwordInputs = screen.getAllByPlaceholderText('••••••••');
+    const passwordInputs = screen.getAllByPlaceholderText(/^비밀번호/);
 
     await user.type(nameInput, '새사용자');
     await user.type(emailInput, 'new@example.com');
@@ -253,7 +253,7 @@ describe('LoginPage', () => {
     // 폼 입력 - 비밀번호 불일치
     const emailInput = screen.getByPlaceholderText('example@email.com');
     const nameInput = screen.getByPlaceholderText('홍길동');
-    const passwordInputs = screen.getAllByPlaceholderText('••••••••');
+    const passwordInputs = screen.getAllByPlaceholderText(/^비밀번호/);
 
     await user.type(nameInput, '새사용자');
     await user.type(emailInput, 'new@example.com');
@@ -294,7 +294,7 @@ describe('LoginPage', () => {
     mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ data: { user: { id: '1', email: 'a@b.co', name: null } } }) });
 
     await user.type(screen.getByPlaceholderText('example@email.com'), 'a@b.co');
-    await user.type(screen.getByPlaceholderText('••••••••'), 'abc123');
+    await user.type(screen.getByPlaceholderText('비밀번호 입력'), 'abc123');
     await user.click(screen.getByRole('button', { name: '로그인' }));
 
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/'));
@@ -310,7 +310,7 @@ describe('LoginPage', () => {
 
     await user.type(screen.getByPlaceholderText('example@email.com'), 'a@b.co');
     await user.type(screen.getByPlaceholderText('홍길동'), '이름');
-    const [pw, confirm] = screen.getAllByPlaceholderText('••••••••');
+    const [pw, confirm] = screen.getAllByPlaceholderText(/^비밀번호/);
     await user.type(pw, 'Password-123');
     await user.type(confirm, 'Password-123');
     for (const box of screen.getAllByRole('checkbox')) await user.click(box);

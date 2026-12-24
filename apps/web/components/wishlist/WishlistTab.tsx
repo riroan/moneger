@@ -6,7 +6,7 @@ import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { WISHLIST_LIMITS } from '@/lib/constants';
 import { daysUntilReady, findDropHint } from '@/lib/utils/wishlist';
 import type { WishlistItem } from './types';
-import { CARD, CardTitle, EmptyState, ListAddButton, LoadError, PageSkeleton, SummaryHero } from '@/components/common';
+import { CARD, CardTitle, EmptyState, ListAddButton, LoadError, PageSkeleton, SummaryHero, RowText } from '@/components/common';
 import { useApi } from '@/lib/client/api';
 
 const WishlistFormModal = lazyClient(() => import('./WishlistFormModal'));
@@ -136,7 +136,6 @@ export default function WishlistTab() {
                       checked={isSelected}
                       onChange={() => toggleSelected(item.id)}
                       aria-label={`${item.name} 선택`}
-                      className="h-5 w-5 shrink-0 cursor-pointer rounded accent-accent-blue"
                     />
                   </label>
                   <button
@@ -144,13 +143,12 @@ export default function WishlistTab() {
                     onClick={() => setSheetItem(item)}
                     className="min-h-11 min-w-0 flex-1 cursor-pointer text-left"
                   >
-                    <span className="flex items-baseline justify-between gap-3 text-sm sm:text-base">
-                      <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{item.name}</span>
-                      <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums">{formatCurrency(item.amount)}</span>
-                    </span>
-                    <span className={`mt-0.5 block text-xs sm:text-sm ${remainingDays > 0 ? 'text-text-muted' : 'text-accent-mint'}`}>
-                      {remainingDays > 0 ? `${remainingDays}일 더 고민` : '지금 살 수 있음'}
-                    </span>
+                    <RowText
+                      title={item.name}
+                      value={formatCurrency(item.amount)}
+                      meta={remainingDays > 0 ? `${remainingDays}일 더 고민` : '지금 살 수 있음'}
+                      metaTone={remainingDays > 0 ? undefined : 'text-accent-mint'}
+                    />
                   </button>
                 </li>
               );

@@ -493,7 +493,6 @@ export default function FilterPanel({
                                   prev.includes(cat.id) ? prev.filter((id: string) => id !== cat.id) : [...prev, cat.id]
                                 )
                               }
-                              className="h-4 w-4 shrink-0 cursor-pointer rounded accent-accent-blue"
                             />
                             <IconComponent className="shrink-0 text-base text-text-muted" />
                             <span className="min-w-0 [overflow-wrap:anywhere]">{cat.name}</span>

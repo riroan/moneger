@@ -294,7 +294,7 @@ export default function LoginPage() {
                 autoComplete={isSignup ? 'new-password' : 'current-password'}
                 value={password}
                 onChange={handlePasswordChange}
-                placeholder="••••••••"
+                placeholder="비밀번호 입력"
                 className={`w-full bg-bg-secondary border rounded-[12px] text-text-primary text-base focus:outline-none transition-colors py-3 pl-4 pr-11 ${
                   passwordError
                     ? 'border-accent-coral focus:border-accent-coral'
@@ -346,7 +346,7 @@ export default function LoginPage() {
                   autoComplete="new-password"
                   value={passwordConfirm}
                   onChange={handlePasswordConfirmChange}
-                  placeholder="••••••••"
+                  placeholder="비밀번호 다시 입력"
                   className={`w-full bg-bg-secondary border rounded-[12px] text-text-primary text-base focus:outline-none transition-colors py-3 pl-4 pr-11 ${
                     passwordConfirmError
                       ? 'border-accent-coral focus:border-accent-coral'
@@ -394,7 +394,6 @@ export default function LoginPage() {
                     setAgreeTerms(e.target.checked);
                     if (e.target.checked && agreePrivacy) setAgreementError('');
                   }}
-                  className="w-5 h-5 shrink-0 accent-accent-mint cursor-pointer"
                 />
                 <span className="text-xs text-text-secondary">
                   <Link href="/terms" target="_blank" className="text-accent-mint hover:underline">
@@ -411,7 +410,6 @@ export default function LoginPage() {
                     setAgreePrivacy(e.target.checked);
                     if (agreeTerms && e.target.checked) setAgreementError('');
                   }}
-                  className="w-5 h-5 shrink-0 accent-accent-mint cursor-pointer"
                 />
                 <span className="text-xs text-text-secondary">
                   <Link href="/privacy" target="_blank" className="text-accent-mint hover:underline">
@@ -468,7 +466,7 @@ export default function LoginPage() {
         <p className="text-xs text-text-muted text-center mt-2">
           처음이면 Google 계정으로 가입되며,{' '}
           <Link href="/terms" className="underline">이용약관</Link>과{' '}
-          <Link href="/privacy" className="underline">개인정보처리방침</Link>에 동의하는 것으로 봅니다.
+          <Link href="/privacy" className="underline">개인정보 처리방침</Link>에 동의하는 것으로 봅니다.
         </p>
 
         {/* Toggle */}
