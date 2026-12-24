@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { lazyClient, usePreload } from '@/lib/client/lazy-client';
 import { formatCurrency } from '@moneger/shared';
-import { dateOnly, daysUntilMaturity, formatRemaining } from '@/lib/utils/loan';
+import { dateText, daysUntilMaturity, formatRemaining } from '@/lib/utils/loan';
 import type { Loan } from './types';
 import { LOAN_LIMITS } from '@/lib/constants';
 import { CARD, CardTitle, DisclosureRow, DotList, EmptyState, ListAddButton, LoadError, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
@@ -70,7 +70,7 @@ export default function LoansTab() {
                 {
                   label: '가까운 만기',
                   value: maturityStatus(daysUntilMaturity(nearest.maturityDate)).text,
-                  sub: <span className="whitespace-nowrap">{nearest.name.length <= 6 ? nearest.name : dateOnly(nearest.maturityDate)}</span>,
+                  sub: <span className="whitespace-nowrap">{nearest.name.length <= 6 ? nearest.name : dateText(nearest.maturityDate)}</span>,
                 },
               ]
             : []
@@ -118,8 +118,8 @@ export default function LoansTab() {
                     </QuietButton>
                   </div>
                   <p className="mt-3 text-xs text-text-muted tabular-nums sm:text-sm">
-                    <span className="whitespace-nowrap">{dateOnly(loan.startDate)} 시작</span>
-                    {DOT}<span className="whitespace-nowrap">{dateOnly(loan.maturityDate)} 만기</span>
+                    <span className="whitespace-nowrap">{dateText(loan.startDate)} 시작</span>
+                    {DOT}<span className="whitespace-nowrap">{dateText(loan.maturityDate)} 만기</span>
                   </p>
                   {loan.note && <p className="mt-1 text-xs text-text-muted [overflow-wrap:anywhere] sm:text-sm">{loan.note}</p>}
                   {loan.extensions.length > 0 && (
@@ -128,7 +128,7 @@ export default function LoansTab() {
                       <ul className="flex flex-col gap-1">
                         {loan.extensions.slice(0, 3).map((ext) => (
                           <li key={ext.id} className="text-xs text-text-muted tabular-nums">
-                            {dateOnly(ext.createdAt)} 연장{DOT}만기 {dateOnly(ext.previousMaturityDate)} → {dateOnly(ext.newMaturityDate)}
+                            {dateText(ext.createdAt)} 연장{DOT}만기 {dateText(ext.previousMaturityDate)} → {dateText(ext.newMaturityDate)}
                             {ext.previousRate !== ext.newRate && `${DOT}금리 ${ext.previousRate}% → ${ext.newRate}%`}
                           </li>
                         ))}

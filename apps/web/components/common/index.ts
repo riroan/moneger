@@ -14,6 +14,7 @@ export { default as DisclosureRow } from './DisclosureRow';
 export { default as QuietButton } from './QuietButton';
 export { default as ShareBar, type Share } from './ShareBar';
 export { default as MoreLink } from './MoreLink';
+export { default as DateField } from './DateField';
 export { default as DotList } from './DotList';
 export { default as DetailRows, type DetailRow } from './DetailRows';
 export { default as Sheet, INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, DANGER_BTN, saveLabel } from './Sheet';

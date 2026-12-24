@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { CurrencyInput, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sheet } from '@/components/common';
-import { dateOnly } from '@/lib/utils/loan';
+import { DateField, CurrencyInput, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sheet } from '@/components/common';
+import { dateOnly, dateText, termShortcuts } from '@/lib/utils/loan';
 import type { Loan } from './types';
 import { errorText } from '@/lib/client/error-text';
 
@@ -97,7 +97,7 @@ export default function LoanFormModal({ loan, onClose, onSaved }: LoanFormModalP
           maxLength={30}
           placeholder="예: 전세대출"
           className={INPUT}
-          autoFocus
+          autoFocus={!loan}
         />
       </div>
 
@@ -123,19 +123,19 @@ export default function LoanFormModal({ loan, onClose, onSaved }: LoanFormModalP
 
       {loan ? (
         <p className="text-xs text-text-muted mb-5">
-          만기는 {dateOnly(loan.maturityDate)}입니다. 바꾸려면 &lsquo;연장&rsquo;을 사용해주세요.
+          만기({dateText(loan.maturityDate)})는 만기 연장에서 바꿀 수 있습니다
         </p>
       ) : (
         // 날짜 입력은 폭이 좁으면 값과 달력 아이콘이 겹친다 — 모바일은 한 줄에 하나
         <div className="grid grid-cols-1 gap-3 mb-5 sm:grid-cols-2">
-          <div>
-            <label htmlFor="loan-form-modal-4" className={LABEL}>시작일</label>
-            <input id="loan-form-modal-4" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={INPUT} />
-          </div>
-          <div>
-            <label htmlFor="loan-form-modal-5" className={LABEL}>만기일</label>
-            <input id="loan-form-modal-5" type="date" value={maturityDate} onChange={(e) => setMaturityDate(e.target.value)} className={INPUT} />
-          </div>
+          <DateField id="loan-form-modal-4" label="시작일" value={startDate} onChange={setStartDate} />
+          <DateField
+            id="loan-form-modal-5"
+            label="만기일"
+            value={maturityDate}
+            onChange={setMaturityDate}
+            shortcuts={termShortcuts(startDate)}
+          />
         </div>
       )}
 

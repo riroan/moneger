@@ -8,7 +8,7 @@ import GroupDropdown from './GroupDropdown';
 import QuickPicks from './QuickPicks';
 import type { QuickPick } from '@/lib/services/quick-pick.service';
 import type { Category, TransactionWithCategory } from '@/types';
-import { DANGER_BTN, INPUT, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Segmented } from '@/components/common';
+import { DANGER_BTN, DateField, INPUT, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Segmented } from '@/components/common';
 
 const TYPES = [
   { value: 'EXPENSE', label: '지출', tone: 'bg-accent-coral/15 text-accent-coral' },
@@ -75,43 +75,16 @@ export default function TransactionForm({
 
   // 대부분 오늘·어제 기록이라 달력을 열지 않고 고르는 버튼을 붙인다. 달력에서 고른 날에 추가할 때는 어느 날인지 먼저 보인다
   const dateField = (
-    <div>
-      <div className="flex items-center justify-between mb-2">
-        <label htmlFor="transaction-form-1" className="block text-sm text-text-secondary font-medium">
-          날짜
-        </label>
-        <div className="flex gap-1.5">
-          {[
-            { label: '오늘', offset: 0 },
-            { label: '어제', offset: -1 },
-          ].map((d) => {
-            const value = kstDateInputValue(d.offset);
-            const active = formState.date === value;
-            return (
-              <button
-                key={d.label}
-                type="button"
-                onClick={() => setters.setDate(value)}
-                aria-pressed={active}
-                className={`tap-target cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                  active
-                    ? 'border-accent-blue bg-accent-blue/20 text-text-primary'
-                    : 'border-[var(--border)] bg-bg-secondary text-text-secondary hover:bg-bg-card-hover'
-                }`}
-              >
-                {d.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      <input id="transaction-form-1"
-        type="date"
-        value={formState.date}
-        onChange={(e) => setters.setDate(e.target.value)}
-        className={INPUT}
-      />
-    </div>
+    <DateField
+      id="transaction-form-1"
+      label="날짜"
+      value={formState.date}
+      onChange={setters.setDate}
+      shortcuts={[
+        { label: '오늘', value: kstDateInputValue(0) },
+        { label: '어제', value: kstDateInputValue(-1) },
+      ]}
+    />
   );
 
   return (

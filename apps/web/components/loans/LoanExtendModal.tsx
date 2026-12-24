@@ -1,9 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { dateOnly } from '@/lib/utils/loan';
-import { INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, Sheet } from '@/components/common';
+import { dateOnly, dateText, termShortcuts } from '@/lib/utils/loan';
+import { DateField, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, Sheet } from '@/components/common';
 import type { Loan } from './types';
+import { DOT } from '@/lib/utils/dot';
 import { errorText } from '@/lib/client/error-text';
 
 interface LoanExtendModalProps {
@@ -49,7 +50,7 @@ export default function LoanExtendModal({ loan, onClose, onSaved }: LoanExtendMo
   return (
     <Sheet
       title="만기 연장"
-      sub={`${loan.name} · 현재 만기 ${current}`}
+      sub={`${loan.name}${DOT}현재 만기 ${dateText(current)}`}
       onClose={onClose}
       error={error}
       footer={
@@ -74,14 +75,13 @@ export default function LoanExtendModal({ loan, onClose, onSaved }: LoanExtendMo
       }
     >
       <div className="mb-5">
-        <label htmlFor="loan-extend-modal-1" className={LABEL}>새 만기일</label>
-        <input id="loan-extend-modal-1"
-          type="date"
+        <DateField
+          id="loan-extend-modal-1"
+          label="새 만기일"
           value={maturityDate}
           min={current}
-          onChange={(e) => setMaturityDate(e.target.value)}
-          className={INPUT}
-          autoFocus
+          onChange={setMaturityDate}
+          shortcuts={termShortcuts(current)}
         />
       </div>
 

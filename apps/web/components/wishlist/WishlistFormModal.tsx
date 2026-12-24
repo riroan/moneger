@@ -89,7 +89,7 @@ export default function WishlistFormModal({ item, onClose, onSaved }: WishlistFo
           maxLength={WISHLIST_LIMITS.NAME_MAX}
           placeholder="예: 무선 헤드폰"
           className={INPUT}
-          autoFocus
+          autoFocus={!item}
         />
       </div>
 
