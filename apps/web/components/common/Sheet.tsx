@@ -95,3 +95,9 @@ export default function Sheet({
     </div>
   );
 }
+
+/** 시트의 저장 버튼 글자. 새로 만들 때는 '추가', 고칠 때는 '저장' */
+export const saveLabel = (busy: boolean, isNew = false) => {
+  const verb = isNew ? '추가' : '저장';
+  return busy ? `${verb} 중…` : verb;
+};

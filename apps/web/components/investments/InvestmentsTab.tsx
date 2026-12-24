@@ -14,7 +14,7 @@ import { useMutate } from '@/hooks/useMutate';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { brokerName } from '@/lib/utils/broker-name';
 import { itemColor } from '@/lib/utils/item-color';
-import { CARD, EmptyState, CardTitle, DetailRows, LoadError, PageSkeleton, Segmented, ShareBar, SummaryHero, type HeroStat, SwitchRow } from '@/components/common';
+import { CARD, EmptyState, CardTitle, DetailRows, LoadError, PageSkeleton, Segmented, ShareBar, SummaryHero, type HeroStat, SwitchRow, saveLabel } from '@/components/common';
 import { errorText } from '@/lib/client/error-text';
 
 interface InvestmentsTabProps {
@@ -509,7 +509,7 @@ function PortfolioHeader({
           {summary.hasConnections && (
             <button type="button" className={ACTION_BTN} disabled={syncingAll} onClick={onSyncAll}>
               <FaSyncAlt className={syncingAll ? 'animate-spin' : ''} />
-              {syncingAll ? '동기화 중' : '지금 동기화'}
+              {syncingAll ? '동기화 중…' : '지금 동기화'}
             </button>
           )}
           {(canAddBroker || isAddOpen) && (
@@ -640,7 +640,7 @@ function ConnectionCard({
             disabled={isSyncing}
             onClick={() => onSync(connection.id)}
           >
-            <FaSyncAlt aria-hidden className={`text-xs ${isSyncing ? 'animate-spin' : ''}`} /> {isSyncing ? '동기화 중' : '동기화'}
+            <FaSyncAlt aria-hidden className={`text-xs ${isSyncing ? 'animate-spin' : ''}`} /> {isSyncing ? '동기화 중…' : '동기화'}
           </button>
         )}
       >
@@ -751,7 +751,7 @@ function AccountBlock({
             className="min-w-0 flex-1 rounded-lg border border-[var(--border)] bg-bg-card px-2 py-1.5 text-base text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70"
           />
           <button type="button" className={ACTION_BTN} disabled={saving} onClick={() => void save()}>
-            {saving ? '저장 중' : '저장'}
+            {saveLabel(saving)}
           </button>
           <button
             type="button"
@@ -1180,7 +1180,7 @@ function AddConnectionForm({
           연결 테스트
         </button>
         <button type="button" className={MAIN_BTN} disabled={busy || !filled} onClick={save}>
-          {busy ? '처리 중' : '저장'}
+          {busy ? '처리 중…' : '저장'}
         </button>
       </div>
     </section>

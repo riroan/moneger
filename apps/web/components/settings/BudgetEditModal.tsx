@@ -3,7 +3,7 @@
 import { useToast } from '@/contexts/ToastContext';
 import { useState, useEffect } from 'react';
 import { formatCurrency } from '@moneger/shared';
-import { CurrencyInput, LABEL, PRIMARY_BTN, QuietButton, SECONDARY_BTN, Sheet } from '@/components/common';
+import { CurrencyInput, LABEL, PRIMARY_BTN, QuietButton, SECONDARY_BTN, saveLabel, Sheet } from '@/components/common';
 import type { Category } from '@/types';
 import { errorText } from '@/lib/client/error-text';
 
@@ -106,7 +106,7 @@ export default function BudgetEditModal({
             disabled={isSaving || isDeleting}
             className={PRIMARY_BTN}
           >
-            {isSaving ? '저장 중…' : '저장'}
+            {saveLabel(isSaving)}
           </button>
         </>
       }

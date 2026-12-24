@@ -8,7 +8,7 @@ import GroupDropdown from './GroupDropdown';
 import QuickPicks from './QuickPicks';
 import type { QuickPick } from '@/lib/services/quick-pick.service';
 import type { Category, TransactionWithCategory } from '@/types';
-import { DANGER_BTN, INPUT, INPUT_ERROR, PRIMARY_BTN, SECONDARY_BTN, Segmented, FieldError } from '@/components/common';
+import { DANGER_BTN, INPUT, INPUT_ERROR, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Segmented, FieldError } from '@/components/common';
 
 const TYPES = [
   { value: 'EXPENSE', label: '지출', tone: 'bg-accent-coral/15 text-accent-coral' },
@@ -199,7 +199,7 @@ export default function TransactionForm({
           disabled={isSubmitting}
           className={PRIMARY_BTN}
         >
-          {isSubmitting ? (mode === 'add' ? '추가 중…' : '저장 중…') : (mode === 'add' ? '추가' : '저장')}
+          {saveLabel(isSubmitting, mode === 'add')}
         </button>
       </div>
     </form>

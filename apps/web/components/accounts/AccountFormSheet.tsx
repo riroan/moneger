@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { CurrencyInput } from '@/components/common';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
-import Sheet, { INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN } from '@/components/common/Sheet';
+import Sheet, { INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel } from '@/components/common/Sheet';
 import { KIND_LABELS, KIND_ORDER, type Account, type AccountKind } from './types';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { errorText } from '@/lib/client/error-text';
@@ -86,7 +86,7 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
               취소
             </button>
             <button type="button" onClick={save} disabled={isSaving} className={PRIMARY_BTN}>
-              {isSaving ? '저장 중…' : '저장'}
+              {saveLabel(isSaving, !isEdit)}
             </button>
           </>
         }

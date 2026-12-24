@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CurrencyInput, INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, SelectBox, Sheet, FieldError } from '@/components/common';
+import { CurrencyInput, INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, SelectBox, Sheet, FieldError } from '@/components/common';
 import CategoryDropdown from '@/components/forms/CategoryDropdown';
 import { useCategoryStore } from '@/stores';
 import { useToast } from '@/contexts/ToastContext';
@@ -112,7 +112,7 @@ export default function AddRecurringModal({ isOpen, onClose, onSave }: AddRecurr
             disabled={isSaving}
             className={PRIMARY_BTN}
           >
-            {isSaving ? '저장 중…' : '추가'}
+            {saveLabel(isSaving, true)}
           </button>
         </>
       }

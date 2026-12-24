@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { MdFolder, MdFlight, MdHome, MdCelebration, MdWork, MdSchool, MdShoppingBag, MdFavorite } from 'react-icons/md';
-import { ColorSwatches, IconPicker, INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, Sheet, FieldError } from '@/components/common';
+import { ColorSwatches, IconPicker, INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sheet, FieldError } from '@/components/common';
 import { COLOR_OPTIONS } from './constants';
 
 const ICON_OPTIONS = [
@@ -55,7 +55,7 @@ export default function GroupFormSheet({ group, onClose, onSave }: GroupFormShee
 
   return (
     <Sheet
-      title={group ? '그룹 수정' : '새 그룹 만들기'}
+      title={group ? '그룹 수정' : '그룹 추가'}
       onClose={onClose}
       footer={
         <>
@@ -63,7 +63,7 @@ export default function GroupFormSheet({ group, onClose, onSave }: GroupFormShee
             취소
           </button>
           <button type="button" onClick={handleSubmit} disabled={isSaving} className={PRIMARY_BTN}>
-            {isSaving ? '저장 중…' : group ? '저장' : '만들기'}
+            {saveLabel(isSaving, !group)}
           </button>
         </>
       }

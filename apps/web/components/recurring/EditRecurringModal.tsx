@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { formatNumber } from '@/utils/formatters';
-import { CurrencyInput, DANGER_BTN, INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, SelectBox, Sheet, FieldError } from '@/components/common';
+import { CurrencyInput, DANGER_BTN, INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, SelectBox, Sheet, FieldError } from '@/components/common';
 import CategoryDropdown from '@/components/forms/CategoryDropdown';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { useCategoryStore } from '@/stores';
@@ -159,7 +159,7 @@ export default function EditRecurringModal({ isOpen, expense, onClose, onSave, o
             disabled={isSaving || isDeleting}
             className={PRIMARY_BTN}
           >
-            {isSaving ? '저장 중…' : '저장'}
+            {saveLabel(isSaving)}
           </button>
         </>
       }

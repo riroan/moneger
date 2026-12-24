@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CurrencyInput, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, Sheet } from '@/components/common';
+import { CurrencyInput, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sheet } from '@/components/common';
 import { dateOnly } from '@/lib/utils/loan';
 import type { Loan } from './types';
 import { errorText } from '@/lib/client/error-text';
@@ -81,7 +81,7 @@ export default function LoanFormModal({ loan, onClose, onSaved }: LoanFormModalP
             disabled={isSaving}
             className={PRIMARY_BTN}
           >
-            {isSaving ? '저장 중…' : '저장'}
+            {saveLabel(isSaving, !loan)}
           </button>
         </>
       }

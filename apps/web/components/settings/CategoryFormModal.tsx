@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { ICON_LIST, ICON_MAP, ICON_LABELS, COLOR_LIST, resolveIconId } from './constants';
-import { ColorSwatches, CurrencyInput, DANGER_BTN, IconPicker, INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, Sheet, FieldError } from '@/components/common';
+import { ColorSwatches, CurrencyInput, DANGER_BTN, IconPicker, INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sheet, FieldError } from '@/components/common';
 import type { Category } from '@/types';
 import { errorText } from '@/lib/client/error-text';
 
@@ -129,7 +129,7 @@ export default function CategoryFormModal({
             disabled={isSubmitting}
             className={PRIMARY_BTN}
           >
-            {isSubmitting ? (mode === 'add' ? '추가 중…' : '저장 중…') : (mode === 'add' ? '추가' : '저장')}
+            {saveLabel(isSubmitting, mode === 'add')}
           </button>
         </>
       }

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { SAVINGS_GOAL } from '@/lib/constants';
-import { CurrencyInput, IconPicker, INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, Sheet, YearMonthSelect, FieldError } from '@/components/common';
+import { CurrencyInput, IconPicker, INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sheet, YearMonthSelect, FieldError } from '@/components/common';
 import { GOAL_ICONS } from './constants';
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
@@ -189,7 +189,7 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
             disabled={isSaving}
             className={PRIMARY_BTN}
           >
-            {isSaving ? '저장 중…' : '저장'}
+            {saveLabel(isSaving)}
           </button>
         </>
       }
