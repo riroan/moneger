@@ -36,11 +36,11 @@ CurrencyDisplay.displayName = 'CurrencyDisplay';
 function TransactionItem({ transaction: tx, onClick, timeOnly = false }: TransactionItemProps) {
   const isSavings = !!tx.savingsGoalId;
   const isRecurring = !!tx.recurringExpenseId;
-  const name = tx.description || tx.category?.name || '거래';
-  // 내용을 비운 기록은 이름 자리에 이미 카테고리가 나온다 — 같은 말을 되풀이하지 않는다
   const category = isSavings ? '저축' : tx.category?.name || '미분류';
+  // 내용을 비운 기록은 이름 자리에 카테고리가 나온다 — 아래 줄에서 되풀이하지 않는다
+  const name = tx.description || category;
   const meta = [
-    isRecurring && !isSavings && '정기',
+    isRecurring && !isSavings && '고정비',
     category !== name && category,
     timeOnly ? formatListTime(tx.date) : formatListDate(tx.date),
   ].filter(Boolean);
