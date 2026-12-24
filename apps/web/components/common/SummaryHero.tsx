@@ -27,6 +27,8 @@ interface SummaryHeroProps {
   stats?: HeroStat[];
   /** 화면 안의 둘째 묶음(자산 화면의 리포트) — 맨 위 숫자보다 한 단계 작게 */
   isSub?: boolean;
+  /** 이름 줄 오른쪽 끝의 동작(CardAction) */
+  action?: ReactNode;
   children?: ReactNode;
 }
 
@@ -63,10 +65,13 @@ export function StatRows({ items, className = '' }: { items: HeroStat[]; classNa
  * 화면 맨 위 요약. 같은 크기 카드 서너 장을 늘어놓으면 무엇이 중요한지 안 보이고 첫 화면을 다 쓴다 —
  * 주인공 숫자 하나 + 나머지는 줄로. 모든 화면·모든 폭에서 이 모양 하나다.
  */
-export default function SummaryHero({ label, value, valueTone = 'text-text-primary', sub, progress, stats = [], isSub = false, children }: SummaryHeroProps) {
+export default function SummaryHero({ label, value, valueTone = 'text-text-primary', sub, progress, stats = [], isSub = false, action, children }: SummaryHeroProps) {
   return (
     <section className={`${CARD} ${stats.length > 0 ? 'pb-1.5 sm:pb-2.5' : ''}`}>
-      <p className="text-sm text-text-secondary">{label}</p>
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        <p className="min-w-0 text-sm text-text-secondary">{label}</p>
+        {action && <div className="ml-auto flex shrink-0 items-center gap-3">{action}</div>}
+      </div>
       <p className={`mt-1 whitespace-nowrap font-bold leading-tight tracking-tight tabular-nums ${isSub ? subHeroSize(value) : heroSize(value)} ${valueTone}`}>{value}</p>
       {progress !== undefined && <Meter value={progress} className="mt-3" />}
       {sub && <p className={`${progress === undefined ? 'mt-1' : 'mt-2'} text-sm text-text-muted`}>{sub}</p>}

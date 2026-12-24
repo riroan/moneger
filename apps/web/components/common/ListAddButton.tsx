@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { FaPlus } from 'react-icons/fa';
+import CardAction from './CardAction';
 
 interface ListAddButtonProps {
   onClick: () => void;
@@ -14,13 +15,8 @@ interface ListAddButtonProps {
 export default function ListAddButton({ onClick, label, isFull = false, children = '추가' }: ListAddButtonProps) {
   if (isFull) return <span className="shrink-0 text-xs sm:text-sm text-text-muted">최대 개수입니다</span>;
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={label}
-      className="tap-target flex shrink-0 cursor-pointer items-center gap-1 text-xs text-text-muted transition-colors hover:text-text-secondary sm:text-sm"
-    >
-      <FaPlus className="text-xs" /> {children}
-    </button>
+    <CardAction onClick={onClick} aria-label={label} icon={<FaPlus className="text-xs" />}>
+      {children}
+    </CardAction>
   );
 }

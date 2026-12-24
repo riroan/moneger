@@ -18,7 +18,7 @@ import {
   type CashOverview,
 } from './types';
 import { ACCOUNT_LIMITS } from '@/lib/constants';
-import { CARD, CardTitle, DisclosureRow, DotList, EmptyState, ListAddButton, LoadError, PageColumns, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
+import { CARD, CardAction, CardTitle, DisclosureRow, DotList, EmptyState, ListAddButton, LoadError, PageColumns, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
@@ -322,13 +322,9 @@ export default function AccountsTab() {
             action={
               <>
                 {accounts.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => setSheet({ type: 'transfer' })}
-                    className="tap-target flex cursor-pointer items-center gap-1 text-xs text-text-muted transition-colors hover:text-text-secondary sm:text-sm"
-                  >
-                    <MdSwapHoriz className="text-base" /> 이체
-                  </button>
+                  <CardAction onClick={() => setSheet({ type: 'transfer' })} icon={<MdSwapHoriz className="text-base" />}>
+                    이체
+                  </CardAction>
                 )}
                 <ListAddButton label="계좌 추가" isFull={accounts.length >= ACCOUNT_LIMITS.MAX_COUNT} onClick={() => setSheet({ type: 'form', account: null })} />
               </>

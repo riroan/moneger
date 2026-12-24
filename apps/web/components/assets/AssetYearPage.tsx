@@ -159,7 +159,8 @@ export default function AssetYearPage({ userId }: { userId: string }) {
                   { label: '총 지출', value: formatSignedCurrency(-stats.expense), tone: stats.expense === 0 ? 'text-text-muted' : 'text-accent-coral' },
                   { label: '저축', value: formatCurrency(stats.savings), tone: stats.savings === 0 ? 'text-text-muted' : 'text-accent-blue' },
                   {
-                    label: '수입 − 지출',
+                    // 자산 화면의 월간 결산과 같은 말
+                    label: stats.savings === 0 ? '남은 돈' : '저축 전 남은 돈',
                     value: formatSignedCurrency(stats.income - stats.expense),
                     tone: stats.income === stats.expense ? 'text-text-muted' : stats.income > stats.expense ? 'text-accent-mint' : 'text-accent-coral',
                   },

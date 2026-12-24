@@ -7,7 +7,7 @@ import { pnlClass } from '@/lib/utils/pnl';
 import { comparedTo, moreOrLess, percentText, shareText } from '@/lib/utils/percent';
 import { monthWords } from '@/lib/utils/month-words';
 import { fullMonthLabel, moveMonth } from '@/lib/utils/month-key';
-import { BarRow, CARD, Skeleton, CardTitle, DetailRows, DotList, EmptyState, LoadError, Meter, MonthStepper, PageBar, PageColumns, PageLink, PageSkeleton, Segmented, ShareBar, SummaryHero } from '@/components/common';
+import { BarRow, CARD, CardAction, Skeleton, CardTitle, DetailRows, DotList, EmptyState, LoadError, Meter, MonthStepper, PageBar, PageColumns, PageLink, PageSkeleton, Segmented, ShareBar, SummaryHero } from '@/components/common';
 import { ExpenseCumulativeChart, InvestmentBalanceChart } from '@/components/charts';
 import {
   MdAutoAwesome,
@@ -919,15 +919,13 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                   isPlanLoading ? (
                     <span className="text-sm text-text-muted">확인 중</span>
                   ) : canUseAiSummary ? (
-                    <button
-                      type="button"
-                      className="-my-2 inline-flex min-h-11 cursor-pointer items-center gap-1 text-sm font-medium text-accent-blue transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40"
+                    <CardAction
                       onClick={() => fetchAiSummary(hasAiSummary)}
                       disabled={aiLoading || aiCacheLoading}
+                      icon={<MdAutoAwesome className="text-base" />}
                     >
-                      <MdAutoAwesome aria-hidden className="text-base" />
                       {aiLoading ? '생성 중…' : aiCacheLoading ? '확인 중…' : hasAiSummary ? '다시 생성' : '생성'}
-                    </button>
+                    </CardAction>
                   ) : (
                     <span className="inline-flex items-center gap-1 text-xs text-text-muted">
                       <MdLock aria-hidden className="text-sm" /> ULTIMATE 전용

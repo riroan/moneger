@@ -14,7 +14,7 @@ import { useMutate } from '@/hooks/useMutate';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { brokerName, syncFailure } from '@/lib/utils/broker-name';
 import { itemColor } from '@/lib/utils/item-color';
-import { CARD, EmptyState, CardTitle, DetailRows, LoadError, PageColumns, PageSkeleton, Segmented, ShareBar, SummaryHero, type HeroStat, SwitchRow, saveLabel } from '@/components/common';
+import { CARD, CardAction, EmptyState, CardTitle, DetailRows, LoadError, PageColumns, PageSkeleton, Segmented, ShareBar, SummaryHero, type HeroStat, SwitchRow, saveLabel } from '@/components/common';
 import { errorText } from '@/lib/client/error-text';
 import { DOT } from '@/lib/utils/dot';
 
@@ -88,8 +88,6 @@ type Broker = 'KIS' | 'TOSS';
 
 const ACTION_BTN =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-bg-secondary px-3 py-2 text-xs font-medium text-text-secondary transition-colors hover:bg-bg-card-hover hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer';
-const PRIMARY_BTN =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-accent-blue/20 px-3 py-2 text-xs font-semibold text-accent-blue transition-colors hover:bg-accent-blue/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer';
 /** 화면에 하나뿐인 주 버튼 */
 const MAIN_BTN =
   'inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-[12px] bg-gradient-to-br from-accent-mint to-accent-blue px-4 text-sm font-semibold text-bg-primary transition-all hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer';
@@ -490,31 +488,30 @@ function PortfolioHeader({
 
   return (
     <SummaryHero
-        label="총 평가금액"
-        value={formatCurrency(Number(data?.totalEquityKrw ?? 0))}
-        sub={
-          <>
-            {summary.hasConnections ? `${formatDateTime(summary.latest)} 기준${DOT}${summary.positions}개 종목` : '연결한 증권사가 없습니다'}
-            {summary.errorCount > 0 && <span className="block text-accent-coral">연결 오류{(data?.connections.length ?? 0) > 1 && ` ${summary.errorCount}곳`}</span>}
-          </>
-        }
-        stats={stats}
-      >
-        <div className="mt-3 flex flex-wrap gap-2 empty:hidden">
+      label="총 평가금액"
+      value={formatCurrency(Number(data?.totalEquityKrw ?? 0))}
+      sub={
+        <>
+          {summary.hasConnections ? `${formatDateTime(summary.latest)} 기준${DOT}${summary.positions}개 종목` : '연결한 증권사가 없습니다'}
+          {summary.errorCount > 0 && <span className="block text-accent-coral">연결 오류{(data?.connections.length ?? 0) > 1 && ` ${summary.errorCount}곳`}</span>}
+        </>
+      }
+      stats={stats}
+      action={
+        <>
           {summary.hasConnections && (
-            <button type="button" className={ACTION_BTN} disabled={syncingAll} onClick={onSyncAll}>
-              <FaSyncAlt className={syncingAll ? 'animate-spin' : ''} />
+            <CardAction disabled={syncingAll} onClick={onSyncAll} icon={<FaSyncAlt className={`text-xs ${syncingAll ? 'animate-spin' : ''}`} />}>
               {syncingAll ? '동기화 중…' : '동기화'}
-            </button>
+            </CardAction>
           )}
           {(canAddBroker || isAddOpen) && (
-            <button type="button" className={PRIMARY_BTN} onClick={onToggleAdd}>
-              {!isAddOpen && <FaPlus />}
+            <CardAction onClick={onToggleAdd} icon={!isAddOpen && <FaPlus className="text-xs" />}>
               {isAddOpen ? '추가 취소' : '증권사 추가'}
-            </button>
+            </CardAction>
           )}
-        </div>
-      </SummaryHero>
+        </>
+      }
+    />
   );
 }
 
@@ -555,15 +552,14 @@ function ConnectionCard({
         className="mb-1"
         count={connection.label ?? undefined}
         action={onSync && (
-          <button
-            type="button"
+          <CardAction
             aria-label={`${brokerName(connection.broker)} 동기화`}
-            className="tap-target flex cursor-pointer items-center gap-1 whitespace-nowrap text-xs text-text-muted transition-colors hover:text-text-secondary disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
             disabled={isSyncing}
             onClick={() => onSync(connection.id)}
+            icon={<FaSyncAlt className={`text-xs ${isSyncing ? 'animate-spin' : ''}`} />}
           >
-            <FaSyncAlt aria-hidden className={`text-xs ${isSyncing ? 'animate-spin' : ''}`} /> {isSyncing ? '동기화 중…' : '동기화'}
-          </button>
+            {isSyncing ? '동기화 중…' : '동기화'}
+          </CardAction>
         )}
       >
         {brokerName(connection.broker)}
@@ -737,13 +733,7 @@ function AccountBlock({
             className="mb-0"
             count={account.positions.length}
             action={hasUsd && (
-              <button
-                type="button"
-                onClick={onToggleCurrency}
-                className="tap-target cursor-pointer whitespace-nowrap text-xs text-text-muted transition-colors hover:text-text-secondary sm:text-sm"
-              >
-                {displayCurrency === 'KRW' ? '달러로 보기' : '원화로 보기'}
-              </button>
+              <CardAction onClick={onToggleCurrency}>{displayCurrency === 'KRW' ? '달러로 보기' : '원화로 보기'}</CardAction>
             )}
           >
             보유 종목

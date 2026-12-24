@@ -9,7 +9,7 @@ import { useApi } from '@/lib/client/api';
 import { readHomeLayout, writeHomeLayout } from '@/lib/client/homeLayout';
 import { dailyBudget } from '@/lib/utils/daily-budget';
 import { monthWords } from '@/lib/utils/month-words';
-import { CARD, CardTitle, ListSkeleton, LoadError, MoreLink } from '@/components/common';
+import { CARD, CardAction, CardTitle, ListSkeleton, LoadError, MoreLink } from '@/components/common';
 import HomeHero from '@/components/dashboard/HomeHero';
 import { HOME_COLUMNS } from '@/components/dashboard/HomeSkeleton';
 import TodaySummaryCard from '@/components/dashboard/TodaySummaryCard';
@@ -213,15 +213,13 @@ export default function DashboardTab({
           <CardTitle
             className="mb-4"
             action={
-              <button
-                type="button"
+              <CardAction
                 onClick={switchChartView}
                 aria-label={chartViewMode === 'category' ? '달력 보기' : '차트 보기'}
-                className="tap-target flex cursor-pointer items-center gap-1 text-xs text-text-muted transition-colors hover:text-text-secondary sm:text-sm"
+                icon={chartViewMode === 'category' ? <MdCalendarMonth className="text-base" /> : <MdPieChart className="text-base" />}
               >
-                {chartViewMode === 'category' ? <MdCalendarMonth aria-hidden className="text-base" /> : <MdPieChart aria-hidden className="text-base" />}
                 {chartViewMode === 'category' ? '달력' : '차트'}
-              </button>
+              </CardAction>
             }
           >
             {chartViewMode === 'category' ? '카테고리별 지출' : '일별 내역'}
