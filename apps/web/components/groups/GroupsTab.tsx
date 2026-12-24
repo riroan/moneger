@@ -7,7 +7,7 @@ import { useModalStore } from '@/stores';
 import TransactionItem from '@/components/transactions/TransactionItem';
 import { MdFolder, MdFlight, MdHome, MdCelebration, MdWork, MdSchool, MdShoppingBag, MdFavorite } from 'react-icons/md';
 import type { TransactionWithCategory } from '@/types';
-import { CARD, CardTitle, DisclosureRow, EmptyState, ListAddButton, ListSkeleton, LoadError, PageColumns, PageSkeleton, QuietButton, RowText, StatRows, SummaryHero } from '@/components/common';
+import { CARD, CardTitle, DisclosureRow, EmptyState, ListAddButton, ListSkeleton, LoadError, LoadMore, PageColumns, PageSkeleton, QuietButton, RowText, StatRows, SummaryHero } from '@/components/common';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { peekApi, refreshMountedApi, useApi } from '@/lib/client/api';
@@ -226,26 +226,20 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
                       ) : detailError && detailTransactions.length === 0 ? (
                         <LoadError inCard message={detailError} onRetry={refetchDetail} />
                       ) : detailTransactions.length > 0 ? (
-                        <div className="flex flex-col divide-y divide-[var(--border)]">
-                          {detailTransactions.slice(0, 5).map((tx) => (
-                            <TransactionItem
-                              key={tx.id}
-                              transaction={tx}
-                              onClick={() => handleTransactionClick(tx)}
-                            />
-                          ))}
+                        <>
+                          <div className="flex flex-col divide-y divide-[var(--border)]">
+                            {detailTransactions.slice(0, 5).map((tx) => (
+                              <TransactionItem
+                                key={tx.id}
+                                transaction={tx}
+                                onClick={() => handleTransactionClick(tx)}
+                              />
+                            ))}
+                          </div>
                           {detailTransactions.length > 5 && (
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                router.push(`/groups/${group.id}`);
-                              }}
-                              className="text-xs text-text-muted hover:text-text-secondary text-center min-h-11 cursor-pointer"
-                            >
-                              전체 {group.transactionCount}건 보기 →
-                            </button>
+                            <LoadMore onClick={() => router.push(`/groups/${group.id}`)}>{`전체 ${group.transactionCount}건 보기`}</LoadMore>
                           )}
-                        </div>
+                        </>
                       ) : (
                         <p className="py-2 text-xs text-text-muted">이미 적은 내역을 넣거나, 내역을 적을 때 이 그룹을 고르면 모입니다</p>
                       )}

@@ -74,14 +74,16 @@ export function GroupTransactions({ group, transactions, isLoading, isLoadingMor
       ) : error && transactions.length === 0 ? (
         error
       ) : transactions.length > 0 ? (
-        <div className="flex flex-col divide-y divide-[var(--border)]">
-          {transactions.map((transaction) => (
-            <TransactionItem key={transaction.id} transaction={transaction} onClick={() => onOpen(transaction)} />
-          ))}
+        <>
+          <div className="flex flex-col divide-y divide-[var(--border)]">
+            {transactions.map((transaction) => (
+              <TransactionItem key={transaction.id} transaction={transaction} onClick={() => onOpen(transaction)} />
+            ))}
+          </div>
           {group.transactionCount > transactions.length && (
             <LoadMore onClick={onLoadMore} isLoading={isLoadingMore} shown={transactions.length} total={group.transactionCount} />
           )}
-        </div>
+        </>
       ) : (
         <EmptyState action={{ label: '내역 추가', onClick: onAdd }}>이미 적은 내역을 넣거나, 내역을 적을 때 이 그룹을 고르면 모입니다</EmptyState>
       )}

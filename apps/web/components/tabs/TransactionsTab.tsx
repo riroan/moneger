@@ -6,7 +6,7 @@ import { useTransactions } from '@/hooks/useTransactions';
 import FilterPanel from '@/components/transactions/FilterPanel';
 import TransactionsToolbar, { type ActiveFilter } from '@/components/transactions/TransactionsToolbar';
 import TransactionList from '@/components/transactions/TransactionList';
-import { CARD, EmptyState, LoadError, PageColumns, Skeleton } from '@/components/common';
+import { CARD, EmptyState, LoadError, PageColumns, QuietButton, Skeleton } from '@/components/common';
 import { useApi } from '@/lib/client/api';
 import { UNCATEGORIZED_ID } from '@/lib/constants';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
@@ -321,13 +321,10 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
           </div>
           )}
           {error && allTransactions.length > 0 && (
-            <button
-              type="button"
-              onClick={refreshAllTransactions}
-              className="min-h-11 w-full text-sm text-text-muted cursor-pointer"
-            >
-              {error} · <span className="font-medium text-text-secondary underline">다시 시도</span>
-            </button>
+            <div role="alert" className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-sm text-text-muted">
+              {error}
+              <QuietButton onClick={refreshAllTransactions}>다시 시도</QuietButton>
+            </div>
           )}
         </div>
       </PageColumns>

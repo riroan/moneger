@@ -72,7 +72,7 @@ interface BrokerageOverview {
 }
 
 /**
- * 목표별 연결 증권 평가액(goalId → 평가액 합).
+ * 목표별 연결 증권 평가금액(goalId → 평가금액 합).
  * key가 있으면 "연결됨", hasValue=false면 "동기화 중"(아직 유효 스냅샷 없음).
  */
 function valuationsByGoal(overview: BrokerageOverview | undefined) {
@@ -107,7 +107,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
     return refetch();
   }, [refetch]);
   const savingsGoals = data ?? [];
-  // 연결된 증권 계좌의 평가액은 보조 정보 — 실패해도 목표 카드는 정상 표시
+  // 연결된 증권 계좌의 평가금액은 보조 정보 — 실패해도 목표 카드는 정상 표시
   const { data: brokerage, refetch: fetchGoalValuations } = useApi<BrokerageOverview>('/api/brokerage/overview');
   const goalValuations = useMemo(() => valuationsByGoal(brokerage), [brokerage]);
   const mutate = useMutate();
@@ -320,19 +320,19 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
           </QuietButton>
         </div>
 
-        {/* 증권 계좌를 연결한 목표: 넣은 돈 대비 평가액. 손익 색은 증권 화면과 같다 */}
+        {/* 증권 계좌를 연결한 목표: 넣은 돈 대비 평가금액. 손익 색은 증권 화면과 같다 */}
         {valuation && (
           <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-xs tabular-nums sm:text-sm">
             {valuation.hasValue ? (
               <>
-                <span className="whitespace-nowrap text-text-secondary">증권 평가액 {formatCurrency(valuation.marketValueKrw)}</span>
+                <span className="whitespace-nowrap text-text-secondary">증권 평가금액 {formatCurrency(valuation.marketValueKrw)}</span>
                 <span className={`whitespace-nowrap font-medium ${pnlClass(pnl)}`}>
                   {signedCurrency(pnl)}
                   {goal.currentAmount > 0 && <span className="ml-1">{signedPercent(pnl / goal.currentAmount)}</span>}
                 </span>
               </>
             ) : (
-              <span className="text-text-muted">증권 평가액 동기화 중…</span>
+              <span className="text-text-muted">증권 평가금액 동기화 중…</span>
             )}
           </div>
         )}

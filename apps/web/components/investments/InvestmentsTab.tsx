@@ -13,7 +13,7 @@ import { useMutate } from '@/hooks/useMutate';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { brokerName, syncFailure } from '@/lib/utils/broker-name';
 import { itemColor } from '@/lib/utils/item-color';
-import { CARD, CardAction, EmptyState, CardTitle, DetailRows, LoadError, PageColumns, PageSkeleton, Segmented, ShareBar, SummaryHero, type HeroStat, RenameSheet } from '@/components/common';
+import { CARD, CardAction, EmptyState, CardTitle, DetailRows, LoadError, PageColumns, PageSkeleton, QuietButton, RenameSheet, Segmented, ShareBar, SummaryHero, type HeroStat } from '@/components/common';
 import { errorText } from '@/lib/client/error-text';
 import { DOT } from '@/lib/utils/dot';
 import ConnectBrokerSheet, { type Broker } from './ConnectBrokerSheet';
@@ -114,7 +114,7 @@ function priceDayChange(
 function formatUsd(v: number): string {
   return `$${Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
-/** displayCurrency 기준 평가액 표시 */
+/** displayCurrency 기준 평가금액 표시 */
 function displayMarketValue(p: Position, mode: 'KRW' | 'USD'): string {
   if (mode === 'KRW') return formatCurrency(Number(p.marketValueKrw));
   if (p.currency === 'USD') return formatUsd(Number(p.marketValue));
@@ -542,7 +542,7 @@ function ConnectionCard({
       )}
 
       {connection.accounts.length === 0 ? (
-        <p className="mt-4 text-sm text-text-muted">{isSyncing ? '잔고를 가져오는 중…' : '동기화하면 보유 종목과 평가액을 보여줍니다'}</p>
+        <p className="mt-4 text-sm text-text-muted">{isSyncing ? '잔고를 가져오는 중…' : '동기화하면 보유 종목과 평가금액을 보여줍니다'}</p>
       ) : (
         <div className="mt-4 flex flex-col gap-4">
           {connection.accounts.map((acct) => (
@@ -550,7 +550,7 @@ function ConnectionCard({
               key={acct.id}
               account={acct}
               isSole={isSoleAccount}
-              // 계좌가 하나면 평가액이 바로 위 금액과 같다
+              // 계좌가 하나면 평가금액이 바로 위 금액과 같다
               showTotal={connection.accounts.length > 1}
               displayCurrency={displayCurrency}
               onToggleCurrency={onToggleCurrency}
@@ -561,15 +561,10 @@ function ConnectionCard({
       )}
 
       {/* 되돌릴 수 없는 일은 맨 아래에 */}
-      <div className="mt-2 border-t border-[var(--border)] pt-1 -mb-2 text-center">
-        <button
-          type="button"
-          onClick={() => onDelete(connection.id)}
-          aria-label={`${brokerName(connection.broker)} 연결 삭제`}
-          className="min-h-11 cursor-pointer px-4 text-sm text-text-muted transition-colors hover:text-accent-coral"
-        >
+      <div className="mt-4 flex justify-end">
+        <QuietButton danger onClick={() => onDelete(connection.id)} aria-label={`${brokerName(connection.broker)} 연결 삭제`}>
           연결 삭제
-        </button>
+        </QuietButton>
       </div>
     </section>
   );
@@ -632,7 +627,7 @@ function AccountBlock({
         <DetailRows
           isMain
           rows={[
-            ...(showTotal ? [{ key: 'total', label: '평가액', value: formatCurrency(money(account.totalEquityKrw)) }] : []),
+            ...(showTotal ? [{ key: 'total', label: '평가금액', value: formatCurrency(money(account.totalEquityKrw)) }] : []),
             ...(dayChange === null || isSole
               ? []
               : [{
@@ -693,7 +688,7 @@ function AccountBlock({
                   <th className="font-normal py-2">종목</th>
                   <th className="font-normal py-2 text-right">수량</th>
                   <th className="font-normal py-2 text-right">현재가</th>
-                  <th className="font-normal py-2 text-right">평가액</th>
+                  <th className="font-normal py-2 text-right">평가금액</th>
                   <th className="font-normal py-2 text-right">평가손익</th>
                 </tr>
               </thead>

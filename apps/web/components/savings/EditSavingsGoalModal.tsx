@@ -274,7 +274,7 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
         />
       </div>
 
-      {/* 증권 계좌 연결 (원금 vs 평가액). 연결할 증권 계좌가 있을 때만 */}
+      {/* 증권 계좌 연결 (원금 vs 평가금액). 연결할 증권 계좌가 있을 때만 */}
       {brokerageAccounts && brokerageAccounts.length > 0 && (
         <div className="mb-5" role="group" aria-labelledby="edit-savings-goal-modal-group-2">
           <p id="edit-savings-goal-modal-group-2" className={LABEL}>
@@ -307,7 +307,7 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
             })}
           </div>
           <p className="text-xs text-text-muted mt-2">
-            연결하면 자산에서 원금 대신 평가액으로 한 번만 세고, 손익도 보여줍니다
+            연결하면 자산에서 원금 대신 평가금액으로 한 번만 세고, 손익도 보여줍니다
           </p>
         </div>
       )}

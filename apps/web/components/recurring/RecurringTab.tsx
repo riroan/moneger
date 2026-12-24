@@ -229,9 +229,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                 </HistoryRow>
               ))}
             </History>
-            {showLoadMore && (
-            <LoadMore onClick={() => loadMoreTx(expense.id)} isLoading={more?.loading} />
-            )}
+            {showLoadMore && <LoadMore onClick={() => loadMoreTx(expense.id)} isLoading={more?.loading} />}
           </div>
         )}
       </>
