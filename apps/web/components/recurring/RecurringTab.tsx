@@ -2,13 +2,12 @@
 
 import { useState, useCallback } from 'react';
 import { lazyClient, usePreload } from '@/lib/client/lazy-client';
-import { formatDateOnly } from '@/utils/formatters';
 import { itemColor } from '@/lib/utils/item-color';
 import { RECURRING_EXPENSE_LIMITS } from '@/lib/constants';
 import { useModalStore } from '@/stores';
 import type { TransactionWithCategory } from '@/types';
 import ConfirmModal from '@/components/settings/ConfirmModal';
-import { CARD, CardTitle, DisclosureRow, DotList, EmptyState, ListAddButton, LoadError, PageColumns, PageSkeleton, QuietButton, ShareBar, SummaryHero } from '@/components/common';
+import { CARD, CardTitle, DisclosureRow, DotList, EmptyState, History, HistoryRow, ListAddButton, LoadError, LoadMore, PageColumns, PageSkeleton, QuietButton, ShareBar, SummaryHero } from '@/components/common';
 import { formatCurrency } from '@moneger/shared';
 import { useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
@@ -210,44 +209,28 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
         )}
 
         {expense.history.length > 0 && (
-          <div className="mt-4">
-            <p className="mb-1 text-xs font-medium text-text-secondary">금액 변경 이력</p>
+          <History title="금액 변경 이력">
             {expense.history.map((h) => (
-              <div key={h.id} className="flex items-center justify-between gap-3 py-1 text-xs tabular-nums">
-                <span className="text-text-muted">{formatDateOnly(h.changedAt)}</span>
-                <span className="text-text-secondary">
-                  <span className="whitespace-nowrap">{formatCurrency(h.previousAmount)}</span> →{' '}
-                  <span className="whitespace-nowrap">{formatCurrency(h.newAmount)}</span>
-                </span>
-              </div>
+              <HistoryRow
+                key={h.id}
+                date={h.changedAt}
+                amount={`${formatCurrency(h.previousAmount)} → ${formatCurrency(h.newAmount)}`}
+              />
             ))}
-          </div>
+          </History>
         )}
 
         {expense.transactionCount > 0 && (
-          <div className="mt-4">
-            <p className="mb-1 text-xs font-medium text-text-secondary">지출 내역 {expense.transactionCount}건</p>
-            {items.map((tx, index) => (
-              <button
-                key={tx.id}
-                type="button"
-                onClick={() => openEditModal(tx)}
-                className="flex min-h-11 w-full cursor-pointer items-center gap-2 text-left text-sm tabular-nums transition-colors hover:text-text-primary"
-              >
-                <span className="shrink-0 text-xs text-text-muted">{formatDateOnly(tx.date)}</span>
-                <span className="flex-1 text-text-muted">{expense.transactionCount - index}회차</span>
-                <span className="shrink-0 whitespace-nowrap text-text-secondary">{formatCurrency(tx.amount)}</span>
-              </button>
-            ))}
+          <div>
+            <History title="지출 내역" count={expense.transactionCount}>
+              {items.map((tx, index) => (
+                <HistoryRow key={tx.id} date={tx.date} amount={formatCurrency(tx.amount)} onClick={() => openEditModal(tx)}>
+                  {expense.transactionCount - index}회차
+                </HistoryRow>
+              ))}
+            </History>
             {showLoadMore && (
-              <button
-                type="button"
-                onClick={() => loadMoreTx(expense.id)}
-                disabled={more?.loading}
-                className="min-h-11 w-full cursor-pointer text-sm text-text-muted transition-colors hover:text-text-secondary disabled:opacity-50"
-              >
-                {more?.loading ? '불러오는 중…' : '더보기'}
-              </button>
+            <LoadMore onClick={() => loadMoreTx(expense.id)} isLoading={more?.loading} />
             )}
           </div>
         )}

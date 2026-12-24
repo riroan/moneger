@@ -34,3 +34,5 @@ export { default as RowText } from './RowText';
 export { default as Meter } from './Meter';
 export { default as BarRow } from './BarRow';
 export { default as CardAction } from './CardAction';
+export { History, HistoryRow } from './History';
+export { default as LoadMore } from './LoadMore';

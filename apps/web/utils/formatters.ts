@@ -25,17 +25,22 @@ export const formatDate = (dateStr: string): string => {
 export const formatListTime = (dateStr: string): string =>
   new Date(dateStr).getTime() % 3_600_000 === 0 ? '' : formatDate(dateStr).split(' ')[1];
 
-/** 목록용 날짜: 오늘·어제는 말로, 올해는 연도 없이 (좁은 화면에서 '2026.'이 자리만 차지했다) */
-export const formatListDate = (dateStr: string, now: Date = new Date()): string => {
-  const date = formatDateOnly(dateStr);
-  const time = formatListTime(dateStr);
-  const [year, month, day] = date.split('.').map(Number);
+/** 목록용 날짜(시각 없이): 오늘·어제는 말로, 올해는 연도 없이 (좁은 화면에서 '2026.'이 자리만 차지했다) */
+export const formatListDay = (dateStr: string, now: Date = new Date()): string => {
+  const full = formatDateOnly(dateStr);
+  const [year, month, day] = full.split('.').map(Number);
   const daysAgo = Math.round(
     (new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() - new Date(year, month - 1, day).getTime()) / 86_400_000
   );
-  if (daysAgo === 0) return `오늘 ${time}`.trimEnd();
-  if (daysAgo === 1) return `어제 ${time}`.trimEnd();
-  return year === now.getFullYear() ? `${month}.${day} ${time}`.trimEnd() : date;
+  if (daysAgo === 0) return '오늘';
+  if (daysAgo === 1) return '어제';
+  return year === now.getFullYear() ? `${month}.${day}` : full;
+};
+
+/** 목록용 날짜와 시각. 지난 해의 것은 날짜만 */
+export const formatListDate = (dateStr: string, now: Date = new Date()): string => {
+  const day = formatListDay(dateStr, now);
+  return new Date(dateStr).getFullYear() === now.getFullYear() || day === '어제' ? `${day} ${formatListTime(dateStr)}`.trimEnd() : day;
 };
 
 /**

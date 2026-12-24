@@ -5,7 +5,7 @@ interface CardActionProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 
   children: ReactNode;
 }
 
-/** 카드 제목·요약 오른쪽의 동작(추가·전체보기·동기화·달력). 상자 없는 회색 글자 — 숫자보다 먼저 보이지 않게 */
+/** 카드 제목·요약 오른쪽의 동작(추가·전체 보기·동기화·달력). 상자 없는 회색 글자 — 숫자보다 먼저 보이지 않게 */
 export default function CardAction({ icon, children, ...props }: CardActionProps) {
   return (
     <button

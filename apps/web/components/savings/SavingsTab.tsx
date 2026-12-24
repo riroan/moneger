@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { lazyClient, usePreload } from '@/lib/client/lazy-client';
-import { formatDateOnly } from '@/utils/formatters';
 import { formatCurrency } from '@moneger/shared';
 import { pnlClass, signedCurrency, signedPercent } from '@/lib/utils/pnl';
 import { useModalStore } from '@/stores';
@@ -10,7 +9,7 @@ import type { TransactionWithCategory } from '@/types';
 import { FaGift, FaHeartbeat } from 'react-icons/fa';
 import { MdSavings, MdHome, MdDirectionsCar, MdSchool, MdFlight, MdDevices } from 'react-icons/md';
 import ConfirmModal from '@/components/settings/ConfirmModal';
-import { CARD, CardTitle, DisclosureRow, EmptyState, ListAddButton, LoadError, Meter, PageColumns, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
+import { CARD, CardTitle, DisclosureRow, EmptyState, History, HistoryRow, ListAddButton, LoadError, LoadMore, Meter, PageColumns, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
 import { refreshCachedApi, useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
 import { filledPercent } from '@/lib/utils/percent';
@@ -43,7 +42,7 @@ interface SavingsGoal {
   depositTotal: number;
 }
 
-// 아코디언 "더보기"로 추가 로드된 입금 페이지 상태 (goalId별).
+// 아코디언 "더 보기"로 추가 로드된 입금 페이지 상태 (goalId별).
 interface DepositPage {
   items: TransactionWithCategory[];
   cursor: string | null;
@@ -119,7 +118,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
   const [depositGoal, setDepositGoal] = useState<SavingsGoal | null>(null);
   const [deleteTargetGoal, setDeleteTargetGoal] = useState<SavingsGoal | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  // 입금 내역 아코디언: 펼친 목표 + "더보기"로 추가 로드된 페이지(goalId별).
+  // 입금 내역 아코디언: 펼친 목표 + "더 보기"로 추가 로드된 페이지(goalId별).
   const [expandedGoals, setExpandedGoals] = useState<Set<string>>(new Set());
   const [moreByGoal, setMoreByGoal] = useState<Record<string, DepositPage>>({});
   const openSavingsTransactionModal = useModalStore((s) => s.openSavingsTransactionModal);
@@ -145,7 +144,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
     });
   }, []);
 
-  // "더보기": 첫 클릭은 API 1페이지(최근 embed의 상위집합)로 교체, 이후 cursor로 append.
+  // "더 보기": 첫 클릭은 API 1페이지(최근 embed의 상위집합)로 교체, 이후 cursor로 append.
   const loadMore = useCallback(
     async (goalId: string) => {
       const prev = moreByGoal[goalId];
@@ -345,33 +344,16 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
           </div>
         )}
 
-        <div className="mt-4">
-          <p className="mb-1 text-xs font-medium text-text-secondary">저축 내역{goal.depositCount > 0 && ` ${goal.depositCount}건`}</p>
-          {deposits.length === 0 ? (
-            <p className="text-xs text-text-muted">아직 저축한 내역이 없습니다</p>
-          ) : (
-            deposits.map((deposit, index) => (
-              <button
-                key={deposit.id}
-                type="button"
-                onClick={() => openSavingsTransactionModal(deposit)}
-                className="flex min-h-11 w-full cursor-pointer items-center gap-2 text-left text-sm tabular-nums"
-              >
-                <span className="shrink-0 text-xs text-text-muted">{formatDateOnly(deposit.date)}</span>
-                <span className="flex-1 text-text-muted">{goal.depositCount - index}회차</span>
-                <span className="shrink-0 whitespace-nowrap text-text-secondary">{formatCurrency(deposit.amount)}</span>
-              </button>
-            ))
-          )}
+        <div>
+          <History title="저축 내역" count={goal.depositCount} empty={deposits.length === 0 ? '아직 저축한 내역이 없습니다' : undefined}>
+            {deposits.map((deposit, index) => (
+              <HistoryRow key={deposit.id} date={deposit.date} amount={formatCurrency(deposit.amount)} onClick={() => openSavingsTransactionModal(deposit)}>
+                {goal.depositCount - index}회차
+              </HistoryRow>
+            ))}
+          </History>
           {deposits.length > 0 && showLoadMore && (
-            <button
-              type="button"
-              onClick={() => loadMore(goal.id)}
-              disabled={more?.loading}
-              className="min-h-11 w-full cursor-pointer text-sm text-text-muted transition-colors hover:text-text-secondary disabled:opacity-50"
-            >
-              {more?.loading ? '불러오는 중…' : '더보기'}
-            </button>
+            <LoadMore onClick={() => loadMore(goal.id)} isLoading={more?.loading} />
           )}
         </div>
       </>

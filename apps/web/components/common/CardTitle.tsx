@@ -6,7 +6,7 @@ interface CardTitleProps {
   count?: ReactNode;
   /** 제목 아래 한 줄 — 그래프라면 결론을 먼저. 제목만으로 알 수 있으면 쓰지 않는다 */
   sub?: ReactNode;
-  /** 오른쪽 끝(추가·전체보기 버튼) */
+  /** 오른쪽 끝(추가·전체 보기 버튼) */
   action?: ReactNode;
   as?: 'h2' | 'h3';
   className?: string;

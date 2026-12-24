@@ -70,7 +70,7 @@ function CommittedSpendingCard({ onManage }: CommittedSpendingCardProps) {
 
   return (
     <div className={`${CARD} animate-[fadeIn_0.2s_ease-out]`}>
-      <CardTitle action={onManage && <MoreLink label="고정비 전체보기" onClick={onManage} />}>고정비</CardTitle>
+      <CardTitle action={onManage && <MoreLink label="고정비 전체 보기" onClick={onManage} />}>고정비</CardTitle>
 
       <CardStat
         value={formatCurrency(data.totalMonthly)}

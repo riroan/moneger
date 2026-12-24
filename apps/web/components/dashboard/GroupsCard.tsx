@@ -44,7 +44,7 @@ function GroupsCard({ userId, onViewAll }: GroupsCardProps) {
     <div className={`${CARD} animate-[fadeIn_0.2s_ease-out]`}>
       <CardTitle
         className={isEmpty ? 'mb-1' : undefined}
-        action={onViewAll && <MoreLink label={isEmpty ? '그룹 만들기' : '그룹 전체보기'} onClick={onViewAll}>{isEmpty ? '만들기' : '전체보기'}</MoreLink>}
+        action={onViewAll && <MoreLink label={isEmpty ? '그룹 만들기' : '그룹 전체 보기'} onClick={onViewAll}>{isEmpty ? '만들기' : '전체 보기'}</MoreLink>}
       >
         그룹
       </CardTitle>

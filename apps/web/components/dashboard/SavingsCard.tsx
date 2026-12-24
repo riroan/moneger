@@ -51,7 +51,7 @@ function SavingsCard({
     >
       <CardTitle
         className={hasGoals ? undefined : 'mb-1'}
-        action={onViewAll && <MoreLink label={hasGoals ? '저축 전체보기' : '저축 목표 정하기'} onClick={onViewAll}>{hasGoals ? '전체보기' : '정하기'}</MoreLink>}
+        action={onViewAll && <MoreLink label={hasGoals ? '저축 전체 보기' : '저축 목표 정하기'} onClick={onViewAll}>{hasGoals ? '전체 보기' : '정하기'}</MoreLink>}
       >
         저축
       </CardTitle>

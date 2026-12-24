@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
-import { CARD, CardAction, CardTitle, EmptyState, ListAddButton, ListSkeleton, SummaryHero } from '@/components/common';
+import { CARD, CardAction, CardTitle, EmptyState, ListAddButton, ListSkeleton, LoadMore, SummaryHero } from '@/components/common';
 import TransactionItem from '@/components/transactions/TransactionItem';
 import type { TransactionWithCategory } from '@/types';
 import PickButton from './PickButton';
@@ -79,14 +79,7 @@ export function GroupTransactions({ group, transactions, isLoading, isLoadingMor
             <TransactionItem key={transaction.id} transaction={transaction} onClick={() => onOpen(transaction)} />
           ))}
           {group.transactionCount > transactions.length && (
-            <button
-              type="button"
-              onClick={onLoadMore}
-              disabled={isLoadingMore}
-              className="min-h-11 cursor-pointer text-sm text-text-secondary transition-colors hover:text-text-primary disabled:opacity-50"
-            >
-              {isLoadingMore ? '불러오는 중…' : `더 보기 (${transactions.length}/${group.transactionCount})`}
-            </button>
+            <LoadMore onClick={onLoadMore} isLoading={isLoadingMore} shown={transactions.length} total={group.transactionCount} />
           )}
         </div>
       ) : (

@@ -18,7 +18,8 @@ import {
   type CashOverview,
 } from './types';
 import { ACCOUNT_LIMITS } from '@/lib/constants';
-import { CARD, CardAction, CardTitle, DisclosureRow, DotList, EmptyState, ListAddButton, LoadError, PageColumns, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
+import { CARD, CardAction, CardTitle, DisclosureRow, DotList, EmptyState, History, HistoryRow, ListAddButton, LoadError, PageColumns, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
+import { formatListDay } from '@/utils/formatters';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
@@ -34,11 +35,6 @@ interface Goal {
   id: string;
   name: string;
   accountId: string | null;
-}
-
-function shortDate(iso: string) {
-  const d = new Date(iso);
-  return `${d.getMonth() + 1}.${d.getDate()}`;
 }
 
 export default function AccountsTab() {
@@ -207,62 +203,48 @@ export default function AccountsTab() {
               </div>
             )}
 
-            <div className="mt-4">
-              <p className="text-xs font-medium text-text-secondary mb-2">최근 기록</p>
-              {!entries ? (
-                <p className="text-xs text-text-muted">불러오는 중…</p>
-              ) : entries.length === 0 ? (
-                <p className="text-xs text-text-muted">기록이 없습니다</p>
-              ) : (
-                <ul className="flex flex-col gap-1">
-                  {entries.slice(0, 8).map((e) => (
-                    <li
+            <History title="최근 기록" empty={!entries ? '불러오는 중…' : entries.length === 0 ? '기록이 없습니다' : undefined}>
+              {entries?.slice(0, 8).map((e) => {
+                // 잔액 확인은 그때의 잔액, 이체·저축하기는 증감 — 잔액은 '잔액' 머리말로 구분
+                if (e.type === 'balance') {
+                  const adjusted = account.isLiving && !!e.adjustment;
+                  return (
+                    <HistoryRow
                       key={`${e.type}-${e.id}`}
-                      className={`flex justify-between gap-3 text-xs ${e.type === 'transfer' ? 'min-h-11 items-center' : 'items-baseline'}`}
+                      date={e.date}
+                      amount={`잔액 ${formatCurrency(e.amount)}`}
+                      amountSub={adjusted && `보정 ${formatSignedCurrency(e.adjustment!)}`}
+                      amountTone="text-text-muted"
                     >
-                      <span className="text-text-muted min-w-0 [overflow-wrap:anywhere]">
-                        <span className="tabular-nums">{shortDate(e.date)}</span>{' '}
-                        {e.type === 'balance'
-                          ? account.isLiving && e.adjustment !== null && e.adjustment !== 0
-                            ? `잔액 맞춤 (보정 ${formatSignedCurrency(e.adjustment)})`
-                            : '잔액 확인'
-                          : e.type === 'deposit'
-                            ? `저축하기${DOT}${e.goalName}`
-                            : `${e.direction === 'in' ? '←' : '→'} ${e.counterpart}${e.note ? `${DOT}${e.note}` : ''}`}
-                      </span>
-                      <span className="flex shrink-0 items-center gap-1">
-                      {/* 잔액 확인은 그때의 잔액, 이체·저축하기는 증감 — 잔액은 '잔액' 머리말로 구분 */}
-                      <span
-                        className={`tabular-nums whitespace-nowrap ${
-                          e.type === 'balance'
-                            ? 'text-text-muted'
-                            : e.type === 'deposit' || e.direction === 'in'
-                              ? 'text-accent-mint'
-                              : 'text-text-secondary'
-                        }`}
-                      >
-                        {e.type === 'balance'
-                          ? `잔액 ${formatCurrency(e.amount)}`
-                          : e.type === 'deposit' || e.direction === 'in'
-                            ? `+${formatCurrency(e.amount)}`
-                            : `-${formatCurrency(e.amount)}`}
-                      </span>
-                      {e.type === 'transfer' && (
+                      {adjusted ? '잔액 맞춤' : '잔액 확인'}
+                    </HistoryRow>
+                  );
+                }
+                const isIn = e.type === 'deposit' || e.direction === 'in';
+                return (
+                  <HistoryRow
+                    key={`${e.type}-${e.id}`}
+                    date={e.date}
+                    amount={formatSignedCurrency(isIn ? e.amount : -e.amount)}
+                    amountTone={isIn ? 'text-accent-mint' : undefined}
+                    action={
+                      e.type === 'transfer' && (
                         <button
                           type="button"
                           onClick={() => setTransferToDelete(e)}
-                          aria-label={`${shortDate(e.date)} ${e.counterpart} 이체 ${formatCurrency(e.amount)} 삭제`}
-                          className="-mr-3 inline-flex h-11 w-11 items-center justify-center text-base text-text-muted hover:text-accent-coral cursor-pointer"
+                          aria-label={`${formatListDay(e.date)} ${e.counterpart} 이체 ${formatCurrency(e.amount)} 삭제`}
+                          className="-mx-3 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center text-base text-text-muted hover:text-accent-coral"
                         >
                           <MdClose aria-hidden />
                         </button>
-                      )}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
+                      )
+                    }
+                  >
+                    {e.type === 'deposit' ? `저축하기${DOT}${e.goalName}` : `${e.direction === 'in' ? '←' : '→'} ${e.counterpart}${e.note ? `${DOT}${e.note}` : ''}`}
+                  </HistoryRow>
+                );
+              })}
+            </History>
       </DisclosureRow>
     );
   };

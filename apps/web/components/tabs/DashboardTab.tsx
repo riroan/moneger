@@ -254,7 +254,7 @@ export default function DashboardTab({
               className="mb-1"
               action={
                 <MoreLink
-                  label={isThisMonth ? '내역 전체보기' : `${month}월 내역 전체보기`}
+                  label={isThisMonth ? '내역 전체 보기' : `${month}월 내역 전체 보기`}
                   onClick={isThisMonth ? onViewAllTransactions : handleBalanceClick}
                 />
               }
