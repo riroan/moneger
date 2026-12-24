@@ -231,7 +231,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
                     expanded={selectedGroupId === group.id}
                     onToggle={() => handleGroupClick(group)}
                   >
-                    <div className="mb-3 flex gap-2">
+                    <div className="mb-3 flex flex-wrap gap-2">
                       <QuietButton aria-label={`${group.name}에 내역 추가`} onClick={() => openTransactionModalWith({ groupId: group.id })}>내역 추가</QuietButton>
                       <QuietButton aria-label="그룹 수정" onClick={() => setIsEditModalOpen(true)}>수정</QuietButton>
                       <QuietButton danger className="ml-auto" aria-label="그룹 삭제" onClick={() => setShowDeleteConfirm(true)}>삭제</QuietButton>

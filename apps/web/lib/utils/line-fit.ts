@@ -13,11 +13,15 @@ export function needsOwnLine(name: string, amount: string): boolean {
   return widthOf(name) > room * 1.6;
 }
 
-/** 요약의 큰 금액. 긴 금액은 한 단계 작게 — 잘리는 것보다 작은 편이 낫다. 12자(-₩36,737,622)는 좁은 화면에서만 */
+/**
+ * 요약의 큰 금액. 긴 금액은 한 단계 작게 — 잘리는 것보다 작은 편이 낫다. 12자(-₩36,737,622)는 좁은 화면에서만.
+ * vw는 글자를 130%까지 키운 320px에서 카드를 넘지 않는 상한이다. 115%까지는 크기가 그대로다.
+ */
 export function heroSize(text: string): string {
-  if (text.length >= 15) return 'text-2xl';
-  if (text.length >= 13) return 'text-3xl';
-  return text.length === 12 ? 'text-4xl max-[359px]:text-3xl' : 'text-4xl';
+  if (text.length >= 15) return 'text-[min(1.5rem,9vw)]';
+  if (text.length >= 13) return 'text-[min(1.875rem,10.8vw)]';
+  if (text.length === 12) return 'text-4xl max-[359px]:text-[min(1.875rem,11.5vw)]';
+  return text.length === 11 ? 'text-[min(2.25rem,12.9vw)]' : 'text-[min(2.25rem,13.5vw)]';
 }
 
 /** 보조 화면(비교·리포트·연간)의 요약 금액. heroSize보다 한 단계 작다 */

@@ -152,7 +152,7 @@ function CategoryChart({
                       <CurrencyDisplay amount={`₩${formatNumber(category.amount)}`} />
                     </span>
                   </span>
-                  <span className="mt-0.5 flex items-baseline justify-between gap-3 text-xs text-text-muted sm:text-sm">
+                  <span className="mt-0.5 flex flex-wrap items-baseline justify-between gap-x-3 text-xs text-text-muted sm:text-sm">
                     <span>{category.count}건</span>
                     {category.prevTotal === undefined ? (
                       <span className="whitespace-nowrap">{prevMonthName}엔 없음</span>
