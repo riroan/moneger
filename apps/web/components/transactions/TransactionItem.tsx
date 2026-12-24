@@ -1,7 +1,7 @@
 'use client';
 
 import { memo, createElement } from 'react';
-import { formatNumber, formatDate, formatListDate, formatCurrencyDisplay } from '@/utils/formatters';
+import { formatNumber, formatListDate, formatListTime, formatCurrencyDisplay } from '@/utils/formatters';
 import { getIconComponent } from '@/components/settings/constants';
 import { MdSavings } from 'react-icons/md';
 import type { TransactionWithCategory } from '@/types';
@@ -39,6 +39,7 @@ function TransactionItem({ transaction: tx, onClick, timeOnly = false }: Transac
   // 내용을 비운 기록은 이름 자리에 이미 카테고리가 나온다 — 같은 말을 되풀이하지 않는다
   const category = isSavings ? '저축' : tx.category?.name || '미분류';
   const labels = [isRecurring && !isSavings && '정기', category !== name && category].filter(Boolean);
+  const when = timeOnly ? formatListTime(tx.date) : formatListDate(tx.date);
   const amount = `${tx.type === 'EXPENSE' ? '-' : '+'}₩${formatNumber(tx.amount)}`;
   // 좁은 화면에서 긴 이름은 한 줄을 다 쓰고, 금액은 아래 줄 오른쪽으로
   const isStacked = needsOwnLine(name, amount);
@@ -75,9 +76,9 @@ function TransactionItem({ transaction: tx, onClick, timeOnly = false }: Transac
           </div>
           {/* 하단: 시간 + 카테고리 */}
           <div className={`flex items-center justify-between gap-3 text-xs sm:text-sm text-text-muted ${isStacked ? 'max-[359px]:contents' : ''}`}>
-            <span className="shrink-0 tabular-nums">{timeOnly ? formatDate(tx.date).split(' ')[1] : formatListDate(tx.date)}</span>
+            <span className="shrink-0 tabular-nums">{when}</span>
             {labels.length > 0 && (
-              <span className={`min-w-0 text-right [overflow-wrap:anywhere] ${isStacked ? "max-[359px]:before:mr-1 max-[359px]:before:content-['·']" : ''}`}>
+              <span className={`min-w-0 text-right [overflow-wrap:anywhere] ${isStacked && when ? "max-[359px]:before:mr-1 max-[359px]:before:content-['·']" : ''}`}>
                 {labels.join(' · ')}
               </span>
             )}

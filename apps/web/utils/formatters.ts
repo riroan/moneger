@@ -18,16 +18,24 @@ export const formatDate = (dateStr: string): string => {
   return `${year}.${month}.${day} ${hours}:${minutes}`;
 };
 
+/**
+ * 목록용 시각 'HH:mm'. 날짜만 고른 기록과 고정비는 시각이 없다 — 저장된 값은 그날의 정각(09:00·00:00)이라
+ * 그대로 보이면 아침 9시에 쓴 것처럼 읽힌다. 지금 막 적은 기록은 밀리초까지 남아 정각과 겹치지 않는다.
+ */
+export const formatListTime = (dateStr: string): string =>
+  new Date(dateStr).getTime() % 3_600_000 === 0 ? '' : formatDate(dateStr).split(' ')[1];
+
 /** 목록용 날짜: 오늘·어제는 말로, 올해는 연도 없이 (좁은 화면에서 '2026.'이 자리만 차지했다) */
 export const formatListDate = (dateStr: string, now: Date = new Date()): string => {
-  const [date, time] = formatDate(dateStr).split(' ');
+  const date = formatDateOnly(dateStr);
+  const time = formatListTime(dateStr);
   const [year, month, day] = date.split('.').map(Number);
   const daysAgo = Math.round(
     (new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() - new Date(year, month - 1, day).getTime()) / 86_400_000
   );
-  if (daysAgo === 0) return `오늘 ${time}`;
-  if (daysAgo === 1) return `어제 ${time}`;
-  return year === now.getFullYear() ? `${month}.${day} ${time}` : date;
+  if (daysAgo === 0) return `오늘 ${time}`.trimEnd();
+  if (daysAgo === 1) return `어제 ${time}`.trimEnd();
+  return year === now.getFullYear() ? `${month}.${day} ${time}`.trimEnd() : date;
 };
 
 /**

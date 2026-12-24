@@ -123,8 +123,17 @@ describe('TransactionItem', () => {
   });
 
   it('timeOnly면 날짜 없이 시각만', () => {
-    render(<TransactionItem transaction={mockExpenseTransaction} timeOnly />);
+    render(<TransactionItem transaction={{ ...mockExpenseTransaction, date: '2024-01-15T12:34:56.789Z' }} timeOnly />);
     expect(screen.queryByText(/2024\./)).not.toBeInTheDocument();
-    expect(screen.getByText(/^\d{2}:\d{2}$/)).toBeInTheDocument();
+    expect(screen.getByText(/^\d{2}:34$/)).toBeInTheDocument();
+  });
+
+  it('날짜만 고른 기록에는 시각을 지어내지 않는다', () => {
+    // 'YYYY-MM-DD'로 저장하면 UTC 자정, 한국 시각 09:00이 된다
+    const dateOnly = { ...mockExpenseTransaction, date: '2024-01-15T00:00:00.000Z' };
+    const { rerender } = render(<TransactionItem transaction={dateOnly} timeOnly />);
+    expect(screen.queryByText(/\d{2}:\d{2}/)).not.toBeInTheDocument();
+    rerender(<TransactionItem transaction={dateOnly} />);
+    expect(screen.getByText('2024.1.15')).toBeInTheDocument();
   });
 });
