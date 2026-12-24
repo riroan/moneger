@@ -82,28 +82,31 @@ function ToastItem({ id, message, detail, type, action, onRemove }: ToastItemPro
       role={type === 'error' ? 'alert' : 'status'}
     >
       <Icon aria-hidden className={`shrink-0 text-xl ${style.icon}`} />
-      <p className="min-w-0 text-sm text-text-primary">
-        {message}
-        {detail && <span className="mt-0.5 block tabular-nums text-text-secondary">{detail}</span>}
-      </p>
-      {action && (
-        <button
-          type="button"
-          onClick={() => {
-            if (isLeaving) return; // 사라지는 동안 두 번 눌러도 한 번만
-            action.onClick();
-            setIsLeaving(true);
-          }}
-          className="ml-auto min-h-11 shrink-0 cursor-pointer px-2 text-sm font-semibold text-accent-blue hover:underline"
-        >
-          {action.label}
-        </button>
-      )}
+      {/* 한 줄에 다 들어가지 않으면 버튼이 문장 아래로 간다 — 큰글씨에서 '삭제했/습니다'로 끊겼다 */}
+      <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3">
+        <p className="text-sm text-text-primary [word-break:keep-all]">
+          {message}
+          {detail && <span className="mt-0.5 block tabular-nums text-text-secondary">{detail}</span>}
+        </p>
+        {action && (
+          <button
+            type="button"
+            onClick={() => {
+              if (isLeaving) return; // 사라지는 동안 두 번 눌러도 한 번만
+              action.onClick();
+              setIsLeaving(true);
+            }}
+            className="-mx-2 -my-2 min-h-11 shrink-0 cursor-pointer px-2 text-sm font-semibold text-accent-blue hover:underline"
+          >
+            {action.label}
+          </button>
+        )}
+      </div>
       <button
         onClick={() => {
           setIsLeaving(true);
         }}
-        className={`-my-2 -mr-2 ${action ? '' : 'ml-auto'} inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center text-text-muted transition-colors hover:text-text-secondary`}
+        className="-my-2 -mr-2 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center text-text-muted transition-colors hover:text-text-secondary"
         aria-label="알림 닫기"
       >
         <MdClose aria-hidden className="text-lg" />

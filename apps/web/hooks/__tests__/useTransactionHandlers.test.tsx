@@ -53,6 +53,30 @@ describe('내역을 추가한 뒤 알림', () => {
   });
 });
 
+describe('밀린 날을 몰아 적을 때', () => {
+  const add = async (date?: string) => {
+    useAuthStore.setState({ userId: 'user-1' });
+    useModalStore.setState({ isTransactionModalOpen: true, preset: { groupId: 'g1' } });
+    (global.fetch as jest.Mock).mockResolvedValue({ ok: true, json: () => Promise.resolve({ success: true, data: { id: 't1', date } }) });
+    const { result } = renderHook(() => useTransactionHandlers(), { wrapper });
+    await act(async () => {
+      await result.current.handleSubmitTransaction({ type: 'EXPENSE', amount: 1, description: '', categoryId: 'c', groupId: 'g1', date });
+    });
+  };
+
+  it('오늘이 아닌 날에 적었으면 그 날짜(와 보고 있던 그룹)로 이어 적을 수 있다', async () => {
+    await add('2026-12-01');
+    expect(useModalStore.getState().isTransactionModalOpen).toBe(false);
+    act(() => screen.getByRole('button', { name: '이날 하나 더' }).click());
+    expect(useModalStore.getState()).toMatchObject({ isTransactionModalOpen: true, preset: { date: '2026-12-01', groupId: 'g1' } });
+  });
+
+  it('오늘 적은 것에는 버튼이 없다', async () => {
+    await add();
+    expect(screen.queryByRole('button', { name: '이날 하나 더' })).not.toBeInTheDocument();
+  });
+});
+
 describe('내역의 날짜를 고친 뒤 알림', () => {
   const edit = async (date: string) => {
     useAuthStore.setState({ userId: 'user-1' });

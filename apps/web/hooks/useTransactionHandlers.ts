@@ -66,10 +66,17 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
       const json = await response.json();
       if (!response.ok) throw new Error(json.error);
 
+      const groupId = useModalStore.getState().preset?.groupId;
       closeTransactionModal();
       notifyTransactionChange();
       // 검색·필터를 걸어 둔 화면에서는 새 내역이 목록에 안 보일 수 있다
-      showToast('내역을 추가했습니다', 'success', { detail: savedText(json.data) });
+      showToast('내역을 추가했습니다', 'success', {
+        detail: savedText(json.data),
+        // 오늘이 아니면 밀린 날을 몰아 적는 중일 때가 많다. +로 다시 열면 날짜가 오늘로 돌아가 매번 바꿔야 했다
+        action: data.date
+          ? { label: '이날 하나 더', onClick: () => useModalStore.getState().openTransactionModalWith({ date: data.date, groupId }) }
+          : undefined,
+      });
       if (onSuccess) await onSuccess();
       if (onAllTransactionsRefresh) onAllTransactionsRefresh();
       return true;
