@@ -5,6 +5,8 @@ import type { TransactionWithCategory } from '@/types';
 
 interface ModalState {
   isTransactionModalOpen: boolean;
+  /** 달력에서 고른 날(YYYY-MM-DD)에 추가할 때. 없으면 오늘 */
+  presetDate: string | null;
   isEditModalOpen: boolean;
   isDeleteConfirmOpen: boolean;
   isSavingsTransactionModalOpen: boolean;
@@ -15,6 +17,7 @@ interface ModalState {
 
 interface ModalActions {
   openTransactionModal: () => void;
+  openTransactionModalOn: (date: string) => void;
   closeTransactionModal: () => void;
   openEditModal: (transaction: TransactionWithCategory) => void;
   closeEditModal: () => void;
@@ -32,6 +35,7 @@ type ModalStore = ModalState & ModalActions;
 
 export const useModalStore = create<ModalStore>((set) => ({
   isTransactionModalOpen: false,
+  presetDate: null,
   isEditModalOpen: false,
   isDeleteConfirmOpen: false,
   isSavingsTransactionModalOpen: false,
@@ -39,7 +43,8 @@ export const useModalStore = create<ModalStore>((set) => ({
   isSubmitting: false,
   transactionVersion: 0,
 
-  openTransactionModal: () => set({ isTransactionModalOpen: true }),
+  openTransactionModal: () => set({ isTransactionModalOpen: true, presetDate: null }),
+  openTransactionModalOn: (date) => set({ isTransactionModalOpen: true, presetDate: date }),
   closeTransactionModal: () => set({ isTransactionModalOpen: false }),
 
   openEditModal: (transaction) => set({

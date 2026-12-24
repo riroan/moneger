@@ -8,7 +8,7 @@ import { useAppStore, useAuthStore } from '@/stores';
 import TransactionItem from '@/components/transactions/TransactionItem';
 import { useApi } from '@/lib/client/api';
 import type { TransactionWithCategory } from '@/types';
-import { ListSkeleton } from '@/components/common';
+import { ListAddButton, ListSkeleton } from '@/components/common';
 
 interface DailyData {
   date: Date;
@@ -24,6 +24,8 @@ interface DailyCalendarViewProps {
   month: number;
   isLoading: boolean;
   onTransactionClick?: (tx: TransactionWithCategory) => void;
+  /** 고른 날(YYYY-MM-DD)에 내역 추가 */
+  onAddOn?: (date: string) => void;
 }
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
@@ -47,6 +49,7 @@ function DailyCalendarView({
   month,
   isLoading,
   onTransactionClick,
+  onAddOn,
 }: DailyCalendarViewProps) {
   const isMobile = useAppStore((state) => state.isMobile);
   const userId = useAuthStore((state) => state.userId);
@@ -135,14 +138,9 @@ function DailyCalendarView({
     userId ? `/api/transactions?year=${year}&month=${month}&day=${selectedDay}&includeSavings=true&limit=100` : null
   );
 
-  if (isLoading) {
-    return (
-      <ListSkeleton rows={3} />
-    );
-  }
-
   return (
-    <div>
+    // 날짜는 받지 않아도 안다 — 달력을 먼저 그리고 점과 금액만 나중에 찍는다
+    <div aria-busy={isLoading}>
       {/* 요일 헤더 */}
       <div className="mb-1 grid grid-cols-7 sm:mb-2">
         {WEEKDAYS.map((day, index) => (
@@ -241,12 +239,20 @@ function DailyCalendarView({
       <div
         className="mt-4 border-t border-[var(--border)] pt-4"
       >
-        <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <h3 className="whitespace-nowrap text-sm font-semibold text-text-primary sm:text-base">
-            {month}월 {selectedDay}일
-          </h3>
+        <div className="mb-1">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="whitespace-nowrap text-sm font-semibold text-text-primary sm:text-base">
+              {month}월 {selectedDay}일
+            </h3>
+            {onAddOn && (
+              <ListAddButton
+                label={`${month}월 ${selectedDay}일 내역 추가`}
+                onClick={() => onAddOn(`${year}-${String(month).padStart(2, '0')}-${String(selectedDay).padStart(2, '0')}`)}
+              />
+            )}
+          </div>
           {selectedDayData && (
-            <div className="flex flex-wrap gap-x-3 text-xs font-medium tabular-nums sm:text-sm">
+            <div className="mt-0.5 flex flex-wrap gap-x-3 text-xs font-medium tabular-nums sm:text-sm">
               {selectedDayData.income > 0 && (
                 <span className="text-accent-mint">{formatSignedCurrency(selectedDayData.income)}</span>
               )}
@@ -276,6 +282,7 @@ function DailyCalendarView({
               <TransactionItem
                 key={tx.id}
                 transaction={tx}
+                timeOnly
                 onClick={() => onTransactionClick?.(tx)}
               />
             ))

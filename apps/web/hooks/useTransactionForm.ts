@@ -43,10 +43,12 @@ export interface TransactionFormData {
 interface UseTransactionFormOptions {
   initialTransaction?: TransactionWithCategory | null;
   mode?: 'add' | 'edit';
+  /** 추가할 날(YYYY-MM-DD)이 정해져 있으면. 없으면 오늘 */
+  presetDate?: string | null;
 }
 
 export function useTransactionForm(options: UseTransactionFormOptions = {}) {
-  const { initialTransaction, mode = 'add' } = options;
+  const { initialTransaction, mode = 'add', presetDate } = options;
   const isEdit = mode === 'edit' && !!initialTransaction;
   const initialDate = toDateInputValue(
     isEdit ? new Date(initialTransaction.date) : new Date()
@@ -68,7 +70,7 @@ export function useTransactionForm(options: UseTransactionFormOptions = {}) {
   const [selectedGroup, setSelectedGroup] = useState(() =>
     isEdit ? initialTransaction.groupId || '' : ''
   );
-  const [date, setDate] = useState(initialDate);
+  const [date, setDate] = useState(presetDate ?? initialDate);
 
   // Error state
   const [amountError, setAmountError] = useState('');

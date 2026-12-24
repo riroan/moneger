@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import type { IconType } from 'react-icons';
+import { MdCheckCircle, MdClose, MdError, MdInfo, MdWarning } from 'react-icons/md';
 import { useToast, ToastType, toastDurationMs, type ToastAction } from '@/contexts/ToastContext';
 
 // Tailwind `dark:`는 OS 설정을 따라 앱의 data-theme 토글을 무시하므로 토큰만 쓴다.
@@ -23,11 +25,12 @@ const toastStyles: Record<ToastType, { border: string; icon: string }> = {
   },
 };
 
-const toastIcons: Record<ToastType, string> = {
-  success: '✓',
-  error: '✕',
-  warning: '⚠',
-  info: 'ℹ',
+// 글자 기호(✓ ⚠ ℹ)는 기기에 따라 그림 문자로 바뀌어 보인다
+const toastIcons: Record<ToastType, IconType> = {
+  success: MdCheckCircle,
+  error: MdError,
+  warning: MdWarning,
+  info: MdInfo,
 };
 
 interface ToastItemProps {
@@ -42,6 +45,7 @@ function ToastItem({ id, message, type, action, onRemove }: ToastItemProps) {
   const [isVisible, setIsVisible] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
   const style = toastStyles[type];
+  const Icon = toastIcons[type];
 
   useEffect(() => {
     // 마운트 후 애니메이션 시작
@@ -76,7 +80,7 @@ function ToastItem({ id, message, type, action, onRemove }: ToastItemProps) {
       // 오류만 즉시 끼어들어 읽는다. 저장 완료 같은 정보는 하던 안내를 끊지 않게 polite.
       role={type === 'error' ? 'alert' : 'status'}
     >
-      <span className={`text-lg ${style.icon}`} aria-hidden>{toastIcons[type]}</span>
+      <Icon aria-hidden className={`shrink-0 text-xl ${style.icon}`} />
       <p className="text-sm text-text-primary">{message}</p>
       {action && (
         <button
@@ -98,7 +102,7 @@ function ToastItem({ id, message, type, action, onRemove }: ToastItemProps) {
         className={`-my-2 -mr-2 ${action ? '' : 'ml-auto'} inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center text-text-muted transition-colors hover:text-text-secondary`}
         aria-label="알림 닫기"
       >
-        ✕
+        <MdClose aria-hidden className="text-lg" />
       </button>
     </div>
   );

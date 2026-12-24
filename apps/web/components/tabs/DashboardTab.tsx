@@ -54,6 +54,7 @@ export default function DashboardTab({
   const currentDate = useAppStore((state) => state.currentDate);
   const userId = useAuthStore((state) => state.userId);
   const openTransactionModal = useModalStore((state) => state.openTransactionModal);
+  const openTransactionModalOn = useModalStore((state) => state.openTransactionModalOn);
   const { features } = usePlan(userId);
 
   // 개별 selector로 불필요한 리렌더 방지
@@ -71,7 +72,13 @@ export default function DashboardTab({
 
   const { handleCategoryClick, handleIncomeClick, handleExpenseClick, handleBalanceClick } = useFilterHandlers();
 
-  const [chartViewMode, setChartViewMode] = useState<ChartViewMode>('category');
+  const [layout] = useState(readHomeLayout);
+  const [chartViewMode, setChartViewMode] = useState<ChartViewMode>(layout.chartView);
+  const switchChartView = () => {
+    const next = chartViewMode === 'category' ? 'calendar' : 'category';
+    setChartViewMode(next);
+    writeHomeLayout({ chartView: next });
+  };
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth() + 1;
 
@@ -123,7 +130,6 @@ export default function DashboardTab({
     [summary?.categories, categories]
   );
 
-  const [layout] = useState(readHomeLayout);
   const hasBudget = summary ? (summary.budget?.amount ?? 0) > 0 : null;
   useEffect(() => {
     if (hasBudget !== null) writeHomeLayout({ hasBudget });
@@ -199,7 +205,7 @@ export default function DashboardTab({
             action={
               <button
                 type="button"
-                onClick={() => setChartViewMode(chartViewMode === 'category' ? 'calendar' : 'category')}
+                onClick={switchChartView}
                 aria-label={chartViewMode === 'category' ? '달력 보기' : '차트 보기'}
                 className="tap-target flex cursor-pointer items-center gap-1 text-xs text-text-muted transition-colors hover:text-text-secondary sm:text-sm"
               >
@@ -224,6 +230,7 @@ export default function DashboardTab({
               month={month}
               isLoading={isLoadingCalendar}
               onTransactionClick={onTransactionClick}
+              onAddOn={openTransactionModalOn}
             />
           )}
         </div>

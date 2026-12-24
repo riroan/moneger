@@ -25,6 +25,7 @@ interface TransactionFormProps {
   onSubmit: (data: TransactionFormData) => Promise<boolean | void>;
   onCancel: () => void;
   onDelete?: () => void;
+  presetDate?: string | null;
 }
 
 export default function TransactionForm({
@@ -36,10 +37,12 @@ export default function TransactionForm({
   onSubmit,
   onCancel,
   onDelete,
+  presetDate,
 }: TransactionFormProps) {
   const { formState, errors, setters, validate, getFormData, reset } = useTransactionForm({
     initialTransaction,
     mode,
+    presetDate,
   });
 
   const { features } = usePlan(userId);
@@ -70,8 +73,51 @@ export default function TransactionForm({
     onCancel();
   };
 
+  // 대부분 오늘·어제 기록이라 달력을 열지 않고 고르는 버튼을 붙인다. 달력에서 고른 날에 추가할 때는 어느 날인지 먼저 보인다
+  const dateField = (
+    <div>
+      <div className="flex items-center justify-between mb-2">
+        <label htmlFor="transaction-form-1" className="block text-sm text-text-secondary font-medium">
+          날짜
+        </label>
+        <div className="flex gap-1.5">
+          {[
+            { label: '오늘', offset: 0 },
+            { label: '어제', offset: -1 },
+          ].map((d) => {
+            const value = kstDateInputValue(d.offset);
+            const active = formState.date === value;
+            return (
+              <button
+                key={d.label}
+                type="button"
+                onClick={() => setters.setDate(value)}
+                aria-pressed={active}
+                className={`tap-target cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                  active
+                    ? 'border-accent-blue bg-accent-blue/20 text-text-primary'
+                    : 'border-[var(--border)] bg-bg-secondary text-text-secondary hover:bg-bg-card-hover'
+                }`}
+              >
+                {d.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <input id="transaction-form-1"
+        type="date"
+        value={formState.date}
+        onChange={(e) => setters.setDate(e.target.value)}
+        className={INPUT}
+      />
+    </div>
+  );
+
   return (
     <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
+      {presetDate && dateField}
+
       {mode === 'add' && (
         <QuickPicks
           onPick={handlePick}
@@ -124,44 +170,7 @@ export default function TransactionForm({
         />
       </div>
 
-      {/* Date Input — 대부분 오늘·어제 기록이라 달력을 열지 않고 고르는 버튼을 붙인다 */}
-      <div>
-        <div className="flex items-center justify-between mb-2">
-          <label htmlFor="transaction-form-1" className="block text-sm text-text-secondary font-medium">
-            날짜
-          </label>
-          <div className="flex gap-1.5">
-            {[
-              { label: '오늘', offset: 0 },
-              { label: '어제', offset: -1 },
-            ].map((d) => {
-              const value = kstDateInputValue(d.offset);
-              const active = formState.date === value;
-              return (
-                <button
-                  key={d.label}
-                  type="button"
-                  onClick={() => setters.setDate(value)}
-                  aria-pressed={active}
-                  className={`tap-target cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                    active
-                      ? 'border-accent-blue bg-accent-blue/20 text-text-primary'
-                      : 'border-[var(--border)] bg-bg-secondary text-text-secondary hover:bg-bg-card-hover'
-                  }`}
-                >
-                  {d.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-        <input id="transaction-form-1"
-          type="date"
-          value={formState.date}
-          onChange={(e) => setters.setDate(e.target.value)}
-          className={INPUT}
-        />
-      </div>
+      {!presetDate && dateField}
 
       {/* Group Dropdown */}
       {/* 그룹을 쓸 수 없는 요금제에는 내지 않는다 — '메뉴에서 만들어주세요'라고 해 놓고 그 화면은 잠겨 있었다 */}

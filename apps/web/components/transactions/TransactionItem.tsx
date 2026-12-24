@@ -36,6 +36,9 @@ function TransactionItem({ transaction: tx, onClick, timeOnly = false }: Transac
   const isSavings = !!tx.savingsGoalId;
   const isRecurring = !!tx.recurringExpenseId;
   const name = tx.description || tx.category?.name || '거래';
+  // 내용을 비운 기록은 이름 자리에 이미 카테고리가 나온다 — 같은 말을 되풀이하지 않는다
+  const category = isSavings ? '저축' : tx.category?.name || '미분류';
+  const labels = [isRecurring && !isSavings && '정기', category !== name && category].filter(Boolean);
   const amount = `${tx.type === 'EXPENSE' ? '-' : '+'}₩${formatNumber(tx.amount)}`;
   // 좁은 화면에서 긴 이름은 한 줄을 다 쓰고, 금액은 아래 줄 오른쪽으로
   const isStacked = needsOwnLine(name, amount);
@@ -73,10 +76,11 @@ function TransactionItem({ transaction: tx, onClick, timeOnly = false }: Transac
           {/* 하단: 시간 + 카테고리 */}
           <div className={`flex items-center justify-between gap-3 text-xs sm:text-sm text-text-muted ${isStacked ? 'max-[359px]:contents' : ''}`}>
             <span className="shrink-0 tabular-nums">{timeOnly ? formatDate(tx.date).split(' ')[1] : formatListDate(tx.date)}</span>
-            <span className={`inline-flex min-w-0 items-center gap-1 ${isStacked ? "max-[359px]:before:content-['·']" : ''}`}>
-              {isRecurring && !isSavings && <span className="shrink-0">정기 ·</span>}
-              <span className="[overflow-wrap:anywhere]">{isSavings ? '저축' : (tx.category?.name || '미분류')}</span>
-            </span>
+            {labels.length > 0 && (
+              <span className={`min-w-0 text-right [overflow-wrap:anywhere] ${isStacked ? "max-[359px]:before:mr-1 max-[359px]:before:content-['·']" : ''}`}>
+                {labels.join(' · ')}
+              </span>
+            )}
           </div>
         </div>
       </div>

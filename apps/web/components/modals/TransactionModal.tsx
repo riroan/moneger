@@ -13,6 +13,8 @@ interface TransactionModalProps {
   categories: Category[];
   userId: string;
   isSubmitting: boolean;
+  /** 달력에서 고른 날에 추가할 때(YYYY-MM-DD) */
+  presetDate?: string | null;
 }
 
 export default function TransactionModal({
@@ -22,6 +24,7 @@ export default function TransactionModal({
   categories,
   userId,
   isSubmitting,
+  presetDate,
 }: TransactionModalProps) {
   if (!isOpen) return null;
 
@@ -34,6 +37,7 @@ export default function TransactionModal({
         isSubmitting={isSubmitting}
         onSubmit={onSubmit}
         onCancel={onClose}
+        presetDate={presetDate}
       />
     </ModalOverlay>
   );
