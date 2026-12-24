@@ -95,6 +95,19 @@ export const POST = authenticatedHandler('save budget', async (request, { userId
     return errorResponse('Category not found', 404);
   }
 
+  // 매달: 카테고리의 기본 예산을 바꾸고, 보고 있는 달에만 따로 정한 값은 지운다 — 남아 있으면 이 달에는 적용되지 않는다
+  if (body.everyMonth === true && budgetCategoryId !== null) {
+    const { startDate, endDate } = getMonthRangeKST(Number(year), Number(month));
+    await prisma.$transaction([
+      prisma.category.update({ where: { id: budgetCategoryId }, data: { defaultBudget: amount > 0 ? amount : null } }),
+      prisma.budget.updateMany({
+        where: { userId, categoryId: budgetCategoryId, month: { gte: startDate, lt: new Date(endDate.getTime() + 1) }, deletedAt: null },
+        data: { deletedAt: new Date() },
+      }),
+    ]);
+    return successResponseWithMessage({ categoryId: budgetCategoryId, amount }, 'Budget saved successfully', 201);
+  }
+
   const existingBudget = await prisma.budget.findFirst({
     where: {
       userId,

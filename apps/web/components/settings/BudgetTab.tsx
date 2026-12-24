@@ -192,9 +192,9 @@ export default function BudgetTab({
                       title={category.name}
                       sub={
                         budget == null
-                          ? isUnset ? undefined : '기본 예산'
+                          ? isUnset ? undefined : '매달'
                           : category.defaultBudget
-                            ? `이 달만${DOT}기본 ${won(category.defaultBudget)}`
+                            ? `이 달만${DOT}매달 ${won(category.defaultBudget)}`
                             : '이 달만'
                       }
                       value={isUnset ? '미설정' : won(amount)}

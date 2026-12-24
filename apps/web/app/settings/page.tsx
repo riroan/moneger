@@ -226,7 +226,7 @@ export default function SettingsPage() {
   };
 
   // 예산 저장
-  const handleSaveBudget = async (amount: number) => {
+  const handleSaveBudget = async (amount: number, everyMonth: boolean) => {
     if (!userId || !editingBudgetCategory) return;
 
     const response = await fetch('/api/budgets', {
@@ -235,6 +235,7 @@ export default function SettingsPage() {
       body: JSON.stringify({
         categoryId: editingBudgetCategory.id,
         amount,
+        everyMonth,
         year: budgetDate.getFullYear(),
         month: budgetDate.getMonth() + 1,
       }),
@@ -244,7 +245,7 @@ export default function SettingsPage() {
     if (!response.ok || !data.success) {
       throw new Error(errorText(data.error, '예산을 저장하지 못했습니다'));
     }
-    await refetchBudgets();
+    await Promise.all([refetchBudgets(), everyMonth && reloadCategories()]);
   };
 
   const handleDeleteBudget = async () => {

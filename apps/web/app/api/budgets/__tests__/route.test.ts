@@ -18,6 +18,7 @@ jest.mock('@/lib/prisma', () => ({
     category: {
       findMany: jest.fn(),
       findFirst: jest.fn().mockResolvedValue({ id: 'cat-1' }),
+      update: jest.fn(),
     },
     user: {
       findUnique: jest.fn(),
@@ -430,5 +431,39 @@ describe('DELETE /api/budgets', () => {
 
     expect(response.status).toBe(500);
     expect(data.error).toBe('Failed to delete budget');
+  });
+});
+
+describe('POST /api/budgets - 매달 쓰는 카테고리 예산', () => {
+  const save = (body: object) =>
+    POST(new NextRequest('http://localhost:3000/api/budgets', { method: 'POST', body: JSON.stringify(body) }));
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    __setMockSessionUserId('user-1');
+    (prisma.category.findFirst as jest.Mock).mockResolvedValue({ id: 'cat-1' });
+  });
+
+  it('기본 예산을 바꾸고 그 달에만 정한 값은 지운다', async () => {
+    const response = await save({ categoryId: 'cat-1', year: 2026, month: 12, amount: 300000, everyMonth: true });
+
+    expect(response.status).toBe(201);
+    expect(prisma.category.update).toHaveBeenCalledWith({ where: { id: 'cat-1' }, data: { defaultBudget: 300000 } });
+    expect(prisma.budget.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ userId: 'user-1', categoryId: 'cat-1', deletedAt: null }) })
+    );
+    expect(prisma.budget.create).not.toHaveBeenCalled();
+  });
+
+  it('0이면 매달 예산을 없앤다', async () => {
+    await save({ categoryId: 'cat-1', year: 2026, month: 12, amount: 0, everyMonth: true });
+    expect(prisma.category.update).toHaveBeenCalledWith({ where: { id: 'cat-1' }, data: { defaultBudget: null } });
+  });
+
+  it('남의 카테고리는 바꾸지 못한다', async () => {
+    (prisma.category.findFirst as jest.Mock).mockResolvedValue(null);
+    const response = await save({ categoryId: 'cat-x', year: 2026, month: 12, amount: 1, everyMonth: true });
+    expect(response.status).toBe(404);
+    expect(prisma.category.update).not.toHaveBeenCalled();
   });
 });

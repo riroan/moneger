@@ -184,7 +184,7 @@ export default function CategoryFormModal({
       {categoryType === 'EXPENSE' && (
         <div>
           <label htmlFor="category-form-modal-2" className={LABEL}>
-            기본 예산 <span className="font-normal text-text-muted">(선택)</span>
+            매달 예산 <span className="font-normal text-text-muted">(선택)</span>
           </label>
           <CurrencyInput id="category-form-modal-2"
             value={categoryDefaultBudget}
