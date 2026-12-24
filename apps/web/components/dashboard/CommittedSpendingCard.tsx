@@ -1,8 +1,9 @@
 'use client';
 
 import { memo } from 'react';
-import { formatNumber } from '@/utils/formatters';
+import { formatCurrency } from '@moneger/shared';
 import { CARD, CardTitle, MoreLink } from '@/components/common';
+import CardStat from './CardStat';
 import { useAuthStore } from '@/stores';
 import { useApi } from '@/lib/client/api';
 
@@ -71,33 +72,27 @@ function CommittedSpendingCard({ onManage }: CommittedSpendingCardProps) {
     <div className={`${CARD} animate-[fadeIn_0.2s_ease-out]`}>
       <CardTitle action={onManage && <MoreLink label="고정비 전체보기" onClick={onManage} />}>고정비</CardTitle>
 
-      {/* 총액 — 이 카드의 주인공 */}
-      <p className="text-2xl font-bold tabular-nums leading-none">
-        <span className="text-lg mr-0.5">₩</span>{formatNumber(data.totalMonthly)}
-        <span className="text-sm font-normal text-text-muted ml-1.5">/월</span>
-      </p>
-      <p className="text-xs text-text-muted mt-1.5">{data.activeCount}건 등록</p>
-
-      {/* 남은 지출 / 다음 지출 */}
-      <div className="mt-4 pt-3 border-t border-[var(--border)] text-xs">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-text-muted">이번 달 남은 지출</span>
-          <span className="font-medium tabular-nums">
-            <span className="mr-px">₩</span>{formatNumber(data.remainingTotal)}
-          </span>
-        </div>
-        {nextAlert && (
-          <div className="flex items-center justify-between gap-2 mt-1.5">
-            <span className="text-text-muted [overflow-wrap:anywhere]">다음 · {nextAlert.description}</span>
-            <span className="shrink-0 tabular-nums">
-              <span className="mr-px">₩</span>{formatNumber(nextAlert.amount)}
-              <span className={`ml-1.5 font-medium ${nextAlertDays !== null && nextAlertDays <= 0 ? 'text-accent-coral' : 'text-accent-yellow'}`}>
-                {nextAlertDays !== null && nextAlertDays <= 0 ? '오늘' : `${nextAlertDays}일 후`}
-              </span>
-            </span>
-          </div>
-        )}
-      </div>
+      <CardStat
+        value={formatCurrency(data.totalMonthly)}
+        unit="/월"
+        sub={`${data.activeCount}건 등록`}
+        rows={[
+          { label: '이번 달 남은 지출', value: formatCurrency(data.remainingTotal) },
+          ...(nextAlert
+            ? [{
+                label: `다음 · ${nextAlert.description}`,
+                value: (
+                  <>
+                    {formatCurrency(nextAlert.amount)}
+                    <span className={`ml-1.5 ${nextAlertDays !== null && nextAlertDays <= 0 ? 'text-accent-coral' : 'text-accent-yellow'}`}>
+                      {nextAlertDays !== null && nextAlertDays <= 0 ? '오늘' : `${nextAlertDays}일 후`}
+                    </span>
+                  </>
+                ),
+              }]
+            : []),
+        ]}
+      />
     </div>
   );
 }

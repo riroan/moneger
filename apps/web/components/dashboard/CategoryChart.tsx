@@ -153,7 +153,7 @@ function CategoryChart({
                       <span className="whitespace-nowrap tabular-nums">
                         지난달보다{' '}
                         <span className={`font-medium ${category.changePercent > 0 ? 'text-accent-coral' : 'text-accent-mint'}`}>
-                          {Math.abs(category.changePercent)}% {category.changePercent > 0 ? '늘음' : '줄음'}
+                          {category.changePercent > 999 ? '훨씬' : `${Math.abs(category.changePercent)}%`} {category.changePercent > 0 ? '많음' : '적음'}
                         </span>
                       </span>
                     ) : null}

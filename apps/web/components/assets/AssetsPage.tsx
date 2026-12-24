@@ -1058,7 +1058,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
 
             <div className="lg:grid lg:grid-cols-2 lg:gap-x-10">
             <div className={INSET}>
-              <h3 className="text-sm font-semibold text-text-primary">일별 누적 소비</h3>
+              <h3 className="text-sm font-semibold text-text-primary sm:text-base">일별 누적 소비</h3>
               {/* 그래프보다 결론 먼저 */}
               <p className="mb-3 mt-1 text-sm text-text-muted tabular-nums">
                 {expensePaceDelta == null ? (
@@ -1091,7 +1091,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
             </div>
 
             <div className={INSET}>
-              <h3 className="mb-3 text-sm font-semibold text-text-primary">카테고리별 지출</h3>
+              <h3 className="mb-3 text-sm font-semibold text-text-primary sm:text-base">카테고리별 지출</h3>
               {expenseCategories.length === 0 ? (
                 <div className="py-8 text-center text-sm text-text-muted">이번 달 소비 데이터가 없습니다</div>
               ) : (
@@ -1156,7 +1156,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
 
             {data.report.savingsGoals.length > 0 ? (
               <div className={INSET}>
-                <h3 className="mb-3 text-sm font-semibold text-text-primary">
+                <h3 className="mb-3 text-sm font-semibold text-text-primary sm:text-base">
                   저축 목표 <span className="font-normal text-text-muted">{data.report.savingsGoals.length}</span>
                 </h3>
                 <ul className="flat-list">

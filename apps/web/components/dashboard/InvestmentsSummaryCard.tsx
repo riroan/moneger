@@ -3,7 +3,9 @@
 import { useRouter } from 'next/navigation';
 import { useApi } from '@/lib/client/api';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
-import { CARD } from '@/components/common';
+import { CARD, CardTitle, MoreLink } from '@/components/common';
+import { pnlClass } from '@/lib/utils/pnl';
+import CardStat from './CardStat';
 
 interface Props {
   userId: string;
@@ -27,9 +29,6 @@ interface Overview {
     accounts?: Array<{ asOf: string | null }>;
   }>;
 }
-
-const LINK_CARD =
-  `${CARD} group animate-[fadeIn_0.2s_ease-out] text-left transition-colors hover:bg-bg-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70 cursor-pointer`;
 
 function changeRateText(value: string | null | undefined): string | null {
   if (value == null) return null;
@@ -59,18 +58,14 @@ export default function InvestmentsSummaryCard({ userId }: Props) {
   const hasConnections = (data?.connections.length ?? 0) > 0;
   const hasError = data?.connections.some((c) => c.status === 'ERROR') ?? false;
 
+  const open = () => router.push('/investments');
+
   if (!hasConnections) {
     return (
-      <button
-        className={LINK_CARD}
-        onClick={() => router.push('/investments')}
-      >
-        <div className="mb-1 flex items-center justify-between gap-2">
-          <h2 className="text-base font-semibold sm:text-lg">증권 자산</h2>
-          <span className="shrink-0 text-xs text-text-muted transition-colors group-hover:text-text-secondary sm:text-sm">연결 →</span>
-        </div>
+      <div className={`${CARD} animate-[fadeIn_0.2s_ease-out]`}>
+        <CardTitle className="mb-1" action={<MoreLink label="증권사 연결하기" onClick={open}>연결</MoreLink>}>증권 자산</CardTitle>
         <p className="text-sm text-text-muted">토스증권·한국투자증권 잔고를 자동으로 가져옵니다</p>
-      </button>
+      </div>
     );
   }
 
@@ -79,57 +74,26 @@ export default function InvestmentsSummaryCard({ userId }: Props) {
   const latestReport = data?.monthlyReport?.at(-1);
   const monthChange = latestReport?.changeKrw == null ? null : Number(latestReport.changeKrw);
   const monthChangeRate = changeRateText(latestReport?.changeRate);
-  const changeClass = (v: number | null) =>
-    v == null ? 'text-text-muted' : v > 0 ? 'text-accent-coral' : v < 0 ? 'text-accent-blue' : 'text-text-muted';
   const latestSync = latestAsOf(data?.connections ?? []);
 
   return (
-    <button className={LINK_CARD} onClick={() => router.push('/investments')}>
-      {/* 헤더 */}
-      <div className="flex items-center justify-between gap-2 mb-3">
-        <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2 min-w-0">
-          <span className="truncate">증권 자산</span>
-          {hasError && (
-            <span className="shrink-0 text-xs font-medium text-accent-coral">확인 필요</span>
-          )}
-        </h2>
-        <span className="shrink-0 text-xs sm:text-sm text-text-muted transition-colors group-hover:text-text-secondary">
-          전체보기 →
-        </span>
-      </div>
+    <div className={`${CARD} animate-[fadeIn_0.2s_ease-out]`}>
+      <CardTitle action={<MoreLink label="증권 자산 전체보기" onClick={open} />}>
+        증권 자산
+        {hasError && <span className="ml-2 whitespace-nowrap text-xs font-medium text-accent-coral">확인 필요</span>}
+      </CardTitle>
 
-      {/* 평가금액 — 이 카드의 주인공 */}
-      <div className="tabular-nums text-2xl font-bold leading-none text-text-primary">
-        {formatCurrency(Number(data?.totalEquityKrw ?? 0))}
-      </div>
-      <div className={`mt-1.5 flex items-center gap-1 text-xs ${changeClass(unrealizedPnl)}`}>
-        {unrealizedPnl == null ? (
-          <>
-            데이터 대기 중
-          </>
-        ) : (
-          <>
-            {formatSignedCurrency(unrealizedPnl)}
-            {unrealizedPnlRate ? ` · ${unrealizedPnlRate}` : ''}
-          </>
-        )}
-      </div>
-
-      {/* 월간 변화 / 연결 정보 */}
-      <div className="mt-4 pt-3 border-t border-[var(--border)] text-xs">
-        {monthChange != null && (
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-text-muted">월간</span>
-            <span className={`tabular-nums font-medium ${changeClass(monthChange)}`}>
-              {formatSignedCurrency(monthChange)}
-              {monthChangeRate ? ` · ${monthChangeRate}` : ''}
-            </span>
-          </div>
-        )}
-        <p className={`text-text-muted ${monthChange != null ? 'mt-1.5' : ''}`}>
-          {data?.connections.length ?? 0}개 증권사{latestSync ? ` · ${latestSync} 기준` : ''}
-        </p>
-      </div>
-    </button>
+      <CardStat
+        value={formatCurrency(Number(data?.totalEquityKrw ?? 0))}
+        sub={unrealizedPnl == null ? '평가손익은 동기화한 뒤 보여줍니다' : [formatSignedCurrency(unrealizedPnl), unrealizedPnlRate].filter(Boolean).join(' · ')}
+        subTone={unrealizedPnl == null ? undefined : pnlClass(unrealizedPnl)}
+        rows={[
+          ...(monthChange == null
+            ? []
+            : [{ label: `${Number(latestReport?.month.slice(5, 7))}월 변화`, value: [formatSignedCurrency(monthChange), monthChangeRate].filter(Boolean).join(' · '), tone: pnlClass(monthChange) }]),
+          { label: `증권사 ${data?.connections.length ?? 0}곳`, value: latestSync ? `${latestSync} 기준` : '동기화 전', tone: 'text-text-muted' },
+        ]}
+      />
+    </div>
   );
 }

@@ -13,13 +13,12 @@ import { MdChevronLeft } from 'react-icons/md';
 import { MdChevronRight } from 'react-icons/md';
 import { useApi } from '@/lib/client/api';
 import { heroSize } from '@/lib/utils/line-fit';
-import { CARD, EmptyState, LoadError, PageSkeleton } from '@/components/common';
+import { CARD, CardTitle, EmptyState, LoadError, PageSkeleton } from '@/components/common';
 
 const COLOR_INCOME = 'var(--accent-mint)';
 const COLOR_EXPENSE = 'var(--accent-coral)';
 const COLOR_SAVINGS = 'var(--accent-blue)';
 
-const HEADING = 'text-base font-semibold text-text-primary sm:text-lg';
 const NAV_BTN =
   'inline-flex h-11 w-11 items-center justify-center rounded-xl text-text-secondary transition-colors hover:bg-bg-card-hover hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70 disabled:cursor-not-allowed disabled:opacity-30 cursor-pointer';
 
@@ -241,7 +240,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
 
           {/* ② 월별 흐름 */}
           <section className={CARD}>
-            <h2 className={HEADING}>월별 흐름</h2>
+            <CardTitle className="">월별 흐름</CardTitle>
             <div className="mt-4 h-[200px] min-w-0 sm:h-[260px]">
               <YearFlowChart data={chartData} />
             </div>
@@ -261,7 +260,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
 
           {/* ③ 하이라이트 */}
           <section className={CARD}>
-            <h2 className={HEADING}>한 해 돌아보기</h2>
+            <CardTitle className="">한 해 돌아보기</CardTitle>
             <ul className="mt-2 sm:grid sm:grid-cols-2 sm:gap-x-8">
               <Highlight
                 label="가장 많이 쓴 달"
@@ -297,11 +296,8 @@ export default function YearReviewPage({ userId }: { userId: string }) {
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {/* ④ 지출 카테고리 */}
             <section className={CARD}>
-              <div className="flex items-baseline justify-between gap-2">
-                <h2 className={HEADING}>어디에 썼나</h2>
-                {/* 행의 증감은 숫자만 보이므로 기준을 여기서 밝힌다 */}
-                {data.prevTotals && <span className="text-xs text-text-muted">작년 대비</span>}
-              </div>
+              {/* 행의 증감은 숫자만 보이므로 기준을 여기서 밝힌다 */}
+              <CardTitle className="" action={data.prevTotals && <span className="text-xs text-text-muted">작년 대비</span>}>어디에 썼나</CardTitle>
               {data.expenseCategories.length === 0 ? (
                 <p className="py-6 text-center text-sm text-text-muted">지출 기록이 없습니다</p>
               ) : (
@@ -312,7 +308,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
             <div className="space-y-4">
               {/* ⑤ 수입 구성 */}
               <section className={CARD}>
-                <h2 className={HEADING}>어디서 벌었나</h2>
+                <CardTitle className="">어디서 벌었나</CardTitle>
                 {data.incomeCategories.length === 0 ? (
                   <p className="py-6 text-center text-sm text-text-muted">수입 기록이 없습니다</p>
                 ) : (
@@ -323,7 +319,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
               {/* ⑥ 저축 */}
               {data.savingsGoals.length > 0 && (
                 <section className={CARD}>
-                  <h2 className={HEADING}>저축한 돈</h2>
+                  <CardTitle className="">저축한 돈</CardTitle>
                   <ul className="mt-2 divide-y divide-[var(--border)]">
                     {data.savingsGoals.map((goal) => {
                       const Icon = getGoalIcon(goal.icon);

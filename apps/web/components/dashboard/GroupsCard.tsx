@@ -3,7 +3,7 @@
 import { memo } from 'react';
 import { useApi } from '@/lib/client/api';
 import { CARD, CardTitle, MoreLink, Skeleton } from '@/components/common';
-import { formatNumber } from '@/utils/formatters';
+import { formatCurrency } from '@moneger/shared';
 import { MdFolder, MdFlight, MdHome, MdCelebration, MdWork, MdSchool, MdShoppingBag, MdFavorite } from 'react-icons/md';
 
 interface GroupSummary {
@@ -70,7 +70,7 @@ function GroupsCard({ userId, onViewAll }: GroupsCardProps) {
                   <span className="whitespace-nowrap text-xs text-text-muted tabular-nums">{group.transactionCount}건</span>
                 </span>
                 <span className="shrink-0 font-medium tabular-nums">
-                  <span className="mr-px">₩</span>{formatNumber(group.totalExpense)}
+                  {formatCurrency(group.totalExpense)}
                 </span>
               </div>
             );

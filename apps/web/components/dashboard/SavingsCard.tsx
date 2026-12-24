@@ -1,8 +1,9 @@
 'use client';
 
 import { memo } from 'react';
-import { formatNumber } from '@/utils/formatters';
+import { formatCurrency } from '@moneger/shared';
 import { CARD, CardTitle, MoreLink } from '@/components/common';
+import CardStat from './CardStat';
 import { FaGift, FaHeartbeat } from 'react-icons/fa';
 import { MdSavings, MdHome, MdDirectionsCar, MdSchool, MdFlight, MdDevices } from 'react-icons/md';
 
@@ -51,40 +52,21 @@ function SavingsCard({
 
       {/* 대표 저축 목표 */}
       {primaryGoal && IconComponent ? (
-        <>
-          {/* 현재 금액 — 이 카드의 주인공 */}
-          <p className="text-2xl font-bold tabular-nums leading-none">
-            <span className="text-lg mr-0.5">₩</span>{formatNumber(primaryGoal.currentAmount)}
-            <span className="text-sm font-normal text-text-muted ml-1.5">
-              {primaryGoal.progressPercent}%
-            </span>
-          </p>
-          <p className="flex items-center gap-1.5 text-xs text-text-muted mt-1.5 min-w-0">
-            <IconComponent className="shrink-0" />
-            <span className="[overflow-wrap:anywhere]">{primaryGoal.name}</span>
-          </p>
-
-          {/* 진행률 바 — 구분선 역할을 겸한다 */}
-          <div className="w-full h-2 bg-bg-secondary rounded-full overflow-hidden mt-4">
-            <div
-              className="h-full rounded-full bg-accent-blue transition-all duration-300"
-              style={{ width: `${Math.min(primaryGoal.progressPercent, 100)}%` }}
-            />
-          </div>
-
-          <div className="mt-3 text-xs">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-text-muted">목표 금액</span>
-              <span className="font-medium tabular-nums">
-                <span className="mr-px">₩</span>{formatNumber(primaryGoal.targetAmount)}
-              </span>
-            </div>
-            <div className="flex items-center justify-between gap-2 mt-1.5">
-              <span className="text-text-muted">목표일</span>
-              <span className="tabular-nums">{primaryGoal.targetDate}</span>
-            </div>
-          </div>
-        </>
+        <CardStat
+          value={formatCurrency(primaryGoal.currentAmount)}
+          unit={`${primaryGoal.progressPercent}%`}
+          sub={
+            <>
+              <IconComponent className="mr-1.5 inline align-[-0.125em]" aria-hidden />
+              {primaryGoal.name}
+            </>
+          }
+          progress={primaryGoal.progressPercent}
+          rows={[
+            { label: '목표 금액', value: formatCurrency(primaryGoal.targetAmount) },
+            { label: '목표일', value: primaryGoal.targetDate },
+          ]}
+        />
       ) : (
         <p className="text-sm text-text-muted">대표 저축 목표를 정하면 얼마나 모았는지 보여줍니다</p>
       )}
