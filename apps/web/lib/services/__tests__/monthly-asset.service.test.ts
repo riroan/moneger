@@ -109,6 +109,27 @@ describe('getMonthlyAssetReport', () => {
     expect(prev.stored).toBe(true);
   });
 
+  it('진행 중인 달의 소비는 지난달 같은 날까지와 견주고, 한 달 평균에서 이번 달을 뺀다', async () => {
+    jest.useFakeTimers({ now: new Date('2026-12-03T03:00:00Z'), doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
+    // 지난달: 3일까지 100,000 · 한 달 전체 3,000,000 / 이번 달: 150,000
+    (prisma.transaction.aggregate as jest.Mock).mockImplementation(async ({ where }) => {
+      if (where.type !== 'EXPENSE' || where.savingsGoalId !== null || !where.date?.gte) return { _sum: { amount: 0 }, _count: 0 };
+      const end = where.date.lte.toISOString();
+      if (end === '2026-11-03T14:59:59.999Z') return { _sum: { amount: 100000 } };
+      if (end === '2026-12-31T14:59:59.999Z') return { _sum: { amount: 150000 } };
+      if (end === '2026-11-30T14:59:59.999Z') return { _sum: { amount: 3000000 } };
+      return { _sum: { amount: 0 } };
+    });
+    try {
+      const { report, current } = await getMonthlyAssetReport('user-1', kstMonthKey(new Date()), 2);
+      expect(current.monthlyExpenseKrw).toBe(150000);
+      expect(report.expenseMomPercent).toBe(50);
+      expect(report.emergencyMonths).toBe(Number((current.cashKrw / 3000000).toFixed(1)));
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('소비 카테고리는 상위 3개로 자르지 않고 모두 반환한다', async () => {
     const endMonthKey = kstMonthKey(new Date());
     (prisma.monthlyAssetSnapshot.findMany as jest.Mock).mockResolvedValue([]);

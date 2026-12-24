@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import { getKSTDateParts, getMonthRangeKST } from '@/lib/date-utils';
+import { getDayRangeKST, getKSTDateParts, getMonthRangeKST, getSameDayInKST } from '@/lib/date-utils';
 import { UNCATEGORIZED_ID } from '@/lib/constants';
 import { accountName } from '@/lib/utils/account-name';
 import { calculateEffectiveMonthlyBudget } from './budget-calculation';
@@ -841,7 +841,7 @@ async function getCurrentMonthReportSummary(
   const { year, month } = ymFromMonthKey(monthKey);
   const { startDate, endDate } = getMonthRangeKST(year, month);
 
-  const [snapshots, categories, budgets, userBudgetSetting, averageExpense] = await Promise.all([
+  const [snapshots, categories, budgets, userBudgetSetting, averageExpense, previousByToday] = await Promise.all([
     snapshotsPromise,
     prisma.category.findMany({
       where: { userId, deletedAt: null, type: 'EXPENSE' },
@@ -863,9 +863,10 @@ async function getCurrentMonthReportSummary(
       select: { defaultExpenseBudget: true },
     }),
     getRecentAverageMonthlyExpense(userId, monthKey, 3),
+    getPreviousExpenseByToday(userId, monthKey),
   ]);
   const { current, previous } = lastTwo(snapshots);
-  const previousExpense = previous?.monthlyExpenseKrw ?? 0;
+  const previousExpense = previousByToday ?? previous?.monthlyExpenseKrw ?? 0;
 
   const totalBudget = calculateEffectiveMonthlyBudget(categories, budgets, userBudgetSetting?.defaultExpenseBudget);
 
@@ -919,6 +920,7 @@ async function getCurrentMonthReportDetail(
     savingsDepositRows,
     accountAdjustmentKrw,
     averageExpense,
+    previousByToday,
   ] = await Promise.all([
     snapshotsPromise,
     endInvestment,
@@ -1005,9 +1007,10 @@ async function getCurrentMonthReportDetail(
     }),
     getAccountAdjustmentTotal(userId, startDate, endDate),
     getRecentAverageMonthlyExpense(userId, monthKey, 3),
+    getPreviousExpenseByToday(userId, monthKey),
   ]);
   const { current, previous } = lastTwo(snapshots);
-  const previousExpense = previous?.monthlyExpenseKrw ?? 0;
+  const previousExpense = previousByToday ?? previous?.monthlyExpenseKrw ?? 0;
 
   const categoryMap = new Map(categories.map((category) => [category.id, category]));
   const budgetByCategory = new Map(budgets.map((budget) => [budget.categoryId, budget.amount]));
@@ -1101,19 +1104,34 @@ async function getCurrentMonthReportDetail(
   };
 }
 
+const isThisMonth = (monthKey: Date) => formatMonthKey(monthKey) === formatMonthKey(kstMonthKey(new Date()));
+
+async function sumExpense(userId: string, startDate: Date, endDate: Date): Promise<number> {
+  const { _sum } = await prisma.transaction.aggregate({
+    where: { userId, deletedAt: null, date: { gte: startDate, lte: endDate }, type: 'EXPENSE', savingsGoalId: null },
+    _sum: { amount: true },
+  });
+  return _sum.amount ?? 0;
+}
+
+/** 진행 중인 달이면 지난달이 같은 날까지 쓴 돈. 끝난 달이면 null(한 달 전체끼리 견준다) */
+async function getPreviousExpenseByToday(userId: string, monthKey: Date): Promise<number | null> {
+  if (!isThisMonth(monthKey)) return null;
+  const { year, month } = ymFromMonthKey(previousMonth(monthKey));
+  return sumExpense(userId, getMonthRangeKST(year, month).startDate, getDayRangeKST(year, month, getSameDayInKST(year, month)).endDate);
+}
+
+/** 최근 몇 달의 한 달 평균 지출. 진행 중인 달은 아직 덜 썼으니 빼고, 지난 달 기록이 없을 때만 넣는다 */
 async function getRecentAverageMonthlyExpense(userId: string, endMonthKey: Date, count: number): Promise<number> {
-  const monthKeys = buildMonthWindow(endMonthKey, count);
-  const rows = await Promise.all(
-    monthKeys.map((monthKey) => {
+  const amounts = await Promise.all(
+    buildMonthWindow(endMonthKey, count + 1).map((monthKey) => {
       const { year, month } = ymFromMonthKey(monthKey);
       const { startDate, endDate } = getMonthRangeKST(year, month);
-      return prisma.transaction.aggregate({
-        where: { userId, deletedAt: null, date: { gte: startDate, lte: endDate }, type: 'EXPENSE', savingsGoalId: null },
-        _sum: { amount: true },
-      });
+      return sumExpense(userId, startDate, endDate);
     })
   );
-  const nonZero = rows.map((row) => row._sum.amount ?? 0).filter((expense) => expense > 0);
+  const past = (isThisMonth(endMonthKey) ? amounts.slice(0, -1) : amounts.slice(1)).filter((expense) => expense > 0);
+  const nonZero = past.length > 0 ? past : amounts.slice(-1).filter((expense) => expense > 0);
   if (nonZero.length === 0) return 0;
   return nonZero.reduce((sum, expense) => sum + expense, 0) / nonZero.length;
 }

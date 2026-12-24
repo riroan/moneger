@@ -60,11 +60,15 @@ function HomeHero(props: HomeHeroProps) {
           {isLoading ? <Skeleton className="h-[37px] w-48" /> : balanceText}
         </span>
         <span className="mt-1 block text-sm text-text-muted">
-          지난달보다{' '}
-          {isLoading ? <Skeleton className="inline-block h-3.5 w-16 align-middle" /> : (
-          <span className={`whitespace-nowrap font-medium tabular-nums ${diff > 0 ? 'text-accent-mint' : diff < 0 ? 'text-accent-coral' : ''}`}>
-            {formatSignedCurrency(diff)}
-          </span>
+          {!isLoading && diff === 0 ? '지난달과 같습니다' : (
+            <>
+              지난달보다{' '}
+              {isLoading ? <Skeleton className="inline-block h-3.5 w-16 align-middle" /> : (
+                <span className={`whitespace-nowrap font-medium tabular-nums ${diff > 0 ? 'text-accent-mint' : 'text-accent-coral'}`}>
+                  {formatSignedCurrency(diff)}
+                </span>
+              )}
+            </>
           )}
         </span>
       </button>

@@ -144,10 +144,15 @@ export default function YearReviewPage({ userId }: { userId: string }) {
   const isMobile = useAppStore((state) => state.isMobile);
   const thisYear = new Date().getFullYear();
   const openTransactionModal = useModalStore((state) => state.openTransactionModal);
-  const [year, setYear] = useState(thisYear);
+  // 1월에는 막 끝난 지난해부터. 새해 첫 주에 열면 '기록이 없습니다'만 나왔다
+  const [picked, setYear] = useState<number | null>(null);
+  const [skipLastYear, setSkipLastYear] = useState(new Date().getMonth() > 0);
+  const year = picked ?? (skipLastYear ? thisYear : thisYear - 1);
   const { data = null, isLoading, isStale, error, refetch } = useApi<YearReviewResult>(userId ? `/api/analytics/year?year=${year}` : null, { keepPrevious: true });
 
   const isEmpty = data !== null && data.highlights.transactionCount === 0;
+  // 지난해 기록이 없는 사람은 올해로
+  if (isEmpty && picked === null && !skipLastYear && data.year === thisYear - 1) setSkipLastYear(true);
   const period = data && data.isCurrentYear ? `1–${data.endMonth}월` : '1–12월';
   const versus = data?.isCurrentYear ? '작년 이맘때' : '작년';
 
@@ -178,7 +183,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
             <span className="sr-only sm:hidden">소비 분석</span>
           </Link>
           <div className="flex flex-1 items-center justify-between rounded-xl border border-[var(--border)] bg-bg-card px-1 sm:flex-none">
-            <button className={NAV_BTN} aria-label="이전 해" onClick={() => setYear((y) => y - 1)}>
+            <button className={NAV_BTN} aria-label="이전 해" onClick={() => setYear(year - 1)}>
               <MdChevronLeft aria-hidden className="text-2xl" />
             </button>
             <span className="min-w-[64px] text-center text-sm font-semibold tabular-nums text-text-secondary sm:min-w-[80px] sm:text-base">
@@ -188,7 +193,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
               className={NAV_BTN}
               aria-label="다음 해"
               disabled={year >= thisYear}
-              onClick={() => setYear((y) => y + 1)}
+              onClick={() => setYear(year + 1)}
             >
               <MdChevronRight aria-hidden className="text-2xl" />
             </button>

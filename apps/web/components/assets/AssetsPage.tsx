@@ -6,7 +6,7 @@ import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { pnlClass } from '@/lib/utils/pnl';
 import { percentText } from '@/lib/utils/percent';
 import { heroSize, subHeroSize } from '@/lib/utils/line-fit';
-import { CARD, Skeleton, CardTitle, DetailRows, EmptyState, Segmented, ShareBar, StatRows } from '@/components/common';
+import { CARD, Skeleton, CardTitle, DetailRows, DotList, EmptyState, Segmented, ShareBar, StatRows } from '@/components/common';
 import { ExpenseCumulativeChart, InvestmentBalanceChart } from '@/components/charts';
 import {
   MdAutoAwesome,
@@ -324,7 +324,6 @@ function elapsedDaysInMonth(month: string): number {
   return Math.min(new Date().getDate(), totalDays);
 }
 
-// 최소자승법(OLS)으로 (day, cumulativeAmount) 점들에 직선을 맞춘다.
 function composition(snapshot: Snapshot) {
   const items = [
     { key: 'cash', label: '현금', value: snapshot.cashKrw, color: COLORS.cash },
@@ -701,7 +700,10 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
   const expenseTrendRows = data.report.dailyExpenses.slice(0, Math.max(1, elapsedDays));
   const latestExpensePace = expenseTrendRows[expenseTrendRows.length - 1]?.budgetPaceKrw ?? null;
   const expensePaceDelta = latestExpensePace == null ? null : current.monthlyExpenseKrw - latestExpensePace;
-  const projectedMonthlyExpense = elapsedDays > 0 ? (current.monthlyExpenseKrw / elapsedDays) * totalDaysInSelectedMonth : 0;
+  const isOngoing = elapsedDays < totalDaysInSelectedMonth;
+  // 첫 주에는 말하지 않는다 — 1일에 월세가 나가면 '월말 예상 2,000만 원'이 된다. 끝난 달은 위의 합계와 같은 값이다
+  const projectedMonthlyExpense =
+    isOngoing && elapsedDays >= 7 ? (current.monthlyExpenseKrw / elapsedDays) * totalDaysInSelectedMonth : 0;
   const projectedBudgetDelta =
     data.report.expenseBudgetKrw > 0 ? projectedMonthlyExpense - data.report.expenseBudgetKrw : null;
   const expenseCategories = data.report.expenseCategories ?? data.report.topExpenseCategories ?? [];
@@ -1049,8 +1051,10 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
             <ReportHero
               label="이번 달 소비"
               value={money(current.monthlyExpenseKrw)}
-              delta={percent(data.report.expenseMomPercent, 0)}
+              // 아직 한 푼도 안 쓴 날에 '-100%'라고 하지 않는다
+              delta={current.monthlyExpenseKrw > 0 ? percent(data.report.expenseMomPercent, 0) : UNKNOWN}
               deltaClass={expenseChangeClass(data.report.expenseMomPercent)}
+              versus={isOngoing ? '지난달 이맘때보다' : undefined}
               sub={`일평균 ${money(averageDailyExpense)}`}
             />
             <StatRows
@@ -1434,6 +1438,7 @@ function ReportHero({
   valueClass = 'text-text-primary',
   delta,
   deltaClass,
+  versus = '지난달보다',
   sub,
 }: {
   label: string;
@@ -1441,23 +1446,25 @@ function ReportHero({
   valueClass?: string;
   delta: string;
   deltaClass: string;
+  versus?: string;
   sub: string;
 }) {
   return (
     <div>
       <div className="text-sm text-text-secondary">{label}</div>
       <div className={`mt-1 whitespace-nowrap ${subHeroSize(value)} font-bold leading-tight tracking-tight tabular-nums ${valueClass}`}>{value}</div>
-      <p className="mt-1 text-sm text-text-muted tabular-nums">
-        {delta !== UNKNOWN && (
-          <>
-            <span className="whitespace-nowrap">
-              지난달보다 <span className={`font-medium ${deltaClass}`}>{delta}</span>
-            </span>
-            {DOT}
-          </>
-        )}
-        <span className="whitespace-nowrap">{sub}</span>
-      </p>
+      <div className="mt-1 text-sm text-text-muted tabular-nums">
+        <DotList
+          items={[
+            delta !== UNKNOWN && (
+              <>
+                {versus} <span className={`font-medium ${deltaClass}`}>{delta}</span>
+              </>
+            ),
+            sub,
+          ]}
+        />
+      </div>
     </div>
   );
 }

@@ -85,9 +85,7 @@ function CategoryChart({
 
   if (categories.length === 0) {
     return (
-      <div className="text-center text-text-muted py-8">
-        이번 달 지출 내역이 없습니다
-      </div>
+      <p className="text-sm text-text-muted sm:py-8 sm:text-center">지출을 적으면 어디에 많이 썼는지 보여줍니다</p>
     );
   }
 
