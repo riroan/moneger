@@ -22,3 +22,4 @@ export { default as IconPicker } from './IconPicker';
 export { default as ColorSwatches } from './ColorSwatches';
 export { default as SwitchRow } from './SwitchRow';
 export { default as MonthPanel } from './MonthPanel';
+export { default as FieldError } from './FieldError';

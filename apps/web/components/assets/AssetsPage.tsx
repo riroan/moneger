@@ -1214,7 +1214,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
             />
             {data.report.investment.snapshotDateCount > 1 && (
               <div className="mt-3 text-xs text-text-muted">
-                계좌별 최신 스냅샷 기준일이 달라 일부 종목은 다른 날짜 기준으로 집계되었습니다.
+                계좌별 최신 스냅샷 기준일이 달라 일부 종목은 다른 날짜 기준으로 집계했습니다
               </div>
             )}
 

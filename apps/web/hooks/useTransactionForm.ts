@@ -130,8 +130,8 @@ export function useTransactionForm(options: UseTransactionFormOptions = {}) {
   const validate = useCallback((): boolean => {
     let hasError = false;
 
+    if (!amount) setAmountError('금액을 입력해주세요');
     if (!amount || amountError) {
-      setAmountError('금액을 입력해주세요');
       hasError = true;
     }
 

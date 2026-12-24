@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { MdFolder, MdFlight, MdHome, MdCelebration, MdWork, MdSchool, MdShoppingBag, MdFavorite } from 'react-icons/md';
-import { ColorSwatches, IconPicker, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, Sheet } from '@/components/common';
+import { ColorSwatches, IconPicker, INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, Sheet, FieldError } from '@/components/common';
 import { COLOR_OPTIONS } from './constants';
 
 const ICON_OPTIONS = [
@@ -34,12 +34,14 @@ interface GroupFormSheetProps {
 export default function GroupFormSheet({ group, onClose, onSave }: GroupFormSheetProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [name, setName] = useState(group?.name ?? '');
+  const [nameError, setNameError] = useState('');
   const [description, setDescription] = useState(group?.description ?? '');
   const [icon, setIcon] = useState(group?.icon || 'folder');
   const [color, setColor] = useState(group?.color || COLOR_OPTIONS[0].value);
 
   const handleSubmit = async () => {
-    if (!name.trim() || isSaving) return;
+    if (isSaving) return;
+    if (!name.trim()) return setNameError('그룹 이름을 입력해주세요');
     setIsSaving(true);
     const saved = await onSave({
       name: name.trim(),
@@ -60,7 +62,7 @@ export default function GroupFormSheet({ group, onClose, onSave }: GroupFormShee
           <button type="button" onClick={onClose} className={SECONDARY_BTN}>
             취소
           </button>
-          <button type="button" onClick={handleSubmit} disabled={!name.trim() || isSaving} className={PRIMARY_BTN}>
+          <button type="button" onClick={handleSubmit} disabled={isSaving} className={PRIMARY_BTN}>
             {isSaving ? '저장 중…' : group ? '저장' : '만들기'}
           </button>
         </>
@@ -73,11 +75,15 @@ export default function GroupFormSheet({ group, onClose, onSave }: GroupFormShee
             id="group-form-name"
             type="text"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value);
+              setNameError('');
+            }}
             placeholder="예: 제주도 여행"
-            className={INPUT}
+            className={nameError ? INPUT_ERROR : INPUT}
             maxLength={30}
           />
+          {nameError && <FieldError>{nameError}</FieldError>}
         </div>
 
         <div>

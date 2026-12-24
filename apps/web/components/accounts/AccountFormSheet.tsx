@@ -172,7 +172,7 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
               ))}
             </div>
             <p className="text-xs text-text-muted mt-2">
-              자산 구성비에서 입출금·파킹은 현금, 예금·적금은 저축으로 셉니다.
+              자산 구성비에서 입출금·파킹은 현금, 예금·적금은 저축으로 셉니다
               {hasLiving && !account?.isLiving && kind === 'CHECKING' && ' 생활 계좌가 이미 있어 이 입출금 통장은 보관 계좌로 들어갑니다(잔액은 직접 갱신).'}
             </p>
           </div>

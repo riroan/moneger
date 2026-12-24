@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CurrencyInput, INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, SelectBox, Sheet } from '@/components/common';
+import { CurrencyInput, INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, SelectBox, Sheet, FieldError } from '@/components/common';
 import CategoryDropdown from '@/components/forms/CategoryDropdown';
 import { useCategoryStore } from '@/stores';
 import { useToast } from '@/contexts/ToastContext';
@@ -133,7 +133,7 @@ export default function AddRecurringModal({ isOpen, onClose, onSave }: AddRecurr
           className={descriptionError ? INPUT_ERROR : INPUT}
           autoFocus
         />
-        {descriptionError && <p className="text-xs text-accent-coral mt-1.5">{descriptionError}</p>}
+        {descriptionError && <FieldError>{descriptionError}</FieldError>}
       </div>
 
       {/* 금액 */}
@@ -149,7 +149,7 @@ export default function AddRecurringModal({ isOpen, onClose, onSave }: AddRecurr
           }}
           hasError={!!amountError}
         />
-        {amountError && <p className="text-xs text-accent-coral mt-1.5">{amountError}</p>}
+        {amountError && <FieldError>{amountError}</FieldError>}
       </div>
 
       {/* 지출일 */}

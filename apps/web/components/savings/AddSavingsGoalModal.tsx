@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { SAVINGS_GOAL } from '@/lib/constants';
-import { CurrencyInput, IconPicker, INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, Sheet, YearMonthSelect } from '@/components/common';
+import { CurrencyInput, IconPicker, INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, Sheet, YearMonthSelect, FieldError } from '@/components/common';
 import { GOAL_ICONS } from './constants';
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
@@ -151,7 +151,7 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
           className={nameError ? INPUT_ERROR : INPUT}
           autoFocus
         />
-        {nameError && <p className="text-xs text-accent-coral mt-1.5">{nameError}</p>}
+        {nameError && <FieldError>{nameError}</FieldError>}
       </div>
 
       {/* 아이콘 선택 */}
@@ -175,7 +175,7 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
           }}
           hasError={!!targetAmountError}
         />
-        {targetAmountError && <p className="text-xs text-accent-coral mt-1.5">{targetAmountError}</p>}
+        {targetAmountError && <FieldError>{targetAmountError}</FieldError>}
       </div>
 
       {/* 현재 저축액 */}

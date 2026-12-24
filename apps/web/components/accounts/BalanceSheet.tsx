@@ -60,7 +60,7 @@ export default function BalanceSheet({ account, onClose, onSaved, onAddTransacti
           <button type="button" onClick={onClose} disabled={isSaving} className={SECONDARY_BTN}>
             취소
           </button>
-          <button type="button" onClick={save} disabled={isSaving || entered === null} className={PRIMARY_BTN}>
+          <button type="button" onClick={save} disabled={isSaving} className={PRIMARY_BTN}>
             {isSaving ? '저장 중…' : account.isLiving && diff !== null && diff !== 0 ? '차액으로 맞추기' : '저장'}
           </button>
         </>

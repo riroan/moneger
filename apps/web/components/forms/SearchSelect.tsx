@@ -1,5 +1,6 @@
 'use client';
 
+import { FieldError } from '@/components/common';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { MdClose, MdKeyboardArrowDown } from 'react-icons/md';
@@ -234,9 +235,7 @@ export default function SearchSelect({
         )}
       </div>
       {error && (
-        <p id={`${id}-error`} className="mt-1.5 text-xs text-accent-coral">
-          {error}
-        </p>
+        <FieldError id={`${id}-error`}>{error}</FieldError>
       )}
     </div>
   );

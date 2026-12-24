@@ -1,5 +1,6 @@
 'use client';
 
+import { FieldError } from '@/components/common';
 import { useWholeWon } from '@/hooks/useWholeWon';
 import QuickAmounts from './QuickAmounts';
 
@@ -56,9 +57,7 @@ export default function AmountInput({
       </div>
       {quickAdd && <QuickAmounts amounts={QUICK_ADD} onAdd={add} />}
       {error && (
-        <p className="text-accent-coral text-sm mt-1.5">
-          {error}
-        </p>
+        <FieldError>{error}</FieldError>
       )}
     </div>
   );

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { SAVINGS_GOAL } from '@/lib/constants';
-import { CurrencyInput, IconPicker, INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, Sheet, YearMonthSelect } from '@/components/common';
+import { CurrencyInput, IconPicker, INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, Sheet, YearMonthSelect, FieldError } from '@/components/common';
 import { GOAL_ICONS } from './constants';
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
@@ -209,7 +209,7 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
           placeholder="예: 내 집 마련, 여행 자금"
           className={nameError ? INPUT_ERROR : INPUT}
         />
-        {nameError && <p className="text-xs text-accent-coral mt-1.5">{nameError}</p>}
+        {nameError && <FieldError>{nameError}</FieldError>}
       </div>
 
       {/* 아이콘 선택 */}
@@ -233,7 +233,7 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
           }}
           hasError={!!targetAmountError}
         />
-        {targetAmountError && <p className="text-xs text-accent-coral mt-1.5">{targetAmountError}</p>}
+        {targetAmountError && <FieldError>{targetAmountError}</FieldError>}
       </div>
 
       {/* 현재 저축액 (읽기 전용) */}
@@ -292,7 +292,7 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
               })}
             </div>
             <p className="text-xs text-text-muted mt-2">
-              연결하면 이 목표의 원금이 자산 합계에서 중복 계산되지 않고, 평가액·손익이 함께 표시됩니다.
+              연결하면 이 목표의 원금이 자산 합계에서 중복 계산되지 않고, 평가액·손익이 함께 표시됩니다
             </p>
           </>
         )}

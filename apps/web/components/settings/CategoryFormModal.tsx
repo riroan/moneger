@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { ICON_LIST, ICON_MAP, ICON_LABELS, COLOR_LIST, resolveIconId } from './constants';
-import { ColorSwatches, CurrencyInput, DANGER_BTN, IconPicker, INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, Sheet } from '@/components/common';
+import { ColorSwatches, CurrencyInput, DANGER_BTN, IconPicker, INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, Sheet, FieldError } from '@/components/common';
 import type { Category } from '@/types';
 import { errorText } from '@/lib/client/error-text';
 
@@ -126,7 +126,7 @@ export default function CategoryFormModal({
           </button>
           <button
             type="submit"
-            disabled={isSubmitting || !categoryName}
+            disabled={isSubmitting}
             className={PRIMARY_BTN}
           >
             {isSubmitting ? (mode === 'add' ? '추가 중…' : '저장 중…') : (mode === 'add' ? '추가' : '저장')}
@@ -151,9 +151,7 @@ export default function CategoryFormModal({
           placeholder="예: 식비, 교통비 등"
         />
         {nameError && (
-          <p className="text-accent-coral text-xs mt-1.5">
-            {nameError}
-          </p>
+          <FieldError>{nameError}</FieldError>
         )}
       </div>
 
@@ -192,7 +190,7 @@ export default function CategoryFormModal({
             className="text-base focus:border-accent-blue"
           />
           <p className="text-xs text-text-muted mt-1.5">
-            월별 예산을 설정하지 않으면 기본 예산이 적용됩니다.
+            월별 예산을 정하지 않은 달에 적용합니다
           </p>
         </div>
       )}

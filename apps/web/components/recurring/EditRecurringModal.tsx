@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { formatNumber } from '@/utils/formatters';
-import { CurrencyInput, DANGER_BTN, INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, SelectBox, Sheet } from '@/components/common';
+import { CurrencyInput, DANGER_BTN, INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, SelectBox, Sheet, FieldError } from '@/components/common';
 import CategoryDropdown from '@/components/forms/CategoryDropdown';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { useCategoryStore } from '@/stores';
@@ -190,7 +190,7 @@ export default function EditRecurringModal({ isOpen, expense, onClose, onSave, o
           placeholder="예: 월세, Netflix, 보험료"
           className={descriptionError ? INPUT_ERROR : INPUT}
         />
-        {descriptionError && <p className="text-xs text-accent-coral mt-1.5">{descriptionError}</p>}
+        {descriptionError && <FieldError>{descriptionError}</FieldError>}
       </div>
 
       {/* 금액 */}
@@ -206,7 +206,7 @@ export default function EditRecurringModal({ isOpen, expense, onClose, onSave, o
           }}
           hasError={!!amountError}
         />
-        {amountError && <p className="text-xs text-accent-coral mt-1.5">{amountError}</p>}
+        {amountError && <FieldError>{amountError}</FieldError>}
         {expense.history.length > 0 && (
           <p className="text-xs text-text-muted mt-1.5">
             이전 금액: ₩{formatNumber(expense.history[0].previousAmount)}

@@ -299,7 +299,7 @@ export default function AccountsTab() {
         {!living && (
           <div className="mt-3 border-t border-[var(--border)] pt-3">
             <p className="text-sm text-text-muted leading-relaxed">
-              월급 받고 카드값이 빠지는 통장을 등록하면, Moneger 잔액을 실제 통장 잔액에 맞출 수 있습니다.
+              월급 받고 카드값이 빠지는 통장을 등록하면, Moneger 잔액을 실제 통장 잔액에 맞출 수 있습니다
             </p>
             <button
               type="button"

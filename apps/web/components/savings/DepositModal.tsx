@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { formatCurrency } from '@moneger/shared';
-import { CurrencyInput, LABEL, PRIMARY_BTN, SECONDARY_BTN, Sheet } from '@/components/common';
+import { CurrencyInput, LABEL, PRIMARY_BTN, SECONDARY_BTN, Sheet, FieldError } from '@/components/common';
 import QuickAmounts from '@/components/forms/QuickAmounts';
 
 interface SavingsGoal {
@@ -85,7 +85,7 @@ export default function DepositModal({ isOpen, goal, onClose, onDeposit }: Depos
           <button
             type="button"
             onClick={handleDeposit}
-            disabled={isDepositing || !amount || parseInt(amount, 10) <= 0}
+            disabled={isDepositing}
             className={PRIMARY_BTN}
           >
             {isDepositing ? '저축 중…' : '저축하기'}
@@ -106,7 +106,7 @@ export default function DepositModal({ isOpen, goal, onClose, onDeposit }: Depos
           }}
           hasError={!!amountError}
         />
-        {amountError && <p className="text-xs text-accent-coral mt-1.5">{amountError}</p>}
+        {amountError && <FieldError>{amountError}</FieldError>}
       </div>
 
       {/* 빠른 금액 버튼 */}

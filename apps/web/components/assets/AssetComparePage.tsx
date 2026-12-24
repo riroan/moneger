@@ -500,33 +500,33 @@ export default function AssetComparePage({ userId }: { userId: string }) {
         {
           key: 'income',
           title: '수입',
-          emptyText: '두 달 모두 카테고리가 지정된 수입이 없습니다.',
+          emptyText: '두 달 모두 카테고리가 지정된 수입이 없습니다',
           rows: data.flows.income as CompareTableRow[],
         },
         {
           key: 'expense',
           title: '지출',
-          emptyText: '두 달 모두 카테고리가 지정된 지출이 없습니다.',
+          emptyText: '두 달 모두 카테고리가 지정된 지출이 없습니다',
           rows: data.flows.expense as CompareTableRow[],
         },
         {
           key: 'savings',
           title: '저축',
-          emptyText: '두 달 모두 저축 이체가 없습니다.',
+          emptyText: '두 달 모두 저축 이체가 없습니다',
           rows: data.flows.savings as CompareTableRow[],
         },
         {
           key: 'investment',
           title: '투자',
           hint: balanceHint(data.rankings.investmentAccounts),
-          emptyText: '두 달 모두 기록된 투자 계좌가 없습니다.',
+          emptyText: '두 달 모두 기록된 투자 계좌가 없습니다',
           rows: data.rankings.investmentAccounts.map((row) => ({ ...row, badges: balanceBadges(row) })),
         },
         {
           key: 'other',
           title: '기타 자산',
           hint: balanceHint(data.rankings.otherItems),
-          emptyText: '두 달 모두 기록된 기타 자산 항목이 없습니다.',
+          emptyText: '두 달 모두 기록된 기타 자산 항목이 없습니다',
           rows: data.rankings.otherItems.map((row) => ({ ...row, badges: balanceBadges(row) })),
         },
       ]
