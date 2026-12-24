@@ -30,6 +30,8 @@ export async function updateSavingsGoalWithPrimary(
     isPrimary?: boolean;
     /** 목표를 만들 때 이미 있던 돈. 잘못 적었을 때 고친다 */
     startAmount?: number;
+    /** 연결할 보관 계좌. null이면 푼다. 내 계좌인지는 부르는 쪽이 확인한다(assertGoalAccount) */
+    accountId?: string | null;
   }
 ) {
   const { startAmount, ...rest } = data;

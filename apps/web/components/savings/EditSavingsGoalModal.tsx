@@ -5,6 +5,7 @@ import { formatCurrency } from '@moneger/shared';
 import { CurrencyInput, IconPicker, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sheet, FieldError } from '@/components/common';
 import { brokerName } from '@/lib/utils/broker-name';
 import { GOAL_ICONS } from './constants';
+import GoalAccountField from './GoalAccountField';
 import GoalDateField from './GoalDateField';
 
 interface SavingsGoal {
@@ -13,6 +14,8 @@ interface SavingsGoal {
   icon: string;
   targetDate: string;
   currentAmount: number;
+  /** 연결한 보관 계좌 */
+  accountId?: string | null;
   /** 저축하기로 모은 합계. 나머지는 목표를 만들 때 있던 돈 */
   depositTotal: number;
   targetAmount: number;
@@ -41,6 +44,8 @@ interface EditSavingsGoalModalProps {
     targetMonth: number;
     /** 고쳤을 때만 */
     startAmount?: number;
+    /** 바꿨을 때만. null이면 연결을 푼다 */
+    accountId?: string | null;
     /** 계좌 목록을 받았을 때만 — 못 받은 채 저장하면 연결이 모두 풀린다 */
     brokerageAccountIds?: string[];
   }) => Promise<boolean>;
@@ -61,6 +66,7 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
   const [selectedIcon, setSelectedIcon] = useState('home');
   const [targetAmount, setTargetAmount] = useState('');
   const [startAmount, setStartAmount] = useState('');
+  const [accountId, setAccountId] = useState('');
   const [targetYear, setTargetYear] = useState(new Date().getFullYear() + 1);
   const [targetMonth, setTargetMonth] = useState(12);
   const [isSaving, setIsSaving] = useState(false);
@@ -78,6 +84,7 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
       setSelectedIcon(GOAL_ICONS.some((item) => item.id === goal.icon) ? goal.icon : 'savings');
       setTargetAmount(goal.targetAmount.toString());
       setStartAmount(startAmountOf(goal).toString());
+      setAccountId(goal.accountId ?? '');
       const { year, month } = parseTargetDate(goal.targetDate);
       setTargetYear(year);
       setTargetMonth(month);
@@ -165,6 +172,7 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
         targetYear,
         targetMonth,
         ...(startNum !== startAmountOf(goal) && { startAmount: startNum }),
+        ...(accountId !== (goal.accountId ?? '') && { accountId: accountId || null }),
         ...(brokerageAccounts && { brokerageAccountIds: selectedAccountIds }),
       });
       if (!saved) return; // 실패하면 입력을 남겨 둔다
@@ -237,6 +245,8 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
         />
         {targetAmountError && <FieldError>{targetAmountError}</FieldError>}
       </div>
+
+      <GoalAccountField id="edit-savings-goal-modal-account" value={accountId} onChange={setAccountId} />
 
       {/* 저축하기로 모은 돈은 내역에서 고친다. 여기서는 처음 적은 금액만 */}
       <div className="mb-5">

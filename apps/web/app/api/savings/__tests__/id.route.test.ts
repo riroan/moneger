@@ -1,9 +1,11 @@
 import { NextRequest } from 'next/server';
 import { PUT, PATCH, DELETE } from '../[id]/route';
 import * as savingsService from '@/lib/services/savings.service';
+import { prisma } from '@/lib/prisma';
 import { __setMockSessionUserId } from '@/lib/session';
 
 jest.mock('@/lib/session');
+jest.mock('@/lib/prisma', () => ({ prisma: { account: { findFirst: jest.fn() } } }));
 
 jest.mock('@/lib/entitlements-server', () => ({
   requireFeature: jest.fn(async () => null),
@@ -54,6 +56,22 @@ describe('PUT /api/savings/[id]', () => {
     expect(response.status).toBe(200);
     expect(data.success).toBe(true);
     expect(data.data.name).toBe('수정된 목표');
+  });
+
+  it('내 보관 계좌만 이을 수 있고, null이면 연결을 푼다', async () => {
+    (savingsService.findSavingsGoal as jest.Mock).mockResolvedValue({ id: 'savings-1', userId: 'user-1' });
+    const put = (accountId: unknown) =>
+      PUT(new NextRequest('http://localhost:3000/api/savings/savings-1', { method: 'PUT', body: JSON.stringify({ accountId }) }), { params: mockParams });
+
+    (prisma.account.findFirst as jest.Mock).mockResolvedValueOnce(null);
+    expect((await put('other')).status).toBe(404);
+    expect((await put({ not: null })).status).toBe(400);
+    expect(savingsService.updateSavingsGoalWithPrimary).not.toHaveBeenCalled();
+
+    (prisma.account.findFirst as jest.Mock).mockResolvedValueOnce({ id: 'a1', isLiving: false });
+    expect((await put('a1')).status).toBe(200);
+    expect((await put(null)).status).toBe(200);
+    expect((savingsService.updateSavingsGoalWithPrimary as jest.Mock).mock.calls.map((call) => call[2].accountId)).toEqual(['a1', null]);
   });
 
   it('대표 목표로 설정하면 서비스에 isPrimary를 전달해야 함', async () => {

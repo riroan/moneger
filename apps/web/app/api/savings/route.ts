@@ -4,8 +4,7 @@ import { requireFeature } from '@/lib/entitlements-server';
 import { prisma } from '@/lib/prisma';
 import { SAVINGS_GOAL } from '@/lib/constants';
 import { getActiveSavingsGoalsWithProgress } from '@/lib/services/savings.service';
-import { assertGoalAccount } from '@/lib/services/account.service';
-import { accountErrorResponse } from '../accounts/_handle';
+import { goalAccountError } from './_account';
 
 // GET /api/savings - 저축 목표 목록 조회
 export const GET = authenticatedHandler('fetch savings goals', async (request, { userId }) => {
@@ -45,14 +44,8 @@ export const POST = authenticatedHandler('create savings goal', async (request, 
 
   // 이 돈이 들어 있는 계좌. 연결하면 자산에서 계좌 잔액으로 한 번만 센다
   if (accountId) {
-    if (typeof accountId !== 'string') return errorResponse('계좌를 다시 골라주세요', 400);
-    const accountError = await requireFeature(userId, 'ASSETS');
+    const accountError = await goalAccountError(userId, accountId);
     if (accountError) return accountError;
-    try {
-      await assertGoalAccount(userId, accountId);
-    } catch (err) {
-      return accountErrorResponse(err);
-    }
   }
 
   const savingsGoal = await prisma.savingsGoal.create({

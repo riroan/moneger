@@ -214,6 +214,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
     targetYear: number;
     targetMonth: number;
     startAmount?: number;
+    accountId?: string | null;
     brokerageAccountIds?: string[];
   }) => {
     const saved = await mutate(`/api/savings/${goalData.id}`, 'PUT', goalData, '목표를 수정하지 못했습니다');
