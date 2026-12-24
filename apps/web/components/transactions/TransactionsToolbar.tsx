@@ -3,6 +3,7 @@
 import { MdClose, MdSearch, MdTune } from 'react-icons/md';
 import type { FilterType } from '@/stores';
 import { Segmented } from '@/components/common';
+import { hideKeyboardOnDrag } from '@/lib/client/hide-keyboard';
 
 export interface ActiveFilter {
   key: string;
@@ -46,6 +47,7 @@ export default function TransactionsToolbar({
             autoComplete="off"
             value={searchKeyword}
             onChange={(e) => onSearch(e.target.value)}
+            onFocus={hideKeyboardOnDrag}
             // 치는 대로 찾는다 — '검색'을 누르면 자판만 내려 결과를 보인다
             enterKeyHint="search"
             onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && e.currentTarget.blur()}
