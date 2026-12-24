@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
-import { CARD, CardTitle, EmptyState, ListAddButton, ListSkeleton, QuietButton, SummaryHero } from '@/components/common';
+import { CARD, CardAction, CardTitle, EmptyState, ListAddButton, ListSkeleton, SummaryHero } from '@/components/common';
 import TransactionItem from '@/components/transactions/TransactionItem';
 import type { TransactionWithCategory } from '@/types';
 import PickButton from './PickButton';
@@ -25,17 +25,18 @@ export function GroupHero({ group, as: Tag = 'h2', onEdit, onDelete }: { group: 
       stats={
         group.totalIncome > 0
           ? [
-              { label: '들어온 돈', value: formatCurrency(group.totalIncome), tone: 'text-accent-mint' },
+              { label: '수입', value: formatSignedCurrency(group.totalIncome), tone: 'text-accent-mint' },
               { label: '합계', value: formatSignedCurrency(group.netAmount) },
             ]
           : []
       }
-    >
-      <div className="mt-3 flex gap-2">
-        <QuietButton aria-label="그룹 수정" onClick={onEdit}>수정</QuietButton>
-        <QuietButton danger className="max-sm:ml-auto" aria-label="그룹 삭제" onClick={onDelete}>삭제</QuietButton>
-      </div>
-    </SummaryHero>
+      action={
+        <>
+          <CardAction aria-label="그룹 수정" onClick={onEdit}>수정</CardAction>
+          <CardAction aria-label="그룹 삭제" onClick={onDelete}>삭제</CardAction>
+        </>
+      }
+    />
   );
 }
 

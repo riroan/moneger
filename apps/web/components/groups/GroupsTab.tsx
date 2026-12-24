@@ -286,7 +286,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
             stats={
               totalIncome > 0
                 ? [
-                    { label: '수입', value: formatCurrency(totalIncome), tone: 'text-accent-mint' },
+                    { label: '수입', value: formatSignedCurrency(totalIncome), tone: 'text-accent-mint' },
                     { label: '합계', value: formatSignedCurrency(totalIncome - totalExpense) },
                   ]
                 : []

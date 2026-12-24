@@ -118,11 +118,11 @@ function priceDayChange(
   }
   // KRW 종목을 달러로 보여줄 때: diff / fxRate
   if (currency === 'KRW' && displayCurrency === 'USD' && Number.isFinite(fx) && fx > 0) {
-    return { rate, delta: `${sign}${(Math.abs(diff) / fx).toFixed(2)}` };
+    return { rate, delta: `${sign}${formatUsd(Math.abs(diff) / fx)}` };
   }
   // 원통화 그대로
   const abs = Math.abs(diff);
-  const amount = currency === 'KRW' ? formatCurrency(Math.round(abs)) : abs.toFixed(2);
+  const amount = currency === 'KRW' ? formatCurrency(Math.round(abs)) : currency === 'USD' ? formatUsd(abs) : `${abs.toFixed(2)} ${currency}`;
   return { rate, delta: `${sign}${amount}` };
 }
 /** USD 포맷 */
@@ -711,7 +711,15 @@ function AccountBlock({
               : [{
                   key: 'day',
                   label: '전일 대비',
-                  value: `${signedCurrency(dayChange)}${account.dayChangeRate == null ? '' : ` (${signedPercent(Number(account.dayChangeRate))})`}`,
+                  // 비율은 맨 위 요약처럼 금액 옆 작은 회색 글자
+                  value: (
+                    <>
+                      {signedCurrency(dayChange)}
+                      {account.dayChangeRate != null && (
+                        <span className="ml-1.5 text-xs font-normal text-text-muted">{signedPercent(Number(account.dayChangeRate))}</span>
+                      )}
+                    </>
+                  ),
                   tone: pnlClass(dayChange),
                 }]),
             {

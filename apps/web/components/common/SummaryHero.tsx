@@ -68,9 +68,10 @@ export function StatRows({ items, className = '' }: { items: HeroStat[]; classNa
 export default function SummaryHero({ label, value, valueTone = 'text-text-primary', sub, progress, stats = [], isSub = false, action, children }: SummaryHeroProps) {
   return (
     <section className={`${CARD} ${stats.length > 0 ? 'pb-1.5 sm:pb-2.5' : ''}`}>
-      <div className="flex flex-wrap items-center justify-between gap-x-3">
-        <p className="min-w-0 text-sm text-text-secondary">{label}</p>
-        {action && <div className="ml-auto flex shrink-0 items-center gap-3">{action}</div>}
+      {/* 이름이 길면(그룹 이름) 동작 옆에서 줄을 바꾼다. 이름 자리가 8rem도 안 남으면 동작이 다음 줄로 */}
+      <div className="flex flex-wrap items-start justify-between gap-x-3">
+        <div className="min-w-0 flex-1 basis-32 text-sm text-text-secondary">{label}</div>
+        {action && <div className="ml-auto flex min-h-5 shrink-0 items-center gap-4">{action}</div>}
       </div>
       <p className={`mt-1 whitespace-nowrap font-bold leading-tight tracking-tight tabular-nums ${isSub ? subHeroSize(value) : heroSize(value)} ${valueTone}`}>{value}</p>
       {progress !== undefined && <Meter value={progress} className="mt-3" />}

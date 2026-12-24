@@ -16,19 +16,6 @@ interface YearSnapshot {
   monthlySavingsKrw: number;
 }
 
-function shortMoney(value: number): string {
-  const abs = Math.abs(value);
-  const sign = value < 0 ? '-' : '';
-  if (abs >= 100000000) return `${sign}${Number((abs / 100000000).toFixed(1))}억`;
-  if (abs >= 10000) return `${sign}${Math.round(abs / 10000).toLocaleString('ko-KR')}만`;
-  return `${sign}${Math.round(abs).toLocaleString('ko-KR')}`;
-}
-
-/** 표의 좁은 칸용 부호 축약 금액: +1,206만 / -296만 / 0 */
-function signedShort(value: number): string {
-  return `${value > 0 ? '+' : '-'}${shortMoney(Math.abs(value))}`;
-}
-
 function monthNumber(month: string): number {
   return Number(month.split('-')[1]);
 }
@@ -185,40 +172,32 @@ export default function AssetYearPage({ userId }: { userId: string }) {
                 <thead>
                   <tr className="border-b border-[var(--border)] text-xs text-text-muted">
                     <th scope="col" className="py-2 text-left font-medium">월</th>
-                    <th scope="col" className="py-2 text-right font-medium">총자산</th>
-                    <th scope="col" className="py-2 text-right font-medium">전월 대비</th>
+                    <th scope="col" className="py-2 text-right font-medium">
+                      총자산<span className="sm:hidden"> · 전월 대비</span>
+                    </th>
+                    <th scope="col" className="hidden py-2 text-right font-medium sm:table-cell">전월 대비</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((row) => (
-                    <tr key={row.month} className="border-b border-[var(--border)] last:border-0">
-                      <th scope="row" className="py-2.5 text-left font-normal text-text-secondary">
-                        {monthNumber(row.month)}월
-                      </th>
-                      <td className="py-2.5 text-right tabular-nums text-text-primary">
-                        {formatCurrency(row.total)}
-                      </td>
-                      <td
-                        className={`py-2.5 text-right tabular-nums ${
-                          row.momDelta === null || row.momDelta === 0
-                            ? 'text-text-muted'
-                            : row.momDelta >= 0
-                              ? 'text-accent-mint'
-                              : 'text-accent-coral'
-                        }`}
-                      >
-                        {row.momDelta === null || row.momDelta === 0 ? (
-                          '-'
-                        ) : (
-                          <>
-                            {/* '더 큰 텍스트'(320px)에선 전체 금액이 카드 폭을 넘어 셋째 열이 잘린다 → 모바일은 축약 */}
-                            <span className="sm:hidden">{signedShort(row.momDelta)}</span>
-                            <span className="hidden sm:inline">{formatSignedCurrency(row.momDelta)}</span>
-                          </>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
+                  {rows.map((row) => {
+                    const hasDelta = row.momDelta !== null && row.momDelta !== 0;
+                    const tone = !hasDelta ? 'text-text-muted' : row.momDelta! > 0 ? 'text-accent-mint' : 'text-accent-coral';
+                    return (
+                      <tr key={row.month} className="border-b border-[var(--border)] last:border-0">
+                        <th scope="row" className="py-2.5 text-left align-top font-normal text-text-secondary">
+                          {monthNumber(row.month)}월
+                        </th>
+                        <td className="py-2.5 text-right tabular-nums text-text-primary">
+                          {formatCurrency(row.total)}
+                          {/* 폰에는 셋째 열이 들어갈 자리가 없다 → 줄여 쓰지 않고 총자산 아래에 */}
+                          {hasDelta && <span className={`mt-0.5 block text-xs sm:hidden ${tone}`}>{formatSignedCurrency(row.momDelta!)}</span>}
+                        </td>
+                        <td className={`hidden py-2.5 text-right tabular-nums sm:table-cell ${tone}`}>
+                          {hasDelta ? formatSignedCurrency(row.momDelta!) : '-'}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
