@@ -176,3 +176,14 @@ export async function getGroupDetail(id: string, userId: string) {
     transactionCount,
   };
 }
+
+/**
+ * 이미 적은 내역을 그룹에 넣는다. 내 것이고 아직 어느 그룹에도 없는 것만 — 고르는 사이 다른 그룹에 들어간 내역을 빼앗지 않는다
+ */
+export async function addTransactionsToGroup(id: string, userId: string, transactionIds: string[]) {
+  const { count } = await prisma.transaction.updateMany({
+    where: { id: { in: transactionIds }, userId, deletedAt: null, groupId: null, savingsGoalId: null },
+    data: { groupId: id },
+  });
+  return count;
+}

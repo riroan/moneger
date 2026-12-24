@@ -1,13 +1,14 @@
 'use client';
 
-import { startTransition, useCallback, useEffect, useMemo, useOptimistic, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { pnlClass } from '@/lib/utils/pnl';
 import { comparedTo, moreOrLess, percentText } from '@/lib/utils/percent';
 import { monthWords } from '@/lib/utils/month-words';
+import { fullMonthLabel, moveMonth } from '@/lib/utils/month-key';
 import { heroSize, subHeroSize } from '@/lib/utils/line-fit';
-import { CARD, Skeleton, CardTitle, DetailRows, DotList, EmptyState, Segmented, ShareBar, StatRows } from '@/components/common';
+import { CARD, Skeleton, CardTitle, DetailRows, DotList, EmptyState, MonthStepper, Segmented, ShareBar, StatRows } from '@/components/common';
 import { ExpenseCumulativeChart, InvestmentBalanceChart } from '@/components/charts';
 import {
   MdAutoAwesome,
@@ -17,8 +18,6 @@ import {
   MdFlag,
   MdLock,
   MdRefresh,
-  MdChevronLeft,
-  MdChevronRight,
 } from 'react-icons/md';
 import { usePlan } from '@/hooks';
 import { useApi } from '@/lib/client/api';
@@ -301,19 +300,8 @@ function monthLabel(month: string): string {
   return `${Number(m)}월`;
 }
 
-function fullMonthLabel(month: string): string {
-  const [y, m] = month.split('-');
-  return `${y}년 ${Number(m)}월`;
-}
-
 function targetMonthLabel(year: number, month: number): string {
   return `${year}.${String(month).padStart(2, '0')}`;
-}
-
-function moveMonth(month: string, delta: number): string {
-  const [year, rawMonth] = month.split('-').map(Number);
-  const date = new Date(Date.UTC(year, rawMonth - 1 + delta, 1));
-  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
 function daysInMonth(month: string): number {
@@ -1412,39 +1400,6 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
         )}
       </section>
       </>)}
-    </div>
-  );
-}
-
-/** 달 이름을 먼저 바꾸고 리포트는 뒤이어 그린다 */
-function MonthStepper({ month, onChange }: { month: string; onChange: (next: (month: string) => string) => void }) {
-  const [shown, setShown] = useOptimistic(month);
-  const move = (delta: number) =>
-    startTransition(() => {
-      setShown((value) => moveMonth(value, delta));
-      onChange((value) => moveMonth(value, delta));
-    });
-
-  return (
-    <div className="flex flex-1 items-center justify-between bg-bg-card border border-[var(--border)] rounded-xl relative select-none h-11 px-3 gap-1 sm:flex-none sm:justify-start sm:gap-2">
-      <button
-        className="tap-target text-text-secondary hover:text-text-primary transition-colors text-sm sm:text-lg cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-        aria-label="이전 달"
-        onClick={() => move(-1)}
-      >
-        <MdChevronLeft aria-hidden className="text-2xl" />
-      </button>
-      <span className="min-w-[76px] whitespace-nowrap sm:min-w-[120px] text-center text-sm font-semibold text-text-secondary sm:text-base">
-        {fullMonthLabel(shown)}
-      </span>
-      <button
-        className="tap-target text-text-secondary hover:text-text-primary transition-colors text-sm sm:text-lg cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-        aria-label="다음 달"
-        disabled={shown >= currentMonthKey()}
-        onClick={() => move(1)}
-      >
-        <MdChevronRight aria-hidden className="text-2xl" />
-      </button>
     </div>
   );
 }

@@ -11,12 +11,14 @@ import type { TransactionWithCategory } from '@/types';
 import { CARD, CardTitle, DisclosureRow, EmptyState, ListAddButton, ListSkeleton, LoadError, PageSkeleton, QuietButton, StatRows, SummaryHero } from '@/components/common';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
-import { useApi } from '@/lib/client/api';
+import { refreshMountedApi, useApi } from '@/lib/client/api';
 import { useGroupTransactions } from '@/hooks/useGroupTransactions';
 import { useMutate } from '@/hooks/useMutate';
 import { DOT } from '@/lib/utils/dot';
+import PickButton from './PickButton';
 
 const GroupFormSheet = lazyClient(() => import('./GroupFormSheet'));
+const PickTransactionsSheet = lazyClient(() => import('./PickTransactionsSheet'));
 
 const MAX_GROUPS = 20;
 
@@ -65,7 +67,7 @@ const groupAmount = (group: GroupSummary) => (group.netAmount > 0 ? formatSigned
 const groupTone = (group: GroupSummary) => (group.netAmount > 0 ? 'text-accent-mint' : '');
 
 export default function GroupsTab({ onDataChange }: GroupsTabProps) {
-  usePreload([GroupFormSheet]);
+  usePreload([GroupFormSheet, PickTransactionsSheet]);
   const router = useRouter();
   const { openEditModal, openSavingsTransactionModal, openTransactionModalWith } = useModalStore();
   const [isDesktop, setIsDesktop] = useState(false);
@@ -82,6 +84,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
   const mutate = useMutate();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isPickOpen, setIsPickOpen] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -233,6 +236,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
                   >
                     <div className="mb-3 flex flex-wrap gap-2">
                       <QuietButton aria-label={`${group.name}에 내역 추가`} onClick={() => openTransactionModalWith({ groupId: group.id })}>내역 추가</QuietButton>
+                      <QuietButton onClick={() => setIsPickOpen(true)}>적은 내역 넣기</QuietButton>
                       <QuietButton aria-label="그룹 수정" onClick={() => setIsEditModalOpen(true)}>수정</QuietButton>
                       <QuietButton danger className="ml-auto" aria-label="그룹 삭제" onClick={() => setShowDeleteConfirm(true)}>삭제</QuietButton>
                     </div>
@@ -330,10 +334,13 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
                   <CardTitle
                     count={selectedGroup.transactionCount > 0 ? `${selectedGroup.transactionCount}건` : undefined}
                     action={
-                      <ListAddButton
-                        label={`${selectedGroup.name}에 내역 추가`}
-                        onClick={() => openTransactionModalWith({ groupId: selectedGroup.id })}
-                      />
+                      <span className="flex items-center gap-4">
+                        <PickButton onClick={() => setIsPickOpen(true)} />
+                        <ListAddButton
+                          label={`${selectedGroup.name}에 내역 추가`}
+                          onClick={() => openTransactionModalWith({ groupId: selectedGroup.id })}
+                        />
+                      </span>
                     }
                   >
                     내역
@@ -392,6 +399,10 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
         }}
         onCancel={() => setShowDeleteConfirm(false)}
       />
+
+      {isPickOpen && selectedGroup && (
+        <PickTransactionsSheet group={selectedGroup} onClose={() => setIsPickOpen(false)} onSaved={refreshMountedApi} />
+      )}
 
       {isEditModalOpen && selectedGroup && (
         <GroupFormSheet

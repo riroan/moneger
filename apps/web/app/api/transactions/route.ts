@@ -59,6 +59,7 @@ export const GET = authenticatedHandler('fetch transactions', async (request, { 
     savingsGoalId: searchParams.get('savingsGoalId') || undefined,
     recurringExpenseId: searchParams.get('recurringExpenseId') || undefined,
     groupId: searchParams.get('groupId') || undefined,
+    ungrouped: searchParams.get('ungrouped') === 'true',
     recurring: (searchParams.get('recurring') as 'all' | 'only' | 'none' | null) || undefined,
   };
   // 첫 페이지 요청에 withTotals=true면 필터 전체의 건수·합계를 같이 준다(전체 내역 화면 요약용)

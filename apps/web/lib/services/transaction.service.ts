@@ -52,6 +52,8 @@ interface GetTransactionsInput {
   savingsGoalId?: string;
   recurringExpenseId?: string;
   groupId?: string;
+  /** 아직 어느 그룹에도 넣지 않은 것만 */
+  ungrouped?: boolean;
   recurring?: 'all' | 'only' | 'none';
 }
 
@@ -280,6 +282,7 @@ function buildTransactionWhere(input: GetTransactionsInput): Prisma.TransactionW
     }];
   }
   if (input.groupId) where.groupId = input.groupId;
+  else if (input.ungrouped) where.groupId = null;
 
   // 저축 필터 (우선순위 순):
   // 1) 특정 목표 입금("더보기" 페이징) → 그 목표로 한정 + 입금은 EXPENSE

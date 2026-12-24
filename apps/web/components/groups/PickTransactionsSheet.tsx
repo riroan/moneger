@@ -1,0 +1,110 @@
+'use client';
+
+import { useState } from 'react';
+import { MdCheck } from 'react-icons/md';
+import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
+import { DotList, EmptyState, ListSkeleton, LoadError, MonthStepper, PRIMARY_BTN, RowText, SECONDARY_BTN, Sheet } from '@/components/common';
+import { useApi } from '@/lib/client/api';
+import { currentMonthKey } from '@/lib/client/asset-report-url';
+import { useMutate } from '@/hooks/useMutate';
+import { formatListDate } from '@/utils/formatters';
+import type { TransactionWithCategory } from '@/types';
+
+interface PickTransactionsSheetProps {
+  group: { id: string; name: string };
+  onClose: () => void;
+  onSaved: () => void;
+}
+
+/** 다녀온 뒤에 묶는 여행처럼, 이미 적은 내역을 골라 한 번에 그룹에 넣는다. 달을 옮겨도 고른 것은 남는다 */
+export default function PickTransactionsSheet({ group, onClose, onSaved }: PickTransactionsSheetProps) {
+  const [month, setMonth] = useState(currentMonthKey);
+  const [picked, setPicked] = useState<Map<string, number>>(new Map());
+  const [isSaving, setIsSaving] = useState(false);
+  const mutate = useMutate();
+  const [year, monthNumber] = month.split('-').map(Number);
+  const { data, isStale, error, refetch } = useApi<TransactionWithCategory[]>(
+    `/api/transactions?year=${year}&month=${monthNumber}&ungrouped=true&limit=1000`,
+    { keepPrevious: true }
+  );
+
+  const toggle = (tx: TransactionWithCategory) =>
+    setPicked((prev) => {
+      const next = new Map(prev);
+      if (!next.delete(tx.id)) next.set(tx.id, tx.type === 'EXPENSE' ? -tx.amount : tx.amount);
+      return next;
+    });
+  const total = [...picked.values()].reduce((sum, amount) => sum + amount, 0);
+
+  const save = async () => {
+    setIsSaving(true);
+    const saved = await mutate(
+      `/api/groups/${group.id}/transactions`, 'POST', { transactionIds: [...picked.keys()] },
+      '그룹에 넣지 못했습니다', `내역 ${picked.size}건을 그룹에 넣었습니다`
+    );
+    setIsSaving(false);
+    if (!saved) return; // 실패하면 고른 것을 남겨 둔다
+    onSaved();
+    onClose();
+  };
+
+  return (
+    <Sheet
+      title="적은 내역 넣기"
+      sub={<span className="[overflow-wrap:anywhere]">&apos;{group.name}&apos;에 넣을 내역을 골라주세요</span>}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" onClick={onClose} disabled={isSaving} className={SECONDARY_BTN}>
+            취소
+          </button>
+          <button type="button" onClick={save} disabled={isSaving || picked.size === 0} className={PRIMARY_BTN}>
+            {isSaving ? '넣는 중…' : picked.size > 0 ? `${picked.size}건 넣기` : '넣기'}
+          </button>
+        </>
+      }
+    >
+      <div className="flex">
+        <MonthStepper month={month} onChange={setMonth} />
+      </div>
+      <p className="mt-3 text-sm text-text-muted" aria-live="polite">
+        {picked.size > 0 ? `${picked.size}건 골랐습니다${total !== 0 ? `, ${formatCurrency(Math.abs(total))}` : ''}` : '다른 그룹에 없는 내역만 나옵니다'}
+      </p>
+
+      {!data ? (
+        error ? <LoadError message={error} onRetry={refetch} /> : <ListSkeleton rows={5} />
+      ) : data.length === 0 ? (
+        <EmptyState>이 달에는 넣을 내역이 없습니다</EmptyState>
+      ) : (
+        <ul className={`mt-1 divide-y divide-[var(--border)] ${isStale ? 'opacity-50' : ''}`} aria-busy={isStale}>
+          {data.map((tx) => {
+            const category = tx.category?.name || '미분류';
+            const name = tx.description || category;
+            const isPicked = picked.has(tx.id);
+            return (
+              <li key={tx.id}>
+                <label className="flex cursor-pointer items-center gap-3 py-3">
+                  <input type="checkbox" checked={isPicked} onChange={() => toggle(tx)} className="peer sr-only" />
+                  <span
+                    aria-hidden
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-base peer-focus-visible:ring-2 peer-focus-visible:ring-accent-blue/70 ${
+                      isPicked ? 'border-accent-blue bg-accent-blue text-bg-card' : 'border-text-muted text-transparent'
+                    }`}
+                  >
+                    <MdCheck />
+                  </span>
+                  <RowText
+                    title={name}
+                    value={formatSignedCurrency(tx.type === 'EXPENSE' ? -tx.amount : tx.amount)}
+                    valueTone={tx.type === 'EXPENSE' ? '' : 'text-accent-mint'}
+                    meta={<DotList items={[category !== name && category, formatListDate(tx.date)]} />}
+                  />
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Sheet>
+  );
+}

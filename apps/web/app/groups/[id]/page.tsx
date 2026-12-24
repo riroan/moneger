@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuthStore, useModalStore } from '@/stores';
 import { CARD, CardTitle, EmptyState, ListAddButton, ListSkeleton, LoadError, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
-import { useApi } from '@/lib/client/api';
+import { refreshMountedApi, useApi } from '@/lib/client/api';
+import PickButton from '@/components/groups/PickButton';
 import { useGroupTransactions } from '@/hooks/useGroupTransactions';
 import { useMutate } from '@/hooks/useMutate';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
@@ -17,6 +18,7 @@ import { lazyClient, usePreload } from '@/lib/client/lazy-client';
 import type { TransactionWithCategory } from '@/types';
 
 const GroupFormSheet = lazyClient(() => import('@/components/groups/GroupFormSheet'));
+const PickTransactionsSheet = lazyClient(() => import('@/components/groups/PickTransactionsSheet'));
 
 interface GroupDetail {
   id: string;
@@ -31,7 +33,7 @@ interface GroupDetail {
 }
 
 export default function GroupDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  usePreload([GroupFormSheet]);
+  usePreload([GroupFormSheet, PickTransactionsSheet]);
   const { id } = use(params);
   const router = useRouter();
   const userId = useAuthStore((state) => state.userId);
@@ -41,6 +43,7 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
   const { transactions, isLoading: isLoadingTransactions, isLoadingMore, refetch: refetchTransactions, loadMore } =
     useGroupTransactions(userId ? id : null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isPickOpen, setIsPickOpen] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -123,7 +126,12 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
           <CardTitle
             className="mb-1"
             count={group.transactionCount > 0 ? group.transactionCount : undefined}
-            action={group.transactionCount > 0 && <ListAddButton label="이 그룹에 내역 추가" onClick={addHere} />}
+            action={
+              <span className="flex items-center gap-4">
+                <PickButton onClick={() => setIsPickOpen(true)} />
+                {group.transactionCount > 0 && <ListAddButton label="이 그룹에 내역 추가" onClick={addHere} />}
+              </span>
+            }
           >
             내역
           </CardTitle>
@@ -171,6 +179,8 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
         }}
         onCancel={() => setShowDeleteConfirm(false)}
       />
+
+      {isPickOpen && <PickTransactionsSheet group={group} onClose={() => setIsPickOpen(false)} onSaved={refreshMountedApi} />}
 
       {/* 수정 모달 */}
       {isEditModalOpen && group && (

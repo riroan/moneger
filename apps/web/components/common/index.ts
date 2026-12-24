@@ -24,6 +24,7 @@ export { default as YearMonthSelect } from './YearMonthSelect';
 export { default as IconPicker } from './IconPicker';
 export { default as ColorSwatches } from './ColorSwatches';
 export { default as SwitchRow } from './SwitchRow';
+export { default as MonthStepper } from './MonthStepper';
 export { default as MonthPanel } from './MonthPanel';
 export { default as FieldError } from './FieldError';
 export { default as RowText } from './RowText';
