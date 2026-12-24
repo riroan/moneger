@@ -16,8 +16,8 @@ export default function AnalyticsTab() {
 
   return (
     <div className="animate-[fadeIn_0.2s_ease-out]">
-      <PageBar title="소비 분석">
-        <Segmented label="기간" options={PERIODS} value={months} onChange={setMonths} className="flex-1 sm:max-w-xs" />
+      <PageBar title="분석">
+        <Segmented label="기간" options={PERIODS} value={months} onChange={setMonths} className="flex-1 lg:max-w-xs" />
         {/* 글자가 큰 좁은 화면에서는 기간 버튼이 눌리지 않게 줄인다 */}
         <PageLink href="/analytics/year" label="연말 결산" short="결산" />
       </PageBar>

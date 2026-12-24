@@ -6,7 +6,7 @@ import { useTransactionStore } from '@/stores';
 const bounds = (data: unknown) =>
   (global.fetch as jest.Mock).mockResolvedValue({ ok: true, json: () => Promise.resolve({ success: true, data }) });
 
-describe('TransactionsMonth (전체 내역의 달 고르기)', () => {
+describe('TransactionsMonth (내역의 달 고르기)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     clearApiCache();

@@ -11,7 +11,7 @@ const STEP_BTN =
   'inline-flex h-11 w-11 items-center justify-center text-2xl text-text-secondary transition-colors hover:text-text-primary cursor-pointer disabled:cursor-not-allowed disabled:opacity-30';
 
 /**
- * 전체 내역의 달 고르기. 홈의 달 옮기기와 같은 자리에 두어 필터 시트를 열지 않고 달을 옮긴다.
+ * 내역의 달 고르기. 홈의 달 옮기기와 같은 자리에 두어 필터 시트를 열지 않고 달을 옮긴다.
  * 기간을 고르지 않았으면 '전체 기간', 여러 달이면 '기간 지정'(자세한 기간은 조건 칩에).
  */
 export default function TransactionsMonth() {
@@ -73,7 +73,10 @@ export default function TransactionsMonth() {
       >
         {single ? (
           single.getFullYear() === now.getFullYear() ? (
-            `${single.getMonth() + 1}월`
+            <>
+              <span className="sm:hidden">{`${single.getMonth() + 1}월`}</span>
+              <span className="hidden sm:inline">{`${single.getFullYear()}년 ${single.getMonth() + 1}월`}</span>
+            </>
           ) : (
             <>
               <span className="sm:hidden">{`${single.getFullYear()}.${single.getMonth() + 1}`}</span>

@@ -3,7 +3,7 @@ import ProfileMenu from '../ProfileMenu';
 
 const push = jest.fn();
 
-jest.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push }), usePathname: () => '/loans' }));
 jest.mock('@/contexts/ThemeContext', () => ({
   useTheme: () => ({ theme: 'dark', toggleTheme: jest.fn() }),
 }));
@@ -24,7 +24,7 @@ describe('ProfileMenu', () => {
     render(<ProfileMenu userName="관리자" userEmail="a@b.c" plan="PRO" features={[...ALL]} onLogout={jest.fn()} />);
     open();
 
-    for (const label of ['자산 현황', '월 비교', '소비 분석', '연말 결산', '대출', '위시리스트', '설정', '로그아웃']) {
+    for (const label of ['자산', '월 비교', '분석', '연말 결산', '대출', '위시리스트', '설정', '로그아웃']) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
     expect(screen.getByTestId('plan-badge')).toHaveTextContent('PRO');
@@ -34,7 +34,7 @@ describe('ProfileMenu', () => {
     render(<ProfileMenu userName="관리자" userEmail="a@b.c" features={[]} onLogout={jest.fn()} />);
     open();
 
-    expect(screen.queryByText('자산 현황')).not.toBeInTheDocument();
+    expect(screen.queryByText('자산')).not.toBeInTheDocument();
     expect(screen.queryByText('대출')).not.toBeInTheDocument();
     expect(screen.queryByTestId('plan-badge')).not.toBeInTheDocument();
     expect(screen.getByText('설정')).toBeInTheDocument();
@@ -62,5 +62,12 @@ describe('ProfileMenu', () => {
   it('이름이 없으면 이메일 첫 글자를 아바타로 쓴다', () => {
     render(<ProfileMenu userName={null} userEmail="zed@b.c" features={[]} onLogout={jest.fn()} />);
     expect(screen.getByRole('button', { name: '프로필 메뉴' })).toHaveTextContent('z');
+  });
+
+  it('지금 보는 화면을 표시한다', () => {
+    render(<ProfileMenu userName="관리자" userEmail="a@b.c" plan="PRO" features={[...ALL]} onLogout={jest.fn()} />);
+    open();
+    expect(screen.getByRole('button', { name: '대출' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: '계좌' })).not.toHaveAttribute('aria-current');
   });
 });

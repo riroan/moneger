@@ -277,7 +277,7 @@ export default function AssetComparePage({ userId }: { userId: string }) {
   };
 
   const picker = from && to && (
-    <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-1 min-[360px]:gap-2 sm:ml-auto sm:w-auto">
+    <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-1 min-[360px]:gap-2 lg:ml-auto lg:w-auto">
       <MonthDropdown
         label="비교 시작 월"
         value={from}
@@ -311,7 +311,7 @@ export default function AssetComparePage({ userId }: { userId: string }) {
     return (
       <div className="animate-[fadeIn_0.2s_ease-out]">
         <PageBar title="월 비교">
-          <Skeleton className="h-11 w-full rounded-xl sm:w-72" />
+          <Skeleton className="h-11 w-full rounded-xl lg:w-72" />
         </PageBar>
         <PageSkeleton />
       </div>

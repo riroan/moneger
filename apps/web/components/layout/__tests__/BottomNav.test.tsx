@@ -47,7 +47,7 @@ describe('BottomNav', () => {
     render(<BottomNav {...props} features={['ASSETS', 'RECURRING']} />);
     fireEvent.click(screen.getByRole('button', { name: '전체' }));
     const sheet = screen.getByRole('dialog', { name: '전체 메뉴' });
-    for (const label of ['전체 내역', '고정비', '자산 현황', '계좌', '대출', '월 비교', '설정']) {
+    for (const label of ['내역', '고정비', '자산', '계좌', '대출', '월 비교', '설정']) {
       expect(within(sheet).getAllByText(label).length).toBeGreaterThan(0);
     }
     expect(within(sheet).queryByText('위시리스트')).not.toBeInTheDocument();

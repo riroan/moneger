@@ -560,7 +560,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
   if (!data) {
     return (
       <>
-        <PageBar title="자산 현황">{isLoading && <Skeleton className="h-11 w-full rounded-xl sm:w-72" />}</PageBar>
+        <PageBar title="자산">{isLoading && <Skeleton className="h-11 w-full rounded-xl lg:w-72" />}</PageBar>
         {isLoading ? <PageSkeleton heroRows={0} /> : <LoadError message={error ?? '자산을 불러오지 못했습니다'} onRetry={fetchReport} />}
       </>
     );
@@ -614,7 +614,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           {
             key: 'investment',
             label: '투자 변동',
-            description: '증권 자산 평가금액 변화',
+            description: '증권 평가금액 변화',
             value: investmentChange,
           },
           ...(accountAdjustment !== 0
@@ -826,7 +826,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
   return (
     // 달을 바꾸는 동안 앞 달 숫자를 새 달 것으로 읽지 않게 흐리게 둔다
     <div className={`animate-[fadeIn_0.2s_ease-out] ${isStale ? '[&>*:not(:first-child)]:opacity-50' : ''}`} aria-busy={isStale}>
-      <PageBar title="자산 현황">
+      <PageBar title="자산">
         <PageLink href="/assets/year" label="연간 자산" />
         <MonthStepper month={month} onChange={setMonth} />
       </PageBar>

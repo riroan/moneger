@@ -5,7 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { MdAdd, MdArrowBackIosNew, MdChevronLeft } from 'react-icons/md';
 import type { Plan } from '@prisma/client';
-import { PAGE_TITLE, PlanBadge } from '@/components/common';
+import { PAGE_TITLE } from '@/components/common';
 import MonthNav from './MonthNav';
 import ProfileMenu from './ProfileMenu';
 import TransactionsMonth from './TransactionsMonth';
@@ -128,10 +128,10 @@ export default function Header({
             key={item.href}
             href={item.href}
             aria-current={item.active ? 'page' : undefined}
-            className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-[12px] px-3.5 text-sm font-medium transition-colors ${
+            className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-[12px] px-3.5 text-sm transition-colors ${
               item.active
-                ? 'bg-bg-card text-text-primary'
-                : 'text-text-secondary hover:bg-bg-card hover:text-text-primary'
+                ? 'bg-bg-card font-semibold text-accent-blue'
+                : 'font-medium text-text-secondary hover:bg-bg-card hover:text-text-primary'
             }`}
           >
             {item.label}
@@ -141,8 +141,6 @@ export default function Header({
 
       {/* 글자를 크게 키우면 월 이동 상자가 화면을 넘겼다 — 좁으면 화살표 칸부터 줄어든다 */}
       <div className={`flex items-center gap-2 sm:gap-4 lg:gap-3 ${showDatePicker ? 'max-sm:min-w-0' : ''}`}>
-        {plan && <span className="hidden sm:block lg:hidden xl:block"><PlanBadge plan={plan} /></span>}
-
         {/* 넓은 화면의 달 고르기는 아래 제목 줄에 있다 */}
         {monthControl && <div className="max-sm:min-w-0 lg:hidden">{monthControl}</div>}
 

@@ -390,7 +390,7 @@ export default function SettingsPage() {
 
         <main>
           <PageBar title="설정">
-            <Segmented label="설정 종류" options={SETTINGS_TABS} value={activeTab} onChange={setActiveTab} className="flex-1 sm:max-w-md" />
+            <Segmented label="설정 종류" options={SETTINGS_TABS} value={activeTab} onChange={setActiveTab} className="flex-1 lg:max-w-md" />
           </PageBar>
 
           {/* Content */}

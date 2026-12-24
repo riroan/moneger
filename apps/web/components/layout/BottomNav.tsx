@@ -51,7 +51,7 @@ export default function BottomNav({ features, plan, userName, userEmail, onAdd, 
         const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
         window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
       }}
-      className={`${TAB} ${tab.active ? 'text-accent-mint' : 'text-text-muted'}`}
+      className={`${TAB} ${tab.active ? 'text-accent-blue' : 'text-text-muted'}`}
     >
       <tab.icon className="text-2xl" aria-hidden />
       {tab.label}
@@ -83,7 +83,7 @@ export default function BottomNav({ features, plan, userName, userEmail, onAdd, 
             onClick={() => setIsMenuOpen(true)}
             aria-haspopup="dialog"
             aria-expanded={isMenuOpen}
-            className={`${TAB} ${isElsewhere ? 'text-accent-mint' : 'text-text-muted'}`}
+            className={`${TAB} ${isElsewhere ? 'text-accent-blue' : 'text-text-muted'}`}
           >
             <MdMenu className="text-2xl" aria-hidden />
             전체

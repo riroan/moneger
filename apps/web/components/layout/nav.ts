@@ -30,7 +30,7 @@ export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
   {
     title: '쓰고 모으기',
     items: [
-      { href: '/transactions', label: '전체 내역', icon: MdReceiptLong },
+      { href: '/transactions', label: '내역', icon: MdReceiptLong },
       { href: '/recurring', label: '고정비', icon: MdEventRepeat, feature: 'RECURRING' },
       { href: '/savings', label: '저축', icon: MdSavings, feature: 'SAVINGS' },
       { href: '/groups', label: '그룹', icon: MdFolder, feature: 'GROUPS' },
@@ -38,9 +38,9 @@ export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
     ],
   },
   {
-    title: '자산',
+    title: '자산과 빚',
     items: [
-      { href: '/assets', label: '자산 현황', icon: MdAccountBalanceWallet, feature: 'ASSETS' },
+      { href: '/assets', label: '자산', icon: MdAccountBalanceWallet, feature: 'ASSETS' },
       { href: '/accounts', label: '계좌', icon: MdCreditCard, feature: 'ASSETS' },
       { href: '/investments', label: '증권', icon: MdShowChart, feature: 'BROKERAGE' },
       { href: '/loans', label: '대출', icon: MdOutlineAccountBalance, feature: 'ASSETS' },
@@ -49,14 +49,14 @@ export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
   {
     title: '돌아보기',
     items: [
-      { href: '/analytics', label: '소비 분석', icon: MdBarChart, feature: 'ANALYTICS' },
+      { href: '/analytics', label: '분석', icon: MdBarChart, feature: 'ANALYTICS' },
       { href: '/analytics/year', label: '연말 결산', icon: MdEmojiEvents, feature: 'ANALYTICS' },
       { href: '/assets/compare', label: '월 비교', icon: MdCompareArrows, feature: 'ASSETS' },
     ],
   },
 ];
 
-/** 데스크톱 머리글에 늘 보이는 화면. 나머지는 프로필 메뉴에 있다 */
+/** 이름은 화면마다 하나 — 탭·위 메뉴·전체 메뉴·제목이 같은 말을 쓴다. 데스크톱 머리글에 늘 보이는 화면. 나머지는 프로필 메뉴에 있다 */
 const DESKTOP_NAV: (Pick<NavItem, 'href' | 'label' | 'feature'> & { also?: string[] })[] = [
   { href: '/', label: '홈' },
   { href: '/transactions', label: '내역' },
@@ -93,8 +93,8 @@ export function visibleSections(features: Feature[] = []) {
 
 const PAGE_TITLES: Record<string, string> = {
   '/': '홈',
-  '/transactions': '전체 내역',
-  '/analytics': '소비 분석',
+  '/transactions': '내역',
+  '/analytics': '분석',
   '/analytics/year': '연말 결산',
   '/groups': '그룹',
   '/accounts': '계좌',
@@ -102,10 +102,10 @@ const PAGE_TITLES: Record<string, string> = {
   '/recurring': '고정비',
   '/savings': '저축',
   '/wishlist': '위시리스트',
-  '/assets': '자산 현황',
+  '/assets': '자산',
   '/assets/year': '연간 자산',
   '/assets/compare': '월 비교',
-  '/investments': '증권 자산',
+  '/investments': '증권',
   '/settings': '설정',
 };
 

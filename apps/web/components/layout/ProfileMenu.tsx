@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEscapeKey, useOutsideClick } from '@/hooks';
 import { MdSettings, MdLogout } from 'react-icons/md';
 import type { Plan } from '@prisma/client';
@@ -24,6 +24,7 @@ interface ProfileMenuProps {
  */
 export default function ProfileMenu({ userName, userEmail, plan, features, onLogout }: ProfileMenuProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const closeProfileMenu = useCallback(() => setIsProfileMenuOpen(false), []);
   useEscapeKey(isProfileMenuOpen, closeProfileMenu);
@@ -70,7 +71,10 @@ export default function ProfileMenu({ userName, userEmail, plan, features, onLog
                 {section.items.map((item) => (
                   <button
                     key={item.href}
-                    className="w-full text-left text-text-primary hover:bg-bg-card-hover transition-colors cursor-pointer py-2 px-3.5 text-sm"
+                    aria-current={pathname === item.href ? 'page' : undefined}
+                    className={`w-full cursor-pointer px-3.5 py-2 text-left text-sm transition-colors ${
+                      pathname === item.href ? 'bg-accent-blue/15 font-semibold text-accent-blue' : 'text-text-primary hover:bg-bg-card-hover'
+                    }`}
                     onClick={() => {
                       setIsProfileMenuOpen(false);
                       router.push(item.href);

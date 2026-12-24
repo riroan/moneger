@@ -113,13 +113,14 @@ function formatShortDate(iso: string): string {
 function highlights(data: YearReviewResult['highlights']): DetailRow[] {
   const { peakExpenseMonth: peak, lowestExpenseMonth: lowest, largestExpense: largest } = data;
   return [
-    { key: 'peak', label: '가장 많이 쓴 달', value: peak ? `${peak.month}월` : '-', sub: peak && formatCurrency(peak.amount) },
-    { key: 'lowest', label: '가장 아낀 달', value: lowest ? `${lowest.month}월` : '-', sub: lowest && formatCurrency(lowest.amount) },
-    {
+    // 모르는 값을 '-'로 늘어놓지 않는다
+    peak && { key: 'peak', label: '가장 많이 쓴 달', value: `${peak.month}월`, sub: formatCurrency(peak.amount) },
+    lowest && { key: 'lowest', label: '가장 아낀 달', value: `${lowest.month}월`, sub: formatCurrency(lowest.amount) },
+    largest && {
       key: 'largest',
       label: '가장 큰 지출',
-      value: largest ? formatCurrency(largest.amount) : '-',
-      sub: largest && `${formatShortDate(largest.date)}${DOT}${largest.description || largest.categoryName || '내역 없음'}`,
+      value: formatCurrency(largest.amount),
+      sub: `${formatShortDate(largest.date)}${DOT}${largest.description || largest.categoryName || '내역 없음'}`,
     },
     {
       key: 'daily',
@@ -127,7 +128,7 @@ function highlights(data: YearReviewResult['highlights']): DetailRow[] {
       value: formatCurrency(data.avgDailyExpense),
       sub: `${data.activeDays}일 기록${DOT}${data.transactionCount.toLocaleString('ko-KR')}건`,
     },
-  ];
+  ].filter((row): row is NonNullable<typeof row> => row !== null);
 }
 
 export default function YearReviewPage({ userId }: { userId: string }) {
@@ -156,7 +157,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
   return (
     <div className="animate-[fadeIn_0.2s_ease-out]">
       <PageBar title="연말 결산">
-        <PageLink href="/analytics" label="소비 분석" />
+        <PageLink href="/analytics" label="분석" />
         <Stepper label={`${year}년`} unit="해" onPrevious={() => setYear(year - 1)} onNext={() => setYear(year + 1)} isLast={year >= thisYear} />
       </PageBar>
 
@@ -241,25 +242,27 @@ export default function YearReviewPage({ userId }: { userId: string }) {
               </>
             }
           >
-            {/* ③ 월별 흐름 */}
-            <section className={CARD}>
-              <CardTitle className="">월별 흐름</CardTitle>
-              <div className="mt-4 h-[200px] min-w-0 sm:h-[260px]">
-                <YearFlowChart data={chartData} />
-              </div>
-              <div className="mt-3 flex items-center justify-center gap-4 text-xs text-text-muted">
-                {[
-                  ['수입', COLOR_INCOME],
-                  ['지출', COLOR_EXPENSE],
-                  ['저축', COLOR_SAVINGS],
-                ].map(([label, color]) => (
-                  <span key={label} className="flex items-center gap-1">
-                    <span className="inline-block h-0.5 w-4 rounded-full" style={{ backgroundColor: color }} />
-                    {label}
-                  </span>
-                ))}
-              </div>
-            </section>
+            {/* ③ 월별 흐름 — 한 달뿐이면 점 세 개만 찍힌다 */}
+            {startMonth < endMonth && (
+              <section className={CARD}>
+                <CardTitle className="">월별 흐름</CardTitle>
+                <div className="mt-4 h-[200px] min-w-0 sm:h-[260px]">
+                  <YearFlowChart data={chartData} />
+                </div>
+                <div className="mt-3 flex items-center justify-center gap-4 text-xs text-text-muted">
+                  {[
+                    ['수입', COLOR_INCOME],
+                    ['지출', COLOR_EXPENSE],
+                    ['저축', COLOR_SAVINGS],
+                  ].map(([label, color]) => (
+                    <span key={label} className="flex items-center gap-1">
+                      <span className="inline-block h-0.5 w-4 rounded-full" style={{ backgroundColor: color }} />
+                      {label}
+                    </span>
+                  ))}
+                </div>
+              </section>
+            )}
 
             {/* ④ 지출 카테고리 */}
             <section className={CARD}>

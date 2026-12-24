@@ -17,7 +17,7 @@ interface StepperProps {
 /** 앞뒤로 넘기기(달·해). 좁은 화면에서는 남는 폭을 다 쓴다 */
 export default function Stepper({ label, unit, onPrevious, onNext, isFirst = false, isLast = false }: StepperProps) {
   return (
-    <div className="flex min-w-0 flex-1 select-none items-center justify-between rounded-xl border border-[var(--border)] bg-bg-card sm:flex-none">
+    <div className="flex min-w-0 flex-1 select-none items-center justify-between rounded-xl border border-[var(--border)] bg-bg-card lg:flex-none">
       <button type="button" className={STEP_BTN} aria-label={`이전 ${unit}`} disabled={isFirst} onClick={onPrevious}>
         <MdChevronLeft aria-hidden />
       </button>

@@ -271,7 +271,7 @@ export default function AccountsTab() {
     <div className="animate-[fadeIn_0.2s_ease-out]">
       <PageColumns
         summary={accounts.length > 0 && (
-          <SummaryHero label="계좌 잔액 합계" value={formatCurrency(total)} sub={`계좌 ${accounts.length}개${DOT}자산 현황에 포함됩니다`}>
+          <SummaryHero label="계좌 잔액 합계" value={formatCurrency(total)} sub={`계좌 ${accounts.length}개${DOT}자산에 포함됩니다`}>
             {/* 생활 계좌는 아래 목록 첫 줄에 있다. 여기엔 할 일이 있을 때만(등록·맞추기) */}
             {living && (livingStale || (cash && cash.cashMonthEnd !== living.balance)) && (
               <div className="mt-3 border-t border-[var(--border)] pt-3">
@@ -343,7 +343,7 @@ export default function AccountsTab() {
               action={{ label: '월급 통장 등록', onClick: () => setSheet({ type: 'form', account: null, presetLiving: true }) }}
               secondary={{ label: '예금·적금·파킹통장 등록', onClick: () => setSheet({ type: 'form', account: null }) }}
             >
-              월급 받고 카드값이 빠지는 통장은 Moneger 잔액을 실제 잔액에 맞춰주고, 모아 두는 계좌는 자산 현황에 들어갑니다
+              월급 받고 카드값이 빠지는 통장은 Moneger 잔액을 실제 잔액에 맞춰주고, 모아 두는 계좌는 자산에 들어갑니다
             </EmptyState>
           ) : (
             <ul className="flat-list">

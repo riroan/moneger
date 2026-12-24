@@ -25,7 +25,7 @@ const analytics = (expenses: number[]): AnalyticsResult => ({
 });
 const show = (expenses: number[]) => render(<AnalyticsChart data={analytics(expenses)} months={expenses.length} userId="u1" />);
 
-describe('소비 분석 그래프', () => {
+describe('분석 그래프', () => {
   beforeEach(() => jest.clearAllMocks());
 
   it('기록을 시작한 달부터 그리고, 중간의 빈 달은 남긴다', () => {

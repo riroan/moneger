@@ -30,10 +30,10 @@ export const FEATURE_LABELS: Record<Feature, string> = {
   RECURRING: '고정비',
   SAVINGS: '저축',
   GROUPS: '그룹',
-  ASSETS: '자산 현황',
-  ANALYTICS: '소비 분석',
+  ASSETS: '자산',
+  ANALYTICS: '분석',
   WISHLIST: '위시리스트',
-  BROKERAGE: '증권 자산',
+  BROKERAGE: '증권',
 };
 
 // 기능을 처음 사용할 수 있는 요금제(업그레이드 안내용).

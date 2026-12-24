@@ -144,8 +144,8 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
           </div>
           )}
 
-          {/* ③ 카테고리별 월간 지출 추이 */}
-          {categoryTrends.categories.length > 0 && (
+          {/* ③ 카테고리별 월간 지출 추이 — 한 달뿐이면 점만 찍힌다 */}
+          {categoryTrends.categories.length > 0 && recorded.length > 1 && (
             <div className={CARD}>
               <CardTitle
                 className="mb-4"

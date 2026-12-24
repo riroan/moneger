@@ -73,7 +73,7 @@ export default function MenuSheet({ features, plan, userName, userEmail, onClose
                       aria-current={active ? 'page' : undefined}
                       className={`flex min-h-11 items-center gap-3 rounded-[12px] px-2 text-base font-medium transition-colors ${
                         active
-                          ? 'bg-accent-mint/15 text-accent-mint'
+                          ? 'bg-accent-blue/15 text-accent-blue'
                           : 'text-text-primary active:bg-bg-card-hover'
                       }`}
                     >

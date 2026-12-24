@@ -108,7 +108,7 @@ export default function AssetYearPage({ userId }: { userId: string }) {
   return (
     <div className="animate-[fadeIn_0.2s_ease-out]">
       <PageBar title="연간 자산">
-        <PageLink href="/assets" label="자산 현황" />
+        <PageLink href="/assets" label="자산" />
         <Stepper label={`${year}년`} unit="해" onPrevious={() => setYear(year - 1)} onNext={() => setYear(year + 1)} isLast={year >= thisYear} />
       </PageBar>
 
