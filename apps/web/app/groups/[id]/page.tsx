@@ -1,33 +1,22 @@
 'use client';
 
 import { useState, use } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuthStore, useModalStore } from '@/stores';
-import { ListSkeleton, LoadError, PageSkeleton, StatRows } from '@/components/common';
+import { CardTitle, ListSkeleton, LoadError, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
 import { useApi } from '@/lib/client/api';
 import { useGroupTransactions } from '@/hooks/useGroupTransactions';
 import { useMutate } from '@/hooks/useMutate';
-import { formatSignedCurrency } from '@moneger/shared';
+import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import MainLayout from '@/components/layout/MainLayout';
 import TransactionItem from '@/components/transactions/TransactionItem';
-import { formatNumber } from '@/utils/formatters';
-import { MdArrowBack, MdEdit, MdDelete, MdFolder, MdFlight, MdHome, MdCelebration, MdWork, MdSchool, MdShoppingBag, MdFavorite } from 'react-icons/md';
+import { MdChevronLeft } from 'react-icons/md';
 import { lazyClient, usePreload } from '@/lib/client/lazy-client';
 import type { TransactionWithCategory } from '@/types';
 
 const GroupFormSheet = lazyClient(() => import('@/components/groups/GroupFormSheet'));
-
-const GROUP_ICON_MAP: Record<string, React.ComponentType<{ className?: string; style?: React.CSSProperties }>> = {
-  folder: MdFolder,
-  travel: MdFlight,
-  home: MdHome,
-  celebration: MdCelebration,
-  work: MdWork,
-  school: MdSchool,
-  shopping: MdShoppingBag,
-  health: MdFavorite,
-};
 
 interface GroupDetail {
   id: string;
@@ -91,67 +80,48 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
     );
   }
 
-  const IconComponent = GROUP_ICON_MAP[group.icon || 'folder'] || MdFolder;
-
   return (
     <MainLayout requiredFeature="GROUPS">
       <div className="animate-[fadeIn_0.2s_ease-out]">
-        {/* 헤더 */}
-        <div className="flex items-center gap-3 mb-4">
-          <button aria-label="그룹 목록으로"
-            onClick={() => router.push('/groups')}
-            className="tap-target hidden sm:flex w-9 h-9 rounded-xl bg-bg-card border border-[var(--border)] items-center justify-center cursor-pointer hover:bg-bg-card-hover transition-colors"
-          >
-            <MdArrowBack className="text-lg text-text-secondary" />
-          </button>
+        {/* 좁은 화면은 머리글에 '그룹'과 뒤로 가기가 이미 있어 이름을 요약 카드가 맡는다 */}
+        <h1 className="mb-4 hidden items-center gap-1 text-2xl font-bold tracking-tight text-text-primary lg:flex">
+          <Link href="/groups" aria-label="그룹 목록으로" className="tap-target -ml-2 rounded-lg p-1 text-text-secondary transition-colors hover:text-text-primary">
+            <MdChevronLeft aria-hidden />
+          </Link>
+          {group.name}
+        </h1>
 
-          <div
-            className="w-10 h-10 rounded-xl flex items-center justify-center"
-            style={{ backgroundColor: group.color ? `${group.color}20` : 'rgba(99, 102, 241, 0.15)' }}
-          >
-            <IconComponent className="text-xl" style={{ color: group.color || '#6366F1' }} />
+        <SummaryHero
+          label={
+            <>
+              <span className="font-medium text-text-primary [overflow-wrap:anywhere] lg:hidden">{group.name}</span>
+              <span className="max-lg:hidden">쓴 돈</span>
+            </>
+          }
+          value={formatCurrency(group.totalExpense)}
+          sub={
+            <span className="[overflow-wrap:anywhere]">
+              거래 {group.transactionCount}건{group.description ? ` · ${group.description}` : ''}
+            </span>
+          }
+          stats={
+            group.totalIncome > 0
+              ? [
+                  { label: '들어온 돈', value: formatCurrency(group.totalIncome), tone: 'text-accent-mint' },
+                  { label: '합계', value: formatSignedCurrency(group.netAmount) },
+                ]
+              : []
+          }
+        >
+          <div className="mt-3 flex gap-2">
+            <QuietButton aria-label="그룹 수정" onClick={() => setIsEditModalOpen(true)}>수정</QuietButton>
+            <QuietButton danger aria-label="그룹 삭제" onClick={() => setShowDeleteConfirm(true)}>삭제</QuietButton>
           </div>
-
-          <div className="flex-1 min-w-0">
-            <h1 className="text-lg font-bold text-text-primary break-words">{group.name}</h1>
-            {group.description && (
-              <p className="text-xs text-text-muted [overflow-wrap:anywhere]">{group.description}</p>
-            )}
-          </div>
-
-          <div className="flex gap-2">
-            <button aria-label="그룹 수정"
-              onClick={() => setIsEditModalOpen(true)}
-              className="tap-target w-9 h-9 rounded-xl bg-bg-card border border-[var(--border)] flex items-center justify-center cursor-pointer hover:bg-bg-card-hover transition-colors"
-            >
-              <MdEdit className="text-lg text-text-secondary" />
-            </button>
-            <button aria-label="그룹 삭제"
-              onClick={() => setShowDeleteConfirm(true)}
-              className="tap-target w-9 h-9 rounded-xl bg-bg-card border border-[var(--border)] flex items-center justify-center cursor-pointer hover:bg-accent-coral/20 transition-colors"
-            >
-              <MdDelete className="text-lg text-text-secondary" />
-            </button>
-          </div>
-        </div>
-
-        <div className="mb-4 rounded-[16px] border border-[var(--border)] bg-bg-card px-4 py-1.5 sm:rounded-[20px] sm:py-4">
-          <StatRows
-            items={[
-              ...(group.totalIncome > 0
-                ? [{ label: '수입', value: `₩${formatNumber(group.totalIncome)}`, tone: 'text-accent-mint' }]
-                : []),
-              { label: '지출', value: `₩${formatNumber(group.totalExpense)}`, tone: 'text-accent-coral' },
-              ...(group.totalIncome > 0 ? [{ label: '합계', value: formatSignedCurrency(group.netAmount) }] : []),
-            ]}
-          />
-        </div>
+        </SummaryHero>
 
         {/* 거래 내역 */}
         <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
-          <h2 className="text-base sm:text-lg font-semibold mb-4">
-            거래 내역 <span className="text-text-muted font-normal text-sm">({group.transactionCount}건)</span>
-          </h2>
+          <CardTitle className="mb-1" count={group.transactionCount}>거래 내역</CardTitle>
 
           {isLoadingTransactions ? (
             <ListSkeleton rows={5} />

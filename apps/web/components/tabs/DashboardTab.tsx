@@ -194,26 +194,22 @@ export default function DashboardTab({
         <div
           className={`bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-[fadeIn_0.2s_ease-out] order-3 p-4 lg:order-2 ${isBrandNew ? 'max-lg:hidden' : ''}`}
         >
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-semibold sm:text-lg">{chartViewMode === 'category' ? '카테고리별 지출' : '일별 내역'}</h2>
-            <button
-              onClick={() => setChartViewMode(chartViewMode === 'category' ? 'calendar' : 'category')}
-              aria-label={chartViewMode === 'category' ? '달력 보기' : '차트 보기'}
-              className="tap-target flex items-center gap-1 text-xs sm:text-sm text-text-muted hover:text-text-secondary bg-bg-secondary hover:bg-bg-card-hover rounded-lg transition-colors cursor-pointer py-1.5 px-2.5"
-            >
-              {chartViewMode === 'category' ? (
-                <>
-                  <MdCalendarMonth className="text-sm sm:text-base" />
-                  <span>달력</span>
-                </>
-              ) : (
-                <>
-                  <MdPieChart className="text-sm sm:text-base" />
-                  <span>차트</span>
-                </>
-              )}
-            </button>
-          </div>
+          <CardTitle
+            className="mb-4"
+            action={
+              <button
+                type="button"
+                onClick={() => setChartViewMode(chartViewMode === 'category' ? 'calendar' : 'category')}
+                aria-label={chartViewMode === 'category' ? '달력 보기' : '차트 보기'}
+                className="tap-target flex cursor-pointer items-center gap-1 text-xs text-text-muted transition-colors hover:text-text-secondary sm:text-sm"
+              >
+                {chartViewMode === 'category' ? <MdCalendarMonth aria-hidden className="text-base" /> : <MdPieChart aria-hidden className="text-base" />}
+                {chartViewMode === 'category' ? '달력' : '차트'}
+              </button>
+            }
+          >
+            {chartViewMode === 'category' ? '카테고리별 지출' : '일별 내역'}
+          </CardTitle>
           {chartViewMode === 'category' ? (
             <CategoryChart
               categories={categoryList}

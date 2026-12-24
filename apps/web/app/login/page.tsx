@@ -216,16 +216,16 @@ export default function LoginPage() {
             width={64}
             height={64}
             loading="eager"
-            className="w-12 h-12 sm:w-16 sm:h-16 rounded-[12px] sm:rounded-[18px] shadow-[0_8px_32px_var(--glow-mint)]"
+            className="h-12 w-12 rounded-[14px]"
           />
         </div>
 
         {/* Title */}
         <div className="text-center mb-5">
-          <h1 className="text-xl sm:text-3xl font-bold bg-gradient-to-br from-text-primary to-text-secondary bg-clip-text text-transparent mb-1">
+          <h1 className="text-2xl font-bold tracking-tight text-text-primary mb-1">
             MONEGER
           </h1>
-          <p className="text-text-secondary text-xs sm:text-sm">
+          <p className="text-text-secondary text-sm">
             {isSignup ? '새로운 계정을 만드세요' : '스마트한 가계부 관리'}
           </p>
         </div>
@@ -234,7 +234,7 @@ export default function LoginPage() {
         <form onSubmit={handleSubmit} className="flex flex-col gap-3">
           {/* Email */}
           <div>
-            <label htmlFor="login-page-1" className="block text-xs sm:text-sm text-text-secondary font-medium mb-1 pl-0.5">
+            <label htmlFor="login-page-1" className="block text-sm text-text-secondary font-medium mb-1.5">
               이메일
             </label>
             <input id="login-page-1"
@@ -244,7 +244,7 @@ export default function LoginPage() {
               value={email}
               onChange={handleEmailChange}
               placeholder="example@email.com"
-              className={`w-full bg-bg-secondary border rounded-[8px] sm:rounded-[12px] text-text-primary text-base focus:outline-none transition-colors py-2.5 px-3 ${
+              className={`w-full bg-bg-secondary border rounded-[12px] text-text-primary text-base focus:outline-none transition-colors py-3 px-4 ${
                 emailError
                   ? 'border-accent-coral focus:border-accent-coral'
                   : 'border-[var(--border)] focus:border-accent-blue'
@@ -260,7 +260,7 @@ export default function LoginPage() {
           {/* Name (회원가입 시에만) */}
           {isSignup && (
             <div>
-              <label htmlFor="login-page-2" className="block text-xs sm:text-sm text-text-secondary font-medium mb-1 pl-0.5">
+              <label htmlFor="login-page-2" className="block text-sm text-text-secondary font-medium mb-1.5">
                 닉네임
               </label>
               <input id="login-page-2"
@@ -269,7 +269,7 @@ export default function LoginPage() {
                 value={name}
                 onChange={handleNameChange}
                 placeholder="홍길동"
-                className={`w-full bg-bg-secondary border rounded-[8px] sm:rounded-[12px] text-text-primary text-base focus:outline-none transition-colors py-2.5 px-3 ${
+                className={`w-full bg-bg-secondary border rounded-[12px] text-text-primary text-base focus:outline-none transition-colors py-3 px-4 ${
                   nameError
                     ? 'border-accent-coral focus:border-accent-coral'
                     : 'border-[var(--border)] focus:border-accent-blue'
@@ -285,7 +285,7 @@ export default function LoginPage() {
 
           {/* Password */}
           <div>
-            <label htmlFor="login-page-3" className="block text-xs sm:text-sm text-text-secondary font-medium mb-1 pl-0.5">
+            <label htmlFor="login-page-3" className="block text-sm text-text-secondary font-medium mb-1.5">
               비밀번호
             </label>
             <div className="relative">
@@ -295,7 +295,7 @@ export default function LoginPage() {
                 value={password}
                 onChange={handlePasswordChange}
                 placeholder="••••••••"
-                className={`w-full bg-bg-secondary border rounded-[8px] sm:rounded-[12px] text-text-primary text-base focus:outline-none transition-colors py-2.5 pl-3 pr-10 ${
+                className={`w-full bg-bg-secondary border rounded-[12px] text-text-primary text-base focus:outline-none transition-colors py-3 pl-4 pr-11 ${
                   passwordError
                     ? 'border-accent-coral focus:border-accent-coral'
                     : 'border-[var(--border)] focus:border-accent-blue'
@@ -337,7 +337,7 @@ export default function LoginPage() {
           {/* Password Confirm (회원가입 시에만) */}
           {isSignup && (
             <div>
-              <label htmlFor="login-page-4" className="block text-xs sm:text-sm text-text-secondary font-medium mb-1 pl-0.5">
+              <label htmlFor="login-page-4" className="block text-sm text-text-secondary font-medium mb-1.5">
                 비밀번호 확인
               </label>
               <div className="relative">
@@ -347,7 +347,7 @@ export default function LoginPage() {
                   value={passwordConfirm}
                   onChange={handlePasswordConfirmChange}
                   placeholder="••••••••"
-                  className={`w-full bg-bg-secondary border rounded-[8px] sm:rounded-[12px] text-text-primary text-base focus:outline-none transition-colors py-2.5 pl-3 pr-10 ${
+                  className={`w-full bg-bg-secondary border rounded-[12px] text-text-primary text-base focus:outline-none transition-colors py-3 pl-4 pr-11 ${
                     passwordConfirmError
                       ? 'border-accent-coral focus:border-accent-coral'
                       : 'border-[var(--border)] focus:border-accent-blue'
@@ -430,14 +430,14 @@ export default function LoginPage() {
 
           {/* Success Message */}
           {successMessage && (
-            <div className="bg-[rgba(16,185,129,0.1)] border border-accent-mint rounded-[8px] sm:rounded-[12px] text-accent-mint text-xs sm:text-sm animate-[fadeIn_0.3s_ease-out] py-2.5 px-3">
+            <div className="bg-[rgba(16,185,129,0.1)] border border-accent-mint rounded-[12px] text-accent-mint text-xs sm:text-sm animate-[fadeIn_0.3s_ease-out] py-2.5 px-3">
               {successMessage}
             </div>
           )}
 
           {/* Error Message */}
           {error && (
-            <div className="bg-[rgba(239,68,68,0.1)] border border-accent-coral rounded-[8px] sm:rounded-[12px] text-accent-coral text-xs sm:text-sm py-2.5 px-3">
+            <div className="bg-[rgba(239,68,68,0.1)] border border-accent-coral rounded-[12px] text-accent-coral text-xs sm:text-sm py-2.5 px-3">
               {error}
             </div>
           )}
@@ -446,7 +446,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary font-semibold text-sm rounded-[8px] sm:rounded-[12px] transition-all hover:shadow-[0_8px_32px_var(--glow-mint)] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer min-h-11 p-2.5 mt-1"
+            className="w-full bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary font-semibold text-sm rounded-[12px] transition-all hover:shadow-[0_8px_32px_var(--glow-mint)] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer min-h-11 p-2.5 mt-1"
           >
             {isLoading ? '처리 중...' : isSignup ? '회원가입' : '로그인'}
           </button>
@@ -460,7 +460,7 @@ export default function LoginPage() {
         </div>
         <a
           href="/api/auth/google"
-          className="flex items-center justify-center gap-2 w-full bg-bg-secondary border border-[var(--border)] hover:bg-bg-card-hover text-text-primary font-semibold text-sm rounded-[8px] sm:rounded-[12px] transition-colors min-h-11 p-2.5"
+          className="flex items-center justify-center gap-2 w-full bg-bg-secondary border border-[var(--border)] hover:bg-bg-card-hover text-text-primary font-semibold text-sm rounded-[12px] transition-colors min-h-11 p-2.5"
         >
           <FcGoogle className="text-lg" />
           Google로 계속하기

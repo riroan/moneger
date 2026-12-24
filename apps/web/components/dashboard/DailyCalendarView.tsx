@@ -264,7 +264,7 @@ function DailyCalendarView({
 
       {/* 선택된 날짜 상세 정보 */}
       <div
-        className="bg-bg-secondary rounded-[12px] p-3.5 mt-3"
+        className="mt-4 border-t border-[var(--border)] pt-4"
       >
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-3">
           <span className="text-sm font-semibold text-text-primary whitespace-nowrap">

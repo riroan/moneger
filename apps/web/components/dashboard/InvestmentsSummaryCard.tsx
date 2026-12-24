@@ -3,7 +3,6 @@
 import { useRouter } from 'next/navigation';
 import { useApi } from '@/lib/client/api';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
-import { MdErrorOutline } from 'react-icons/md';
 import { pnlMark } from '@/lib/utils/pnl';
 
 interface Props {
@@ -95,10 +94,7 @@ export default function InvestmentsSummaryCard({ userId }: Props) {
         <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2 min-w-0">
           <span className="truncate">증권 자산</span>
           {hasError && (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-accent-coral/15 px-2 py-0.5 text-xs font-medium text-accent-coral">
-              <MdErrorOutline className="text-sm" />
-              확인 필요
-            </span>
+            <span className="shrink-0 text-xs font-medium text-accent-coral">확인 필요</span>
           )}
         </h2>
         <span className="shrink-0 text-xs sm:text-sm text-text-muted transition-colors group-hover:text-text-secondary">

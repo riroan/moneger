@@ -10,7 +10,7 @@ export interface HeroStat {
 
 interface SummaryHeroProps {
   /** 이 화면에서 가장 먼저 알아야 할 값 하나 */
-  label: string;
+  label: ReactNode;
   value: ReactNode;
   valueTone?: string;
   sub?: ReactNode;

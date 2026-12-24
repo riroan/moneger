@@ -1,8 +1,8 @@
 'use client';
 
 import { memo, useEffect, useState } from 'react';
-import { formatNumber } from '@/utils/formatters';
-import { MdClose, MdNotificationsActive } from 'react-icons/md';
+import { formatCurrency } from '@moneger/shared';
+import { MdClose } from 'react-icons/md';
 import { useAuthStore } from '@/stores';
 import { useApi } from '@/lib/client/api';
 import { readHomeLayout, writeHomeLayout } from '@/lib/client/homeLayout';
@@ -44,7 +44,7 @@ function RecurringAlertBanner() {
   }, [isKnown, lines]);
 
   if (isLoading && reservedLines > 0) {
-    return <Skeleton className="mb-4 rounded-[12px]" style={{ height: 26 + 20 * reservedLines + (reservedLines === 1 ? 4 : 0) }} />;
+    return <Skeleton className="mb-4 rounded-[16px] sm:rounded-[20px]" style={{ height: 26 + 20 * reservedLines + (reservedLines === 1 ? 4 : 0) }} />;
   }
   if (!isShown) return null;
 
@@ -64,36 +64,33 @@ function RecurringAlertBanner() {
     <div
       role="alert"
       aria-live="polite"
-      className="bg-bg-card border border-accent-coral/40 rounded-[12px] px-4 py-3 mb-4 animate-[fadeIn_0.2s_ease-out]"
+      className="mb-4 rounded-[16px] border border-[var(--border)] bg-bg-card py-3 pl-4 pr-3 animate-[fadeIn_0.2s_ease-out] sm:rounded-[20px]"
     >
-      <div className="flex items-center justify-between">
-        <div className="flex items-start gap-2 min-w-0">
-          <MdNotificationsActive className="text-accent-coral text-lg mt-0.5 shrink-0" />
-          <div className="min-w-0">
-            {displayed.map((alert) => {
-              const dueDate = new Date(alert.nextDueDate);
-              const today = new Date();
-              // 날짜만 비교 (시간 제거)
-              const dueDateOnly = new Date(dueDate.getFullYear(), dueDate.getMonth(), dueDate.getDate());
-              const todayOnly = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-              const diffDays = Math.round((dueDateOnly.getTime() - todayOnly.getTime()) / (1000 * 60 * 60 * 24));
-              return (
-                <p key={alert.id} className="text-sm text-text-secondary">
-                  <span className="text-accent-coral font-medium whitespace-nowrap">
-                    {diffDays <= 0 ? '오늘' : `${diffDays}일 후`}
-                  </span>{' '}
-                  {alert.description} <span className="whitespace-nowrap">₩{formatNumber(alert.amount)}</span>
-                </p>
-              );
-            })}
-            {remaining > 0 && (
-              <p className="text-xs text-text-muted mt-0.5">외 {remaining}건</p>
-            )}
-          </div>
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1">
+          {displayed.map((alert) => {
+            const dueDate = new Date(alert.nextDueDate);
+            const today = new Date();
+            // 날짜만 비교 (시간 제거)
+            const dueDateOnly = new Date(dueDate.getFullYear(), dueDate.getMonth(), dueDate.getDate());
+            const todayOnly = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+            const diffDays = Math.round((dueDateOnly.getTime() - todayOnly.getTime()) / (1000 * 60 * 60 * 24));
+            return (
+              <p key={alert.id} className="flex items-baseline gap-2 text-sm">
+                {/* 고정비 목록과 같은 색: 오늘은 코랄, 다가오는 날은 노랑 */}
+                <span className={`shrink-0 whitespace-nowrap font-medium ${diffDays <= 0 ? 'text-accent-coral' : 'text-accent-yellow'}`}>
+                  {diffDays <= 0 ? '오늘' : `${diffDays}일 후`}
+                </span>
+                <span className="min-w-0 text-text-primary [overflow-wrap:anywhere]">{alert.description}</span>
+                <span className="ml-auto whitespace-nowrap font-medium tabular-nums text-text-primary">{formatCurrency(alert.amount)}</span>
+              </p>
+            );
+          })}
+          {remaining > 0 && <p className="mt-0.5 text-xs text-text-muted">외 {remaining}건</p>}
         </div>
         <button
           onClick={dismiss}
-          className="tap-target text-text-muted hover:text-text-secondary transition-colors ml-2 p-1 cursor-pointer"
+          className="tap-target text-text-muted hover:text-text-secondary transition-colors shrink-0 p-1 cursor-pointer"
           aria-label="알림 닫기"
         >
           <MdClose className="text-base" />

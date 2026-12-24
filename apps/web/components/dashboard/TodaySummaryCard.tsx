@@ -3,7 +3,7 @@
 import { memo } from 'react';
 import { formatNumber } from '@/utils/formatters';
 import { CurrencyDisplay } from '@/components/transactions/TransactionItem';
-import { Skeleton } from '@/components/common';
+import { CardTitle, ListAddButton, Skeleton } from '@/components/common';
 
 interface TodaySummary {
   date: string;
@@ -39,9 +39,7 @@ function TodaySummaryCard({ data, isLoading, onAdd }: TodaySummaryCardProps) {
     // 빈 상태('오늘 거래 내역이 없습니다')와 같은 높이
     return (
       <div className="rounded-[16px] border border-[var(--border)] bg-bg-card p-4 sm:rounded-[20px]">
-        <div className="flex min-h-11 items-center">
-          <Skeleton className="h-6 w-36" />
-        </div>
+        <Skeleton className="mb-1 h-6 w-36 sm:h-7" />
         <Skeleton className="my-0.5 h-4 w-44" />
       </div>
     );
@@ -62,33 +60,25 @@ function TodaySummaryCard({ data, isLoading, onAdd }: TodaySummaryCardProps) {
     <div
       className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-[fadeIn_0.2s_ease-out] p-4"
     >
-      <div className="flex min-h-11 items-center justify-between gap-2">
-        <h2 className="flex flex-wrap items-center gap-x-2 text-base sm:text-lg font-semibold text-text-primary">
-          오늘 <span className="whitespace-nowrap text-sm font-normal text-text-muted">{month}월 {day}일 {DAY_NAMES[dayOfWeek]}</span>
-        </h2>
-        {rows.length === 0 && onAdd && (
-          <button
-            type="button"
-            onClick={onAdd}
-            aria-label="오늘 내역 추가"
-            className="min-h-11 shrink-0 rounded-[10px] bg-accent-mint/15 px-3 text-sm font-medium text-accent-mint cursor-pointer hover:opacity-80"
-          >
-            + 추가
-          </button>
-        )}
-      </div>
+      <CardTitle
+        className="mb-1"
+        count={`${month}월 ${day}일 ${DAY_NAMES[dayOfWeek]}`}
+        action={rows.length === 0 && onAdd && <ListAddButton label="오늘 내역 추가" onClick={onAdd} />}
+      >
+        오늘
+      </CardTitle>
 
       {rows.length === 0 ? (
         <p className="text-sm text-text-muted">오늘 거래 내역이 없습니다</p>
       ) : (
         // 있는 것만 — 0건인 줄에 '-'를 늘어놓지 않는다
-        <dl className="mt-1 flex flex-col gap-2">
+        <dl className="mt-2 flex flex-col gap-2">
           {rows.map((row) => (
             <div key={row.label} className="flex items-baseline justify-between gap-3">
               <dt className="text-sm text-text-secondary">
                 {row.label} <span className="text-xs text-text-muted">{row.count}건</span>
               </dt>
-              <dd className={`text-base sm:text-lg font-bold ${row.tone}`}>
+              <dd className={`text-base font-semibold ${row.tone}`}>
                 <CurrencyDisplay amount={`₩${formatNumber(row.total)}`} />
               </dd>
             </div>
