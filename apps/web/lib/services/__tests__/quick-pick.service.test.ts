@@ -57,7 +57,20 @@ describe('quick-pick.service', () => {
     expect(picks.map((p) => p.description)).toEqual(['커피', '어제 한 번', '오래전 한 번']);
   });
 
-  it('유형이나 카테고리가 다르면 다른 기록이고, 내용 없는 거래는 뺀다', async () => {
+  it('내용 없는 기록은 금액까지 같은 것이 두 번 이상이면 낸다', async () => {
+    (prisma.transaction.findMany as jest.Mock).mockResolvedValueOnce([
+      tx({ description: null, amount: 1500, date: new Date('2026-12-15T03:00:00Z') }),
+      tx({ description: null, amount: 23400, date: new Date('2026-12-14T12:00:00Z') }),
+      tx({ description: '', amount: 1500, date: new Date('2026-12-14T03:00:00Z') }),
+    ]);
+
+    const picks = await getQuickPicks('user-1', now);
+
+    expect(picks).toHaveLength(1);
+    expect(picks[0]).toMatchObject({ description: '', categoryName: '식비', amount: 1500, count: 2 });
+  });
+
+  it('유형이나 카테고리가 다르면 다른 기록이고, 내용 없는 거래는 한 번뿐이면 뺀다', async () => {
     (prisma.transaction.findMany as jest.Mock).mockResolvedValueOnce([
       tx({ description: '정산', amount: 10000, date: new Date('2026-12-15T03:00:00Z') }),
       tx({
@@ -68,7 +81,7 @@ describe('quick-pick.service', () => {
         category: salary,
         date: new Date('2026-12-14T03:00:00Z'),
       }),
-      tx({ description: '   ', amount: 3000, date: new Date('2026-12-13T03:00:00Z') }),
+      tx({ description: '   ', amount: 2000, date: new Date('2026-12-13T03:00:00Z') }),
       tx({ description: null, amount: 3000, date: new Date('2026-12-13T03:00:00Z') }),
     ]);
 

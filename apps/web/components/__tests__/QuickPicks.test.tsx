@@ -33,6 +33,17 @@ const picks = [
     lastUsedAt: '2026-12-15T03:00:00.000Z',
   },
   {
+    type: 'EXPENSE',
+    description: '',
+    amount: 1500,
+    categoryId: 'c-food',
+    categoryName: '식비',
+    categoryColor: '#EF4444',
+    groupId: null,
+    count: 2,
+    lastUsedAt: '2026-12-15T02:00:00.000Z',
+  },
+  {
     type: 'INCOME',
     description: '용돈',
     amount: 50000,
@@ -110,6 +121,21 @@ describe('QuickPicks (거래 추가 폼의 최근 기록)', () => {
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     expect(onSubmit.mock.calls[0][0]).toMatchObject({ type: 'INCOME', categoryId: 'c-sal', groupId: '' });
+  });
+
+  it('내용을 비운 기록은 카테고리 이름으로 보이고, 고르면 내용이 비워진다', async () => {
+    mockFetch(picks);
+    const onSubmit = renderForm();
+
+    fireEvent.click(await screen.findByRole('button', { name: /도시락/ }));
+    const blank = screen.getByRole('button', { name: /식비.*1,500/ });
+    fireEvent.click(blank);
+    expect(blank).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByDisplayValue('도시락')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '추가' }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ amount: 1500, description: '', categoryId: 'c-food' });
   });
 
   it('저장이 실패하면(onSubmit이 false) 입력한 내용을 지우지 않는다', async () => {

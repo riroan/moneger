@@ -51,7 +51,7 @@ export default function QuickPicks({ onPick, current }: QuickPicksProps) {
           const active = isSame(pick, current);
           return (
             <button
-              key={`${pick.type}-${pick.description}-${pick.categoryId}`}
+              key={`${pick.type}-${pick.description}-${pick.categoryId}-${pick.amount}`}
               type="button"
               onClick={() => onPick(pick)}
               aria-pressed={active}
@@ -65,7 +65,7 @@ export default function QuickPicks({ onPick, current }: QuickPicksProps) {
                 className="h-2 w-2 shrink-0 rounded-full"
                 style={{ backgroundColor: pick.categoryColor ?? 'var(--text-muted)' }}
               />
-              <span className="min-w-0 truncate text-sm text-text-primary">{pick.description}</span>
+              <span className="min-w-0 truncate text-sm text-text-primary">{pick.description || pick.categoryName}</span>
               <span
                 className={`shrink-0 text-xs font-medium tabular-nums ${
                   pick.type === 'INCOME' ? 'text-accent-mint' : 'text-accent-coral'

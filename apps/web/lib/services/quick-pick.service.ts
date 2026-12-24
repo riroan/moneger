@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma';
 
 export interface QuickPick {
   type: 'INCOME' | 'EXPENSE';
+  /** 내용을 비운 기록이면 빈 글자 — 화면은 카테고리 이름을 보인다 */
   description: string;
   /** 가장 최근에 입력한 금액. 같은 내용이라도 금액은 바뀌기 쉬워 마지막 값을 쓴다. */
   amount: number;
@@ -23,6 +24,7 @@ export const QUICK_PICK_LIMIT = 10;
  *
  * 최근 N일 거래를 (유형, 내용, 카테고리)로 묶어 자주 쓴 순 → 최근에 쓴 순으로 고른다.
  * 금액은 키에 넣지 않는다 — 도시락 6,000원/6,500원이 칩 두 개로 갈라지지 않게 하고 최신 금액을 채운다.
+ * 내용을 비운 기록은 이름이 없어 금액까지 같은 것끼리 묶고(버스 1,500원), 두 번 이상 쓴 것만 낸다.
  * 저축 납입·고정비 자동 생성 거래는 사용자가 직접 입력하는 기록이 아니므로 뺀다.
  */
 export async function getQuickPicks(
@@ -57,10 +59,10 @@ export async function getQuickPicks(
 
   const picks = new Map<string, QuickPick>();
   for (const tx of transactions) {
-    const description = tx.description?.trim();
-    if (!description || !tx.categoryId || !tx.category) continue;
+    const description = tx.description?.trim() ?? '';
+    if (!tx.categoryId || !tx.category) continue;
 
-    const key = `${tx.type}\u0000${description}\u0000${tx.categoryId}`;
+    const key = [tx.type, description, tx.categoryId, description ? '' : tx.amount].join('\u0000');
     const existing = picks.get(key);
     if (existing) {
       // 최신순으로 돌기 때문에 첫 거래가 금액·그룹·시각을 정한다. 이후로는 횟수만 센다.
@@ -81,6 +83,7 @@ export async function getQuickPicks(
   }
 
   return [...picks.values()]
+    .filter((pick) => pick.description || pick.count >= 2)
     .sort((a, b) => b.count - a.count || b.lastUsedAt.localeCompare(a.lastUsedAt))
     .slice(0, limit);
 }
