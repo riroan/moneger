@@ -2,58 +2,49 @@
 
 import { useState } from 'react';
 import { formatCurrency } from '@moneger/shared';
-import { formatDate } from '@/utils/formatters';
-import { DANGER_BTN, DetailRows, SECONDARY_BTN, Sheet } from '@/components/common';
+import { CurrencyInput, DANGER_BTN, DateField, FieldError, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sheet } from '@/components/common';
 import type { TransactionWithCategory } from '@/types';
 import ConfirmModal from '@/components/settings/ConfirmModal';
+import { kstDateInputValue, toDateInputValue } from '@/hooks/useTransactionForm';
 
 interface EditSavingsTransactionModalProps {
   isOpen: boolean;
   transaction: TransactionWithCategory | null;
   onClose: () => void;
+  onSave: (data: { amount: number; date?: string }) => Promise<boolean>;
   onDelete: () => void;
   isSubmitting?: boolean;
 }
 
-export default function EditSavingsTransactionModal({
-  isOpen,
-  transaction,
-  onClose,
-  onDelete,
-  isSubmitting = false,
-}: EditSavingsTransactionModalProps) {
+export default function EditSavingsTransactionModal({ isOpen, transaction, ...rest }: EditSavingsTransactionModalProps) {
   if (!isOpen || !transaction) return null;
-  return (
-    <EditSavingsTransactionModalContent
-      transaction={transaction}
-      onClose={onClose}
-      onDelete={onDelete}
-      isSubmitting={isSubmitting}
-    />
-  );
+  return <Content key={transaction.id} transaction={transaction} {...rest} />;
 }
 
-function EditSavingsTransactionModalContent({
+function Content({
   transaction,
   onClose,
+  onSave,
   onDelete,
-  isSubmitting,
-}: {
-  transaction: TransactionWithCategory;
-  onClose: () => void;
-  onDelete: () => void;
-  isSubmitting: boolean;
-}) {
+  isSubmitting = false,
+}: Omit<EditSavingsTransactionModalProps, 'isOpen' | 'transaction'> & { transaction: TransactionWithCategory }) {
+  const initialDate = toDateInputValue(new Date(transaction.date));
+  const [amount, setAmount] = useState(String(transaction.amount));
+  const [date, setDate] = useState(initialDate);
+  const [amountError, setAmountError] = useState('');
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
 
-  const handleDeleteConfirm = () => {
-    onDelete();
-    setIsDeleteConfirmOpen(false);
+  const save = () => {
+    const parsed = parseInt(amount || '0', 10);
+    if (parsed <= 0) return setAmountError('저축 금액을 입력해주세요');
+    // 날짜를 비웠으면 그대로 둔다. 바꾸지 않은 날짜는 보내지 않는다 — 적은 시각이 사라진다
+    void onSave({ amount: parsed, date: date && date !== initialDate ? date : undefined });
   };
 
   return (
     <Sheet
-      title="저축 내역"
+      title="저축 내역 수정"
+      sub={transaction.description || undefined}
       onClose={onClose}
       trapActive={!isDeleteConfirmOpen}
       footer={
@@ -62,7 +53,10 @@ function EditSavingsTransactionModalContent({
             삭제
           </button>
           <button type="button" onClick={onClose} disabled={isSubmitting} className={SECONDARY_BTN}>
-            닫기
+            취소
+          </button>
+          <button type="button" onClick={save} disabled={isSubmitting} className={PRIMARY_BTN}>
+            {saveLabel(isSubmitting)}
           </button>
         </>
       }
@@ -74,20 +68,40 @@ function EditSavingsTransactionModalContent({
           confirmText="삭제"
           isLoading={isSubmitting}
           onCancel={() => setIsDeleteConfirmOpen(false)}
-          onConfirm={handleDeleteConfirm}
+          onConfirm={() => {
+            onDelete();
+            setIsDeleteConfirmOpen(false);
+          }}
         />
       }
     >
-      <p className="text-3xl font-bold tabular-nums text-accent-blue">{formatCurrency(transaction.amount)}</p>
-      <div className="mt-3">
-        <DetailRows
-          rows={[
-            { key: 'goal', label: '내용', value: transaction.description || '저축' },
-            { key: 'date', label: '날짜', value: formatDate(transaction.date) },
-          ]}
+      <div className="mb-5">
+        <label htmlFor="edit-savings-amount" className={LABEL}>저축 금액</label>
+        <CurrencyInput
+          id="edit-savings-amount"
+          value={amount}
+          onChange={(value) => {
+            setAmount(value);
+            setAmountError('');
+          }}
+          hasError={!!amountError}
         />
+        {amountError ? (
+          <FieldError>{amountError}</FieldError>
+        ) : (
+          <p className="mt-2 text-xs text-text-muted">바꾼 만큼 저축 목표의 금액도 달라집니다</p>
+        )}
       </div>
-      <p className="mt-3 text-sm text-text-muted [word-break:keep-all]">저축 내역은 고칠 수 없습니다. 삭제하면 저축 목표의 금액에서 빠집니다.</p>
+      <DateField
+        id="edit-savings-date"
+        label="날짜"
+        value={date}
+        onChange={setDate}
+        shortcuts={[
+          { label: '오늘', value: kstDateInputValue(0) },
+          { label: '어제', value: kstDateInputValue(-1) },
+        ]}
+      />
     </Sheet>
   );
 }

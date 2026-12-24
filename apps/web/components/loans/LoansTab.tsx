@@ -46,7 +46,7 @@ export default function LoansTab() {
   const handleDelete = async () => {
     if (!deleteLoan) return;
     setIsDeleting(true);
-    const deleted = await mutate(`/api/loans/${deleteLoan.id}`, 'DELETE', undefined, '대출을 삭제하지 못했습니다');
+    const deleted = await mutate(`/api/loans/${deleteLoan.id}`, 'DELETE', undefined, '대출을 삭제하지 못했습니다', '대출을 삭제했습니다');
     setIsDeleting(false);
     if (!deleted) return;
     setDeleteLoan(null);

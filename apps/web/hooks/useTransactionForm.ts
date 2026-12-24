@@ -7,7 +7,7 @@ import type { TransactionWithCategory } from '@/types';
 import { AMOUNT_LIMITS } from '@/lib/constants';
 
 /** Date를 <input type="date">가 쓰는 KST 기준 YYYY-MM-DD로 변환 */
-function toDateInputValue(date: Date): string {
+export function toDateInputValue(date: Date): string {
   const { year, month, day } = getKSTDateParts(date);
   return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }

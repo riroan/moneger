@@ -1,5 +1,6 @@
 import { successResponse, errorResponse, validateAmount } from '@/lib/api-utils';
 import { authenticatedHandlerWithParams } from '@/lib/auth-handler';
+import { isValidDateInput } from '@/lib/date-utils';
 import { requireFeature } from '@/lib/entitlements-server';
 import { prisma } from '@/lib/prisma';
 import { updateDailyBalanceInTransaction } from '@/lib/services/daily-balance.service';
@@ -9,7 +10,7 @@ import { findSavingsGoal, depositToSavingsGoal } from '@/lib/services/savings.se
 // POST /api/savings/[id]/deposit - 저축 목표에 입금 (거래 내역도 함께 생성)
 export const POST = authenticatedHandlerWithParams<{ id: string }>('deposit to savings goal', async (request, { id }, { userId }) => {
   const body = await request.json();
-  const { amount } = body;
+  const { amount, date } = body;
 
   const featureError = await requireFeature(userId, 'SAVINGS');
   if (featureError) return featureError;
@@ -21,12 +22,16 @@ export const POST = authenticatedHandlerWithParams<{ id: string }>('deposit to s
   const amountError = validateAmount(amount);
   if (amountError) return amountError;
 
+  if (date && !isValidDateInput(date)) {
+    return errorResponse('날짜를 확인해주세요', 400);
+  }
+
   const savingsGoal = await findSavingsGoal(id, userId);
   if (!savingsGoal) {
     return errorResponse('Savings goal not found', 404);
   }
 
-  const transactionDate = new Date();
+  const transactionDate = date ? new Date(date) : new Date();
   const deposit = (transactionId?: string) =>
     prisma.$transaction(async (tx) => {
       const result = await depositToSavingsGoal(tx, id, userId, amount, savingsGoal.name, transactionDate, transactionId);

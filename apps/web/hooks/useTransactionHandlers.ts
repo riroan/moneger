@@ -88,7 +88,7 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
     }
   }, [userId, setSubmitting, closeTransactionModal, notifyTransactionChange, onSuccess, onAllTransactionsRefresh, showToast]);
 
-  const handleEditTransaction = useCallback(async (data: TransactionFormData): Promise<boolean> => {
+  const handleEditTransaction = useCallback(async (data: Partial<TransactionFormData>): Promise<boolean> => {
     if (!userId || !editingTransaction) return false;
 
     setSubmitting(true);
@@ -106,6 +106,7 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
       }
 
       closeEditModal();
+      closeSavingsTransactionModal();
       notifyTransactionChange();
       // 날짜를 다른 달로 옮기면 보고 있던 목록에서 사라진다
       const moved = monthMoved(new Date(editingTransaction.date), data.date);
@@ -119,10 +120,17 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
     } finally {
       setSubmitting(false);
     }
-  }, [userId, editingTransaction, setSubmitting, closeEditModal, notifyTransactionChange, onSuccess, onAllTransactionsRefresh, showToast]);
+  }, [userId, editingTransaction, setSubmitting, closeEditModal, closeSavingsTransactionModal, notifyTransactionChange, onSuccess, onAllTransactionsRefresh, showToast]);
 
-  const handleDeleteTransaction = useCallback(async () => {
+  /** 지우고, 잘못 지웠으면 되돌릴 수 있게 한다(KRDS 스낵바). 서버는 삭제 후 10분 안에만 복구를 받는다 */
+  const removeTransaction = useCallback(async (close: () => void, noun: '내역' | '저축 내역') => {
     if (!userId || !editingTransaction) return;
+
+    const refresh = async () => {
+      notifyTransactionChange();
+      if (onSuccess) await onSuccess();
+      if (onAllTransactionsRefresh) onAllTransactionsRefresh();
+    };
 
     setSubmitting(true);
     try {
@@ -136,24 +144,18 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
         throw new Error(errorData.error);
       }
 
-      closeDeleteConfirm();
-      closeEditModal();
-      notifyTransactionChange();
-      if (onSuccess) await onSuccess();
-      if (onAllTransactionsRefresh) onAllTransactionsRefresh();
+      close();
+      await refresh();
 
-      // 실수 삭제 되돌리기(KRDS 스낵바) — 서버는 삭제 후 10분 안에만 복구를 받는다
       const deletedId = editingTransaction.id;
-      showToast('내역을 삭제했습니다', 'info', {
+      showToast(`${noun}을 삭제했습니다`, 'info', {
         action: {
           label: '되돌리기',
           onClick: async () => {
             try {
               const res = await fetch(`/api/transactions/${deletedId}/restore`, { method: 'POST', signal: withTimeLimit(SAVE_LIMIT_MS) });
               if (!res.ok) throw new Error((await res.json()).error);
-              notifyTransactionChange();
-              if (onSuccess) await onSuccess();
-              if (onAllTransactionsRefresh) onAllTransactionsRefresh();
+              await refresh();
               showToast('삭제를 되돌렸습니다', 'success');
             } catch (e) {
               showToast(errorText(e, '되돌리지 못했습니다'), 'error');
@@ -162,38 +164,24 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
         },
       });
     } catch (error) {
-      showToast(errorText(error, '내역을 삭제하지 못했습니다'), 'error');
+      showToast(errorText(error, `${noun}을 삭제하지 못했습니다`), 'error');
     } finally {
       setSubmitting(false);
     }
-  }, [userId, editingTransaction, setSubmitting, closeDeleteConfirm, closeEditModal, notifyTransactionChange, onSuccess, onAllTransactionsRefresh, showToast]);
+  }, [userId, editingTransaction, setSubmitting, notifyTransactionChange, onSuccess, onAllTransactionsRefresh, showToast]);
 
-  const handleDeleteSavingsTransaction = useCallback(async () => {
-    if (!userId || !editingTransaction) return;
+  const handleDeleteTransaction = useCallback(
+    () => removeTransaction(() => {
+      closeDeleteConfirm();
+      closeEditModal();
+    }, '내역'),
+    [removeTransaction, closeDeleteConfirm, closeEditModal]
+  );
 
-    setSubmitting(true);
-    try {
-      const response = await fetch(`/api/transactions/${editingTransaction.id}`, {
-        method: 'DELETE',
-        signal: withTimeLimit(SAVE_LIMIT_MS),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error);
-      }
-
-      closeSavingsTransactionModal();
-      notifyTransactionChange();
-      if (onSuccess) await onSuccess();
-      if (onAllTransactionsRefresh) onAllTransactionsRefresh();
-      showToast('저축 내역을 삭제했습니다', 'success');
-    } catch (error) {
-      showToast(errorText(error, '저축 내역을 삭제하지 못했습니다'), 'error');
-    } finally {
-      setSubmitting(false);
-    }
-  }, [userId, editingTransaction, setSubmitting, closeSavingsTransactionModal, notifyTransactionChange, onSuccess, onAllTransactionsRefresh, showToast]);
+  const handleDeleteSavingsTransaction = useCallback(
+    () => removeTransaction(closeSavingsTransactionModal, '저축 내역'),
+    [removeTransaction, closeSavingsTransactionModal]
+  );
 
   return {
     handleSubmitTransaction,

@@ -222,7 +222,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
   };
 
   const handleDeleteGoal = async (id: string) => {
-    const saved = await mutate(`/api/savings/${id}`, 'DELETE', undefined, '목표를 삭제하지 못했습니다');
+    const saved = await mutate(`/api/savings/${id}`, 'DELETE', undefined, '목표를 삭제하지 못했습니다', '목표를 삭제했습니다');
     if (saved) {
       await fetchSavingsGoals();
       onDataChange?.();
@@ -241,8 +241,8 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
     setIsDepositModalOpen(true);
   };
 
-  const handleDeposit = async (goalId: string, amount: number) => {
-    const saved = await mutate(`/api/savings/${goalId}/deposit`, 'POST', { amount }, '저축을 기록하지 못했습니다');
+  const handleDeposit = async (goalId: string, amount: number, date?: string) => {
+    const saved = await mutate(`/api/savings/${goalId}/deposit`, 'POST', { amount, date }, '저축을 기록하지 못했습니다');
     if (saved) {
       await fetchSavingsGoals();
       onDataChange?.();

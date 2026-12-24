@@ -322,6 +322,7 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
             isOpen={isSavingsTransactionModalOpen}
             transaction={editingTransaction}
             onClose={useModalStore.getState().closeSavingsTransactionModal}
+            onSave={handleEditTransaction}
             onDelete={handleDeleteSavingsTransaction}
             isSubmitting={isSubmitting}
           />}

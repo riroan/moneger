@@ -2,8 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import { formatCurrency } from '@moneger/shared';
-import { CurrencyInput, LABEL, PRIMARY_BTN, SECONDARY_BTN, Sheet, FieldError } from '@/components/common';
+import { CurrencyInput, DateField, LABEL, PRIMARY_BTN, SECONDARY_BTN, Sheet, FieldError } from '@/components/common';
 import QuickAmounts from '@/components/forms/QuickAmounts';
+import { kstDateInputValue } from '@/hooks/useTransactionForm';
 
 interface SavingsGoal {
   id: string;
@@ -20,19 +21,22 @@ interface DepositModalProps {
   isOpen: boolean;
   goal: SavingsGoal | null;
   onClose: () => void;
-  onDeposit: (goalId: string, amount: number) => Promise<boolean>;
+  /** date: 오늘이 아닐 때만 YYYY-MM-DD */
+  onDeposit: (goalId: string, amount: number, date?: string) => Promise<boolean>;
 }
 
 const QUICK_AMOUNTS = [10000, 50000, 100000, 500000];
 
 export default function DepositModal({ isOpen, goal, onClose, onDeposit }: DepositModalProps) {
   const [amount, setAmount] = useState('');
+  const [date, setDate] = useState(() => kstDateInputValue());
   const [isDepositing, setIsDepositing] = useState(false);
   const [amountError, setAmountError] = useState('');
 
   useEffect(() => {
     if (isOpen) {
       setAmount('');
+      setDate(kstDateInputValue());
       setAmountError('');
     }
   }, [isOpen]);
@@ -48,7 +52,7 @@ export default function DepositModal({ isOpen, goal, onClose, onDeposit }: Depos
 
     setIsDepositing(true);
     try {
-      if (await onDeposit(goal.id, depositAmount)) onClose();
+      if (await onDeposit(goal.id, depositAmount, date && date !== kstDateInputValue() ? date : undefined)) onClose();
     } finally {
       setIsDepositing(false);
     }
@@ -138,6 +142,18 @@ export default function DepositModal({ isOpen, goal, onClose, onDeposit }: Depos
           </span>
           <span className="whitespace-nowrap">목표 {formatCurrency(goal.targetAmount)}</span>
         </p>
+      </div>
+      <div className="mt-5">
+        <DateField
+          id="deposit-modal-2"
+          label="날짜"
+          value={date}
+          onChange={setDate}
+          shortcuts={[
+            { label: '오늘', value: kstDateInputValue(0) },
+            { label: '어제', value: kstDateInputValue(-1) },
+          ]}
+        />
       </div>
     </Sheet>
   );

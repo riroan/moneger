@@ -61,7 +61,7 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
   };
 
   const handleDeleteGroup = async (groupId: string) => {
-    if (await mutate(`/api/groups/${groupId}`, 'DELETE', undefined, '그룹을 삭제하지 못했습니다')) router.push('/groups');
+    if (await mutate(`/api/groups/${groupId}`, 'DELETE', undefined, '그룹을 삭제하지 못했습니다', '그룹을 삭제했습니다')) router.push('/groups');
   };
 
   if (!group) {

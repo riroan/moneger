@@ -75,6 +75,24 @@ describe('POST /api/savings/[id]/deposit', () => {
     expect(data.data.transaction).toBeDefined();
   });
 
+  it('날짜를 고르면 그 날의 저축으로 적고, 없는 날짜는 받지 않는다', async () => {
+    (savingsService.findSavingsGoal as jest.Mock).mockResolvedValue(mockSavingsGoal);
+    (savingsService.depositToSavingsGoal as jest.Mock).mockResolvedValue({ updatedGoal: mockSavingsGoal, transaction: { id: 'tx-1' } });
+    (prisma.$transaction as jest.Mock).mockImplementation(async (callback: (tx: unknown) => Promise<unknown>) => callback({}));
+    const send = (date: string) =>
+      POST(
+        new NextRequest('http://localhost:3000/api/savings/savings-1/deposit', { method: 'POST', body: JSON.stringify({ amount: 1000, date }) }),
+        { params: mockParams }
+      );
+
+    expect((await send('2026-12-20')).status).toBe(200);
+    const day = new Date('2026-12-20');
+    expect((savingsService.depositToSavingsGoal as jest.Mock).mock.calls[0][5]).toEqual(day);
+    expect((dailyBalanceService.updateDailyBalanceInTransaction as jest.Mock).mock.calls[0][2]).toEqual(day);
+
+    expect((await send('2026-02-31')).status).toBe(400);
+  });
+
   it('세션이 없으면 401 에러를 반환해야 함', async () => {
     __setMockSessionUserId(null);
 

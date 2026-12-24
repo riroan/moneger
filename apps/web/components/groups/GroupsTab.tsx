@@ -127,7 +127,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
   };
 
   const handleDeleteGroup = async (id: string) => {
-    const saved = await mutate(`/api/groups/${id}`, 'DELETE', undefined, '그룹을 삭제하지 못했습니다');
+    const saved = await mutate(`/api/groups/${id}`, 'DELETE', undefined, '그룹을 삭제하지 못했습니다', '그룹을 삭제했습니다');
     if (saved) {
       setSelectedGroupId(null);
       await fetchGroups();

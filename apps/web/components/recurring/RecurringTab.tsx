@@ -107,7 +107,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
   };
 
   const handleDelete = async (id: string) => {
-    const deleted = await mutate(`/api/recurring/${id}`, 'DELETE', undefined, '고정비를 삭제하지 못했습니다');
+    const deleted = await mutate(`/api/recurring/${id}`, 'DELETE', undefined, '고정비를 삭제하지 못했습니다', '고정비를 삭제했습니다');
     if (deleted) {
       await fetchData();
       onDataChange?.();
