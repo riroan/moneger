@@ -259,26 +259,28 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
   if (isLoading) return <PageSkeleton heroRows={1} rows={4} />;
   if (!data) return <LoadError message={error ?? ''} onRetry={fetchData} />;
 
+  const isEmpty = expenses.length === 0;
+
   return (
     <div className="animate-[fadeIn_0.2s_ease-out]">
-      <SummaryHero
+      {!isEmpty && <SummaryHero
         label="이번 달 남은 고정비"
         value={activeCount === 0 ? '-' : formatCurrency(remainingTotal)}
         valueTone={activeCount > 0 && remainingTotal === 0 ? 'text-accent-mint' : 'text-text-primary'}
         progress={activeCount > 0 ? (processedThisMonth / activeCount) * 100 : undefined}
         sub={
           activeCount === 0
-            ? '등록된 고정비가 없습니다'
+            ? '모두 일시정지했습니다'
             : remainingTotal === 0
               ? '이번 달 고정비가 모두 나갔습니다'
               : `${activeCount}건 중 ${processedThisMonth}건 나갔습니다`
         }
         stats={activeCount > 0 ? [{ label: '매월 나가는 돈', value: formatCurrency(totalMonthly) }] : []}
-      />
+      />}
 
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[3fr_2fr]">
+      <div className={`grid grid-cols-1 items-start gap-4 ${isEmpty ? '' : 'lg:grid-cols-[3fr_2fr]'}`}>
         <section className={CARD}>
-          <CardTitle
+          {!isEmpty && <CardTitle
             count={`${expenses.length}/${RECURRING_EXPENSE_LIMITS.MAX_COUNT}`}
             action={
               <ListAddButton
@@ -289,7 +291,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
             }
           >
             고정비 목록
-          </CardTitle>
+          </CardTitle>}
 
           {expenses.length > 0 ? (
             <ul className="flat-list">
@@ -318,8 +320,8 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
               })}
             </ul>
           ) : (
-            <EmptyState action={{ label: '고정비 등록', onClick: () => setIsAddModalOpen(true) }}>
-              월세·구독료처럼 매달 나가는 돈을 등록하면 날짜에 맞춰 자동으로 기록합니다
+            <EmptyState title="매달 나가는 돈을 등록해보세요" action={{ label: '고정비 등록', onClick: () => setIsAddModalOpen(true) }}>
+              월세·구독료처럼 한 번 등록해두면 날짜에 맞춰 자동으로 기록합니다
             </EmptyState>
           )}
         </section>

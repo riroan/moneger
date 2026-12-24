@@ -66,15 +66,11 @@ export default function InvestmentsSummaryCard({ userId }: Props) {
         className={LINK_CARD}
         onClick={() => router.push('/investments')}
       >
-        <div className="flex items-center justify-between gap-2 mb-4">
-          <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2">
-            증권 자산
-          </h2>
-          <span className="shrink-0 text-xs sm:text-sm text-text-muted transition-colors group-hover:text-text-secondary">
-            전체보기 →
-          </span>
+        <div className="mb-1 flex items-center justify-between gap-2">
+          <h2 className="text-base font-semibold sm:text-lg">증권 자산</h2>
+          <span className="shrink-0 text-xs text-text-muted transition-colors group-hover:text-text-secondary sm:text-sm">연결 →</span>
         </div>
-        <p className="text-sm text-text-muted">토스증권과 한국투자증권 계좌를 연결해주세요</p>
+        <p className="text-sm text-text-muted">토스증권·한국투자증권 잔고를 자동으로 가져옵니다</p>
       </button>
     );
   }
@@ -91,7 +87,7 @@ export default function InvestmentsSummaryCard({ userId }: Props) {
   return (
     <button className={LINK_CARD} onClick={() => router.push('/investments')}>
       {/* 헤더 */}
-      <div className="flex items-center justify-between gap-2 mb-4">
+      <div className="flex items-center justify-between gap-2 mb-3">
         <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2 min-w-0">
           <span className="truncate">증권 자산</span>
           {hasError && (

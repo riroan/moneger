@@ -38,10 +38,16 @@ function GroupsCard({ userId, onViewAll }: GroupsCardProps) {
   // 목록은 상위 3개만 (createdAt desc)
   const visible = groups.slice(0, 3);
   const hiddenCount = groups.length - visible.length;
+  const isEmpty = !isLoading && groups.length === 0;
 
   return (
     <div className={`${CARD} animate-[fadeIn_0.2s_ease-out]`}>
-      <CardTitle action={onViewAll && <MoreLink label="그룹 전체보기" onClick={onViewAll} />}>그룹</CardTitle>
+      <CardTitle
+        className={isEmpty ? 'mb-1' : undefined}
+        action={onViewAll && <MoreLink label={isEmpty ? '그룹 만들기' : '그룹 전체보기'} onClick={onViewAll}>{isEmpty ? '만들기' : '전체보기'}</MoreLink>}
+      >
+        그룹
+      </CardTitle>
 
       {isLoading ? (
         <div className="space-y-3 py-1">
@@ -74,18 +80,7 @@ function GroupsCard({ userId, onViewAll }: GroupsCardProps) {
           )}
         </>
       ) : (
-        <>
-          <p className="text-sm text-text-muted">여행·이사처럼 한 번에 묶어 볼 지출을 모읍니다</p>
-          {onViewAll && (
-            <button
-              type="button"
-              onClick={onViewAll}
-              className="mt-3 flex w-full min-h-11 cursor-pointer items-center justify-center rounded-[10px] border border-dashed border-[var(--border)] text-sm font-medium text-text-secondary transition-colors hover:bg-bg-card-hover"
-            >
-              그룹 만들러 가기
-            </button>
-          )}
-        </>
+        <p className="text-sm text-text-muted">여행·이사처럼 한 번에 묶어 볼 지출을 모읍니다</p>
       )}
     </div>
   );

@@ -67,13 +67,11 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
 
   return (
     <>
-      <SummaryHero
+      {hasRecords && <SummaryHero
         label="이번 달 지출"
         value={formatCurrency(currentMonth.expense)}
         sub={
-          !hasRecords ? (
-            '기록 없음'
-          ) : expenseMonths < 2 ? (
+          expenseMonths < 2 ? (
             // 견줄 달이 없는데 '평균과 같습니다'라고 하지 않는다
             expenseMonths === 0 ? '지출 기록 없음' : '두 달 이상 쌓이면 평균과 견줘 보여줍니다'
           ) : expenseDiff === 0 ? (
@@ -88,34 +86,32 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
           )
         }
         stats={
-          hasRecords
-            ? [
-                ...(expenseMonths > 0
-                  ? [{ label: '가장 많이 쓴 달', value: formatCurrency(peakMonth.expense), sub: `${peakMonth.month}월` }]
-                  : []),
-                // 수입이 없으면 저축률을 낼 수 없다
-                ...(savingsRates.length > 0
-                  ? [{
-                      label: '평균 저축률',
-                      value: percentText(avgSavingsRate),
-                      sub: savingsRateDelta >= 1 ? '상승 중' : savingsRateDelta <= -1 ? '하락 중' : undefined,
-                    }]
-                  : []),
-                {
-                  label: `${selectedMonths}개월 남은 돈`,
-                  value: formatSignedCurrency(totalNet),
-                  tone: totalNet >= 0 ? 'text-accent-mint' : 'text-accent-coral',
-                },
-              ]
-            : []
+          [
+            ...(expenseMonths > 0
+              ? [{ label: '가장 많이 쓴 달', value: formatCurrency(peakMonth.expense), sub: `${peakMonth.month}월` }]
+              : []),
+            // 수입이 없으면 저축률을 낼 수 없다
+            ...(savingsRates.length > 0
+              ? [{
+                  label: '평균 저축률',
+                  value: percentText(avgSavingsRate),
+                  sub: savingsRateDelta >= 1 ? '상승 중' : savingsRateDelta <= -1 ? '하락 중' : undefined,
+                }]
+              : []),
+            {
+              label: `${selectedMonths}개월 남은 돈`,
+              value: formatSignedCurrency(totalNet),
+              tone: totalNet >= 0 ? 'text-accent-mint' : 'text-accent-coral',
+            },
+          ]
         }
-      />
+      />}
 
       <div className="flex flex-col gap-4">
       {!hasRecords && (
         <div className={CARD}>
-          <EmptyState action={{ label: '내역 추가', onClick: openTransactionModal }}>
-            최근 {selectedMonths}개월에 기록한 내역이 없습니다. 내역을 적으면 월별 흐름과 요일별 습관을 보여줍니다
+          <EmptyState title={`최근 ${selectedMonths}개월 기록이 없습니다`} action={{ label: '내역 추가', onClick: openTransactionModal }}>
+            내역을 적으면 월별 흐름과 요일별 습관을 보여줍니다
           </EmptyState>
         </div>
       )}

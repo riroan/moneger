@@ -14,7 +14,7 @@ import { useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { brokerName } from '@/lib/utils/broker-name';
-import { CARD, CardTitle, LoadError, PageSkeleton, Segmented, ShareBar, SummaryHero, type HeroStat, SwitchRow } from '@/components/common';
+import { CARD, EmptyState, CardTitle, LoadError, PageSkeleton, Segmented, ShareBar, SummaryHero, type HeroStat, SwitchRow } from '@/components/common';
 import { errorText } from '@/lib/client/error-text';
 
 interface InvestmentsTabProps {
@@ -390,7 +390,11 @@ export default function InvestmentsTab({ userId }: InvestmentsTabProps) {
         />
       )}
 
-      {!summary.hasConnections && !isAddOpen && <EmptyState onAdd={() => setIsAddOpen(true)} />}
+      {!summary.hasConnections && !isAddOpen && <section className={CARD}>
+          <EmptyState title="증권 계좌를 연결해보세요" action={{ label: '증권사 연결', onClick: () => setIsAddOpen(true) }}>
+            {brokerName('KIS')}·{brokerName('TOSS')}의 보유 종목과 평가금액을 자동으로 가져와 총자산에 더합니다. 조회만 하고 주문은 하지 않습니다
+          </EmptyState>
+        </section>}
 
       {summary.hasConnections && data && (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[360px_minmax(0,1fr)]">
@@ -525,22 +529,6 @@ function PortfolioHeader({
         </div>
       </SummaryHero>
     </div>
-  );
-}
-
-function EmptyState({ onAdd }: { onAdd: () => void }) {
-  return (
-    <section className={`${CARD} flex flex-col items-center px-5 py-10 text-center`}>
-      <h1 className="text-lg font-semibold text-text-primary">증권 계좌를 연결해보세요</h1>
-      <p className="mt-1.5 max-w-sm text-sm leading-6 text-text-secondary [word-break:keep-all]">
-        보유 종목과 평가금액을 매일 자동으로 가져와 총자산에 더합니다. 조회만 하고 주문은 하지 않습니다.
-      </p>
-      <p className="mt-2 text-sm text-text-muted">{brokerName('KIS')} · {brokerName('TOSS')}</p>
-      <button type="button" className={`${MAIN_BTN} mt-6 w-full max-w-xs flex-none`} onClick={onAdd}>
-        <FaPlus />
-        증권사 연결
-      </button>
-    </section>
   );
 }
 

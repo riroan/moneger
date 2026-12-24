@@ -6,7 +6,7 @@ import { useTransactions } from '@/hooks/useTransactions';
 import FilterPanel from '@/components/transactions/FilterPanel';
 import TransactionsToolbar, { type ActiveFilter } from '@/components/transactions/TransactionsToolbar';
 import TransactionList from '@/components/transactions/TransactionList';
-import { CARD, LoadError, Skeleton } from '@/components/common';
+import { CARD, EmptyState, LoadError, Skeleton } from '@/components/common';
 import { useApi } from '@/lib/client/api';
 import { UNCATEGORIZED_ID } from '@/lib/constants';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
@@ -179,6 +179,19 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
     setRecurringFilter('all');
     setFilterResetKey((k) => k + 1);
   };
+
+  // 기록이 하나도 없으면 거를 것도 더할 것도 없다 — ₩0 합계와 필터 대신 시작하는 방법 하나
+  // (검색어를 지우는 순간의 빈 목록과 헷갈리지 않게 '가장 오래된 기록'이 없는지로 가린다)
+  const hasNoRecords = oldest?.year === null && !oldestTransactionDate && !isLoadingAllTransactions && !error;
+  if (hasNoRecords && !hasFilter && allTransactions.length === 0) {
+    return (
+      <section className={`${CARD} animate-[fadeIn_0.2s_ease-out]`}>
+        <EmptyState title="첫 내역을 기록해보세요" action={{ label: '내역 추가', onClick: openTransactionModal }}>
+          수입과 지출을 적으면 날짜별로 모아 보여줍니다
+        </EmptyState>
+      </section>
+    );
+  }
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] animate-[fadeIn_0.2s_ease-out] gap-4">

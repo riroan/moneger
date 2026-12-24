@@ -379,9 +379,11 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
   if (isLoading) return <PageSkeleton heroRows={1} rows={3} />;
   if (!data) return <LoadError message={error ?? ''} onRetry={fetchSavingsGoals} />;
 
+  const isEmpty = savingsGoals.length === 0;
+
   return (
     <div className="animate-[fadeIn_0.2s_ease-out]">
-      <SummaryHero
+      {!isEmpty && <SummaryHero
         label="총 저축액"
         value={formatCurrency(totalSavings)}
         progress={totalTarget > 0 ? (totalSavings / totalTarget) * 100 : undefined}
@@ -399,16 +401,16 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                   : { label: '이번 달 더 필요', value: formatCurrency(totalMonthlyRemaining) },
               ]
         }
-      />
+      />}
 
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[3fr_2fr]">
+      <div className={`grid grid-cols-1 items-start gap-4 ${isEmpty ? '' : 'lg:grid-cols-[3fr_2fr]'}`}>
         <section className={CARD}>
-          <CardTitle
+          {!isEmpty && <CardTitle
             count={`${savingsGoals.length}/${MAX_GOALS}`}
             action={<ListAddButton label="저축 목표 추가" isFull={!canAddGoal} onClick={() => setIsAddModalOpen(true)} />}
           >
             저축 목표
-          </CardTitle>
+          </CardTitle>}
 
           {savingsGoals.length > 0 ? (
             <ul className="flat-list">
@@ -441,7 +443,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
               })}
             </ul>
           ) : (
-            <EmptyState action={{ label: '목표 만들기', onClick: () => setIsAddModalOpen(true) }}>
+            <EmptyState title="첫 저축 목표를 만들어보세요" action={{ label: '목표 만들기', onClick: () => setIsAddModalOpen(true) }}>
               모을 금액과 날짜를 정하면 매달 얼마를 모아야 하는지 계산합니다
             </EmptyState>
           )}

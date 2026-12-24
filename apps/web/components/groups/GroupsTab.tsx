@@ -167,7 +167,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
 
   return (
     <div className="animate-[fadeIn_0.2s_ease-out]">
-      <SummaryHero
+      {groups.length > 0 && <SummaryHero
         label="그룹에서 쓴 돈"
         value={formatCurrency(totalExpense)}
         sub={`그룹 ${groups.length}개 · 거래 ${totalTransactions}건`}
@@ -180,18 +180,18 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
               ]
             : []
         }
-      />
+      />}
 
       {/* 마스터-디테일 레이아웃 (데스크톱) / 목록만 (모바일) */}
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[340px_1fr]">
+      <div className={`grid grid-cols-1 items-start gap-4 ${groups.length > 0 ? 'lg:grid-cols-[340px_1fr]' : ''}`}>
         {/* 왼쪽: 그룹 목록 */}
         <div className={CARD}>
-          <CardTitle
+          {groups.length > 0 && <CardTitle
             count={`${groups.length}/${MAX_GROUPS}`}
             action={<ListAddButton label="그룹 추가" isFull={!canAddGroup} onClick={() => setIsAddModalOpen(true)} />}
           >
             그룹 목록
-          </CardTitle>
+          </CardTitle>}
 
           {groups.length > 0 ? (
             isDesktop ? (
@@ -284,14 +284,14 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
               </ul>
             )
           ) : (
-            <EmptyState action={{ label: '그룹 만들기', onClick: () => setIsAddModalOpen(true) }}>
-              여행·이사처럼 한데 묶어 볼 지출을 그룹으로 모으면 모두 얼마를 썼는지 보여줍니다
+            <EmptyState title="한데 묶어 볼 지출을 모아보세요" action={{ label: '그룹 만들기', onClick: () => setIsAddModalOpen(true) }}>
+              여행·이사처럼 여러 번 나눠 쓴 돈이 모두 얼마였는지 보여줍니다
             </EmptyState>
           )}
         </div>
 
         {/* 오른쪽: 선택된 그룹 상세 (데스크톱만) */}
-        {isDesktop && (
+        {isDesktop && groups.length > 0 && (
           <div className="hidden lg:block">
             {selectedGroup ? (
               <div className="flex flex-col gap-4">

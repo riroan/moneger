@@ -42,7 +42,12 @@ function SavingsCard({
     <div
       className={`${CARD} animate-[fadeIn_0.2s_ease-out]`}
     >
-      <CardTitle action={onViewAll && <MoreLink label="저축 전체보기" onClick={onViewAll} />}>저축</CardTitle>
+      <CardTitle
+        className={primaryGoal ? undefined : 'mb-1'}
+        action={onViewAll && <MoreLink label={primaryGoal ? '저축 전체보기' : '저축 목표 정하기'} onClick={onViewAll}>{primaryGoal ? '전체보기' : '정하기'}</MoreLink>}
+      >
+        저축
+      </CardTitle>
 
       {/* 대표 저축 목표 */}
       {primaryGoal && IconComponent ? (
@@ -81,18 +86,7 @@ function SavingsCard({
           </div>
         </>
       ) : (
-        <>
-          <p className="text-sm text-text-muted">대표 저축 목표를 설정해주세요</p>
-          {onViewAll && (
-            <button
-              type="button"
-              onClick={onViewAll}
-              className="mt-3 flex w-full min-h-11 cursor-pointer items-center justify-center rounded-[10px] border border-dashed border-[var(--border)] text-sm font-medium text-text-secondary transition-colors hover:bg-bg-card-hover"
-            >
-              목표 정하러 가기
-            </button>
-          )}
-        </>
+        <p className="text-sm text-text-muted">대표 저축 목표를 정하면 얼마나 모았는지 보여줍니다</p>
       )}
     </div>
   );

@@ -142,8 +142,8 @@ export default function AssetYearPage({ userId }: { userId: string }) {
         <LoadError message={error ?? ''} onRetry={refetch} />
       ) : !stats ? (
         <section className={CARD}>
-          <EmptyState action={year === thisYear ? { label: '계좌 등록', href: '/accounts' } : undefined}>
-            {year === thisYear ? '올해 기록한 자산이 없습니다. 계좌나 저축을 등록하면 달마다 어떻게 바뀌었는지 보여줍니다' : `${year}년에 기록한 자산이 없습니다`}
+          <EmptyState title={`${year}년 자산 기록이 없습니다`} action={year === thisYear ? { label: '계좌 등록', href: '/accounts' } : undefined}>
+            {year === thisYear ? '계좌나 저축을 등록하면 달마다 어떻게 바뀌었는지 보여줍니다' : '다른 해를 골라 보세요'}
           </EmptyState>
         </section>
       ) : (

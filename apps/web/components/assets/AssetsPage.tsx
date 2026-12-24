@@ -833,6 +833,13 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
         <p role="alert" className={`${CARD} text-sm text-accent-coral`}>{error}</p>
       )}
 
+      {!hasAssets && !hasPreviousAssets && current.liabilityKrw === 0 ? (
+        <section className={CARD}>
+          <EmptyState title="자산을 등록해보세요" action={{ label: '계좌 등록', href: '/accounts' }}>
+            계좌 잔액이나 저축을 등록하면 어디에 얼마가 있는지 나눠 보여줍니다
+          </EmptyState>
+        </section>
+      ) : (
       <div className="grid gap-4 lg:grid-cols-[1.05fr_0.95fr]">
         {/* 홈 요약과 같은 짜임: 왼쪽 큰 숫자, 오른쪽 줄 */}
         <section className={`${CARD} sm:flex sm:flex-wrap sm:items-center sm:gap-x-8 lg:content-center`}>
@@ -912,6 +919,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           </>)}
         </section>
       </div>
+      )}
 
       {/* 결산·지표·리포트. 한 번도 적은 것이 없으면 0과 '-'만 늘어서므로 통째로 접는다 */}
       {hasAnything && (<>

@@ -59,10 +59,10 @@ export default function LoansTab() {
 
   return (
     <div className="animate-[fadeIn_0.2s_ease-out]">
-      <SummaryHero
+      {loans.length > 0 && <SummaryHero
         label="총 대출 잔액"
         value={formatCurrency(totalBalance)}
-        sub={loans.length > 0 ? `대출 ${loans.length}건 · 순자산 계산에서 차감됩니다` : '등록된 대출이 없습니다'}
+        sub={`대출 ${loans.length}건 · 순자산 계산에서 차감됩니다`}
         stats={
           nearest
             ? [
@@ -74,19 +74,19 @@ export default function LoansTab() {
               ]
             : []
         }
-      />
+      />}
 
       <section className={CARD}>
-        <CardTitle
+        {loans.length > 0 && <CardTitle
           count={`${loans.length}/${LOAN_LIMITS.MAX_COUNT}`}
           action={<ListAddButton label="대출 추가" isFull={loans.length >= LOAN_LIMITS.MAX_COUNT} onClick={() => openForm(null)} />}
         >
           대출 목록
-        </CardTitle>
+        </CardTitle>}
 
         {loans.length === 0 ? (
-          <EmptyState action={{ label: '대출 등록', onClick: () => openForm(null) }}>
-            전세대출 같은 대출을 등록하면 만기까지 남은 날을 보여주고 순자산에서 뺍니다
+          <EmptyState title="대출을 등록해보세요" action={{ label: '대출 등록', onClick: () => openForm(null) }}>
+            만기까지 남은 날을 보여주고 순자산에서 뺍니다
           </EmptyState>
         ) : (
           <ul className="flat-list">

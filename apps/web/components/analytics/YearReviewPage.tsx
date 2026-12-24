@@ -198,8 +198,8 @@ export default function YearReviewPage({ userId }: { userId: string }) {
         <LoadError message={error ?? ''} onRetry={refetch} />
       ) : isEmpty ? (
         <section className={CARD}>
-          <EmptyState action={year === thisYear ? { label: '내역 추가', onClick: openTransactionModal } : undefined}>
-            {year === thisYear ? '올해 기록한 거래가 없습니다. 내역을 적으면 한 해 흐름을 모아 보여줍니다' : `${year}년에 기록한 거래가 없습니다`}
+          <EmptyState title={`${year}년 기록이 없습니다`} action={year === thisYear ? { label: '내역 추가', onClick: openTransactionModal } : undefined}>
+            {year === thisYear ? '내역을 적으면 한 해 흐름을 모아 보여줍니다' : '다른 해를 골라 보세요'}
           </EmptyState>
         </section>
       ) : (

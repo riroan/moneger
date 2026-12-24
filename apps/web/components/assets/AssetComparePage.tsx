@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import Link from 'next/link';
-import { CARD, StatRows } from '@/components/common';
+import { CARD, EmptyState, StatRows } from '@/components/common';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { MdExpandMore, MdInfoOutline, MdRefresh } from 'react-icons/md';
@@ -466,14 +465,10 @@ export default function AssetComparePage({ userId }: { userId: string }) {
     return (
       <div className="space-y-4 animate-[fadeIn_0.2s_ease-out]">
         {headerRow()}
-        <section className={`${CARD} py-10 text-center`}>
-          <div className="text-base font-semibold text-text-primary">비교할 월간 기록이 아직 부족합니다</div>
-          <p className="mx-auto mt-2 max-w-[380px] break-keep text-sm leading-6 text-text-muted">
-            비교에는 매달 말일에 저장된 자산만 씁니다. 두 달 이상 쌓이면 두 시점을 나란히 볼 수 있습니다. 그동안의 흐름은 연간 자산에서 볼 수 있습니다.
-          </p>
-          <Link href="/assets/year" className={`${ICON_BTN} mt-5 text-sm`}>
-            연간 자산 보기
-          </Link>
+        <section className={CARD}>
+          <EmptyState title="비교할 월간 기록이 부족합니다" action={{ label: '연간 자산 보기', href: '/assets/year' }}>
+            매달 말일에 저장된 자산이 두 달 이상 쌓이면 두 시점을 나란히 볼 수 있습니다
+          </EmptyState>
         </section>
       </div>
     );

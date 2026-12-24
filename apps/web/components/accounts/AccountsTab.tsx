@@ -268,7 +268,7 @@ export default function AccountsTab() {
 
   return (
     <div className="animate-[fadeIn_0.2s_ease-out]">
-      <SummaryHero label="계좌 잔액 합계" value={formatCurrency(total)} sub={`계좌 ${accounts.length}개 · 자산 현황에 포함됩니다`}>
+      {accounts.length > 0 && <SummaryHero label="계좌 잔액 합계" value={formatCurrency(total)} sub={`계좌 ${accounts.length}개 · 자산 현황에 포함됩니다`}>
         {/* 생활 계좌는 아래 목록 첫 줄에 있다. 여기엔 할 일이 있을 때만(등록·맞추기) */}
         {living && (livingStale || (cash && cash.cashMonthEnd !== living.balance)) && (
           <div className="mt-3 border-t border-[var(--border)] pt-3">
@@ -310,10 +310,10 @@ export default function AccountsTab() {
             </button>
           </div>
         )}
-      </SummaryHero>
+      </SummaryHero>}
 
       <div className={CARD}>
-        <CardTitle
+        {accounts.length > 0 && <CardTitle
           count={accounts.length}
           action={
             <>
@@ -331,11 +331,15 @@ export default function AccountsTab() {
           }
         >
           계좌 목록
-        </CardTitle>
+        </CardTitle>}
 
         {accounts.length === 0 ? (
-          <EmptyState action={{ label: '계좌 추가', onClick: () => setSheet({ type: 'form', account: null }) }}>
-            예금·적금·파킹통장처럼 돈을 모아 두는 계좌를 등록하면 잔액이 자산 현황에 들어갑니다
+          <EmptyState
+            title="계좌를 등록해보세요"
+            action={{ label: '월급 통장 등록', onClick: () => setSheet({ type: 'form', account: null, presetLiving: true }) }}
+            secondary={{ label: '예금·적금·파킹통장 등록', onClick: () => setSheet({ type: 'form', account: null }) }}
+          >
+            월급 받고 카드값이 빠지는 통장은 Moneger 잔액을 실제 잔액에 맞춰주고, 모아 두는 계좌는 자산 현황에 들어갑니다
           </EmptyState>
         ) : (
           <ul className="flat-list">

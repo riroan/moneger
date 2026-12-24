@@ -60,7 +60,7 @@ export default function WishlistTab() {
 
   return (
     <div className="animate-[fadeIn_0.2s_ease-out]">
-      <SummaryHero
+      {items.length > 0 && <SummaryHero
         label="구매 후 예상 잔액"
         value={baseline?.hasDailyBalance ? formatCurrency(projected) : '-'}
         valueTone={!baseline?.hasDailyBalance ? 'text-text-muted' : projected >= 0 ? 'text-text-primary' : 'text-accent-coral'}
@@ -85,10 +85,10 @@ export default function WishlistTab() {
             ? [{ label: '담아뒀다 안 산 금액', value: formatCurrency(stats.skippedTotal) }]
             : []),
         ]}
-      />
+      />}
 
       <section className={CARD}>
-        <CardTitle
+        {items.length > 0 && <CardTitle
           count={`${items.length}/${WISHLIST_LIMITS.MAX_COUNT}`}
           action={
             <ListAddButton
@@ -104,10 +104,11 @@ export default function WishlistTab() {
           }
         >
           담아 둔 것
-        </CardTitle>
+        </CardTitle>}
 
         {items.length === 0 ? (
           <EmptyState
+            title="사고 싶은 것을 담아보세요"
             action={{
               label: '담기',
               onClick: () => {
@@ -116,7 +117,7 @@ export default function WishlistTab() {
               },
             }}
           >
-            사고 싶은 것을 담아두면 샀을 때 얼마가 남는지 미리 계산합니다
+            샀을 때 얼마가 남는지 미리 계산합니다
           </EmptyState>
         ) : (
           <ul className="flat-list">

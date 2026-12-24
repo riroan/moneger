@@ -50,17 +50,8 @@ function CommittedSpendingCard({ onManage }: CommittedSpendingCardProps) {
   if (!data || data.activeCount === 0) {
     return (
       <div className={CARD}>
-        <CardTitle action={onManage && <MoreLink label="고정비 전체보기" onClick={onManage} />}>고정비</CardTitle>
+        <CardTitle className="mb-1" action={onManage && <MoreLink label="고정비 등록" onClick={onManage}>등록</MoreLink>}>고정비</CardTitle>
         <p className="text-sm text-text-muted">매달 나가는 돈을 등록하면 자동으로 기록합니다</p>
-        {onManage && (
-          <button
-            type="button"
-            onClick={onManage}
-            className="mt-3 flex w-full min-h-11 cursor-pointer items-center justify-center rounded-[10px] border border-dashed border-[var(--border)] text-sm font-medium text-text-secondary transition-colors hover:bg-bg-card-hover"
-          >
-            고정비 등록하러 가기
-          </button>
-        )}
       </div>
     );
   }
