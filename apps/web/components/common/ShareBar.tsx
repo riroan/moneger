@@ -6,11 +6,16 @@ export interface Share {
   /** 0–100 */
   ratio: number;
   color: string;
-  value: ReactNode;
+  /** 없으면 비율이 오른쪽 값이 된다(금액이 같은 화면에 이미 있을 때) */
+  value?: ReactNode;
   valueClass?: string;
   /** 비율 대신 보일 말(마이너스라 계산에서 뺀 항목) */
   ratioText?: string;
   note?: ReactNode;
+}
+
+function percent(item: Share): string {
+  return item.ratioText ?? (item.ratio > 0 && item.ratio < 1 ? '1% 미만' : `${item.ratio.toFixed(0)}%`);
 }
 
 /** 전체를 이루는 몫: 가로 막대 하나 + '색 이름 비율 … 금액' 줄. 자산 구성비·고정비 비중 */
@@ -30,12 +35,12 @@ export default function ShareBar({ items }: { items: Share[] }) {
               <span className="min-w-0">
                 <span className="[overflow-wrap:anywhere]">{item.label}</span>{' '}
                 <span className={hasNotes ? 'max-[359px]:mt-0.5 max-[359px]:block' : undefined}>
-                  <span className="whitespace-nowrap font-semibold text-text-primary">{item.ratioText ?? (item.ratio > 0 && item.ratio < 1 ? '1% 미만' : `${item.ratio.toFixed(0)}%`)}</span>
+                  {item.value !== undefined && <span className="whitespace-nowrap font-semibold text-text-primary">{percent(item)}</span>}
                   {item.note && <span className="ml-1.5 whitespace-nowrap text-xs text-text-muted">{item.note}</span>}
                 </span>
               </span>
             </dt>
-            <dd className={`whitespace-nowrap font-semibold ${item.valueClass ?? 'text-text-primary'}`}>{item.value}</dd>
+            <dd className={`whitespace-nowrap font-semibold ${item.valueClass ?? 'text-text-primary'}`}>{item.value ?? percent(item)}</dd>
           </div>
         ))}
       </dl>

@@ -397,14 +397,14 @@ export default function InvestmentsTab({ userId }: InvestmentsTabProps) {
             <div className="xl:order-2">
               <PositionShares data={data} />
             </div>
-            <div className="hidden xl:block xl:order-1">
+            {data.connections.length > 1 && <div className="hidden xl:block xl:order-1">
               <BrokerSelector
                 connections={data.connections}
                 selectedConnectionId={selectedConnection?.id ?? null}
                 onSelect={setSelectedConnectionId}
               />
-            </div>
-            <div className="xl:order-3">
+            </div>}
+            <div className="empty:hidden xl:order-3">
               <BreakdownPanel data={data} />
             </div>
           </aside>
@@ -422,8 +422,9 @@ export default function InvestmentsTab({ userId }: InvestmentsTabProps) {
             {selectedConnection && (
               <ConnectionCard
                 connection={selectedConnection}
+                isOnly={data.connections.length === 1}
                 syncingId={syncingId}
-                // 하나뿐이면 위의 '지금 동기화'와 같은 일이다
+                // 하나뿐이면 위의 '동기화'와 같은 일이다
                 onSync={data.connections.length > 1 ? handleSync : undefined}
                 onDelete={setDeleteConnectionId}
                 onRename={handleRename}
@@ -503,7 +504,7 @@ function PortfolioHeader({
         sub={
           <>
             {summary.hasConnections ? `${formatDateTime(summary.latest)} 기준${DOT}${summary.positions}개 종목` : '연결한 증권사가 없습니다'}
-            {summary.errorCount > 0 && <span className="block text-accent-coral">연결 오류 {summary.errorCount}곳</span>}
+            {summary.errorCount > 0 && <span className="block text-accent-coral">연결 오류{(data?.connections.length ?? 0) > 1 && ` ${summary.errorCount}곳`}</span>}
           </>
         }
         stats={stats}
@@ -512,13 +513,13 @@ function PortfolioHeader({
           {summary.hasConnections && (
             <button type="button" className={ACTION_BTN} disabled={syncingAll} onClick={onSyncAll}>
               <FaSyncAlt className={syncingAll ? 'animate-spin' : ''} />
-              {syncingAll ? '동기화 중…' : '지금 동기화'}
+              {syncingAll ? '동기화 중…' : '동기화'}
             </button>
           )}
           {(canAddBroker || isAddOpen) && (
             <button type="button" className={PRIMARY_BTN} onClick={onToggleAdd}>
               {!isAddOpen && <FaPlus />}
-              {isAddOpen ? '연결 닫기' : '증권사 추가'}
+              {isAddOpen ? '추가 취소' : '증권사 추가'}
             </button>
           )}
         </div>
@@ -613,6 +614,7 @@ function BrokerSelector({
 
 function ConnectionCard({
   connection,
+  isOnly,
   syncingId,
   onSync,
   onDelete,
@@ -621,6 +623,8 @@ function ConnectionCard({
   onToggleCurrency,
 }: {
   connection: Connection;
+  /** 연결이 이것 하나면 총액·기준 시각·전일 대비가 맨 위 요약과 같다 — 되풀이하지 않는다 */
+  isOnly: boolean;
   syncingId: string | null;
   onSync?: (connectionId: string) => void;
   onDelete: (connectionId: string) => void;
@@ -629,6 +633,7 @@ function ConnectionCard({
   onToggleCurrency: () => void;
 }) {
   const isSyncing = syncingId === connection.id;
+  const isSoleAccount = isOnly && connection.accounts.length === 1;
 
   return (
     <section className={CARD}>
@@ -649,14 +654,16 @@ function ConnectionCard({
       >
         {brokerName(connection.broker)}
       </CardTitle>
-      <p className="text-2xl font-bold tabular-nums text-text-primary">{formatCurrency(connectionTotal(connection))}</p>
-      <p className="mt-0.5 text-xs text-text-muted sm:text-sm">
-        {connection.accounts.length}개 계좌{DOT}{connectionPositions(connection)}개 종목
-        {connection.status === 'DISABLED' && `${DOT}사용 안 함`}
+      {!isOnly && <p className="text-2xl font-bold tabular-nums text-text-primary">{formatCurrency(connectionTotal(connection))}</p>}
+      <p className="mt-0.5 text-xs text-text-muted empty:hidden sm:text-sm">
+        {[
+          !isOnly && `${connection.accounts.length}개 계좌${DOT}${connectionPositions(connection)}개 종목`,
+          connection.status === 'DISABLED' && '사용 안 함',
+        ].filter(Boolean).join(DOT)}
       </p>
 
       {connection.status === 'ERROR' && (
-        <div role="alert" className="mt-3 text-sm">
+        <div role="alert" className={`text-sm ${isOnly ? 'mt-2' : 'mt-3'} ${isSoleAccount ? 'border-b border-[var(--border)] pb-4' : ''}`}>
           <p className="text-accent-coral">{syncFailure(connection.failureReason).what}</p>
           <p className="mt-0.5 text-text-muted">{syncFailure(connection.failureReason).todo}</p>
         </div>
@@ -672,6 +679,7 @@ function ConnectionCard({
             <AccountBlock
               key={acct.id}
               account={acct}
+              isSole={isSoleAccount}
               // 계좌가 하나면 평가액이 바로 위 금액과 같다
               showTotal={connection.accounts.length > 1}
               displayCurrency={displayCurrency}
@@ -706,12 +714,15 @@ function ConnectionStatus({ status }: { status: string }) {
 
 function AccountBlock({
   account,
+  isSole,
   showTotal,
   displayCurrency: chosenCurrency,
   onToggleCurrency,
   onRename,
 }: {
   account: Account;
+  /** 연결도 계좌도 하나 — 기준 시각과 전일 대비는 맨 위 요약에 있다 */
+  isSole: boolean;
   showTotal: boolean;
   displayCurrency: 'KRW' | 'USD';
   onToggleCurrency: () => void;
@@ -734,7 +745,7 @@ function AccountBlock({
   };
 
   return (
-    <div className="border-t border-[var(--border)] pt-4">
+    <div className={isSole ? undefined : 'border-t border-[var(--border)] pt-4'}>
       {editing ? (
         <div className="flex flex-wrap items-center gap-2">
           {/* text-base(16px)는 필수 — iOS Safari는 16px 미만 입력 필드를 탭하면 페이지를 확대한다 */}
@@ -785,15 +796,14 @@ function AccountBlock({
         </div>
       )}
       {/* 별명을 붙이면 어느 계좌인지 알 수 없어진다. 계좌번호를 아래에 남긴다. */}
-      <div className="mt-0.5 text-xs text-text-muted sm:text-sm">
-        {account.nickname?.trim() ? `${account.displayName} · ` : ''}
-        {formatDateTime(account.asOf)}
+      <div className="mt-0.5 text-xs text-text-muted empty:hidden sm:text-sm">
+        {[account.nickname?.trim() && account.displayName, !isSole && formatDateTime(account.asOf)].filter(Boolean).join(DOT)}
       </div>
       <div className="mt-3">
         <DetailRows
           rows={[
             ...(showTotal ? [{ key: 'total', label: '평가액', value: formatCurrency(money(account.totalEquityKrw)) }] : []),
-            ...(dayChange === null
+            ...(dayChange === null || isSole
               ? []
               : [{
                   key: 'day',
@@ -985,7 +995,6 @@ function PositionShares({ data }: { data: Overview }) {
           label: e.name,
           ratio: (e.value / total) * 100,
           color: e.color,
-          value: formatCurrency(e.value),
         }))}
       />
     </section>
@@ -995,19 +1004,30 @@ function PositionShares({ data }: { data: Overview }) {
 
 const CURRENCY_NAME: Record<string, string> = { KRW: '원화', USD: '달러' };
 
+/** 한 곳·한 통화뿐이면 '100%' 막대라 알려 주는 것이 없다 */
 function BreakdownPanel({ data }: { data: Overview }) {
+  const groups = [
+    {
+      title: '증권사',
+      rows: data.analysis.brokerBreakdown.map((r) => ({ label: brokerName(r.broker), value: r.totalEquityKrw })),
+    },
+    {
+      title: '통화',
+      rows: data.analysis.currencyBreakdown.map((r) => ({ label: CURRENCY_NAME[r.currency] ?? r.currency, value: r.marketValueKrw })),
+    },
+  ].filter((group) => group.rows.filter((row) => money(row.value) > 0).length > 1);
+  if (groups.length === 0) return null;
+
   return (
     <section className={CARD}>
       <CardTitle>자산 구성</CardTitle>
-      <Breakdown title="증권사" rows={data.analysis.brokerBreakdown.map((r) => ({
-        label: brokerName(r.broker),
-        value: r.totalEquityKrw,
-      }))} />
-      <div className="my-4 border-t border-[var(--border)]" />
-      <Breakdown title="통화" rows={data.analysis.currencyBreakdown.map((r) => ({
-        label: CURRENCY_NAME[r.currency] ?? r.currency,
-        value: r.marketValueKrw,
-      }))} />
+      <div className="divide-y divide-[var(--border)]">
+        {groups.map((group) => (
+          <div key={group.title} className="py-4 first:pt-0 last:pb-0">
+            <Breakdown {...group} />
+          </div>
+        ))}
+      </div>
     </section>
   );
 }
@@ -1019,22 +1039,15 @@ function Breakdown({ title, rows }: { title: string; rows: Array<{ label: string
   return (
     <div>
       <h3 className="mb-2 text-sm text-text-muted">{title}</h3>
-      {values.length === 0 || total <= 0 ? (
-        <div className="text-xs text-text-muted">데이터 없음</div>
-      ) : (
-        <ShareBar
-          items={values.map((row, idx) => {
-            const ratio = (row.value / total) * 100;
-            return {
-              key: row.label,
-              label: row.label,
-              ratio,
-              color: itemColor(idx),
-              value: formatCurrency(row.value),
-            };
-          })}
-        />
-      )}
+      <ShareBar
+        items={values.map((row, idx) => ({
+          key: row.label,
+          label: row.label,
+          ratio: (row.value / total) * 100,
+          color: itemColor(idx),
+          value: formatCurrency(row.value),
+        }))}
+      />
     </div>
   );
 }
@@ -1130,7 +1143,7 @@ function AddConnectionForm({
           <h2 className="text-base font-semibold text-text-primary sm:text-lg">{brokerName(broker)} 연결</h2>
           <div className="mt-1 inline-flex items-center gap-1.5 text-xs text-text-muted">
             <FaLock />
-            서버 암호화 저장
+            키는 암호화해 저장합니다
           </div>
         </div>
         {availableBrokers.length > 1 && (
@@ -1162,7 +1175,7 @@ function AddConnectionForm({
             <Field label="계좌 순번 (accountSeq, 선택)" value={accountSeq} onChange={setAccountSeq} placeholder="비워 두면 전체 계좌" autoComplete="off" />
           </>
         )}
-        <Field label="별칭" value={label} onChange={setLabel} placeholder="선택" />
+        <Field label="별명" value={label} onChange={setLabel} placeholder="선택" />
       </div>
 
       {msg && (
