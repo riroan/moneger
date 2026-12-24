@@ -1,11 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { SAVINGS_GOAL } from '@/lib/constants';
-import { CurrencyInput, IconPicker, INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sheet, YearMonthSelect, FieldError } from '@/components/common';
+import { CurrencyInput, IconPicker, INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sheet, FieldError } from '@/components/common';
 import { GOAL_ICONS } from './constants';
-
-const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
+import GoalDateField from './GoalDateField';
 
 interface AddSavingsGoalModalProps {
   isOpen: boolean;
@@ -15,40 +13,24 @@ interface AddSavingsGoalModalProps {
     icon: string;
     targetAmount: number;
     currentAmount: number;
-    startYear: number;
-    startMonth: number;
     targetYear: number;
     targetMonth: number;
   }) => Promise<boolean>;
 }
 
 export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavingsGoalModalProps) {
-  const now = new Date();
-  const currentYear = now.getFullYear();
-  const currentMonth = now.getMonth() + 1;
+  const currentYear = new Date().getFullYear();
 
   const [name, setName] = useState('');
   const [selectedIcon, setSelectedIcon] = useState('home');
   const [targetAmount, setTargetAmount] = useState('');
   const [currentAmount, setCurrentAmount] = useState('');
-  const [startYear, setStartYear] = useState(currentYear);
-  const [startMonth, setStartMonth] = useState(currentMonth);
   const [targetYear, setTargetYear] = useState(currentYear + 1);
   const [targetMonth, setTargetMonth] = useState(12);
   const [isSaving, setIsSaving] = useState(false);
 
   const [nameError, setNameError] = useState('');
   const [targetAmountError, setTargetAmountError] = useState('');
-
-  // 시작 날짜: 30년 전 ~ 이번 달
-  const startYears = Array.from({ length: 31 }, (_, i) => currentYear - 30 + i);
-  // 목표 날짜: 올해 ~ YEARS_RANGE년 후
-  const years = Array.from({ length: SAVINGS_GOAL.YEARS_RANGE }, (_, i) => currentYear + i);
-
-  // 시작 월 필터: 시작 연도가 현재 연도면 현재 월까지만
-  const filteredStartMonths = startYear === currentYear
-    ? MONTHS.filter((m) => m <= currentMonth)
-    : MONTHS;
 
   const handleSave = async () => {
     let hasError = false;
@@ -77,8 +59,6 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
         icon: selectedIcon,
         targetAmount: targetNum,
         currentAmount: parseInt(currentAmount || '0', 10),
-        startYear,
-        startMonth,
         targetYear,
         targetMonth,
       });
@@ -95,8 +75,6 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
     setSelectedIcon('home');
     setTargetAmount('');
     setCurrentAmount('');
-    setStartYear(currentYear);
-    setStartMonth(currentMonth);
     setTargetYear(currentYear + 1);
     setTargetMonth(12);
     setNameError('');
@@ -154,14 +132,6 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
         {nameError && <FieldError>{nameError}</FieldError>}
       </div>
 
-      {/* 아이콘 선택 */}
-      <div className="mb-5">
-        <p id="add-savings-goal-modal-group-1" className={LABEL}>
-          아이콘
-        </p>
-        <IconPicker labelledBy="add-savings-goal-modal-group-1" options={GOAL_ICONS} value={selectedIcon} onChange={setSelectedIcon} />
-      </div>
-
       {/* 목표 금액 */}
       <div className="mb-5">
         <label htmlFor="add-savings-goal-modal-2" className={LABEL}>
@@ -190,30 +160,25 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
       </div>
 
       <div className="mb-5">
-        <YearMonthSelect
-          label="시작 날짜"
-          years={startYears}
-          months={filteredStartMonths}
-          year={startYear}
-          month={startMonth}
-          onYear={(year) => {
-            setStartYear(year);
-            // 올해를 고르면 아직 오지 않은 달은 이번 달로
-            if (year === currentYear && startMonth > currentMonth) setStartMonth(currentMonth);
+        <GoalDateField
+          year={targetYear}
+          month={targetMonth}
+          onChange={(year, month) => {
+            setTargetYear(year);
+            setTargetMonth(month);
           }}
-          onMonth={setStartMonth}
+          targetAmount={parseInt(targetAmount || '0', 10)}
+          currentAmount={parseInt(currentAmount || '0', 10)}
         />
       </div>
 
-      <YearMonthSelect
-        label="목표 날짜"
-        years={years}
-        months={MONTHS}
-        year={targetYear}
-        month={targetMonth}
-        onYear={setTargetYear}
-        onMonth={setTargetMonth}
-      />
+      {/* 아이콘 선택 */}
+      <div>
+        <p id="add-savings-goal-modal-group-1" className={LABEL}>
+          아이콘
+        </p>
+        <IconPicker labelledBy="add-savings-goal-modal-group-1" options={GOAL_ICONS} value={selectedIcon} onChange={setSelectedIcon} />
+      </div>
     </Sheet>
   );
 }

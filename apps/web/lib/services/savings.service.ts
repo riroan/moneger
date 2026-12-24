@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
 import { getKSTDateParts, getMonthRangeKST } from '@/lib/date-utils';
+import { monthlyTarget as monthlyTargetOf } from '@/lib/utils/savings-goal';
 
 type TransactionClient = Prisma.TransactionClient;
 
@@ -193,20 +194,9 @@ export async function getActiveSavingsGoalsWithProgress(userId: string) {
     const created = getKSTDateParts(new Date(goal.createdAt));
     const startYear = goal.startYear ?? created.year;
     const startMonth = goal.startMonth ?? created.month;
-    const targetDate = new Date(goal.targetYear, goal.targetMonth - 1, 1);
-
-    // 남은 개월 수: 이번 달부터 목표 월까지
-    const nowDate = new Date(currentYear, currentMonth - 1, 1);
-    const remainingMonths = Math.max(
-      1,
-      (targetDate.getFullYear() - nowDate.getFullYear()) * 12 + (targetDate.getMonth() - nowDate.getMonth()) + 1
-    );
-
-    const remainingAmount = Math.max(0, goal.targetAmount - goal.currentAmount);
-    // 목표일이 지났으면 '이번 달 필요 금액'이 의미가 없다(남은 금액 전부가 이번 달 몫으로 나온다)
     const expired = isExpired(goal);
-    const monthlyTarget = expired ? 0 : Math.ceil(remainingAmount / remainingMonths);
     const thisMonthSavings = thisMonthSavingsMap.get(goal.id) || 0;
+    const monthlyTarget = monthlyTargetOf(goal, { year: currentYear, month: currentMonth });
     const monthlyRequired = Math.max(0, monthlyTarget - thisMonthSavings);
     const progressPercent = goal.targetAmount > 0
       ? Math.round((goal.currentAmount / goal.targetAmount) * 100)

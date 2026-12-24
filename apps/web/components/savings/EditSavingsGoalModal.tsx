@@ -1,11 +1,9 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { SAVINGS_GOAL } from '@/lib/constants';
-import { CurrencyInput, IconPicker, INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sheet, YearMonthSelect, FieldError } from '@/components/common';
+import { CurrencyInput, IconPicker, INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sheet, FieldError } from '@/components/common';
 import { GOAL_ICONS } from './constants';
-
-const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
+import GoalDateField from './GoalDateField';
 
 interface SavingsGoal {
   id: string;
@@ -63,9 +61,6 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
 
   const [nameError, setNameError] = useState('');
   const [targetAmountError, setTargetAmountError] = useState('');
-
-  const currentYear = new Date().getFullYear();
-  const years = Array.from({ length: SAVINGS_GOAL.YEARS_RANGE }, (_, i) => currentYear + i);
 
   useEffect(() => {
     if (goal && isOpen) {
@@ -183,7 +178,7 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
           >
             취소
           </button>
-<button
+          <button
             type="button"
             onClick={handleSave}
             disabled={isSaving}
@@ -210,14 +205,6 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
           className={nameError ? INPUT_ERROR : INPUT}
         />
         {nameError && <FieldError>{nameError}</FieldError>}
-      </div>
-
-      {/* 아이콘 선택 */}
-      <div className="mb-5">
-        <p id="edit-savings-goal-modal-group-1" className={LABEL}>
-          아이콘
-        </p>
-        <IconPicker labelledBy="edit-savings-goal-modal-group-1" options={GOAL_ICONS} value={selectedIcon} onChange={setSelectedIcon} />
       </div>
 
       {/* 목표 금액 */}
@@ -250,6 +237,19 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
         <p className="text-xs text-text-muted mt-1.5">
           저축액은 &apos;저축하기&apos; 버튼으로만 변경할 수 있습니다
         </p>
+      </div>
+
+      <div className="mb-5">
+        <GoalDateField
+          year={targetYear}
+          month={targetMonth}
+          onChange={(year, month) => {
+            setTargetYear(year);
+            setTargetMonth(month);
+          }}
+          targetAmount={parseInt(targetAmount || '0', 10)}
+          currentAmount={parseInt(currentAmount || '0', 10)}
+        />
       </div>
 
       {/* 증권 계좌 연결 (원금 vs 평가액) */}
@@ -298,15 +298,13 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
         )}
       </div>
 
-      <YearMonthSelect
-        label="목표 날짜"
-        years={years}
-        months={MONTHS}
-        year={targetYear}
-        month={targetMonth}
-        onYear={setTargetYear}
-        onMonth={setTargetMonth}
-      />
+      {/* 아이콘 선택 */}
+      <div>
+        <p id="edit-savings-goal-modal-group-1" className={LABEL}>
+          아이콘
+        </p>
+        <IconPicker labelledBy="edit-savings-goal-modal-group-1" options={GOAL_ICONS} value={selectedIcon} onChange={setSelectedIcon} />
+      </div>
     </Sheet>
   );
 }
