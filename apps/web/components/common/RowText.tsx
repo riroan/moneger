@@ -23,7 +23,7 @@ export default function RowText({ title, value, meta, metaTone = 'text-text-mute
           <span className={`shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums sm:text-base ${valueTone} ${isStacked ? 'max-[359px]:order-last max-[359px]:ml-auto' : ''}`}>{value}</span>
         )}
       </span>
-      {meta && <span className={`mt-0.5 block text-xs [overflow-wrap:anywhere] sm:text-sm ${metaTone} ${isStacked ? 'max-[359px]:min-w-0 max-[359px]:flex-1' : ''}`}>{meta}</span>}
+      {meta && <span className={`mt-0.5 block text-xs [overflow-wrap:anywhere] sm:text-sm ${metaTone} ${isStacked ? 'max-[359px]:min-w-0 max-[359px]:flex-auto' : ''}`}>{meta}</span>}
     </span>
   );
 }

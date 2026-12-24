@@ -71,13 +71,14 @@ function CategoryRow({ category, showYoY }: { category: YearReviewCategory; show
   const color = category.color ?? 'var(--text-muted)';
   return (
     <li className="py-2.5">
-      <div className="flex items-center justify-between gap-3">
-        <span className="flex min-w-0 items-center gap-2 text-sm text-text-primary">
-          <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />
-          <span className="[overflow-wrap:anywhere]">{category.name}</span>
+      {/* 이름이 길면 금액이 아래 줄로 — 좁은 칸에서 한 글자씩 꺾였다 */}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <span className="flex min-w-0 items-baseline gap-2 text-sm text-text-primary">
+          <span className="h-2 w-2 shrink-0 -translate-y-px rounded-full" style={{ backgroundColor: color }} />
+          <span className="min-w-0 [overflow-wrap:anywhere]">{category.name}</span>
           <span className="shrink-0 text-xs tabular-nums text-text-muted">{category.share.toFixed(1)}%</span>
         </span>
-        <span className="shrink-0 text-sm font-semibold tabular-nums text-text-primary">
+        <span className="ml-auto shrink-0 text-sm font-semibold tabular-nums text-text-primary">
           {formatCurrency(category.amount)}
         </span>
       </div>
@@ -332,12 +333,12 @@ export default function YearReviewPage({ userId }: { userId: string }) {
                     {data.savingsGoals.map((goal) => {
                       const Icon = getGoalIcon(goal.icon);
                       return (
-                        <li key={goal.id} className="flex items-center justify-between gap-3 py-2.5">
-                          <span className="flex min-w-0 items-center gap-2 text-sm text-text-primary">
-                            <Icon className="shrink-0 text-base text-accent-blue" />
-                            <span className="[overflow-wrap:anywhere]">{goal.name}</span>
+                        <li key={goal.id} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2.5">
+                          <span className="flex min-w-0 gap-2 text-sm text-text-primary">
+                            <Icon className="mt-0.5 shrink-0 text-base text-accent-blue" />
+                            <span className="min-w-0 [overflow-wrap:anywhere]">{goal.name}</span>
                           </span>
-                          <span className="shrink-0 text-sm font-semibold tabular-nums text-accent-blue">
+                          <span className="ml-auto shrink-0 text-sm font-semibold tabular-nums text-accent-blue">
                             {formatCurrency(goal.amount)}
                           </span>
                         </li>
