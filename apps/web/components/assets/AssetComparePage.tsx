@@ -8,6 +8,7 @@ import { MdExpandMore } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { signedPercent } from '@/lib/utils/pnl';
 import type { AssetCompareResult } from '@/lib/services/asset-compare.service';
+import { currentMonthKey } from '@/lib/client/asset-report-url';
 import { errorText } from '@/lib/client/error-text';
 import { leaveDialogGuard } from '@/lib/client/dialog-layers';
 
@@ -363,7 +364,15 @@ export default function AssetComparePage({ userId }: { userId: string }) {
             value={deltaText(data.totalDeltaKrw)}
             valueTone={deltaTone(data.totalDeltaKrw)}
             // 시작 총자산이 0이면 변화율이 무한대다. 숫자 대신 아예 뺀다.
-            sub={data.from.totalAssetKrw !== 0 ? signedPercent(data.totalDeltaKrw / data.from.totalAssetKrw) : undefined}
+            // 진행 중인 달은 지출이 준 것이 아니라 아직 덜 쓴 것이다
+            sub={
+              [
+                data.from.totalAssetKrw !== 0 && signedPercent(data.totalDeltaKrw / data.from.totalAssetKrw),
+                data.to.month === currentMonthKey() && `${Number(data.to.month.slice(5, 7))}월은 오늘까지의 기록입니다`,
+              ]
+                .filter(Boolean)
+                .join(' · ') || undefined
+            }
             stats={[
               { label: fullMonthLabel(data.from.month), value: formatCurrency(data.from.totalAssetKrw) },
               { label: fullMonthLabel(data.to.month), value: formatCurrency(data.to.totalAssetKrw) },
