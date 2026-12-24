@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { clearApiCache } from '@/lib/client/api';
+import { bootFetch } from '@/lib/client/boot';
 import { clearSessionHint, readSessionHint, writeSessionHint } from '@/lib/client/session';
 import { useCategoryStore } from './useCategoryStore';
 import { useTransactionStore } from './useTransactionStore';
@@ -74,7 +75,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
 
     const request = (async () => {
       try {
-        const res = await fetch('/api/auth/me');
+        const res = await bootFetch('/api/auth/me');
         if (!res.ok) {
           void res.body?.cancel(); // 읽지 않은 본문을 닫는다 — 저장 금지(no-store) 응답은 그대로 두면 요청이 끝나지 않은 것으로 남는다
           // 서버가 잠깐 아픈 것(5xx)과 로그아웃(401)은 다르다 — 보던 화면을 랜딩으로 바꾸지 않는다

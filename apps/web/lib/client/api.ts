@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { bootFetch } from './boot';
 import { errorText } from './error-text';
 import { reportSignedOut } from './signed-out';
 
@@ -39,7 +40,7 @@ export function loadApi(url: string, { force = false }: { force?: boolean } = {}
     // promise 변수가 잡힌 뒤에 이어가도록 한 틱 미룬다
     await Promise.resolve();
     try {
-      const res = await fetch(url);
+      const res = await bootFetch(url);
       reportSignedOut(res);
       const json = await res.json().catch(() => null);
       if (!json || json.success === false || res.ok === false) {

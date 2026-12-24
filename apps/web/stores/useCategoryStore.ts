@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { bootFetch } from '@/lib/client/boot';
 import type { Category } from '@/types';
 
 interface CategoryState {
@@ -24,7 +25,7 @@ export const useCategoryStore = create<CategoryStore>((set) => ({
   fetchCategories: async (userId: string) => {
     set({ isLoading: true });
     try {
-      const response = await fetch(`/api/categories?userId=${userId}`);
+      const response = await bootFetch(`/api/categories?userId=${userId}`);
       const data = await response.json();
 
       if (!data.success) return; // 불러오기 실패를 '카테고리 없음'으로 읽고 기본값을 만들지 않는다

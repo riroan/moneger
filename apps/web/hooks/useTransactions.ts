@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { peekApi, putApi } from '@/lib/client/api';
+import { bootFetch } from '@/lib/client/boot';
 import { useAuthStore } from '@/stores/useAuthStore';
 import type { TransactionWithCategory } from '@/types';
 import { errorText } from '@/lib/client/error-text';
@@ -125,7 +126,7 @@ export function useTransactions({
     controllerRef.current = controller;
     setIsLoading(true);
     try {
-      const response = await fetch(url, { signal: controller.signal });
+      const response = await bootFetch(url, { signal: controller.signal });
       reportSignedOut(response);
       const json = await response.json();
       if (controller.signal.aborted) return;

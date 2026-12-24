@@ -15,8 +15,9 @@ import type { Feature } from '@/lib/entitlements';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import BottomNav from './BottomNav';
+import ConnectionNotice from './ConnectionNotice';
 import { QUICK_PICKS_URL } from '@/lib/client/quick-picks-url';
-import { preloadCharts } from '@/components/charts';
+import { preloadCharts } from '@/components/charts/load';
 import { syncDialogGuard } from '@/lib/client/dialog-layers';
 import { onSignedOut } from '@/lib/client/signed-out';
 import { SIGNED_OUT_ERROR } from '@/lib/client/error-text';
@@ -164,9 +165,16 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
     });
   }, [fetchSession, showToast]);
 
-  // 홈 화면 앱은 며칠씩 떠 있다 — 1분 넘게 숨어 있다가 돌아오면 숫자를 새로 받는다
+  // 홈 화면 앱은 며칠씩 떠 있다 — 1분 넘게 숨어 있다가 돌아오거나 끊겼던 인터넷이 이어지면 숫자를 새로 받는다
   useEffect(() => {
     if (!userId) return;
+    const refreshScreen = () => {
+      fetchSession();
+      refreshMountedApi();
+      // 전체 내역은 목록을 따로 들고 있다
+      useModalStore.getState().notifyTransactionChange();
+      if (isHome) refreshData();
+    };
     let hiddenAt = 0;
     let wasThisMonth = false;
     const isThisMonth = () => {
@@ -179,15 +187,17 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
         hiddenAt = Date.now();
         wasThisMonth = isThisMonth();
       } else if (hiddenAt && Date.now() - hiddenAt > 60_000) {
-        fetchSession();
-        refreshMountedApi();
+        refreshScreen();
         // 이번 달을 보다가 달이 바뀐 채 돌아왔으면 새 달로
         if (wasThisMonth && !isThisMonth()) goToMonth(new Date().getFullYear(), new Date().getMonth());
-        else if (isHome) refreshData();
       }
     };
     document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
+    window.addEventListener('online', refreshScreen);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('online', refreshScreen);
+    };
   }, [userId, isHome, fetchSession, refreshData, goToMonth]);
 
   // Check mobile on mount and resize
@@ -251,6 +261,8 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
         onAdd={openTransactionModal}
         onLogout={logout}
       />
+
+      <ConnectionNotice />
 
       {userId && (
         <>

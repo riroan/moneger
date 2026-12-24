@@ -21,6 +21,7 @@ import {
 } from 'react-icons/md';
 import { usePlan } from '@/hooks';
 import { useApi } from '@/lib/client/api';
+import { bootFetch } from '@/lib/client/boot';
 import { assetReportUrl, currentMonthKey } from '@/lib/client/asset-report-url';
 import { brokerName } from '@/lib/utils/broker-name';
 import { errorText } from '@/lib/client/error-text';
@@ -517,7 +518,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
 
       try {
         const params = new URLSearchParams({ month });
-        const res = await fetch(`/api/assets/ai-summary?${params.toString()}`, {
+        const res = await bootFetch(`/api/assets/ai-summary?${params.toString()}`, {
           signal: controller.signal,
         });
         const json = await res.json();

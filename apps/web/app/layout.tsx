@@ -5,6 +5,7 @@ import { ThemeProvider } from "@/contexts/ThemeContext";
 import { ToastProvider } from "@/contexts/ToastContext";
 import { ToastContainer } from "@/components/Toast";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
+import { BOOT_FETCH_SCRIPT } from "@/lib/client/boot";
 
 const notoSansKR = Noto_Sans_KR({
   variable: "--font-noto-sans-kr",
@@ -13,8 +14,9 @@ const notoSansKR = Noto_Sans_KR({
 });
 
 // 첫 그림 전에: 고른 테마(라이트 사용자가 검은 화면을 먼저 보지 않게)와
-// '지난번 로그인' 표시(lib/client/session.ts — 홈이 랜딩 대신 앱 뼈대로 시작하게)
-const BOOT_SCRIPT = `try{var d=document.documentElement;if(localStorage.getItem('theme')==='light')d.setAttribute('data-theme','light');if(localStorage.getItem('moneger.session'))d.setAttribute('data-signed-in','')}catch(e){}`;
+// '지난번 로그인' 표시(lib/client/session.ts — 홈이 랜딩 대신 앱 뼈대로 시작하게).
+// 로그인돼 있었으면 그 화면의 데이터도 여기서 부른다(lib/client/boot.ts)
+const BOOT_SCRIPT = `try{var d=document.documentElement;if(localStorage.getItem('theme')==='light')d.setAttribute('data-theme','light');var s=JSON.parse(localStorage.getItem('moneger.session'));if(s&&s.userId){d.setAttribute('data-signed-in','');${BOOT_FETCH_SCRIPT}}}catch(e){}`;
 
 export const metadata: Metadata = {
   title: "Moneger - 스마트한 가계부",
