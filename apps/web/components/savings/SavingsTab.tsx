@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { lazyClient, usePreload } from '@/lib/client/lazy-client';
 import { formatDateOnly } from '@/utils/formatters';
 import { formatCurrency } from '@moneger/shared';
-import { pnlClass, pnlMark, signedCurrency, signedPercent } from '@/lib/utils/pnl';
+import { pnlClass, signedCurrency, signedPercent } from '@/lib/utils/pnl';
 import { useModalStore } from '@/stores';
 import type { TransactionWithCategory } from '@/types';
 import { FaGift, FaHeartbeat } from 'react-icons/fa';
@@ -333,7 +333,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
               <>
                 <span className="whitespace-nowrap text-text-secondary">증권 평가액 {formatCurrency(valuation.marketValueKrw)}</span>
                 <span className={`whitespace-nowrap font-medium ${pnlClass(pnl)}`}>
-                  {pnlMark(pnl)} {signedCurrency(pnl)}
+                  {signedCurrency(pnl)}
                   {goal.currentAmount > 0 && <span className="ml-1">{signedPercent(pnl / goal.currentAmount)}</span>}
                 </span>
               </>

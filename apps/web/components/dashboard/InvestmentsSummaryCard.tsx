@@ -3,7 +3,6 @@
 import { useRouter } from 'next/navigation';
 import { useApi } from '@/lib/client/api';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
-import { pnlMark } from '@/lib/utils/pnl';
 import { CARD } from '@/components/common';
 
 interface Props {
@@ -110,7 +109,6 @@ export default function InvestmentsSummaryCard({ userId }: Props) {
           </>
         ) : (
           <>
-            {pnlMark(unrealizedPnl)}{' '}
             {formatSignedCurrency(unrealizedPnl)}
             {unrealizedPnlRate ? ` · ${unrealizedPnlRate}` : ''}
           </>

@@ -2,20 +2,19 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { formatCurrency } from '@moneger/shared';
-import { pnlClass, pnlMark, signedCurrency, signedPercent } from '@/lib/utils/pnl';
+import { pnlClass, signedCurrency, signedPercent } from '@/lib/utils/pnl';
 import {
   FaLock,
   FaPencilAlt,
   FaPlus,
   FaSyncAlt,
-  FaTrash,
 } from 'react-icons/fa';
 import { useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { brokerName } from '@/lib/utils/broker-name';
 import { itemColor } from '@/lib/utils/item-color';
-import { CARD, EmptyState, CardTitle, LoadError, PageSkeleton, Segmented, ShareBar, SummaryHero, type HeroStat, SwitchRow } from '@/components/common';
+import { CARD, EmptyState, CardTitle, DetailRows, LoadError, PageSkeleton, Segmented, ShareBar, SummaryHero, type HeroStat, SwitchRow } from '@/components/common';
 import { errorText } from '@/lib/client/error-text';
 
 interface InvestmentsTabProps {
@@ -97,12 +96,6 @@ const FIELD =
   'w-full rounded-lg border border-[var(--border)] bg-bg-secondary px-3 py-2.5 text-base text-text-primary placeholder:text-text-muted outline-none transition-colors focus:border-accent-blue';
 const LABEL = 'block text-sm font-medium text-text-secondary mb-1.5';
 
-function percent(v: string | null): string {
-  if (v == null) return '-';
-  const n = Number(v);
-  if (!Number.isFinite(n)) return '-';
-  return `${(n * 100).toFixed(1)}%`;
-}
 /** 전일 종가 대비 현재가 증감(변화율 + 1주 증감액). 데이터 없으면 null. */
 function priceDayChange(
   lastPrice: string | null,
@@ -196,9 +189,6 @@ function formatDateTime(value: string | null): string {
   });
 }
 function formatCashBalance(cash: Account['cashBalances'][number]): string {
-  if (cash.currency === 'KRW') {
-    return `KRW ${formatCurrency(money(cash.amount))}`;
-  }
   const n = Number(cash.amount);
   const amount = Number.isFinite(n) ? n.toLocaleString('en-US', { maximumFractionDigits: 2 }) : cash.amount;
   const krw = cash.amountKrw ? ` · ${formatCurrency(money(cash.amountKrw))}` : '';
@@ -430,7 +420,8 @@ export default function InvestmentsTab({ userId }: InvestmentsTabProps) {
               <ConnectionCard
                 connection={selectedConnection}
                 syncingId={syncingId}
-                onSync={handleSync}
+                // 하나뿐이면 위의 '지금 동기화'와 같은 일이다
+                onSync={data.connections.length > 1 ? handleSync : undefined}
                 onDelete={setDeleteConnectionId}
                 onRename={handleRename}
                 displayCurrency={displayCurrency}
@@ -600,7 +591,7 @@ function BrokerSelector({
                 </span>
                 {connPnl != null && (
                   <span className={`ml-auto whitespace-nowrap tabular-nums ${pnlClass(connPnl)}`}>
-                    {pnlMark(connPnl)} {signedCurrency(connPnl)}
+                    {signedCurrency(connPnl)}
                     {connPnlRate != null && ` (${signedPercent(connPnlRate)})`}
                   </span>
                 )}
@@ -628,64 +619,38 @@ function ConnectionCard({
 }: {
   connection: Connection;
   syncingId: string | null;
-  onSync: (connectionId: string) => void;
+  onSync?: (connectionId: string) => void;
   onDelete: (connectionId: string) => void;
   onRename: (accountId: string, nickname: string) => Promise<boolean>;
   displayCurrency: 'KRW' | 'USD';
   onToggleCurrency: () => void;
 }) {
-  const total = connectionTotal(connection);
-  const positions = connectionPositions(connection);
   const isSyncing = syncingId === connection.id;
 
   return (
     <section className={CARD}>
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base font-semibold text-text-primary sm:text-lg">{brokerName(connection.broker)}</h2>
-            {connection.label && <span className="text-xs text-text-muted">{connection.label}</span>}
-            <ConnectionStatus status={connection.status} />
-          </div>
-          <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <div className="text-xl font-bold tabular-nums text-text-primary">
-              {formatCurrency(total)}
-            </div>
-            <div className="text-xs text-text-muted">
-              {connection.accounts.length}개 계좌 · {positions}개 종목
-            </div>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <button aria-label={`표시 통화 전환, 현재 ${displayCurrency === 'KRW' ? '원화' : '달러'}`}
-            type="button"
-            onClick={onToggleCurrency}
-            className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-[var(--border)] bg-bg-secondary px-3 py-2 text-xs font-medium tabular-nums text-text-secondary transition-colors hover:bg-bg-card-hover hover:text-text-primary focus:outline-none cursor-pointer"
-          >
-            <span className={displayCurrency === 'KRW' ? 'text-text-primary' : 'text-text-muted'}>₩</span>
-            <span className="text-text-muted">/</span>
-            <span className={displayCurrency === 'USD' ? 'text-text-primary' : 'text-text-muted'}>$</span>
-          </button>
+      <CardTitle
+        className="mb-1"
+        count={connection.label ?? undefined}
+        action={onSync && (
           <button
             type="button"
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-bg-secondary px-3 py-2 text-xs font-medium text-text-secondary transition-colors hover:bg-bg-card-hover hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+            aria-label={`${brokerName(connection.broker)} 동기화`}
+            className="tap-target flex cursor-pointer items-center gap-1 whitespace-nowrap text-xs text-text-muted transition-colors hover:text-text-secondary disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
             disabled={isSyncing}
             onClick={() => onSync(connection.id)}
           >
-            <FaSyncAlt className={isSyncing ? 'animate-spin' : ''} />
-            {isSyncing ? '동기화 중' : '동기화'}
+            <FaSyncAlt aria-hidden className={`text-xs ${isSyncing ? 'animate-spin' : ''}`} /> {isSyncing ? '동기화 중' : '동기화'}
           </button>
-          <button
-            type="button"
-            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-bg-secondary px-3 py-2 text-xs text-text-muted transition-colors hover:bg-accent-coral/15 hover:text-accent-coral focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-coral/70 cursor-pointer"
-            onClick={() => onDelete(connection.id)}
-            aria-label={`${brokerName(connection.broker)} 연결 삭제`}
-            title="삭제"
-          >
-            <FaTrash />
-          </button>
-        </div>
-      </header>
+        )}
+      >
+        {brokerName(connection.broker)}
+      </CardTitle>
+      <p className="text-2xl font-bold tabular-nums text-text-primary">{formatCurrency(connectionTotal(connection))}</p>
+      <p className="mt-0.5 text-xs text-text-muted sm:text-sm">
+        {connection.accounts.length}개 계좌 · {connectionPositions(connection)}개 종목
+        {connection.status === 'DISABLED' && ' · 사용 안 함'}
+      </p>
 
       {connection.status === 'ERROR' && (
         <div role="alert" className="mt-3 text-sm text-accent-coral">
@@ -703,12 +668,27 @@ function ConnectionCard({
             <AccountBlock
               key={acct.id}
               account={acct}
+              // 계좌가 하나면 평가액이 바로 위 금액과 같다
+              showTotal={connection.accounts.length > 1}
               displayCurrency={displayCurrency}
+              onToggleCurrency={onToggleCurrency}
               onRename={onRename}
             />
           ))}
         </div>
       )}
+
+      {/* 되돌릴 수 없는 일은 맨 아래에 */}
+      <div className="mt-2 border-t border-[var(--border)] pt-1 -mb-2 text-center">
+        <button
+          type="button"
+          onClick={() => onDelete(connection.id)}
+          aria-label={`${brokerName(connection.broker)} 연결 삭제`}
+          className="min-h-11 cursor-pointer px-4 text-sm text-text-muted transition-colors hover:text-accent-coral"
+        >
+          연결 삭제
+        </button>
+      </div>
     </section>
   );
 }
@@ -722,16 +702,25 @@ function ConnectionStatus({ status }: { status: string }) {
 
 function AccountBlock({
   account,
-  displayCurrency,
+  showTotal,
+  displayCurrency: chosenCurrency,
+  onToggleCurrency,
   onRename,
 }: {
   account: Account;
+  showTotal: boolean;
   displayCurrency: 'KRW' | 'USD';
+  onToggleCurrency: () => void;
   onRename: (accountId: string, nickname: string) => Promise<boolean>;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(account.nickname ?? '');
   const [saving, setSaving] = useState(false);
+  // 달러 종목이 없으면 바꿔 볼 것이 없다
+  const hasUsd = account.positions.some((p) => p.currency === 'USD');
+  const displayCurrency = hasUsd ? chosenCurrency : 'KRW';
+  const foreignCash = account.cashBalances.filter((cash) => cash.currency !== 'KRW');
+  const dayChange = account.dayChangeKrw == null ? null : Number(account.dayChangeKrw);
 
   const save = async () => {
     setSaving(true);
@@ -742,98 +731,102 @@ function AccountBlock({
 
   return (
     <div className="border-t border-[var(--border)] pt-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          {editing ? (
-            <div className="flex flex-wrap items-center gap-2">
-              {/* text-base(16px)는 필수 — iOS Safari는 16px 미만 입력 필드를 탭하면 페이지를 확대한다 */}
-              <input
-                autoFocus
-                value={draft}
-                maxLength={30}
-                onChange={(e) => setDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') void save();
-                  if (e.key === 'Escape') {
-                    setDraft(account.nickname ?? '');
-                    setEditing(false);
-                  }
-                }}
-                placeholder={account.displayName}
-                aria-label="계좌 별명"
-                className="min-w-0 flex-1 rounded-lg border border-[var(--border)] bg-bg-card px-2 py-1.5 text-base text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70"
-              />
-              <button type="button" className={ACTION_BTN} disabled={saving} onClick={() => void save()}>
-                {saving ? '저장 중' : '저장'}
-              </button>
-              <button
-                type="button"
-                className={ACTION_BTN}
-                disabled={saving}
-                onClick={() => {
-                  setDraft(account.nickname ?? '');
-                  setEditing(false);
-                }}
-              >
-                취소
-              </button>
-            </div>
-          ) : (
-            <div className="flex min-w-0 items-center gap-2">
-              <span className="[overflow-wrap:anywhere] text-sm font-medium text-text-secondary">
-                {account.nickname?.trim() || account.displayName}
-              </span>
-              <button
-                type="button"
-                onClick={() => setEditing(true)}
-                aria-label={`${account.nickname?.trim() || account.displayName} 별명 변경`}
-                className="tap-target shrink-0 cursor-pointer p-1 text-text-muted transition-colors hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70"
-              >
-                <FaPencilAlt className="text-xs" />
-              </button>
-            </div>
-          )}
-          {/* 별명을 붙이면 어느 계좌인지 알 수 없어진다. 계좌번호를 아래에 남긴다. */}
-          <div className="mt-1 text-xs text-text-muted">
-            {account.nickname?.trim() ? `${account.displayName} · ` : ''}
-            {formatDateTime(account.asOf)}
-          </div>
+      {editing ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {/* text-base(16px)는 필수 — iOS Safari는 16px 미만 입력 필드를 탭하면 페이지를 확대한다 */}
+          <input
+            autoFocus
+            value={draft}
+            maxLength={30}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') void save();
+              if (e.key === 'Escape') {
+                setDraft(account.nickname ?? '');
+                setEditing(false);
+              }
+            }}
+            placeholder={account.displayName}
+            aria-label="계좌 별명"
+            className="min-w-0 flex-1 rounded-lg border border-[var(--border)] bg-bg-card px-2 py-1.5 text-base text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70"
+          />
+          <button type="button" className={ACTION_BTN} disabled={saving} onClick={() => void save()}>
+            {saving ? '저장 중' : '저장'}
+          </button>
+          <button
+            type="button"
+            className={ACTION_BTN}
+            disabled={saving}
+            onClick={() => {
+              setDraft(account.nickname ?? '');
+              setEditing(false);
+            }}
+          >
+            취소
+          </button>
         </div>
-        <div className="grid grid-cols-2 gap-4 sm:min-w-[300px] sm:text-right">
-          <div>
-            <div className="text-xs text-text-muted">평가액</div>
-            <div className="text-base font-semibold tabular-nums text-text-primary">
-              {formatCurrency(money(account.totalEquityKrw))}
-            </div>
-            {account.dayChangeKrw != null && (
-              <div className={`mt-0.5 text-xs tabular-nums ${pnlClass(Number(account.dayChangeKrw))}`}>
-                {pnlMark(Number(account.dayChangeKrw))} {signedCurrency(Number(account.dayChangeKrw))} ({percent(account.dayChangeRate)})
-              </div>
-            )}
-          </div>
-          <div>
-            <div className="text-xs text-text-muted">현금</div>
-            <div className="text-base tabular-nums text-text-secondary">
-              {formatCurrency(money(account.cashKrw))}
-            </div>
-            {/* 원화만 있으면 위 금액과 같은 말이다 */}
-            {account.cashBalances.some((cash) => cash.currency !== 'KRW') && (
-              <div className="mt-1 flex flex-col gap-0.5 sm:items-end">
-                {account.cashBalances.map((cash) => (
-                  <div key={cash.currency} className="text-xs tabular-nums text-text-muted">
-                    {formatCashBalance(cash)}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+      ) : (
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="[overflow-wrap:anywhere] text-sm font-medium text-text-secondary">
+            {account.nickname?.trim() || account.displayName}
+          </span>
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            aria-label={`${account.nickname?.trim() || account.displayName} 별명 변경`}
+            className="tap-target shrink-0 cursor-pointer p-1 text-text-muted transition-colors hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70"
+          >
+            <FaPencilAlt className="text-xs" />
+          </button>
         </div>
+      )}
+      {/* 별명을 붙이면 어느 계좌인지 알 수 없어진다. 계좌번호를 아래에 남긴다. */}
+      <div className="mt-0.5 text-xs text-text-muted sm:text-sm">
+        {account.nickname?.trim() ? `${account.displayName} · ` : ''}
+        {formatDateTime(account.asOf)}
+      </div>
+      <div className="mt-3">
+        <DetailRows
+          rows={[
+            ...(showTotal ? [{ key: 'total', label: '평가액', value: formatCurrency(money(account.totalEquityKrw)) }] : []),
+            ...(dayChange === null
+              ? []
+              : [{
+                  key: 'day',
+                  label: '전일 대비',
+                  value: `${signedCurrency(dayChange)}${account.dayChangeRate == null ? '' : ` (${signedPercent(Number(account.dayChangeRate))})`}`,
+                  tone: pnlClass(dayChange),
+                }]),
+            {
+              key: 'cash',
+              label: '현금',
+              value: formatCurrency(money(account.cashKrw)),
+              sub: foreignCash.length > 0 ? foreignCash.map(formatCashBalance).join(' · ') : undefined,
+            },
+          ]}
+        />
       </div>
 
       {account.positions.length === 0 ? (
-        <div className="mt-3 border-t border-[var(--border)] pt-3 text-xs text-text-muted">보유 종목 없음</div>
+        <div className="mt-3 border-t border-[var(--border)] pt-3 text-sm text-text-muted">보유 종목이 없습니다</div>
       ) : (
-        <div className="mt-3 border-t border-[var(--border)] pt-3">
+        <div className="mt-3 border-t border-[var(--border)] pt-4">
+          <CardTitle
+            as="h3"
+            className="mb-0"
+            count={account.positions.length}
+            action={hasUsd && (
+              <button
+                type="button"
+                onClick={onToggleCurrency}
+                className="tap-target cursor-pointer whitespace-nowrap text-xs text-text-muted transition-colors hover:text-text-secondary sm:text-sm"
+              >
+                {displayCurrency === 'KRW' ? '달러로 보기' : '원화로 보기'}
+              </button>
+            )}
+          >
+            보유 종목
+          </CardTitle>
           <div className="divide-y divide-[var(--border)] md:hidden">
             {account.positions.map((p) => (
               <PositionCard key={`${p.symbol}:${p.market ?? ''}`} position={p} displayCurrency={displayCurrency} />
@@ -905,7 +898,7 @@ function PositionPnl({ pnl, pnlRate, hasValue, displayCurrency }: { pnl: number;
   if (!hasValue) return '-';
   return (
     <div className="flex flex-col items-end gap-0.5">
-      <span>{pnlMark(pnl)} {formatPnlValue(pnl, displayCurrency)}</span>
+      <span>{formatPnlValue(pnl, displayCurrency)}</span>
       {pnlRate && <span className="text-xs">{pnlRate}</span>}
     </div>
   );
@@ -921,7 +914,7 @@ function PositionPrice({ position, displayCurrency }: { position: Position; disp
       <span className="tabular-nums text-text-primary">{price}</span>
       {dc && (
         <span className={`text-xs tabular-nums ${pnlClass(dc.rate)}`}>
-          {pnlMark(dc.rate)} {dc.delta} ({signedPercent(dc.rate)})
+          {dc.delta} ({signedPercent(dc.rate)})
         </span>
       )}
     </div>
@@ -941,12 +934,12 @@ function PositionCard({ position, displayCurrency }: { position: Position; displ
           {displayMarketValue(position, displayCurrency)}
         </div>
       </div>
-      <div className="mt-1 flex items-center justify-between gap-3 text-xs">
-        <div className="tabular-nums text-text-muted">
+      <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 text-xs">
+        <div className="whitespace-nowrap tabular-nums text-text-muted">
           {position.name && position.name !== position.symbol ? `${position.symbol} · ` : ''}
           {position.quantity}주
         </div>
-        <div className={`shrink-0 whitespace-nowrap text-right tabular-nums font-medium ${pnlClass(pnl)}`}>
+        <div className={`ml-auto shrink-0 whitespace-nowrap text-right tabular-nums font-medium ${pnlClass(pnl)}`}>
           {position.unrealizedPnl == null ? '-' : `${formatPnlValue(pnl, displayCurrency)}${pnlRate ? ` (${pnlRate})` : ''}`}
         </div>
       </div>
@@ -998,6 +991,8 @@ function PositionShares({ data }: { data: Overview }) {
 }
 
 
+const CURRENCY_NAME: Record<string, string> = { KRW: '원화', USD: '달러' };
+
 function BreakdownPanel({ data }: { data: Overview }) {
   return (
     <section className={CARD}>
@@ -1008,7 +1003,7 @@ function BreakdownPanel({ data }: { data: Overview }) {
       }))} />
       <div className="my-4 border-t border-[var(--border)]" />
       <Breakdown title="통화" rows={data.analysis.currencyBreakdown.map((r) => ({
-        label: r.currency,
+        label: CURRENCY_NAME[r.currency] ?? r.currency,
         value: r.marketValueKrw,
       }))} />
     </section>

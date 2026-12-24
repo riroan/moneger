@@ -12,10 +12,6 @@ export function pnlClass(v: number): string {
   return v > 0 ? 'text-accent-coral' : v < 0 ? 'text-accent-blue' : 'text-text-muted';
 }
 
-export function pnlMark(v: number): string {
-  return v > 0 ? '▲' : v < 0 ? '▼' : '·';
-}
-
 export function signedPercent(rate: number): string {
   const pct = rate * 100;
   return `${pct > 0 ? '+' : ''}${pct.toFixed(1)}%`;
