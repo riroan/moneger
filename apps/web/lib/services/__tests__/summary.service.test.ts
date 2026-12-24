@@ -269,6 +269,20 @@ describe('summary.service', () => {
       expect(savings.primaryGoal).toMatchObject({ id: 'old', targetDate: '2024년 3월 (기한 지남)' });
     });
 
+    it('대표가 없으면: 목표가 하나면 그것을, 여럿이면 전체 합을 준다', async () => {
+      const goal = (id: string, currentAmount: number, targetAmount: number) =>
+        ({ id, name: id, icon: 'home', currentAmount, targetAmount, targetYear: 2030, targetMonth: 1, isPrimary: false });
+      setupDefaultMocks();
+      (prisma.savingsGoal.findMany as jest.Mock).mockResolvedValue([goal('하나', 500, 1000)]);
+      expect((await getTransactionSummary(userId, year, month)).savings.primaryGoal).toMatchObject({ id: '하나' });
+
+      setupDefaultMocks();
+      (prisma.savingsGoal.findMany as jest.Mock).mockResolvedValue([goal('여행', 500, 1000), goal('집', 700, 9000)]);
+      const { savings } = await getTransactionSummary(userId, year, month);
+      expect(savings.primaryGoal).toBeNull();
+      expect(savings.goals).toEqual({ count: 2, currentAmount: 1200, targetAmount: 10000 });
+    });
+
     it('일반 지출/카테고리/예산 집계에서 저축 거래를 제외해야 함', async () => {
       setupDefaultMocks();
 

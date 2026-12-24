@@ -19,6 +19,8 @@ interface PrimaryGoal {
 
 interface SavingsCardProps {
   primaryGoal?: PrimaryGoal | null;
+  /** 목표 전체의 합 — 대표를 정하지 않았을 때 보여 준다 */
+  goals?: { count: number; currentAmount: number; targetAmount: number };
   onViewAll?: () => void;
 }
 
@@ -35,8 +37,11 @@ const GOAL_ICON_MAP: Record<string, React.ComponentType<{ className?: string }>>
 
 function SavingsCard({
   primaryGoal,
+  goals,
   onViewAll,
 }: SavingsCardProps) {
+  const hasGoals = !!primaryGoal || (goals?.count ?? 0) > 0;
+  const goalsPercent = goals && goals.targetAmount > 0 ? Math.round((goals.currentAmount / goals.targetAmount) * 100) : 0;
   const IconComponent = primaryGoal ? (GOAL_ICON_MAP[primaryGoal.icon] || MdSavings) : null;
 
   return (
@@ -44,8 +49,8 @@ function SavingsCard({
       className={`${CARD} animate-[fadeIn_0.2s_ease-out]`}
     >
       <CardTitle
-        className={primaryGoal ? undefined : 'mb-1'}
-        action={onViewAll && <MoreLink label={primaryGoal ? '저축 전체보기' : '저축 목표 정하기'} onClick={onViewAll}>{primaryGoal ? '전체보기' : '정하기'}</MoreLink>}
+        className={hasGoals ? undefined : 'mb-1'}
+        action={onViewAll && <MoreLink label={hasGoals ? '저축 전체보기' : '저축 목표 정하기'} onClick={onViewAll}>{hasGoals ? '전체보기' : '정하기'}</MoreLink>}
       >
         저축
       </CardTitle>
@@ -67,8 +72,16 @@ function SavingsCard({
             { label: '목표일', value: primaryGoal.targetDate },
           ]}
         />
+      ) : goals && goals.count > 0 ? (
+        <CardStat
+          value={formatCurrency(goals.currentAmount)}
+          unit={`${goalsPercent}%`}
+          sub={`목표 ${goals.count}개`}
+          progress={goalsPercent}
+          rows={[{ label: '목표 금액', value: formatCurrency(goals.targetAmount) }]}
+        />
       ) : (
-        <p className="text-sm text-text-muted">대표 저축 목표를 정하면 얼마나 모았는지 보여줍니다</p>
+        <p className="text-sm text-text-muted">저축 목표를 정하면 얼마나 모았는지 보여줍니다</p>
       )}
     </div>
   );

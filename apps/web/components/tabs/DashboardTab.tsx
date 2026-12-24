@@ -192,6 +192,7 @@ export default function DashboardTab({
             <div className="order-5 empty:hidden">
               <SavingsCard
                 primaryGoal={summary?.savings?.primaryGoal}
+                goals={summary?.savings?.goals}
                 onViewAll={onViewSavings}
               />
             </div>

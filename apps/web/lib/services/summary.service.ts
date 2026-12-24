@@ -25,8 +25,6 @@ async function fetchMonthlyAggregations(
   userId: string,
   startDate: Date,
   endDate: Date,
-  currentYear: number,
-  currentMonth: number,
   prevMonthStart: Date,
   prevMonthEnd: Date,
   /** 진행 중인 달이면 지난달의 같은 날 끝. 아니면 null */
@@ -66,15 +64,8 @@ async function fetchMonthlyAggregations(
       _count: true,
     }),
     prisma.savingsGoal.findMany({
-      where: {
-        userId, deletedAt: null,
-        OR: [
-          { targetYear: { gt: currentYear } },
-          { targetYear: currentYear, targetMonth: { gte: currentMonth } },
-          // 기한이 지났어도 대표로 정한 목표는 홈에 남긴다
-          { isPrimary: true },
-        ],
-      },
+      // 기한이 지난 목표도 모은 돈은 그대로다 — 홈의 합계가 저축 화면과 같아야 한다
+      where: { userId, deletedAt: null },
       select: {
         id: true, name: true, icon: true,
         currentAmount: true, targetAmount: true,
@@ -229,7 +220,7 @@ export async function getTransactionSummary(userId: string, year: number, month:
   const prevSameDayEnd = compareDay ? getDayRangeKST(prevYear, prevMonth, compareDay).endDate : null;
 
   // 서로 기다릴 이유가 없는 조회는 한꺼번에 — 홈을 열고 내역을 저장할 때마다 부르는 곳이라 왕복 한 번이 그대로 보인다
-  const aggPromise = fetchMonthlyAggregations(userId, startDate, endDate, currentYear, currentMonth, prevMonthStart, prevMonthEnd, prevSameDayEnd);
+  const aggPromise = fetchMonthlyAggregations(userId, startDate, endDate, prevMonthStart, prevMonthEnd, prevSameDayEnd);
   const [
     agg,
     categoryList,
@@ -295,7 +286,9 @@ export async function getTransactionSummary(userId: string, year: number, month:
   const totalSavingsTarget = agg.activeSavingsData
     .filter((goal) => !isExpiredGoal(goal))
     .reduce((sum, goal) => sum + goal.targetAmount, 0);
-  const primaryGoal = agg.activeSavingsData.find((goal) => goal.isPrimary);
+  // 목표가 하나뿐이면 대표로 정하지 않았어도 그것이 대표다
+  const goals = agg.activeSavingsData;
+  const primaryGoal = goals.find((goal) => goal.isPrimary) ?? (goals.length === 1 ? goals[0] : undefined);
 
   return {
     period: { year, month },
@@ -327,6 +320,12 @@ export async function getTransactionSummary(userId: string, year: number, month:
       totalAmount: monthlySavingsAmount,
       targetAmount: totalSavingsTarget,
       count: monthlySavingsCount,
+      /** 목표 전체의 합. 대표를 정하지 않은 사람에게 홈이 보여 준다 */
+      goals: {
+        count: goals.length,
+        currentAmount: goals.reduce((sum, goal) => sum + goal.currentAmount, 0),
+        targetAmount: goals.reduce((sum, goal) => sum + goal.targetAmount, 0),
+      },
       primaryGoal: primaryGoal
         ? {
             id: primaryGoal.id,

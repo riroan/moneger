@@ -104,6 +104,8 @@ export interface TransactionSummary {
     totalAmount: number;
     targetAmount: number;
     count: number;
+    /** 목표 전체의 합 */
+    goals?: { count: number; currentAmount: number; targetAmount: number };
     primaryGoal?: {
       id: string;
       name: string;
