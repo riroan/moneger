@@ -64,6 +64,8 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
   const savingsRateDelta = savingsRates.length >= 2 ? savingsRates[savingsRates.length - 1] - mean(savingsRates.slice(0, -1)) : 0;
   const expenseMonths = months.filter((m) => m.expense > 0).length;
   const totalNet = months.reduce((sum, m) => sum + m.net, 0);
+  const dowTotal = dowPattern.reduce((sum, d) => sum + d.amount, 0);
+  const peakDay = dowPattern.reduce((max, d) => (d.amount > max.amount ? d : max), dowPattern[0]);
 
   return (
     <>
@@ -134,17 +136,17 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
 
       {userId && features.includes('ASSETS') && <AssetTrendCard userId={userId} months={selectedMonths} />}
 
-      {/* ② 요일별 지출 패턴 — 쓴 돈이 없으면 눈금만 있는 그래프가 된다 */}
-      {expenseMonths > 0 && (
+      <div className="grid grid-cols-1 gap-4 empty:hidden lg:grid-cols-2 lg:[&>*:only-child]:col-span-2">
+      {/* ② 요일별 지출 — 쓴 돈이 없으면 눈금만 있는 그래프가 된다 */}
+      {peakDay.amount > 0 && (
       <div className={CARD}>
-        <CardTitle className="mb-4">요일별 지출 패턴</CardTitle>
-        <div className="h-[160px] sm:h-[200px]">
+        <CardTitle className="mb-1">요일별 지출</CardTitle>
+        <p className="mb-4 text-sm text-text-muted">
+          지출의 {percentText((peakDay.amount / dowTotal) * 100)}를 <span className="font-medium text-text-primary">{peakDay.day}요일</span>에 썼습니다
+        </p>
+        <div className="h-[160px] sm:h-[220px]">
           <WeekdayChart data={dowPattern} />
         </div>
-        <ChartLegend items={[
-          { label: '평일', color: COLOR_BLUE, type: 'rect' },
-          { label: '주말', color: COLOR_CORAL, type: 'rect' },
-        ]} />
       </div>
       )}
 
@@ -167,6 +169,7 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
           ]} />
         </div>
       )}
+      </div>
       </div>
     </>
   );

@@ -4,6 +4,7 @@ import { startTransition, useCallback, useEffect, useMemo, useOptimistic, useSta
 import Link from 'next/link';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { percentText } from '@/lib/utils/percent';
+import { heroSize } from '@/lib/utils/line-fit';
 import { CARD, CardTitle, DetailRows, EmptyState, Segmented, ShareBar, StatRows } from '@/components/common';
 import { ExpenseCumulativeChart, InvestmentBalanceChart } from '@/components/charts';
 import {
@@ -846,9 +847,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           <div className="sm:flex-1">
           <div className="text-sm text-text-secondary">총 자산</div>
           <div
-            className={`mt-1 tabular-nums font-bold leading-tight tracking-tight whitespace-nowrap text-text-primary sm:text-4xl ${
-              money(current.totalAssetKrw).length >= 15 ? 'text-2xl' : money(current.totalAssetKrw).length >= 13 ? 'text-3xl' : 'text-4xl'
-            }`}
+            className={`mt-1 tabular-nums font-bold leading-tight tracking-tight whitespace-nowrap text-text-primary ${heroSize(money(current.totalAssetKrw))}`}
           >
             {money(current.totalAssetKrw)}
           </div>

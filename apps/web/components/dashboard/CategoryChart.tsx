@@ -3,6 +3,7 @@
 import { useState, memo, useMemo } from 'react';
 import { formatNumber } from '@/utils/formatters';
 import { CurrencyDisplay } from '@/components/transactions/TransactionItem';
+import { needsOwnLine } from '@/lib/utils/line-fit';
 import { getIconComponent } from '@/components/settings/constants';
 import { Donut, ListSkeleton, Skeleton } from '@/components/common';
 
@@ -29,6 +30,15 @@ interface CategoryChartProps {
 const DEFAULT_COLOR = '#6B7280';
 /** 모바일에서 처음 보여 주는 카테고리 수 */
 const MOBILE_LIMIT = 5;
+
+/** 고리 안쪽은 108px뿐이다. 1,000만부터 한 단계 작게, 100억부터는 '억'으로 — 고리를 덮지 않는다 */
+function CenterAmount({ amount }: { amount: number }) {
+  return (
+    <div className={`font-bold tabular-nums whitespace-nowrap text-text-primary ${amount >= 10_000_000 && amount < 10_000_000_000 ? 'text-xs sm:text-sm' : 'text-sm sm:text-base'}`}>
+      ₩{amount >= 10_000_000_000 ? `${formatNumber(Math.round(amount / 100_000_000))}억` : formatNumber(amount)}
+    </div>
+  );
+}
 
 function CategoryChart({
   categories,
@@ -84,18 +94,14 @@ function CategoryChart({
         <div className="absolute inset-0 flex items-center justify-center flex-col pointer-events-none">
           {hoveredIndex !== null ? (
             <>
-              <div className="font-bold text-text-primary text-sm sm:text-base">
-                ₩{formatNumber(categories[hoveredIndex].amount)}
-              </div>
+              <CenterAmount amount={categories[hoveredIndex].amount} />
               <div className="text-xs text-text-muted mt-0.5">
                 {categories[hoveredIndex].name}
               </div>
             </>
           ) : (
             <>
-              <div className="font-bold text-text-primary text-sm sm:text-base">
-                ₩{formatNumber(totalExpense)}
-              </div>
+              <CenterAmount amount={totalExpense} />
               <div className="text-xs text-text-muted mt-0.5">
                 총 지출
               </div>
@@ -112,6 +118,8 @@ function CategoryChart({
           const IconComponent = iconMap.get(category.id) || getIconComponent(null);
           const categoryColor = category.color || DEFAULT_COLOR;
           const hasBudget = category.budget !== undefined && category.budget > 0;
+          // 긴 이름은 좁은 화면에서 한 줄을 다 쓰고 금액은 아래로
+          const isStacked = needsOwnLine(category.name, `₩${formatNumber(category.amount)}`);
 
           return (
             // 모바일은 큰 순서로 다섯 개까지, 나머지는 '더 보기' — 열 개를 다 펼치면 이 카드만 화면 세 개 분량이었다
@@ -130,9 +138,9 @@ function CategoryChart({
                   <IconComponent />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="flex items-baseline justify-between gap-3 text-sm sm:text-base">
-                    <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{category.name}</span>
-                    <span className="shrink-0 font-semibold">
+                  <span className={`flex items-baseline justify-between gap-x-3 text-sm sm:text-base ${isStacked ? 'max-[359px]:flex-wrap' : ''}`}>
+                    <span className={`min-w-0 font-medium [overflow-wrap:anywhere] ${isStacked ? 'max-[359px]:basis-full' : ''}`}>{category.name}</span>
+                    <span className={`shrink-0 font-semibold ${isStacked ? 'max-[359px]:ml-auto' : ''}`}>
                       <CurrencyDisplay amount={`₩${formatNumber(category.amount)}`} />
                     </span>
                   </span>

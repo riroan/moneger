@@ -1,4 +1,5 @@
-import { needsOwnLine } from '../line-fit';
+import { formatSignedCurrency } from '@moneger/shared';
+import { heroSize, needsOwnLine } from '../line-fit';
 
 describe('needsOwnLine', () => {
   it('짧은 이름은 금액 옆에 둔다', () => {
@@ -14,5 +15,14 @@ describe('needsOwnLine', () => {
   it('금액이 길수록 이름 자리가 줄어든다', () => {
     expect(needsOwnLine('우리집 전세 보증금', '-₩10,000')).toBe(false);
     expect(needsOwnLine('우리집 전세 보증금', '-₩9,999,999,999')).toBe(true);
+  });
+});
+
+describe('heroSize', () => {
+  it('금액이 길수록 작아지고, 좁은 화면에서만 줄이는 구간이 있다', () => {
+    expect(heroSize(formatSignedCurrency(-1_450_000))).toBe('text-4xl');
+    expect(heroSize(formatSignedCurrency(-36_737_622))).toContain('max-[359px]:text-3xl');
+    expect(heroSize(formatSignedCurrency(-136_737_622))).toBe('text-3xl');
+    expect(heroSize(formatSignedCurrency(-99_997_878_943))).toBe('text-2xl');
   });
 });

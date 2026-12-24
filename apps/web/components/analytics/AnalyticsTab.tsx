@@ -17,12 +17,13 @@ export default function AnalyticsTab() {
 
   return (
     <div className="animate-[fadeIn_0.2s_ease-out]">
-      {/* 기간 선택 */}
       <div className="mb-4 flex items-center gap-2">
+        <h1 className="mr-auto hidden text-2xl font-bold tracking-tight text-text-primary lg:block">소비 분석</h1>
+        {/* 기간 선택 */}
         <Segmented label="기간" options={PERIODS} value={months} onChange={setMonths} className="flex-1 sm:max-w-xs" />
         <Link
           href="/analytics/year"
-          className="ml-auto inline-flex min-h-11 self-stretch items-center gap-1 whitespace-nowrap rounded-[12px] border border-[var(--border)] bg-bg-card px-3 text-sm font-medium text-text-secondary transition-colors hover:bg-bg-card-hover hover:text-text-primary"
+          className="ml-auto inline-flex min-h-11 lg:ml-0 self-stretch items-center gap-1 whitespace-nowrap rounded-[12px] border border-[var(--border)] bg-bg-card px-3 text-sm font-medium text-text-secondary transition-colors hover:bg-bg-card-hover hover:text-text-primary"
         >
           {/* 글자가 큰 좁은 화면에서는 기간 버튼이 눌리지 않게 줄인다 */}
           <span className="hidden min-[360px]:inline">연말 결산</span>

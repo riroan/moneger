@@ -12,7 +12,8 @@ import type { YearReviewCategory, YearReviewResult } from '@/lib/services/year-r
 import { MdChevronLeft } from 'react-icons/md';
 import { MdChevronRight } from 'react-icons/md';
 import { useApi } from '@/lib/client/api';
-import { CARD, EmptyState, LoadError, PageSkeleton, StatRows } from '@/components/common';
+import { heroSize } from '@/lib/utils/line-fit';
+import { CARD, EmptyState, LoadError, PageSkeleton } from '@/components/common';
 
 const COLOR_INCOME = 'var(--accent-mint)';
 const COLOR_EXPENSE = 'var(--accent-coral)';
@@ -204,48 +205,39 @@ export default function YearReviewPage({ userId }: { userId: string }) {
         </section>
       ) : (
         <div className={`space-y-4 transition-opacity ${isStale ? 'opacity-60' : ''}`}>
-          {/* ① 총계 */}
-          <section className={CARD}>
-            <div className="flex items-baseline justify-between gap-2">
-              <h2 className={HEADING}>
-                {data.year}년 {period}
+          {/* ① 총계 — 홈 요약과 같은 짜임: 남은 돈이 주인공, 수입·지출·저축은 한 줄씩 */}
+          <section aria-label={`${data.year}년 총계`} className={`${CARD} pb-1.5 sm:grid sm:grid-cols-2 sm:items-center sm:gap-8`}>
+            <div>
+              <h2 className="text-sm text-text-secondary">
+                {data.year}년 {period} 남은 돈
               </h2>
-              {data.prevTotals && <span className="text-xs text-text-muted">작년 같은 기간과 비교</span>}
+              <p className={`mt-1 whitespace-nowrap font-bold leading-tight tracking-tight tabular-nums text-text-primary ${heroSize(formatSignedCurrency(data.totals.net))}`}>
+                {formatSignedCurrency(data.totals.net)}
+              </p>
+              {data.savingsRate !== null && data.totals.savings > 0 && (
+                <p className="mt-1 text-sm text-text-muted">
+                  수입의 <span className="font-medium text-text-primary">{percentText(data.savingsRate, { digits: 1 })}</span>를 저축했습니다
+                </p>
+              )}
             </div>
-
-            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="min-w-0">
-                <div className="text-sm text-text-muted">총 수입</div>
-                <div className="mt-1 whitespace-nowrap text-2xl font-bold tabular-nums text-accent-mint sm:text-3xl">
-                  {formatCurrency(data.totals.income)}
+            <dl className="mt-3 divide-y divide-[var(--border)] border-t border-[var(--border)] sm:mt-0 sm:border-l sm:border-t-0 sm:pl-8">
+              {[
+                { label: '총 수입', dot: 'bg-accent-mint', tone: 'text-accent-mint', value: formatSignedCurrency(data.totals.income), now: data.totals.income, prev: data.prevTotals?.income, up: true },
+                { label: '총 지출', dot: 'bg-accent-coral', tone: 'text-accent-coral', value: formatSignedCurrency(-data.totals.expense), now: data.totals.expense, prev: data.prevTotals?.expense, up: false },
+                { label: '저축', dot: 'bg-accent-blue', tone: 'text-accent-blue', value: formatCurrency(data.totals.savings), now: data.totals.savings, prev: data.prevTotals?.savings, up: true },
+              ].map((row) => (
+                <div key={row.label} className="flex min-h-11 items-center gap-2 py-2">
+                  <dt className="flex shrink-0 items-center gap-2 text-sm text-text-secondary">
+                    <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${row.dot}`} />
+                    {row.label}
+                  </dt>
+                  <dd className="ml-auto text-right">
+                    <span className={`block whitespace-nowrap text-base font-semibold tabular-nums sm:text-lg ${row.now === 0 ? 'text-text-muted' : row.tone}`}>{row.value}</span>
+                    <YoY current={row.now} prev={row.prev ?? null} goodWhenUp={row.up} />
+                  </dd>
                 </div>
-                <div className="mt-1">
-                  <YoY current={data.totals.income} prev={data.prevTotals?.income ?? null} goodWhenUp />
-                </div>
-              </div>
-              <div className="min-w-0">
-                <div className="text-sm text-text-muted">총 지출</div>
-                <div className="mt-1 whitespace-nowrap text-2xl font-bold tabular-nums text-accent-coral sm:text-3xl">
-                  {formatCurrency(data.totals.expense)}
-                </div>
-                <div className="mt-1">
-                  <YoY current={data.totals.expense} prev={data.prevTotals?.expense ?? null} goodWhenUp={false} />
-                </div>
-              </div>
-            </div>
-
-            <StatRows
-              className="mt-4 border-t border-[var(--border)] pt-1 sm:pt-4"
-              items={[
-                { label: '저축', value: formatCurrency(data.totals.savings), tone: 'text-accent-blue' },
-                {
-                  label: '남은 돈',
-                  value: formatSignedCurrency(data.totals.net),
-                  tone: data.totals.net >= 0 ? 'text-accent-mint' : 'text-accent-coral',
-                },
-                { label: '저축률', value: data.savingsRate === null ? '-' : percentText(data.savingsRate, { digits: 1 }) },
-              ]}
-            />
+              ))}
+            </dl>
           </section>
 
           {/* ② 월별 흐름 */}

@@ -69,10 +69,10 @@ function axisMoney(value: number): string {
   return `${sign}${Math.round(abs).toLocaleString('ko-KR')}`;
 }
 
-function formatXAxisLabel(label: string, isMobile: boolean) {
-  if (!isMobile) return label;
-  // 길어야 12개월이라 달만 적어도 겹치지 않는다. 연도는 눌렀을 때 나오는 말풍선에
-  return label.replace(/^\d{4}년 /, '');
+function formatXAxisLabel(label: string, isMobile: boolean, index: number) {
+  const month = label.replace(/^\d{4}년 /, '');
+  // 넓은 화면은 첫 달과 해가 바뀌는 1월에만 연도를 붙인다. 좁은 화면은 달만 — 연도는 눌렀을 때 나오는 말풍선에
+  return !isMobile && (index === 0 || month === '1월') ? label : month;
 }
 
 /** 말풍선의 줄 순서를 범례와 같게 — recharts 기본은 가나다순이다 */
@@ -113,11 +113,13 @@ export function MonthlyFlowChart({
   monthlyTarget: number | null;
   isMobile: boolean;
 }) {
+  // maxBarSize만 두면 넓은 화면에서 막대가 제 칸 가운데로 흩어져 한 달로 묶여 보이지 않는다. 자리가 모자라면 recharts가 줄인다
+  const barSize = isMobile ? undefined : 20;
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <ComposedChart data={data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
+      <ComposedChart data={data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }} barGap={3}>
         <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
-        <XAxis dataKey="label" tickFormatter={(label) => formatXAxisLabel(label, isMobile)} minTickGap={1} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
+        <XAxis dataKey="label" tickFormatter={(label, index) => formatXAxisLabel(label, isMobile, index)} minTickGap={1} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
         <YAxis yAxisId="amount" tickFormatter={axisMoney} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} width={64} />
         <Tooltip
           formatter={(value, name) => [formatCurrency(Number(value) || 0), String(name)]}
@@ -127,9 +129,9 @@ export function MonthlyFlowChart({
         {monthlyTarget != null && (
           <ReferenceLine yAxisId="amount" y={monthlyTarget} stroke={COLOR_YELLOW} strokeDasharray="4 3" strokeWidth={1.5} />
         )}
-        <Bar {...DRAW} yAxisId="amount" dataKey="수입"   fill={COLOR_MINT}   radius={[4,4,0,0]} maxBarSize={28} />
-        <Bar {...DRAW} yAxisId="amount" dataKey="지출"   fill={COLOR_CORAL}  radius={[4,4,0,0]} maxBarSize={28} />
-        <Bar {...DRAW} yAxisId="amount" dataKey="저축"   fill={COLOR_BLUE}   radius={[4,4,0,0]} maxBarSize={28} />
+        <Bar {...DRAW} yAxisId="amount" dataKey="수입"   fill={COLOR_MINT}   radius={[4,4,0,0]} barSize={barSize} />
+        <Bar {...DRAW} yAxisId="amount" dataKey="지출"   fill={COLOR_CORAL}  radius={[4,4,0,0]} barSize={barSize} />
+        <Bar {...DRAW} yAxisId="amount" dataKey="저축"   fill={COLOR_BLUE}   radius={[4,4,0,0]} barSize={barSize} />
         <Line {...DRAW} yAxisId="amount" type="monotone" dataKey="남은 돈" stroke={COLOR_PURPLE} strokeWidth={2} strokeDasharray="5 4" dot={{ r: 3, fill: COLOR_PURPLE, strokeWidth: 0 }} />
       </ComposedChart>
     </ResponsiveContainer>
@@ -137,6 +139,7 @@ export function MonthlyFlowChart({
 }
 
 export function WeekdayChart({ data }: { data: AnalyticsResult['dowPattern'] }) {
+  const peak = Math.max(...data.map((entry) => entry.amount));
   return (
     <ResponsiveContainer width="100%" height="100%">
       <ComposedChart data={data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
@@ -153,7 +156,9 @@ export function WeekdayChart({ data }: { data: AnalyticsResult['dowPattern'] }) 
           {data.map((entry) => (
             <Cell
               key={entry.day}
-              fill={entry.day === '토' || entry.day === '일' ? COLOR_CORAL : COLOR_BLUE}
+              // 가장 많이 쓴 요일만 또렷하게. 주말을 coral로 칠하면 '지출 경고'로 읽혔다
+              fill={COLOR_BLUE}
+              fillOpacity={entry.amount === peak ? 1 : 0.35}
             />
           ))}
         </Bar>
@@ -167,7 +172,7 @@ export function CategoryTrendsChart({ trends, isMobile }: { trends: AnalyticsRes
     <ResponsiveContainer width="100%" height="100%">
       <ComposedChart data={trends.data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
         <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
-        <XAxis dataKey="label" tickFormatter={(label) => formatXAxisLabel(label, isMobile)} minTickGap={1} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} padding={isMobile ? { left: 10, right: 10 } : { left: 24, right: 24 }} />
+        <XAxis dataKey="label" tickFormatter={(label, index) => formatXAxisLabel(label, isMobile, index)} minTickGap={1} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} padding={isMobile ? { left: 10, right: 10 } : { left: 24, right: 24 }} />
         <YAxis tickFormatter={axisMoney} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} width={64} />
         <Tooltip
           // eslint-disable-next-line @typescript-eslint/no-explicit-any

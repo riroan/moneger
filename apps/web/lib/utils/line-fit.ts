@@ -12,3 +12,10 @@ export function needsOwnLine(name: string, amount: string): boolean {
   const room = Math.max(LINE - widthOf(amount), 3);
   return widthOf(name) > room * 1.6;
 }
+
+/** 요약의 큰 금액. 긴 금액은 한 단계 작게 — 잘리는 것보다 작은 편이 낫다. 12자(-₩36,737,622)는 좁은 화면에서만 */
+export function heroSize(text: string): string {
+  if (text.length >= 15) return 'text-2xl';
+  if (text.length >= 13) return 'text-3xl';
+  return text.length === 12 ? 'text-4xl max-[359px]:text-3xl' : 'text-4xl';
+}

@@ -4,6 +4,7 @@ import { memo } from 'react';
 import { MdChevronRight } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { Skeleton } from '@/components/common';
+import { heroSize } from '@/lib/utils/line-fit';
 
 interface HomeHeroProps {
   balance: number;
@@ -23,11 +24,6 @@ interface HomeHeroProps {
   onIncomeClick?: () => void;
   onExpenseClick?: () => void;
   onSavingsClick?: () => void;
-}
-
-/** 긴 금액(100억 이상)은 한 단계 작게 — 잘리는 것보다 작은 편이 낫다 */
-function heroSize(text: string) {
-  return text.length >= 15 ? 'text-2xl' : text.length >= 13 ? 'text-3xl' : 'text-4xl';
 }
 
 /**
