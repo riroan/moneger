@@ -1,4 +1,5 @@
 import type { Feature } from '@/lib/entitlements';
+import { watchSlow } from './slow-load';
 import { LOAD_LIMIT_MS, withTimeLimit } from './time-limit';
 
 /**
@@ -73,7 +74,11 @@ declare global {
 }
 
 /** GET 하나. 첫 스크립트가 먼저 부른 주소면 그 답을 한 번만 받아 간다. 그 요청이 실패했으면(매달려 있다 끊긴 것까지) 새로 부른다 */
-export async function bootFetch(url: string, init?: RequestInit): Promise<Response> {
+export function bootFetch(url: string, init?: RequestInit): Promise<Response> {
+  return watchSlow(url, fetchOnce(url, init));
+}
+
+async function fetchOnce(url: string, init?: RequestInit): Promise<Response> {
   const early = typeof window === 'undefined' ? undefined : window.__boot?.[url];
   if (early) {
     delete window.__boot![url];
