@@ -74,17 +74,17 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(errorText(data.error, '비밀번호 변경에 실패했습니다'));
+        throw new Error(errorText(data.error, '비밀번호를 바꾸지 못했습니다'));
       }
 
-      setPasswordSuccess(hasPassword ? '비밀번호가 변경되었습니다' : '비밀번호를 만들었습니다');
+      setPasswordSuccess(hasPassword ? '비밀번호를 바꿨습니다' : '비밀번호를 만들었습니다');
       if (!hasPassword) fetchSession({ force: true });
       setIsPasswordOpen(false);
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
     } catch (error) {
-      setPasswordError(errorText(error, '비밀번호 변경에 실패했습니다'));
+      setPasswordError(errorText(error, '비밀번호를 바꾸지 못했습니다'));
     } finally {
       setIsChangingPassword(false);
     }

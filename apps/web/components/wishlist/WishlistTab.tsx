@@ -69,7 +69,7 @@ export default function WishlistTab() {
         valueTone={!baseline?.hasDailyBalance ? 'text-text-muted' : projected >= 0 ? 'text-text-primary' : 'text-accent-coral'}
         sub={
           !baseline?.hasDailyBalance
-            ? '거래를 먼저 기록하면 가용액을 계산합니다'
+            ? '내역을 먼저 적으면 가용액을 계산합니다'
             : dropHint
               ? `${dropHint.name} 하나만 빼면 ${formatCurrency(projected + dropHint.amount)}`
               : selectedItems.length === 0

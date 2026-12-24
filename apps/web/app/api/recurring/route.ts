@@ -56,7 +56,7 @@ export const POST = authenticatedHandler('create recurring expense', async (requ
   // 최대 개수 제한
   const existing = await getRecurringExpenses(userId);
   if (existing.length >= RECURRING_EXPENSE_LIMITS.MAX_COUNT) {
-    return errorResponse(`정기 지출은 최대 ${RECURRING_EXPENSE_LIMITS.MAX_COUNT}개까지 등록할 수 있습니다`, 400);
+    return errorResponse(`고정비는 최대 ${RECURRING_EXPENSE_LIMITS.MAX_COUNT}개까지 등록할 수 있습니다`, 400);
   }
 
   const result = await createRecurringExpense({
@@ -68,5 +68,5 @@ export const POST = authenticatedHandler('create recurring expense', async (requ
     dayOfMonth: parseInt(dayOfMonth),
   });
 
-  return successResponseWithMessage(result, '정기 지출이 등록되었습니다', 201);
+  return successResponseWithMessage(result, '고정비를 등록했습니다', 201);
 });

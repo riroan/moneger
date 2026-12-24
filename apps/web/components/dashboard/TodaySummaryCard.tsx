@@ -36,7 +36,7 @@ const DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
 
 function TodaySummaryCard({ data, isLoading, onAdd }: TodaySummaryCardProps) {
   if (isLoading) {
-    // 빈 상태('오늘 거래 내역이 없습니다')와 같은 높이
+    // 빈 상태('오늘 내역이 없습니다')와 같은 높이
     return (
       <div className={CARD}>
         <Skeleton className="mb-1 h-6 w-36 sm:h-7" />
@@ -69,7 +69,7 @@ function TodaySummaryCard({ data, isLoading, onAdd }: TodaySummaryCardProps) {
       </CardTitle>
 
       {rows.length === 0 ? (
-        <p className="text-sm text-text-muted">오늘 거래 내역이 없습니다</p>
+        <p className="text-sm text-text-muted">오늘 내역이 없습니다</p>
       ) : (
         // 있는 것만 — 0건인 줄에 '-'를 늘어놓지 않는다
         <dl className="mt-2 flex flex-col gap-2">

@@ -28,8 +28,8 @@ export const POST = authenticatedHandler('test brokerage credentials', async (re
     return successResponse({ ok: true });
   } catch (err) {
     if (err instanceof BrokerageError && err.kind === 'auth') {
-      return errorResponse('자격증명이 올바르지 않습니다', 400);
+      return errorResponse('증권사 키가 올바르지 않습니다', 400);
     }
-    return errorResponse('증권사 연결 확인에 실패했습니다', 400);
+    return errorResponse('증권사에 연결하지 못했습니다', 400);
   }
 });

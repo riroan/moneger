@@ -82,7 +82,7 @@ describe('TodaySummaryCard', () => {
 
     render(<TodaySummaryCard data={emptyData} isLoading={false} />);
 
-    expect(screen.getByText('오늘 거래 내역이 없습니다')).toBeInTheDocument();
+    expect(screen.getByText('오늘 내역이 없습니다')).toBeInTheDocument();
   });
 
   it('빈 상태에서 onAdd가 있으면 바로 추가 버튼', () => {

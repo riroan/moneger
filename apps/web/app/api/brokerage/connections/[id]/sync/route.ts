@@ -24,11 +24,11 @@ export const POST = authenticatedHandlerWithParams<{ id: string }>(
     } catch (err) {
       if (err instanceof BrokerageError) {
         return errorResponse(
-          err.kind === 'auth' ? '자격증명이 올바르지 않습니다' : '동기화에 실패했습니다',
+          err.kind === 'auth' ? '증권사 키가 올바르지 않습니다' : '동기화하지 못했습니다',
           400
         );
       }
-      return errorResponse('동기화에 실패했습니다', 500);
+      return errorResponse('동기화하지 못했습니다', 500);
     }
   }
 );

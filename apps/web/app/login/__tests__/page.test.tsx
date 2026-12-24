@@ -231,7 +231,7 @@ describe('LoginPage', () => {
 
     // 로그인 화면으로 전환되고 성공 메시지 표시
     await waitFor(() => {
-      expect(screen.getByText('회원가입이 완료되었습니다. 로그인해주세요.')).toBeInTheDocument();
+      expect(screen.getByText('가입했습니다. 로그인해주세요.')).toBeInTheDocument();
     });
 
     // 로그인 버튼이 다시 나타나야 함

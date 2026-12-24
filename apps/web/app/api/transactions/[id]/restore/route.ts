@@ -6,7 +6,7 @@ import { restoreTransaction } from '@/lib/services/transaction.service';
 export const POST = authenticatedHandlerWithParams<{ id: string }>('restore transaction', async (_request, { id }, { userId }) => {
   const restored = await restoreTransaction(id, userId);
   if (!restored) {
-    return errorResponse('되돌릴 수 있는 시간이 지났거나 거래를 찾을 수 없습니다', 404);
+    return errorResponse('되돌릴 수 있는 시간이 지났거나 내역을 찾을 수 없습니다', 404);
   }
   return successResponse(restored);
 });

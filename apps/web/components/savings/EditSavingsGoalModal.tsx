@@ -237,7 +237,7 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
           className="bg-bg-secondary/50 text-text-muted"
         />
         <p className="text-xs text-text-muted mt-1.5">
-          저축액은 &apos;저축하기&apos; 버튼으로만 변경할 수 있습니다
+          저축액은 &apos;저축하기&apos; 버튼으로만 바꿀 수 있습니다
         </p>
       </div>
 

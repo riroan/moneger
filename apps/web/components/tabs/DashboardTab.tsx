@@ -276,7 +276,7 @@ export default function DashboardTab({
                   <TransactionItem key={tx.id} transaction={tx} onClick={() => onTransactionClick(tx)} />
                 ))
               ) : (
-                <div className="text-center text-text-muted py-6">거래 내역이 없습니다</div>
+                <div className="text-center text-text-muted py-6">내역이 없습니다</div>
               )}
             </div>
           </div>

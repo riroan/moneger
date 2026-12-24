@@ -101,7 +101,7 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
             </>
           }
           value={formatCurrency(group.totalExpense)}
-          // 건수는 바로 아래 '거래 내역'에 있다
+          // 건수는 바로 아래 '내역'에 있다
           sub={group.description ? <span className="[overflow-wrap:anywhere]">{group.description}</span> : undefined}
           stats={
             group.totalIncome > 0
@@ -118,14 +118,14 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
           </div>
         </SummaryHero>
 
-        {/* 거래 내역 */}
+        {/* 내역 */}
         <div className={CARD}>
           <CardTitle
             className="mb-1"
             count={group.transactionCount > 0 ? group.transactionCount : undefined}
             action={group.transactionCount > 0 && <ListAddButton label="이 그룹에 내역 추가" onClick={addHere} />}
           >
-            거래 내역
+            내역
           </CardTitle>
 
           {isLoadingTransactions ? (
@@ -161,7 +161,7 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
       <ConfirmModal
         isOpen={showDeleteConfirm}
         title={`'${group.name}' 그룹을 삭제할까요?`}
-        message="거래 내역은 그대로 남고 그룹 표시만 사라집니다."
+        message="내역은 그대로 남고 그룹 표시만 사라집니다."
         confirmText="삭제"
         isLoading={isDeleting}
         onConfirm={async () => {

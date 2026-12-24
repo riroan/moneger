@@ -13,7 +13,7 @@ import { PASSWORD_HINT, passwordProblem } from '@/lib/password-rule';
 const GOOGLE_ERRORS: Record<string, string> = {
   google_email_exists:
     '이 이메일로 가입된 계정이 있습니다. 비밀번호로 로그인한 뒤 설정 > 계정에서 Google 계정을 연결해주세요',
-  google_failed: 'Google 로그인에 실패했습니다. 다시 시도해주세요',
+  google_failed: 'Google로 로그인하지 못했습니다. 다시 시도해주세요',
   google_state: 'Google 로그인이 만료되었습니다. 다시 시도해주세요',
 };
 
@@ -187,7 +187,7 @@ export default function LoginPage() {
         setIsSignup(false);
         setPassword('');
         setPasswordConfirm('');
-        setSuccessMessage('회원가입이 완료되었습니다. 로그인해주세요.');
+        setSuccessMessage('가입했습니다. 로그인해주세요.');
         return;
       }
 

@@ -266,7 +266,7 @@ function DailyCalendarView({
           )}
         </div>
 
-        {/* 거래 내역 */}
+        {/* 내역 */}
         <div className="flex flex-col divide-y divide-[var(--border)]">
           {isLoadingTransactions ? (
             <ListSkeleton rows={3} />
@@ -287,7 +287,7 @@ function DailyCalendarView({
               />
             ))
           ) : (
-            <div className="text-center text-text-muted py-4 text-sm">거래 내역이 없습니다</div>
+            <div className="text-center text-text-muted py-4 text-sm">내역이 없습니다</div>
           )}
         </div>
       </div>

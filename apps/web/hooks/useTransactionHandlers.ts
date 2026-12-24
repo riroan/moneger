@@ -81,7 +81,7 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
       if (onAllTransactionsRefresh) onAllTransactionsRefresh();
       return true;
     } catch (error) {
-      showToast(errorText(error, '거래 추가에 실패했습니다'), 'error');
+      showToast(errorText(error, '내역을 추가하지 못했습니다'), 'error');
       return false;
     } finally {
       setSubmitting(false);
@@ -114,7 +114,7 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
       if (onAllTransactionsRefresh) onAllTransactionsRefresh();
       return true;
     } catch (error) {
-      showToast(errorText(error, '거래 수정에 실패했습니다'), 'error');
+      showToast(errorText(error, '내역을 수정하지 못했습니다'), 'error');
       return false;
     } finally {
       setSubmitting(false);
@@ -162,7 +162,7 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
         },
       });
     } catch (error) {
-      showToast(errorText(error, '거래 삭제에 실패했습니다'), 'error');
+      showToast(errorText(error, '내역을 삭제하지 못했습니다'), 'error');
     } finally {
       setSubmitting(false);
     }
@@ -187,9 +187,9 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
       notifyTransactionChange();
       if (onSuccess) await onSuccess();
       if (onAllTransactionsRefresh) onAllTransactionsRefresh();
-      showToast('저축 내역이 삭제되었습니다', 'success');
+      showToast('저축 내역을 삭제했습니다', 'success');
     } catch (error) {
-      showToast(errorText(error, '저축 내역 삭제에 실패했습니다'), 'error');
+      showToast(errorText(error, '저축 내역을 삭제하지 못했습니다'), 'error');
     } finally {
       setSubmitting(false);
     }

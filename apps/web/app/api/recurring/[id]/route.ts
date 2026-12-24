@@ -71,6 +71,6 @@ export const DELETE = authenticatedHandlerWithParams<{ id: string }>(
       return errorResponse('Recurring expense not found', 404);
     }
 
-    return successResponse({ message: '정기 지출이 삭제되었습니다' });
+    return successResponse({ message: '고정비를 삭제했습니다' });
   }
 );

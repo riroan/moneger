@@ -13,7 +13,7 @@ describe('errorText', () => {
   });
 
   it('로그인이 풀렸으면 다시 로그인하라고 안내한다', () => {
-    expect(errorText('Unauthorized', '거래 추가에 실패했습니다')).toBe(SIGNED_OUT_ERROR);
+    expect(errorText('Unauthorized', '내역을 추가하지 못했습니다')).toBe(SIGNED_OUT_ERROR);
   });
 
   it('연결이 끊기면 인터넷 연결을 안내한다', () => {

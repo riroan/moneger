@@ -48,14 +48,14 @@ export default function DeleteAccountModal({ isOpen, userId, onClose }: DeleteAc
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(errorText(data.error, '계정 삭제에 실패했습니다'));
+        throw new Error(errorText(data.error, '계정을 삭제하지 못했습니다'));
       }
 
       setAuth({ userId: null, userName: '', userEmail: '' });
       clearDeviceData();
       router.push('/login');
     } catch (error) {
-      setDeleteError(errorText(error, '계정 삭제에 실패했습니다'));
+      setDeleteError(errorText(error, '계정을 삭제하지 못했습니다'));
     } finally {
       setIsDeletingAccount(false);
     }

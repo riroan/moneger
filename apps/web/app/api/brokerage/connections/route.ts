@@ -44,7 +44,7 @@ export const POST = authenticatedHandler('create brokerage connection', async (r
   } catch (err) {
     if (err instanceof BrokerageError) {
       return errorResponse(
-        err.kind === 'auth' ? '자격증명이 올바르지 않습니다' : '증권사 연결 확인에 실패했습니다',
+        err.kind === 'auth' ? '증권사 키가 올바르지 않습니다' : '증권사에 연결하지 못했습니다',
         400
       );
     }

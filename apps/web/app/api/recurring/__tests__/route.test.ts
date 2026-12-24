@@ -64,7 +64,7 @@ describe('POST /api/recurring', () => {
     const data = await response.json();
 
     expect(response.status).toBe(400);
-    expect(data.error).toBe('정기 지출은 최대 20개까지 등록할 수 있습니다');
+    expect(data.error).toBe('고정비는 최대 20개까지 등록할 수 있습니다');
     expect(createRecurringExpense).not.toHaveBeenCalled();
   });
 

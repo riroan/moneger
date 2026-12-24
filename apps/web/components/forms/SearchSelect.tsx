@@ -124,7 +124,7 @@ export default function SearchSelect({
     try {
       choose(await onCreate(newName));
     } catch (e) {
-      setCreateError(errorText(e, `${noun} 만들기에 실패했습니다`));
+      setCreateError(errorText(e, `${noun}${noun === '카테고리' ? '를' : '을'} 만들지 못했습니다`));
       close();
       inputRef.current?.blur();
     } finally {

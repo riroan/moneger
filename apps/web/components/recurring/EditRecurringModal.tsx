@@ -167,7 +167,7 @@ export default function EditRecurringModal({ isOpen, expense, onClose, onSave, o
         <ConfirmModal
         isOpen={isDeleteConfirmOpen}
         title={`'${expense?.description ?? ''}' 고정비를 삭제할까요?`}
-        message="이미 생성된 거래 내역은 그대로 남습니다."
+        message="이미 적힌 내역은 그대로 남습니다."
         confirmText="삭제"
         isLoading={isDeleting}
         onCancel={() => setIsDeleteConfirmOpen(false)}

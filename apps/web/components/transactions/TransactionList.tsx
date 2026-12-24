@@ -84,7 +84,7 @@ const DayGroup = memo(
 );
 
 const TransactionList = forwardRef<HTMLDivElement, TransactionListProps>(
-  ({ transactions, isLoading, hasMore = false, emptyMessage = '거래 내역이 없습니다', emptyAction, onTransactionClick, showDateHeaders = false }, ref) => {
+  ({ transactions, isLoading, hasMore = false, emptyMessage = '내역이 없습니다', emptyAction, onTransactionClick, showDateHeaders = false }, ref) => {
     // 날짜별로 거래 그룹화 (로컬 시간대 기준)
     const groupedTransactions = useMemo(() => {
       if (!showDateHeaders) return null;

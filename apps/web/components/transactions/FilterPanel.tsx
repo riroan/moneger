@@ -261,7 +261,7 @@ export default function FilterPanel({
 
         {/* 거래 유형 (모바일은 TransactionsToolbar) */}
         <div className="mb-4 hidden lg:block">
-          <p id="filter-panel-group-5" className="block text-sm text-text-muted mb-2">거래 유형</p>
+          <p id="filter-panel-group-5" className="block text-sm text-text-muted mb-2">종류</p>
           <div role="group" aria-labelledby="filter-panel-group-5" className="grid grid-cols-2 gap-2">
             {[
               { value: 'ALL', label: '전체', activeClass: 'bg-accent-blue/20 text-accent-blue' },

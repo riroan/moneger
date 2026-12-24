@@ -171,7 +171,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
       {groups.length > 0 && <SummaryHero
         label="그룹에서 쓴 돈"
         value={formatCurrency(totalExpense)}
-        sub={`그룹 ${groups.length}개${DOT}거래 ${totalTransactions}건`}
+        sub={`그룹 ${groups.length}개${DOT}내역 ${totalTransactions}건`}
         // 수입이 있을 때만 — 대부분의 그룹은 지출뿐이라 '수입 ₩0 · 합계 = 지출'이 같은 말을 세 번 했다
         stats={
           totalIncome > 0
@@ -248,7 +248,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
                           />
                         )}
 
-                        {/* 거래 내역 */}
+                        {/* 내역 */}
                         <div>
                           {isDetailLoading ? (
                             <ListSkeleton rows={2} />
@@ -325,7 +325,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
                   />
                 </div>
 
-                {/* 거래 내역 */}
+                {/* 내역 */}
                 <div className={CARD}>
                   <CardTitle
                     count={selectedGroup.transactionCount > 0 ? `${selectedGroup.transactionCount}건` : undefined}
@@ -336,7 +336,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
                       />
                     }
                   >
-                    거래 내역
+                    내역
                   </CardTitle>
 
                   {isDetailLoading ? (
@@ -380,7 +380,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
       <ConfirmModal
         isOpen={showDeleteConfirm && !!selectedGroup}
         title={`'${selectedGroup?.name ?? ''}' 그룹을 삭제할까요?`}
-        message="거래 내역은 그대로 남고 그룹 표시만 사라집니다."
+        message="내역은 그대로 남고 그룹 표시만 사라집니다."
         confirmText="삭제"
         isLoading={isDeleting}
         onConfirm={async () => {
