@@ -101,7 +101,7 @@ export default function BudgetTab({
           <ListSkeleton rows={1} />
         ) : (
           <SettingsRow
-            title="기본 소비예산"
+            title="기본 예산"
             sub={hasDefaultExpenseBudget ? '모든 달에 적용' : '없으면 카테고리 예산을 더해 씁니다'}
             value={hasDefaultExpenseBudget ? won(defaultExpenseBudget) : '미설정'}
             isUnset={!hasDefaultExpenseBudget}
@@ -156,12 +156,12 @@ export default function BudgetTab({
         ) : (
           <>
             <SettingsRow
-              title="이 달 소비예산"
+              title="이 달 예산"
               sub={
                 totalBudget
                   ? '이 달만 따로 정함'
                   : hasDefaultExpenseBudget
-                    ? '기본 소비예산'
+                    ? '기본 예산'
                     : categoryBudgetTotal > 0
                       ? '카테고리 예산 합계'
                       : undefined

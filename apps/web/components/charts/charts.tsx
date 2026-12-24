@@ -415,8 +415,8 @@ export function ExpenseCumulativeChart({ data, hasBudget }: { data: DailyExpense
   const lastPoint = data[data.length - 1];
   const ariaLabel =
     firstPoint && lastPoint
-      ? `일별 누적 소비 그래프. ${firstPoint.day}일 ${money(firstPoint.cumulativeAmount)}에서 ${lastPoint.day}일 ${money(lastPoint.cumulativeAmount)}`
-      : '일별 누적 소비 그래프';
+      ? `일별 누적 지출 그래프. ${firstPoint.day}일 ${money(firstPoint.cumulativeAmount)}에서 ${lastPoint.day}일 ${money(lastPoint.cumulativeAmount)}`
+      : '일별 누적 지출 그래프';
 
   return (
     <div className="h-full" role="img" aria-label={ariaLabel}>

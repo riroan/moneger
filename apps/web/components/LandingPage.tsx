@@ -18,7 +18,7 @@ const CTA =
 
 const FEATURES: { Icon: IconType; title: string; description: string; tone: string }[] = [
   { Icon: FaMoneyBillWave, title: '수입 관리', description: '다양한 수입원을 등록하고 현금 흐름을 한눈에 파악하세요', tone: 'text-accent-mint' },
-  { Icon: FaCreditCard, title: '지출 분석', description: '카테고리마다 얼마를 썼는지 보고 소비 패턴을 분석하세요', tone: 'text-accent-coral' },
+  { Icon: FaCreditCard, title: '지출 분석', description: '카테고리마다 얼마를 썼는지 보고 줄일 곳을 찾으세요', tone: 'text-accent-coral' },
   { Icon: FaChartLine, title: '저축 목표', description: '목표를 설정하고 저축 현황을 시각적으로 추적하세요', tone: 'text-accent-blue' },
   { Icon: MdAccountBalanceWallet, title: '잔액 관리', description: '전월 대비 잔액 변화를 확인하고 재정 상태를 파악하세요', tone: 'text-accent-purple' },
 ];

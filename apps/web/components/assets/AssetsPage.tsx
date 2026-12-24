@@ -230,7 +230,7 @@ const COLORS = {
 };
 
 const REPORTS = [
-  { value: 'expense', label: '소비' },
+  { value: 'expense', label: '지출' },
   { value: 'savings', label: '저축' },
   { value: 'investment', label: '투자' },
 ] as const;
@@ -643,7 +643,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           },
           {
             key: 'expense',
-            label: '소비',
+            label: '지출',
             value: -current.monthlyExpenseKrw,
           },
           {
@@ -777,14 +777,15 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
       value: money(item.value),
       valueClass: item.negative ? 'text-accent-coral' : undefined,
       note: delta !== null && Math.abs(delta) >= 0.05 ? percentagePoint(delta) : undefined,
+      isEmpty: item.value === 0,
     };
-  });
+  }).filter((share) => !share.isEmpty || share.note);
   const monthChecks = [
     {
       key: 'emergency',
       label: '비상금',
       value: data.report.emergencyMonths == null ? UNKNOWN : `${Math.max(0, data.report.emergencyMonths).toFixed(1)}개월`,
-      sub: '최근 소비 기준 현금 여력',
+      sub: '최근 지출 기준 현금 여력',
       tone: emergencyTone,
     },
     {
@@ -800,7 +801,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
     },
     {
       key: 'expenseBudget',
-      label: '소비 예산',
+      label: '예산',
       value: data.report.expenseBudgetUsedPercent == null ? UNKNOWN : `${data.report.expenseBudgetUsedPercent}% 사용`,
       sub:
         expenseBudgetRemaining == null
@@ -823,18 +824,21 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
   const monthlyStatusItems = [
     {
       key: 'netFlow',
-      label: '순현금흐름',
+      // 저축이 없으면 '저축 후'도 같은 금액이라 한 줄로 끝낸다
+      label: current.monthlySavingsKrw === 0 ? '남은 돈' : '저축 전 남은 돈',
       value: formatSignedCurrency(netOperatingFlow),
-      sub: `수입 ${money(current.monthlyIncomeKrw)}${DOT}소비 ${money(current.monthlyExpenseKrw)}`,
+      sub: `수입 ${money(current.monthlyIncomeKrw)}${DOT}지출 ${money(current.monthlyExpenseKrw)}`,
       tone: positiveGoodClass(netOperatingFlow),
     },
-    {
-      key: 'afterSavings',
-      label: '저축 후 남은 돈',
-      value: money(afterSavingsCashFlow),
-      sub: `저축 ${money(current.monthlySavingsKrw)}`,
-      tone: positiveGoodClass(afterSavingsCashFlow),
-    },
+    ...(current.monthlySavingsKrw !== 0
+      ? [{
+          key: 'afterSavings',
+          label: '저축 후 남은 돈',
+          value: formatSignedCurrency(afterSavingsCashFlow),
+          sub: `저축 ${money(current.monthlySavingsKrw)}`,
+          tone: positiveGoodClass(afterSavingsCashFlow),
+        }]
+      : []),
     ...(hasInvestment
       ? [{
           key: 'investmentEffect',
@@ -900,7 +904,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                 <span className={`font-semibold tabular-nums whitespace-nowrap ${signedAmountClass(current.totalMomDelta)}`}>
                   {formatSignedCurrency(current.totalMomDelta)}
                 </span>
-                {current.totalMomPercent != null && <span className="text-text-muted">({percent(current.totalMomPercent)})</span>}
+                {current.totalMomPercent != null && <span className="text-text-muted max-[359px]:hidden">({percent(current.totalMomPercent)})</span>}
               </>
             ) : (
               <span className="text-sm text-text-muted">
@@ -1007,7 +1011,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           {monthChecks.length > 0 ? (
             <DetailRows rows={monthChecks.map((item) => ({ ...item, tone: undefined, mark: checkMark(item.tone) }))} />
           ) : (
-            <p className="text-sm text-text-muted">수입과 소비를 기록하면 비상금·저축률·예산을 점검합니다</p>
+            <p className="text-sm text-text-muted">수입과 지출을 기록하면 비상금·저축률·예산을 점검합니다</p>
           )}
         </section>
       </div>
@@ -1019,7 +1023,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
               strongestDriver
                 ? `가장 크게 작용한 요인은 '${strongestDriver.label}'입니다`
                 : current.totalMomDelta === null
-                  ? isOngoing ? '지난달 기록이 쌓이면 수입·소비·투자 변동으로 나눠 보여줍니다' : `견줄 ${prevMonthName} 기록이 없습니다`
+                  ? isOngoing ? '지난달 기록이 쌓이면 수입·지출·투자 변동으로 나눠 보여줍니다' : `견줄 ${prevMonthName} 기록이 없습니다`
                   : `${prevMonthName}과 달라진 것이 없습니다`
             }
           >
@@ -1061,7 +1065,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
         {selectedReport === 'expense' && (
           <section className={CARD}>
             <ReportHero
-              label={`${monthName} 소비`}
+              label={`${monthName} 지출`}
               value={money(current.monthlyExpenseKrw)}
               // 아직 한 푼도 안 쓴 날에 '-100%'라고 하지 않는다
               delta={current.monthlyExpenseKrw > 0 ? data.report.expenseMomPercent : null}
@@ -1094,7 +1098,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
 
             <div className="lg:grid lg:grid-cols-2 lg:gap-x-10">
             <div className={INSET}>
-              <h3 className="text-sm font-semibold text-text-primary sm:text-base">일별 누적 소비</h3>
+              <h3 className="text-sm font-semibold text-text-primary sm:text-base">일별 누적 지출</h3>
               {/* 그래프보다 결론 먼저 */}
               <p className="mb-3 mt-1 text-sm text-text-muted tabular-nums">
                 {expensePaceDelta == null ? (
@@ -1129,7 +1133,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
             <div className={INSET}>
               <h3 className="mb-3 text-sm font-semibold text-text-primary sm:text-base">카테고리별 지출</h3>
               {expenseCategories.length === 0 ? (
-                <div className="py-8 text-center text-sm text-text-muted">{monthName} 소비 데이터가 없습니다</div>
+                <div className="py-8 text-center text-sm text-text-muted">{monthName} 지출 기록이 없습니다</div>
               ) : (
                 <ul className="flat-list">
                   {expenseCategories.map((category) => {

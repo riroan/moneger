@@ -280,7 +280,7 @@ export default function SettingsPage() {
 
     const data = await response.json();
     if (!response.ok || !data.success) {
-      throw new Error(errorText(data.error, '소비 예산을 저장하지 못했습니다'));
+      throw new Error(errorText(data.error, '예산을 저장하지 못했습니다'));
     }
     await refetchBudgets();
   };
@@ -295,7 +295,7 @@ export default function SettingsPage() {
 
     const data = await response.json();
     if (!response.ok || !data.success) {
-      throw new Error(errorText(data.error, '소비 예산을 지우지 못했습니다'));
+      throw new Error(errorText(data.error, '예산을 지우지 못했습니다'));
     }
 
     await refetchBudgets();
@@ -315,7 +315,7 @@ export default function SettingsPage() {
 
     const data = await response.json();
     if (!response.ok || !data.success) {
-      throw new Error(errorText(data.error, '기본 소비 예산을 저장하지 못했습니다'));
+      throw new Error(errorText(data.error, '기본 예산을 저장하지 못했습니다'));
     }
 
     await refetchDefaultBudget();
@@ -330,7 +330,7 @@ export default function SettingsPage() {
 
     const data = await response.json();
     if (!response.ok || !data.success) {
-      throw new Error(errorText(data.error, '기본 소비 예산을 지우지 못했습니다'));
+      throw new Error(errorText(data.error, '기본 예산을 지우지 못했습니다'));
     }
 
     await refetchDefaultBudget();
@@ -518,7 +518,7 @@ export default function SettingsPage() {
         initialAmount={getTotalBudget()?.amount}
         hasOverride={getTotalBudget() != null}
         fallbackAmount={defaultExpenseBudget != null && defaultExpenseBudget > 0 ? defaultExpenseBudget : getCategoryBudgetTotal()}
-        fallbackLabel={defaultExpenseBudget != null && defaultExpenseBudget > 0 ? '기본 소비예산' : '카테고리 합산'}
+        fallbackLabel={defaultExpenseBudget != null && defaultExpenseBudget > 0 ? '기본 예산' : '카테고리 합산'}
         onClose={() => setIsTotalBudgetModalOpen(false)}
         onSave={handleSaveTotalBudget}
         onDelete={handleDeleteTotalBudget}

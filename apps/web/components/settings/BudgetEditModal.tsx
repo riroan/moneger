@@ -91,7 +91,7 @@ export default function BudgetEditModal({
 
   const isTotalBudget = mode === 'total';
   const isDefaultTotalBudget = mode === 'defaultTotal';
-  const title = isDefaultTotalBudget ? '기본 소비예산' : isTotalBudget ? '이 달 소비예산' : `${category?.name} 예산`;
+  const title = isDefaultTotalBudget ? '기본 예산' : isTotalBudget ? '이 달 예산' : `${category?.name} 예산`;
 
   return (
     <Sheet
