@@ -6,7 +6,7 @@
  * 화면에서는 여기 말고 '@/components/charts'(지연 로딩)를 import한다.
  */
 import { useAppStore } from '@/stores/useAppStore';
-import { axisTicks, evenLabels } from '@/lib/utils/axis-ticks';
+import { axisTicks, evenLabels, rangeTicks } from '@/lib/utils/axis-ticks';
 import {
   Area,
   AreaChart,
@@ -411,6 +411,7 @@ export function ExpenseCumulativeChart({ data, hasBudget }: { data: DailyExpense
     pace: point.budgetPaceKrw,
     trend: trend ? Math.max(0, trend.slope * point.day + trend.intercept) : undefined,
   }));
+  const ticks = axisTicks(0, Math.max(...chartData.flatMap((point) => [point.spent, point.pace ?? 0, point.trend ?? 0])));
   const firstPoint = data[0];
   const lastPoint = data[data.length - 1];
   const ariaLabel =
@@ -444,7 +445,8 @@ export function ExpenseCumulativeChart({ data, hasBudget }: { data: DailyExpense
             axisLine={false}
             tickLine={false}
             width={56}
-            domain={[0, 'dataMax']}
+            ticks={ticks}
+            domain={[0, ticks[ticks.length - 1]]}
           />
           <Tooltip
             contentStyle={tooltipStyle}
@@ -501,6 +503,7 @@ export function InvestmentBalanceChart({ data }: { data: { date: string; totalEq
     label: dayLabel(point.date),
     value: point.totalEquityKrw,
   }));
+  const ticks = rangeTicks(Math.min(...data.map((point) => point.totalEquityKrw)), Math.max(...data.map((point) => point.totalEquityKrw)));
   const firstPoint = data[0];
   const lastPoint = data[data.length - 1];
   const ariaLabel =
@@ -534,7 +537,8 @@ export function InvestmentBalanceChart({ data }: { data: { date: string; totalEq
             axisLine={false}
             tickLine={false}
             width={56}
-            domain={['dataMin', 'dataMax']}
+            ticks={ticks}
+            domain={[ticks[0], ticks[ticks.length - 1]]}
           />
           <Tooltip
             contentStyle={tooltipStyle}

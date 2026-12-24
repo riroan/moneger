@@ -1,4 +1,4 @@
-import { axisTicks, evenLabels } from '../axis-ticks';
+import { axisTicks, evenLabels, rangeTicks } from '../axis-ticks';
 
 describe('axisTicks', () => {
   it('마이너스 쪽과 플러스 쪽을 자료에 맞춰 따로 자른다', () => {
@@ -27,6 +27,31 @@ describe('axisTicks', () => {
 
   it('모두 0이면 눈금 하나', () => {
     expect(axisTicks(0, 0)).toEqual([0]);
+  });
+});
+
+describe('rangeTicks', () => {
+  it('자료 언저리를 같은 간격으로 나눈다', () => {
+    expect(rangeTicks(18_137_000, 18_435_000)).toEqual([18_100_000, 18_200_000, 18_300_000, 18_400_000, 18_500_000]);
+  });
+
+  it('축에 적는 단위보다 잘게 나누지 않아 같은 이름이 두 번 나오지 않는다', () => {
+    expect(rangeTicks(123_450_000, 123_460_000)).toEqual([120_000_000, 130_000_000]);
+    expect(rangeTicks(500_000, 503_000)).toEqual([500_000, 510_000]);
+  });
+
+  it('값이 하나뿐이면 가운데에 놓는다', () => {
+    expect(rangeTicks(500_000, 500_000)).toEqual([490_000, 500_000, 510_000]);
+    expect(rangeTicks(0, 0)).toEqual([0, 1]);
+  });
+
+  it('자료를 눈금 안에 모두 담는다', () => {
+    for (const [min, max] of [[1, 9], [9_999, 10_001], [0, 40_000_000], [9_900_000_000, 10_100_000_000]]) {
+      const ticks = rangeTicks(min, max);
+      expect(ticks[0]).toBeLessThanOrEqual(min);
+      expect(ticks[ticks.length - 1]).toBeGreaterThanOrEqual(max);
+      expect(ticks.length).toBeLessThanOrEqual(7);
+    }
   });
 });
 

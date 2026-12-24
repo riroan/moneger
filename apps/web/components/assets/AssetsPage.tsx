@@ -936,7 +936,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                 AI 한 줄 평
               </CardTitle>
               {!aiNoticeAccepted && canUseAiSummary && (
-                <p className="mt-2 max-w-3xl text-xs leading-5 text-text-muted">
+                <p className="mt-2 max-w-3xl text-xs leading-5 text-text-muted sm:text-sm">
                   AI 한 줄 평은 회원님의 자산 요약 지표(금액·비율 등)를 OpenAI에 전송해 생성됩니다.
                   보유 종목명·목표명 등 세부는 전송하지 않습니다.
                 </p>
@@ -961,7 +961,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
 
             <section className={CARD}>
               <CardTitle className="mb-4">월간 결산</CardTitle>
-              <DetailRows rows={monthlyStatusItems} />
+              <DetailRows isMain rows={monthlyStatusItems} />
             </section>
 
             <section className={CARD}>
@@ -979,6 +979,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                 </CardTitle>
                 {changeDrivers.length > 0 && (
                   <DetailRows
+                    isMain
                     rows={changeDrivers.map((item) => ({
                       key: item.key,
                       label: item.label,

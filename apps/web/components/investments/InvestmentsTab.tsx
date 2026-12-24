@@ -630,6 +630,7 @@ function AccountBlock({
       </div>
       <div className="mt-3">
         <DetailRows
+          isMain
           rows={[
             ...(showTotal ? [{ key: 'total', label: '평가액', value: formatCurrency(money(account.totalEquityKrw)) }] : []),
             ...(dayChange === null || isSole

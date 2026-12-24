@@ -22,6 +22,21 @@ export function axisTicks(min: number, max: number, count = 5): number[] {
 }
 
 /**
+ * 0부터가 아니라 자료 언저리만 보는 세로축(투자 잔고). 자료의 최솟값·최댓값을 그대로 끝으로 쓰면
+ * 맨 위·아래 칸만 좁고 '1,843만' 같은 숫자가 붙는다. 눈금은 축에 적는 단위(만·0.1억)보다 잘게 나누지 않는다
+ */
+export function rangeTicks(min: number, max: number, count = 4): number[] {
+  const smallest = max >= 100 * EOK ? EOK : max >= EOK ? EOK / 10 : max >= 10_000 ? 10_000 : 1;
+  const rough = Math.max((max - min) / count, smallest);
+  const unit = 10 ** Math.floor(Math.log10(rough));
+  const step = [1, 2, 2.5, 5, 10].map((s) => s * unit).find((s) => s >= rough && s % smallest === 0) ?? 10 * unit;
+
+  const first = Math.max(0, Math.floor(min / step) - (min === max ? 1 : 0));
+  const last = Math.max(first + 1, Math.ceil(max / step) + (min === max ? 1 : 0));
+  return Array.from({ length: last - first + 1 }, (_, i) => (first + i) * step);
+}
+
+/**
  * 가로축에 적을 이름. 마지막(지금)부터 거꾸로 같은 간격으로 고른다 —
  * 차트에 맡기면 들어가는 대로 적어 '7월 8월 10월 12월'처럼 간격이 들쭉날쭉하고 글자가 붙었다.
  */
