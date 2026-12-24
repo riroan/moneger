@@ -60,9 +60,10 @@ const DayGroup = memo(
       // 상자 밖은 잘리므로 초점 테두리 몫(4px)만큼 넓혀 둔다
       <div
         className="-m-1 p-1"
-        style={{ contentVisibility: 'auto', containIntrinsicSize: `auto ${2.5 + transactions.length * 4.25}rem` }}
+        style={{ contentVisibility: 'auto', containIntrinsicSize: `auto ${2.75 + transactions.length * 4.25}rem` }}
       >
-        <div className="flex items-baseline justify-between gap-3 border-b border-[var(--border)] pb-2 text-xs">
+        {/* 하루에 여러 건이면 머리글이 위로 사라져 어느 날인지 알 수 없었다 → 그날이 끝날 때까지 위에 붙어 있는다 */}
+        <div className="sticky top-[env(safe-area-inset-top)] z-10 flex items-baseline justify-between gap-3 border-b border-[var(--border)] bg-bg-card py-2 text-xs">
           <h3 className="font-semibold text-text-secondary">{formatDateHeader(date)}</h3>
           <DayTotals transactions={transactions} />
         </div>
@@ -122,7 +123,7 @@ const TransactionList = forwardRef<HTMLDivElement, TransactionListProps>(
     // 날짜 헤더가 있는 경우
     if (showDateHeaders && groupedTransactions) {
       return (
-        <div className="flex flex-col gap-5">
+        <div className="-mt-2 flex flex-col gap-4">
           {groupedTransactions.map((group) => (
             <DayGroup key={group.date} date={group.date} transactions={group.transactions} onTransactionClick={onTransactionClick} />
           ))}

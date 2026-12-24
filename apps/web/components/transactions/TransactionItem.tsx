@@ -47,7 +47,7 @@ function TransactionItem({ transaction: tx, onClick, timeOnly = false }: Transac
 
   return (
     <div
-      className="py-3 transition-colors cursor-pointer hover:bg-bg-card-hover active:bg-bg-card-hover focus-visible:outline-2 focus-visible:outline-accent-blue"
+      className="scroll-mt-12 py-3 transition-colors cursor-pointer hover:bg-bg-card-hover active:bg-bg-card-hover focus-visible:outline-2 focus-visible:outline-accent-blue"
       // 눌러서 수정하는 행이라 키보드로도 열 수 있게
       {...(onClick && pressable(onClick))}
     >
