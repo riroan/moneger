@@ -127,7 +127,7 @@ export default function AssetYearPage({ userId }: { userId: string }) {
             <span className="sm:hidden" aria-hidden>월간</span>
             <span className="sr-only sm:hidden">월간 보기</span>
           </Link>
-          <div className="flex flex-1 items-center justify-between rounded-xl border border-[var(--border)] bg-bg-card px-1 sm:flex-none">
+          <div className="flex h-11 flex-1 items-center justify-between rounded-xl border border-[var(--border)] bg-bg-card px-1 sm:flex-none">
             <button className={NAV_BTN} aria-label="이전 해" onClick={() => setYear(year - 1)}>
               <MdChevronLeft aria-hidden className="text-2xl" />
             </button>

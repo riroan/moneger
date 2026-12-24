@@ -1410,7 +1410,7 @@ function MonthStepper({ month, onChange }: { month: string; onChange: (next: (mo
     });
 
   return (
-    <div className="flex flex-1 items-center justify-between bg-bg-card border border-[var(--border)] rounded-xl relative select-none py-2 px-3 gap-1 sm:flex-none sm:justify-start sm:gap-2">
+    <div className="flex flex-1 items-center justify-between bg-bg-card border border-[var(--border)] rounded-xl relative select-none h-11 px-3 gap-1 sm:flex-none sm:justify-start sm:gap-2">
       <button
         className="tap-target text-text-secondary hover:text-text-primary transition-colors text-sm sm:text-lg cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
         aria-label="이전 달"
