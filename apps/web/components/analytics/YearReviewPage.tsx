@@ -9,7 +9,7 @@ import { getGoalIcon } from '@/components/savings/constants';
 import type { YearReviewCategory, YearReviewResult } from '@/lib/services/year-review.service';
 import { useApi } from '@/lib/client/api';
 import { useShownYear } from '@/hooks/useShownYear';
-import { CARD, CardTitle, DetailRows, EmptyState, LoadError, PageBar, PageColumns, PageLink, PageSkeleton, QuietButton, Stepper, SummaryHero, type DetailRow } from '@/components/common';
+import { BarRow, CARD, CardTitle, DetailRows, EmptyState, LoadError, PageBar, PageColumns, PageLink, PageSkeleton, QuietButton, Stepper, SummaryHero, type DetailRow } from '@/components/common';
 import { DOT } from '@/lib/utils/dot';
 
 const COLOR_INCOME = 'var(--accent-mint)';
@@ -44,44 +44,15 @@ function YoY({
   if (prev === null) return null;
   const pct = changePercent(current, prev);
   if (pct === null) {
-    return current > 0 ? <span className="whitespace-nowrap text-xs text-text-muted">작년엔 없음</span> : null;
+    return current > 0 ? <span className="whitespace-nowrap">작년엔 없음</span> : null;
   }
   const words = moreOrLess(pct);
   const tone = words === '비슷' ? '' : (pct > 0) === goodWhenUp ? 'text-accent-mint' : 'text-accent-coral';
   return (
-    <span className="whitespace-nowrap text-xs tabular-nums text-text-muted">
+    <span className="whitespace-nowrap tabular-nums">
       {compact ? '' : `${comparedTo(versus, pct)} `}
       <span className={tone}>{words}</span>
     </span>
-  );
-}
-
-function CategoryRow({ category, showYoY }: { category: YearReviewCategory; showYoY: boolean }) {
-  const color = category.color ?? 'var(--text-muted)';
-  return (
-    <li className="py-2.5">
-      {/* 이름이 길면 금액이 아래 줄로 — 좁은 칸에서 한 글자씩 꺾였다 */}
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <span className="flex min-w-0 items-baseline gap-2 text-sm text-text-primary">
-          <span className="h-2 w-2 shrink-0 -translate-y-px rounded-full" style={{ backgroundColor: color }} />
-          <span className="min-w-0 [overflow-wrap:anywhere]">{category.name}</span>
-          <span className="shrink-0 text-xs tabular-nums text-text-muted">{shareText(category.share)}</span>
-        </span>
-        <span className="ml-auto shrink-0 text-sm font-semibold tabular-nums text-text-primary">
-          {formatCurrency(category.amount)}
-        </span>
-      </div>
-      <div className="mt-1.5 flex items-center gap-3">
-        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-bg-secondary">
-          <div className="h-full rounded-full" style={{ width: `${Math.max(category.share, 1)}%`, backgroundColor: color }} />
-        </div>
-        {showYoY && category.prevAmount !== null && (
-          <span className="min-w-16 shrink-0 text-right">
-            <YoY current={category.amount} prev={category.prevAmount} goodWhenUp={false} compact />
-          </span>
-        )}
-      </div>
-    </li>
   );
 }
 
@@ -90,9 +61,17 @@ function CategoryList({ categories, showYoY }: { categories: YearReviewCategory[
   const visible = expanded ? categories : categories.slice(0, CATEGORY_PREVIEW);
   return (
     <>
-      <ul className="mt-2 divide-y divide-[var(--border)]">
+      <ul className="flat-list">
         {visible.map((c) => (
-          <CategoryRow key={c.id ?? 'none'} category={c} showYoY={showYoY} />
+          <BarRow
+            key={c.id ?? 'none'}
+            name={c.name}
+            value={formatCurrency(c.amount)}
+            color={c.color}
+            left={shareText(c.share)}
+            right={showYoY && c.prevAmount !== null && <YoY current={c.amount} prev={c.prevAmount} goodWhenUp={false} compact />}
+            bar={c.share}
+          />
         ))}
       </ul>
       {categories.length > CATEGORY_PREVIEW && (
@@ -209,7 +188,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
               <>
                 {/* ⑤ 수입 구성 */}
                 <section className={CARD}>
-                  <CardTitle className="">어디서 벌었나</CardTitle>
+                  <CardTitle>어디서 벌었나</CardTitle>
                   {data.incomeCategories.length === 0 ? (
                     <p className="py-6 text-center text-sm text-text-muted">수입 기록이 없습니다</p>
                   ) : (
@@ -220,17 +199,17 @@ export default function YearReviewPage({ userId }: { userId: string }) {
                 {/* ⑥ 저축 */}
                 {data.savingsGoals.length > 0 && (
                   <section className={CARD}>
-                    <CardTitle className="">저축한 돈</CardTitle>
-                    <ul className="mt-2 divide-y divide-[var(--border)]">
+                    <CardTitle>저축한 돈</CardTitle>
+                    <ul className="flat-list">
                       {data.savingsGoals.map((goal) => {
                         const Icon = getGoalIcon(goal.icon);
                         return (
-                          <li key={goal.id} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2.5">
-                            <span className="flex min-w-0 gap-2 text-sm text-text-primary">
+                          <li key={goal.id} className="flat-row flex flex-wrap items-baseline justify-between gap-x-3">
+                            <span className="flex min-w-0 gap-2 text-sm font-medium text-text-primary sm:text-base">
                               <Icon className="mt-0.5 shrink-0 text-base text-accent-blue" />
                               <span className="min-w-0 [overflow-wrap:anywhere]">{goal.name}</span>
                             </span>
-                            <span className="ml-auto shrink-0 text-sm font-semibold tabular-nums text-accent-blue">
+                            <span className="ml-auto shrink-0 text-sm font-semibold tabular-nums text-accent-blue sm:text-base">
                               {formatCurrency(goal.amount)}
                             </span>
                           </li>
@@ -267,7 +246,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
             {/* ④ 지출 카테고리 */}
             <section className={CARD}>
               {/* 행의 증감은 숫자만 보이므로 기준을 여기서 밝힌다 */}
-              <CardTitle className="" action={data.prevTotals && <span className="text-xs text-text-muted">{versus}보다</span>}>어디에 썼나</CardTitle>
+              <CardTitle action={data.prevTotals && <span className="text-xs text-text-muted">{versus}보다</span>}>어디에 썼나</CardTitle>
               {data.expenseCategories.length === 0 ? (
                 <p className="py-6 text-center text-sm text-text-muted">지출 기록이 없습니다</p>
               ) : (

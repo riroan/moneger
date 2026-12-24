@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Meter } from '@/components/common';
 
 export interface CardStatRow {
   label: string;
@@ -23,12 +24,9 @@ export default function CardStat({ value, unit, sub, subTone = 'text-text-muted'
         <span className="whitespace-nowrap">{value}</span>
         {unit && <span className="ml-1.5 text-sm font-normal tracking-normal text-text-muted">{unit}</span>}
       </p>
+      {/* 숫자 → 막대 → 설명: 화면 요약(SummaryHero)과 같은 차례 */}
+      {progress !== undefined && <Meter value={progress} className="mt-3" />}
       {sub && <p className={`mt-2 text-xs tabular-nums [overflow-wrap:anywhere] sm:text-sm ${subTone}`}>{sub}</p>}
-      {progress !== undefined && (
-        <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-bg-secondary" role="presentation">
-          <div className="h-full rounded-full bg-accent-blue transition-all duration-300" style={{ width: `${Math.min(100, Math.max(0, progress))}%` }} />
-        </div>
-      )}
       {rows.length > 0 && (
         <dl className={`space-y-2 text-sm ${progress === undefined ? 'mt-4 border-t border-[var(--border)] pt-3' : 'mt-3'}`}>
           {rows.map((row) => (

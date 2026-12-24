@@ -6,6 +6,7 @@ import type { IconType } from 'react-icons';
 import { FaMoneyBillWave, FaCreditCard, FaChartLine } from 'react-icons/fa';
 import { MdAccountBalanceWallet, MdArrowForward, MdDarkMode, MdLightMode, MdLock } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
+import Meter from '@/components/common/Meter';
 import ShareBar from '@/components/common/ShareBar';
 import { useTheme } from '@/contexts/ThemeContext';
 import { CARD_FRAME } from '@/components/common';
@@ -43,9 +44,7 @@ function AppPreview() {
       <div className={`${CARD_FRAME} px-5 pb-2 pt-5`}>
         <p className="text-sm text-text-secondary">잔액</p>
         <p className="mt-1 whitespace-nowrap text-[min(2.25rem,10vw)] font-bold leading-tight tracking-tight tabular-nums">{formatCurrency(1_660_000)}</p>
-        <div className="mt-4 h-2 overflow-hidden rounded-full bg-bg-secondary">
-          <div className="h-full w-[43%] rounded-full bg-accent-mint" />
-        </div>
+        <Meter value={43} tone="bg-accent-mint" className="mt-4" />
         <p className="mt-1.5 flex justify-between text-xs tabular-nums text-text-muted">
           <span>예산 43% 사용</span>
           <span>{formatCurrency(860_000)} 남음</span>

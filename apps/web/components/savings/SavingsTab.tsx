@@ -10,7 +10,7 @@ import type { TransactionWithCategory } from '@/types';
 import { FaGift, FaHeartbeat } from 'react-icons/fa';
 import { MdSavings, MdHome, MdDirectionsCar, MdSchool, MdFlight, MdDevices } from 'react-icons/md';
 import ConfirmModal from '@/components/settings/ConfirmModal';
-import { CARD, CardTitle, DisclosureRow, EmptyState, ListAddButton, LoadError, PageColumns, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
+import { CARD, CardTitle, DisclosureRow, EmptyState, ListAddButton, LoadError, Meter, PageColumns, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
 import { refreshCachedApi, useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
 import { filledPercent } from '@/lib/utils/percent';
@@ -277,12 +277,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
         <span className="whitespace-nowrap text-lg font-bold leading-tight text-text-primary sm:text-xl">{formatCurrency(goal.currentAmount)}</span>
         <span className="whitespace-nowrap text-xs text-text-muted sm:text-sm">/ {formatCurrency(goal.targetAmount)}</span>
       </div>
-      <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-bg-secondary">
-        <div
-          className="h-full rounded-full bg-accent-blue transition-all duration-300"
-          style={{ width: `${Math.min(goal.progressPercent, 100)}%` }}
-        />
-      </div>
+      <Meter value={goal.progressPercent} className="mt-2" />
       <div className="mt-2 flex items-center justify-between gap-3">
         <p className="min-w-0 text-xs tabular-nums sm:text-sm">
           {isDone(goal) ? (

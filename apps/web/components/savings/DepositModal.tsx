@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { formatCurrency } from '@moneger/shared';
-import { CurrencyInput, DateField, LABEL, PRIMARY_BTN, SECONDARY_BTN, Sheet, FieldError } from '@/components/common';
+import { CurrencyInput, DateField, LABEL, Meter, PRIMARY_BTN, SECONDARY_BTN, Sheet, FieldError } from '@/components/common';
 import QuickAmounts from '@/components/forms/QuickAmounts';
 import { kstDateInputValue } from '@/hooks/useTransactionForm';
 import { filledPercent } from '@/lib/utils/percent';
@@ -133,9 +133,7 @@ export default function DepositModal({ isOpen, goal, onClose, onDeposit }: Depos
 
       {/* 넣기 전에는 지금, 금액을 적으면 넣은 뒤의 모습 — 상자 대신 막대 하나 */}
       <div aria-live="polite">
-        <div className="h-2 overflow-hidden rounded-full bg-bg-secondary" aria-hidden="true">
-          <div className="h-full rounded-full bg-accent-blue transition-[width] duration-300" style={{ width: `${Math.min(newProgress, 100)}%` }} />
-        </div>
+        <Meter value={newProgress} />
         <p className="mt-2 flex flex-wrap justify-between gap-x-3 text-sm tabular-nums text-text-muted">
           <span className="whitespace-nowrap">
             {adding > 0 ? '넣은 뒤 ' : '지금 '}

@@ -6,7 +6,7 @@ import { CurrencyDisplay } from '@/components/transactions/TransactionItem';
 import { comparedTo, moreOrLess } from '@/lib/utils/percent';
 import { needsOwnLine } from '@/lib/utils/line-fit';
 import { getIconComponent } from '@/components/settings/constants';
-import { Donut, ListSkeleton, QuietButton, Skeleton } from '@/components/common';
+import { Donut, ListSkeleton, Meter, QuietButton, Skeleton } from '@/components/common';
 
 interface CategoryData {
   id: string;
@@ -169,14 +169,12 @@ function CategoryChart({
 
                   {hasBudget && (
                     <>
-                      <span className="mt-2 block h-1.5 w-full overflow-hidden rounded-full bg-bg-secondary">
-                        <span
-                          className={`block h-full rounded-full transition-all duration-300 ${
-                            usagePercent >= 90 ? 'bg-accent-coral' : usagePercent >= 66 ? 'bg-accent-yellow' : 'bg-accent-mint'
-                          }`}
-                          style={{ width: `${Math.max(Math.min(usagePercent, 100), category.amount > 0 ? 1 : 0)}%` }}
-                        />
-                      </span>
+                      <Meter
+                        value={usagePercent}
+                        tone={usagePercent >= 90 ? 'bg-accent-coral' : usagePercent >= 66 ? 'bg-accent-yellow' : 'bg-accent-mint'}
+                        isThin
+                        className="mt-2"
+                      />
                       <span className="mt-1 flex justify-between gap-2 text-xs text-text-muted tabular-nums">
                         <span className="whitespace-nowrap">예산 ₩{formatNumber(category.budget!)}</span>
                         {/* 여유 있을 땐 막대로 충분하다. 색 글자는 넘길 것 같을 때만 */}

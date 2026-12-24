@@ -7,7 +7,7 @@ import { pnlClass } from '@/lib/utils/pnl';
 import { comparedTo, moreOrLess, percentText, shareText } from '@/lib/utils/percent';
 import { monthWords } from '@/lib/utils/month-words';
 import { fullMonthLabel, moveMonth } from '@/lib/utils/month-key';
-import { CARD, Skeleton, CardTitle, DetailRows, DotList, EmptyState, LoadError, MonthStepper, PageBar, PageColumns, PageLink, PageSkeleton, Segmented, ShareBar, SummaryHero } from '@/components/common';
+import { BarRow, CARD, Skeleton, CardTitle, DetailRows, DotList, EmptyState, LoadError, Meter, MonthStepper, PageBar, PageColumns, PageLink, PageSkeleton, Segmented, ShareBar, SummaryHero } from '@/components/common';
 import { ExpenseCumulativeChart, InvestmentBalanceChart } from '@/components/charts';
 import {
   MdAutoAwesome,
@@ -821,7 +821,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
       : []),
   ];
   const hasAiSummary = aiSummary?.month === current.month;
-  const maxExpenseCategoryAmount = Math.max(1, ...expenseCategories.map((category) => category.amount));
+  const expenseTotal = expenseCategories.reduce((sum, category) => sum + category.amount, 0);
   const hasCategoryBudget = expenseCategories.some((category) => category.usedPercent != null);
   return (
     // 달을 바꾸는 동안 앞 달 숫자를 새 달 것으로 읽지 않게 흐리게 둔다
@@ -1095,34 +1095,25 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
               ) : (
                 <ul className="flat-list">
                   {expenseCategories.map((category) => {
-                    // 막대의 기준은 하나만 — 예산 있는 것과 없는 것을 섞으면 예산 없는 쪽이 더 많이 쓴 것처럼 보인다
-                    const width = !hasCategoryBudget
-                      ? Math.round((category.amount / maxExpenseCategoryAmount) * 100)
-                      : category.usedPercent == null
-                        ? null
-                        : Math.min(category.usedPercent, 100);
+                    const share = expenseTotal > 0 ? (category.amount / expenseTotal) * 100 : 0;
                     const remaining = category.budgetKrw == null ? null : category.budgetKrw - category.amount;
                     return (
-                      <li key={category.categoryId} className="flat-row">
-                        {/* 이름이 길면 금액을 다음 줄로 — 한 줄에 버티면 이름이 한 글자씩 세로로 늘어선다 */}
-                        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-sm">
-                          <span className="min-w-0 [overflow-wrap:anywhere] text-text-secondary">{category.name}</span>
-                          <span className="ml-auto shrink-0 font-semibold tabular-nums">{money(category.amount)}</span>
-                        </div>
-                        {width != null && (
-                          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-bg-secondary">
-                            <div className="h-full rounded-full" style={{ width: `${width}%`, backgroundColor: category.color ?? COLORS.expense }} />
-                          </div>
-                        )}
-                        {remaining != null && (
-                          <div className="mt-1 flex justify-between gap-2 text-xs tabular-nums text-text-muted">
-                            <span className="whitespace-nowrap">예산 {category.usedPercent}% 사용</span>
-                            <span className={`whitespace-nowrap ${remaining < 0 ? 'font-semibold text-accent-coral' : ''}`}>
+                      <BarRow
+                        key={category.categoryId}
+                        name={category.name}
+                        value={money(category.amount)}
+                        color={category.color ?? COLORS.expense}
+                        // 막대의 기준은 하나만 — 예산 있는 것과 없는 것을 섞으면 예산 없는 쪽이 더 많이 쓴 것처럼 보인다
+                        bar={hasCategoryBudget ? category.usedPercent : share}
+                        left={remaining != null ? `예산 ${category.usedPercent}% 사용` : shareText(share)}
+                        right={
+                          remaining != null && (
+                            <span className={remaining < 0 ? 'font-semibold text-accent-coral' : ''}>
                               {remaining >= 0 ? `${money(remaining)} 남음` : `${money(-remaining)} 초과`}
                             </span>
-                          </div>
-                        )}
-                      </li>
+                          )
+                        }
+                      />
                     );
                   })}
                 </ul>
@@ -1176,9 +1167,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                           {DOT}
                           <span className="whitespace-nowrap">{money(goal.currentAmount)}</span> / <span className="whitespace-nowrap">{money(goal.targetAmount)}</span>
                         </p>
-                        <div className="mt-2 h-2 overflow-hidden rounded-full bg-bg-secondary">
-                          <div className="h-full rounded-full bg-accent-blue" style={{ width: `${Math.min(goal.progressPercent, 100)}%` }} />
-                        </div>
+                        <Meter value={goal.progressPercent} className="mt-2" />
                         <p className="mt-1.5 flex flex-wrap justify-between gap-x-3 text-xs text-text-muted tabular-nums">
                           <span>{money(remaining)} 남음{monthsLeft != null && `${DOT}지금 속도로 ${monthsLeft}개월`}</span>
                           <span className="whitespace-nowrap">{monthName} {formatSignedCurrency(goal.monthlyDepositKrw)}</span>

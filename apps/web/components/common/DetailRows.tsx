@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import Meter from './Meter';
 
 export interface DetailRow {
   key: string;
@@ -27,8 +28,8 @@ export default function DetailRows({ rows }: { rows: DetailRow[] }) {
           <dd className={`whitespace-nowrap text-base font-semibold tabular-nums ${row.tone ?? 'text-text-primary'}`}>{row.value}</dd>
           {row.sub && <dd className="mt-0.5 w-full text-xs text-text-muted tabular-nums [overflow-wrap:anywhere]">{row.sub}</dd>}
           {row.bar !== undefined && (
-            <dd className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-bg-secondary" aria-hidden>
-              <span className={`block h-full rounded-full bg-current ${row.tone ?? 'text-accent-blue'}`} style={{ width: `${row.bar}%` }} />
+            <dd className={`mt-2 w-full ${row.tone ?? 'text-accent-blue'}`}>
+              <Meter value={row.bar} tone="bg-current" isThin />
             </dd>
           )}
         </div>

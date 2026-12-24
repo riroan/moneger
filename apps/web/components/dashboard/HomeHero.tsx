@@ -3,7 +3,7 @@
 import { memo } from 'react';
 import { MdChevronRight } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
-import { CARD, Skeleton } from '@/components/common';
+import { CARD, Meter, Skeleton } from '@/components/common';
 import { heroSize } from '@/lib/utils/line-fit';
 import { filledPercent } from '@/lib/utils/percent';
 
@@ -82,11 +82,8 @@ function HomeHero(props: HomeHeroProps) {
       )}
       {!isLoading && budget > 0 && (
         <div className="mt-4">
-          <div role="img" aria-label={`예산 ${usedPercent}% 사용`} className="h-2 w-full overflow-hidden rounded-full bg-bg-secondary">
-            <div
-              className={`h-full rounded-full transition-all duration-300 ${budgetTone}`}
-              style={{ width: `${Math.min(usedPercent, 100)}%` }}
-            />
+          <div role="img" aria-label={`예산 ${usedPercent}% 사용`}>
+            <Meter value={usedPercent} tone={budgetTone} />
           </div>
           <p className="mt-1.5 flex flex-wrap justify-between gap-x-3 text-xs text-text-muted tabular-nums">
             <span className={remaining < 0 ? 'text-accent-coral' : ''}>

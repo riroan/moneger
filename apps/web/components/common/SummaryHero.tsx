@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { heroSize, subHeroSize } from '@/lib/utils/line-fit';
 import { CARD } from './card';
+import Meter from './Meter';
 
 export interface HeroStat {
   label: string;
@@ -50,7 +51,7 @@ export function StatRows({ items, className = '' }: { items: HeroStat[]; classNa
               {item.value}
             </span>
             {item.sub && <span className="ml-1.5 inline-block text-xs text-text-muted">{item.sub}</span>}
-            {item.below}
+            {item.below && <span className="mt-0.5 block text-xs text-text-muted empty:hidden">{item.below}</span>}
           </dd>
         </div>
       ))}
@@ -67,14 +68,7 @@ export default function SummaryHero({ label, value, valueTone = 'text-text-prima
     <section className={`${CARD} ${stats.length > 0 ? 'pb-1.5 sm:pb-2.5' : ''}`}>
       <p className="text-sm text-text-secondary">{label}</p>
       <p className={`mt-1 whitespace-nowrap font-bold leading-tight tracking-tight tabular-nums ${isSub ? subHeroSize(value) : heroSize(value)} ${valueTone}`}>{value}</p>
-      {progress !== undefined && (
-        <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-bg-secondary" role="presentation">
-          <div
-            className="h-full rounded-full bg-accent-blue transition-all duration-300"
-            style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
-          />
-        </div>
-      )}
+      {progress !== undefined && <Meter value={progress} className="mt-3" />}
       {sub && <p className={`${progress === undefined ? 'mt-1' : 'mt-2'} text-sm text-text-muted`}>{sub}</p>}
       {children}
       {stats.length > 0 && <StatRows items={stats} className="mt-3 border-t border-[var(--border)]" />}
