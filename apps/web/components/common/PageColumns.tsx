@@ -1,4 +1,7 @@
+'use client';
+
 import type { ReactNode } from 'react';
+import { useStickyTop } from '@/hooks/useStickyTop';
 
 /** 왼쪽 기둥 폭. 휴대폰 카드 폭과 비슷해서 같은 카드가 모양 그대로 들어간다 */
 export const SIDE_COLUMNS = 'lg:grid-cols-[340px_minmax(0,1fr)]';
@@ -18,11 +21,21 @@ interface PageColumnsProps {
  */
 export default function PageColumns({ summary, aside, children }: PageColumnsProps) {
   const hasSide = Boolean(summary || aside);
+  const stickyRef = useStickyTop<HTMLDivElement>();
   return (
     <div className={`grid grid-cols-1 items-start gap-4 ${hasSide ? `${SIDE_COLUMNS} lg:grid-rows-[auto_1fr]` : ''}`}>
-      {summary && <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-4">{summary}</div>}
+      {/* 왼쪽 마지막 묶음은 긴 목록을 따라 내려온다(내역의 검색·필터, 그룹 목록) */}
+      {summary && (
+        <div ref={aside ? undefined : stickyRef} className={`contents lg:flex lg:min-w-0 lg:flex-col lg:gap-4 ${aside ? '' : 'lg:sticky lg:row-span-2'}`}>
+          {summary}
+        </div>
+      )}
       <div className={`contents lg:flex lg:min-w-0 lg:flex-col lg:gap-4 ${hasSide ? 'lg:col-start-2 lg:row-start-1 lg:row-span-2' : ''}`}>{children}</div>
-      {aside && <div className="contents lg:col-start-1 lg:flex lg:min-w-0 lg:flex-col lg:gap-4">{aside}</div>}
+      {aside && (
+        <div ref={stickyRef} className="contents lg:sticky lg:col-start-1 lg:flex lg:min-w-0 lg:flex-col lg:gap-4">
+          {aside}
+        </div>
+      )}
     </div>
   );
 }

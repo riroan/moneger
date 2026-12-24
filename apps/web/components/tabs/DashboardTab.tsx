@@ -147,10 +147,10 @@ export default function DashboardTab({
 
   return (
     <>
-      {/* 왼쪽 기둥은 다른 화면과 같은 폭·같은 요약 카드(PageColumns). 홈만 넓으면 오른쪽에 한 칸이 더 있다 */}
+      {/* 왼쪽 기둥은 다른 화면과 같은 폭·같은 요약 카드(PageColumns). 홈만 아주 넓으면 오른쪽에 한 칸이 더 있다 */}
       <div className={HOME_COLUMNS}>
         {/* 좁은 화면은 세로 한 줄이라 열 묶음을 풀고(contents) 자주 보는 순서로: 요약 → 오늘 → 최근 내역 → 카테고리 → 고정비 → 저축 → 그룹 → 증권 */}
-        <div className="contents lg:row-span-2 lg:flex lg:min-w-0 lg:flex-col lg:gap-4">
+        <div className="contents lg:row-span-3 lg:flex lg:min-w-0 lg:flex-col lg:gap-4">
           <HomeHero
             isLoading={isLoadingSummary}
             reserveBudget={layout.hasBudget}
@@ -208,7 +208,7 @@ export default function DashboardTab({
 
         {/* 가운데: 차트/캘린더 */}
         <div
-          className={`${CARD} animate-[fadeIn_0.2s_ease-out] order-3 lg:order-none ${isBrandNew ? 'max-lg:hidden' : ''}`}
+          className={`${CARD} animate-[fadeIn_0.2s_ease-out] order-3 lg:order-none lg:col-start-2 lg:row-start-2 xl:row-span-3 xl:row-start-1 ${isBrandNew ? 'max-lg:hidden' : ''}`}
         >
           <CardTitle
             className="mb-4"
@@ -247,16 +247,10 @@ export default function DashboardTab({
           )}
         </div>
 
-        {/* 오른쪽: 증권 자산 + 최근 내역 */}
-        <div className="contents lg:col-start-2 lg:flex lg:min-w-0 lg:flex-col lg:gap-4 xl:col-start-3">
-          {features.includes('BROKERAGE') && (
-            <div className="order-7 grid empty:hidden lg:order-none">
-              <InvestmentsSummaryCard userId={userId || ''} />
-            </div>
-          )}
-
+        {/* 최근 내역·증권 — 아주 넓은 화면에서만 셋째 칸 */}
+        <div className="contents xl:col-start-3 xl:row-span-3 xl:row-start-1 xl:flex xl:min-w-0 xl:flex-col xl:gap-4">
           <div
-            className={`${CARD} order-2 lg:order-none animate-[fadeIn_0.2s_ease-out] ${isBrandNew ? 'max-lg:hidden' : ''}`}
+            className={`${CARD} order-2 lg:order-none lg:col-start-2 lg:row-start-1 animate-[fadeIn_0.2s_ease-out] ${isBrandNew ? 'max-lg:hidden' : ''}`}
           >
             <CardTitle
               className="mb-1"
@@ -281,6 +275,12 @@ export default function DashboardTab({
               )}
             </div>
           </div>
+
+          {features.includes('BROKERAGE') && (
+            <div className="order-7 grid empty:hidden lg:order-none lg:col-start-2 lg:row-start-3">
+              <InvestmentsSummaryCard userId={userId || ''} />
+            </div>
+          )}
         </div>
       </div>
     </>

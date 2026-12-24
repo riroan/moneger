@@ -462,8 +462,8 @@ export default function FilterPanel({
           <p className="mb-4 text-sm text-text-muted">저축 목표에 넣은 내역만 표시됩니다</p>
         )}
 
-        {/* 모바일은 시트 아래에 고정 — 조건을 고르며 몇 건인지 보고 닫는다 */}
-        <div className="flex gap-2 max-lg:sticky max-lg:bottom-0 max-lg:-mx-5 max-lg:border-t max-lg:border-[var(--border)] max-lg:bg-bg-card max-lg:px-5 max-lg:pt-3 max-lg:pb-[calc(1rem+env(safe-area-inset-bottom))]">
+        {/* 모바일은 시트 아래에 고정 — 조건을 고르며 몇 건인지 보고 닫는다. 넓은 화면은 지울 조건이 있을 때만 */}
+        <div className={`flex gap-2 max-lg:sticky max-lg:bottom-0 max-lg:-mx-5 max-lg:border-t max-lg:border-[var(--border)] max-lg:bg-bg-card max-lg:px-5 max-lg:pt-3 max-lg:pb-[calc(1rem+env(safe-area-inset-bottom))] ${hasActiveFilters ? '' : 'lg:hidden'}`}>
           <button
             onClick={handleReset}
             disabled={!hasActiveFilters}
