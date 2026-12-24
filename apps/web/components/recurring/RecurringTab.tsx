@@ -7,7 +7,7 @@ import { RECURRING_EXPENSE_LIMITS } from '@/lib/constants';
 import { useModalStore } from '@/stores';
 import type { TransactionWithCategory } from '@/types';
 import ConfirmModal from '@/components/settings/ConfirmModal';
-import { CardTitle, DisclosureRow, EmptyState, ListAddButton, LoadError, PageSkeleton, QuietButton, ShareBar, SummaryHero } from '@/components/common';
+import { CARD, CardTitle, DisclosureRow, EmptyState, ListAddButton, LoadError, PageSkeleton, QuietButton, ShareBar, SummaryHero } from '@/components/common';
 import { formatCurrency } from '@moneger/shared';
 import { useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
@@ -80,7 +80,6 @@ function dueStatus(expense: RecurringExpense): { text: string; tone: string } {
   return { text: `${days}일 후`, tone: days <= 3 ? 'font-medium text-accent-yellow' : '' };
 }
 
-const CARD = 'rounded-[16px] border border-[var(--border)] bg-bg-card p-4 sm:rounded-[20px]';
 
 interface RecurringSummary {
   balance: number;

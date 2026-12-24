@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { StatRows } from '@/components/common';
+import { CARD, StatRows } from '@/components/common';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { MdExpandMore, MdInfoOutline, MdRefresh } from 'react-icons/md';
@@ -12,7 +12,6 @@ import type { AssetCompareResult } from '@/lib/services/asset-compare.service';
 import { errorText } from '@/lib/client/error-text';
 import { leaveDialogGuard } from '@/lib/client/dialog-layers';
 
-const CARD = 'min-w-0 rounded-[16px] border border-[var(--border)] bg-bg-card p-4 sm:rounded-[20px] sm:p-5';
 const ICON_BTN =
   'inline-flex h-11 min-w-11 items-center justify-center rounded-xl border border-[var(--border)] bg-bg-card px-3 text-text-secondary transition-colors hover:bg-bg-card-hover hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer';
 // h-11(44px)은 최소 터치 타겟이라 더 줄이지 않는다.

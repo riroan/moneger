@@ -6,7 +6,7 @@ import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { WISHLIST_LIMITS } from '@/lib/constants';
 import { daysUntilReady, findDropHint } from '@/lib/utils/wishlist';
 import type { WishlistItem } from './types';
-import { CardTitle, EmptyState, ListAddButton, LoadError, PageSkeleton, SummaryHero } from '@/components/common';
+import { CARD, CardTitle, EmptyState, ListAddButton, LoadError, PageSkeleton, SummaryHero } from '@/components/common';
 import { useApi } from '@/lib/client/api';
 
 const WishlistFormModal = lazyClient(() => import('./WishlistFormModal'));
@@ -87,7 +87,7 @@ export default function WishlistTab() {
         ]}
       />
 
-      <section className="rounded-[16px] border border-[var(--border)] bg-bg-card p-4 sm:rounded-[20px]">
+      <section className={CARD}>
         <CardTitle
           count={`${items.length}/${WISHLIST_LIMITS.MAX_COUNT}`}
           action={

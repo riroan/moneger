@@ -14,7 +14,7 @@ import { useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { brokerName } from '@/lib/utils/broker-name';
-import { CardTitle, LoadError, PageSkeleton, Segmented, ShareBar, SummaryHero, type HeroStat } from '@/components/common';
+import { CARD, CardTitle, LoadError, PageSkeleton, Segmented, ShareBar, SummaryHero, type HeroStat } from '@/components/common';
 import { errorText } from '@/lib/client/error-text';
 
 interface InvestmentsTabProps {
@@ -85,7 +85,6 @@ interface Overview {
 
 type Broker = 'KIS' | 'TOSS';
 
-const CARD = 'bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4';
 const ACTION_BTN =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-bg-secondary px-3 py-2 text-xs font-medium text-text-secondary transition-colors hover:bg-bg-card-hover hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer';
 const PRIMARY_BTN =
@@ -377,9 +376,7 @@ export default function InvestmentsTab({ userId }: InvestmentsTabProps) {
       />
 
       {error && (
-        <div className="rounded-[12px] border border-accent-coral/30 bg-accent-coral/10 px-4 py-3 text-sm text-accent-coral">
-          {error}
-        </div>
+        <p role="alert" className={`${CARD} text-sm text-accent-coral`}>{error}</p>
       )}
 
       {isAddOpen && (

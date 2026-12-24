@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { CARD } from '@/components/common';
 
 export interface HeroStat {
   label: string;
@@ -30,7 +31,7 @@ const isLong = (value: ReactNode) => typeof value === 'string' && value.length >
  */
 export default function SummaryHero({ label, value, valueTone = 'text-text-primary', sub, progress, stats = [], children }: SummaryHeroProps) {
   return (
-    <section className="mb-4 rounded-[16px] sm:rounded-[20px] border border-[var(--border)] bg-bg-card p-4 sm:flex sm:items-center sm:gap-6 sm:p-5">
+    <section className={`${CARD} mb-4 sm:flex sm:items-center sm:gap-6 sm:p-5`}>
       <div className="min-w-0 sm:flex-1">
         <p className="text-sm text-text-secondary">{label}</p>
         <p className={`mt-1 ${isLong(value) ? 'text-xl min-[360px]:text-3xl' : 'text-2xl min-[360px]:text-3xl'} font-bold tracking-tight tabular-nums whitespace-nowrap ${valueTone}`}>{value}</p>

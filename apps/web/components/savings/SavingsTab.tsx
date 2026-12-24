@@ -10,7 +10,7 @@ import type { TransactionWithCategory } from '@/types';
 import { FaGift, FaHeartbeat } from 'react-icons/fa';
 import { MdSavings, MdHome, MdDirectionsCar, MdSchool, MdFlight, MdDevices } from 'react-icons/md';
 import ConfirmModal from '@/components/settings/ConfirmModal';
-import { CardTitle, DisclosureRow, EmptyState, ListAddButton, LoadError, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
+import { CARD, CardTitle, DisclosureRow, EmptyState, ListAddButton, LoadError, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
 import { refreshCachedApi, useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
 
@@ -49,7 +49,6 @@ interface DepositPage {
   loading: boolean;
 }
 
-const CARD = 'rounded-[16px] border border-[var(--border)] bg-bg-card p-4 sm:rounded-[20px]';
 
 interface SavingsTabProps {
   userId: string;

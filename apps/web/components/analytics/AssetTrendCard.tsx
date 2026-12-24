@@ -1,6 +1,6 @@
 'use client';
 
-import { CardTitle } from '@/components/common';
+import { CARD, CardTitle } from '@/components/common';
 import { AssetTrendChart, type AssetTrendSnapshot } from '@/components/charts';
 import { useApi } from '@/lib/client/api';
 import { currentMonthKey } from '@/lib/client/asset-report-url';
@@ -28,7 +28,7 @@ export default function AssetTrendCard({ userId, months }: { userId: string; mon
   if (data && !snapshots.some((s) => PARTS.some((part) => s[part.key] !== 0))) return null;
 
   return (
-    <section className="min-w-0 rounded-[16px] border border-[var(--border)] bg-bg-card p-4 sm:rounded-[20px]">
+    <section className={`${CARD} min-w-0`}>
       <CardTitle className="mb-4">총자산 추이</CardTitle>
 
       {isLoading ? (

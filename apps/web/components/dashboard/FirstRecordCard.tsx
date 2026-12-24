@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { CARD } from '@/components/common';
 
 interface FirstRecordCardProps {
   onAdd: () => void;
@@ -9,7 +10,7 @@ interface FirstRecordCardProps {
 /** 기록이 하나도 없는 사람의 홈. '없습니다' 카드 세 장 대신 할 일 하나를 보여 준다 */
 export default function FirstRecordCard({ onAdd, canUseAccounts }: FirstRecordCardProps) {
   return (
-    <section className="rounded-[16px] border border-[var(--border)] bg-bg-card p-4 animate-[fadeIn_0.2s_ease-out] sm:rounded-[20px]">
+    <section className={`${CARD} animate-[fadeIn_0.2s_ease-out]`}>
       <h2 className="text-lg font-semibold text-text-primary">첫 내역을 기록해보세요</h2>
       <p className="mt-1.5 text-sm leading-relaxed text-text-secondary break-keep">
         오늘 쓴 돈 하나만 적어도 남은 돈과 카테고리별 지출을 바로 보여줍니다.

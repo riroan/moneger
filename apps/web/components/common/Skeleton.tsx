@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { CARD } from './card';
 
-const CARD = 'rounded-[16px] sm:rounded-[20px] border border-[var(--border)] bg-bg-card p-4';
 
 /** 자리표시 막대. 실제 글자와 같은 높이로 두어야 내용이 들어올 때 화면이 밀리지 않는다. */
 export function Skeleton({ className = '', style }: { className?: string; style?: CSSProperties }) {
@@ -39,7 +39,7 @@ export function ListSkeleton({ rows = 5 }: { rows?: number }) {
 /** SummaryHero 자리 */
 export function HeroSkeleton({ rows = 2 }: { rows?: number }) {
   return (
-    <div className={`mb-4 ${CARD} sm:p-5`}>
+    <div className={`mb-4 ${CARD}`}>
       <Skeleton className="h-4 w-20" />
       <Skeleton className="mt-3 h-8 w-44" />
       <Skeleton className="mt-3 h-3 w-32" />

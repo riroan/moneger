@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useApi } from '@/lib/client/api';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { pnlMark } from '@/lib/utils/pnl';
+import { CARD } from '@/components/common';
 
 interface Props {
   userId: string;
@@ -28,8 +29,8 @@ interface Overview {
   }>;
 }
 
-const CARD =
-  'group bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-[fadeIn_0.2s_ease-out] p-4 text-left transition-colors hover:bg-bg-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70 cursor-pointer';
+const LINK_CARD =
+  `${CARD} group animate-[fadeIn_0.2s_ease-out] text-left transition-colors hover:bg-bg-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70 cursor-pointer`;
 
 function changeRateText(value: string | null | undefined): string | null {
   if (value == null) return null;
@@ -62,7 +63,7 @@ export default function InvestmentsSummaryCard({ userId }: Props) {
   if (!hasConnections) {
     return (
       <button
-        className={CARD}
+        className={LINK_CARD}
         onClick={() => router.push('/investments')}
       >
         <div className="flex items-center justify-between gap-2 mb-4">
@@ -88,7 +89,7 @@ export default function InvestmentsSummaryCard({ userId }: Props) {
   const latestSync = latestAsOf(data?.connections ?? []);
 
   return (
-    <button className={CARD} onClick={() => router.push('/investments')}>
+    <button className={LINK_CARD} onClick={() => router.push('/investments')}>
       {/* 헤더 */}
       <div className="flex items-center justify-between gap-2 mb-4">
         <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2 min-w-0">

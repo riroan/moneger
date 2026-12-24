@@ -4,7 +4,7 @@ import { useState, use } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuthStore, useModalStore } from '@/stores';
-import { CardTitle, ListSkeleton, LoadError, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
+import { CARD, CardTitle, ListSkeleton, LoadError, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
 import { useApi } from '@/lib/client/api';
 import { useGroupTransactions } from '@/hooks/useGroupTransactions';
 import { useMutate } from '@/hooks/useMutate';
@@ -120,7 +120,7 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
         </SummaryHero>
 
         {/* 거래 내역 */}
-        <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
+        <div className={CARD}>
           <CardTitle className="mb-1" count={group.transactionCount}>거래 내역</CardTitle>
 
           {isLoadingTransactions ? (

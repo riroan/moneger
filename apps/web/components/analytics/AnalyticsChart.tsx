@@ -9,7 +9,7 @@ import { CategoryTrendsChart, MonthlyFlowChart, WeekdayChart } from '@/component
 import { othersLabel } from '@/components/charts/others-label';
 import ChartLegend from './ChartLegend';
 import AssetTrendCard from '@/components/analytics/AssetTrendCard';
-import { CardTitle, EmptyState, SummaryHero } from '@/components/common';
+import { CARD, CardTitle, EmptyState, SummaryHero } from '@/components/common';
 
 // DESIGN.md accent tokens — CSS 변수라 라이트 모드 재정의를 함께 받는다
 const COLOR_MINT   = 'var(--accent-mint)';
@@ -113,7 +113,7 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
 
       <div className="flex flex-col gap-4">
       {!hasRecords && (
-        <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
+        <div className={CARD}>
           <EmptyState action={{ label: '내역 추가', onClick: openTransactionModal }}>
             최근 {selectedMonths}개월에 기록한 내역이 없습니다. 내역을 적으면 월별 흐름과 요일별 습관을 보여줍니다
           </EmptyState>
@@ -121,7 +121,7 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
       )}
       {/* ① 수입 / 지출 / 저축 */}
       {hasRecords && (
-      <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
+      <div className={CARD}>
         <CardTitle className="mb-4">월별 수입 / 지출 / 저축</CardTitle>
         <div className="h-[200px] sm:h-[260px]">
           <MonthlyFlowChart data={barData} monthlyTarget={monthlyTarget} isMobile={isMobile} />
@@ -140,7 +140,7 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
 
       {/* ② 요일별 지출 패턴 — 쓴 돈이 없으면 눈금만 있는 그래프가 된다 */}
       {expenseMonths > 0 && (
-      <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
+      <div className={CARD}>
         <CardTitle className="mb-4">요일별 지출 패턴</CardTitle>
         <div className="h-[160px] sm:h-[200px]">
           <WeekdayChart data={dowPattern} />
@@ -154,7 +154,7 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
 
       {/* ③ 카테고리별 월간 지출 추이 */}
       {categoryTrends.categories.length > 0 && (
-        <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
+        <div className={CARD}>
           <CardTitle className="mb-4">카테고리별 지출 추이</CardTitle>
           <div className="h-[180px] sm:h-[220px]">
             <CategoryTrendsChart trends={categoryTrends} isMobile={isMobile} />

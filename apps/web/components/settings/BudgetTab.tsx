@@ -8,7 +8,7 @@ import { getIconComponent } from './constants';
 import SettingsRow from './SettingsRow';
 import { MdChevronLeft } from 'react-icons/md';
 import { MdChevronRight } from 'react-icons/md';
-import { CardTitle, ListSkeleton } from '@/components/common';
+import { CARD, CardTitle, ListSkeleton } from '@/components/common';
 
 interface BudgetTabProps {
   categories: Category[];
@@ -130,7 +130,7 @@ export default function BudgetTab({
         )}
       </section>
 
-      <section className="mb-4 rounded-[16px] border border-[var(--border)] bg-bg-card p-4 pb-2 sm:rounded-[20px]">
+      <section className={`${CARD} mb-4 pb-2`}>
         <CardTitle>월별 예산</CardTitle>
 
         <div ref={budgetDatePickerRef} className="flex items-center justify-center bg-bg-card border border-[var(--border)] rounded-xl relative select-none py-2 px-3 mb-3 gap-2">

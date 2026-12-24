@@ -2,7 +2,7 @@
 
 import { memo } from 'react';
 import { useApi } from '@/lib/client/api';
-import { CardTitle, MoreLink, Skeleton } from '@/components/common';
+import { CARD, CardTitle, MoreLink, Skeleton } from '@/components/common';
 import { formatNumber } from '@/utils/formatters';
 import { MdFolder, MdFlight, MdHome, MdCelebration, MdWork, MdSchool, MdShoppingBag, MdFavorite } from 'react-icons/md';
 
@@ -40,7 +40,7 @@ function GroupsCard({ userId, onViewAll }: GroupsCardProps) {
   const hiddenCount = groups.length - visible.length;
 
   return (
-    <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-[fadeIn_0.2s_ease-out] p-4">
+    <div className={`${CARD} animate-[fadeIn_0.2s_ease-out]`}>
       <CardTitle action={onViewAll && <MoreLink label="그룹 전체보기" onClick={onViewAll} />}>그룹</CardTitle>
 
       {isLoading ? (

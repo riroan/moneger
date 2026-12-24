@@ -5,11 +5,10 @@ import { FcGoogle } from 'react-icons/fc';
 import { MdChevronRight } from 'react-icons/md';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { usePlan } from '@/hooks';
-import { CardTitle, DisclosureRow, PlanBadge } from '@/components/common';
+import { CARD_FRAME, CardTitle, DisclosureRow, PlanBadge } from '@/components/common';
 import { errorText } from '@/lib/client/error-text';
 import { PASSWORD_HINT, passwordProblem } from '@/lib/password-rule';
 
-const CARD = 'rounded-[16px] border border-[var(--border)] bg-bg-card px-4 sm:rounded-[20px]';
 
 interface AccountTabProps {
   userName: string;
@@ -97,7 +96,7 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
 
   return (
     <div className="flex flex-col gap-4">
-      <section className={`${CARD} py-2`}>
+      <section className={`${CARD_FRAME} px-4 sm:px-5 py-2`}>
         <h2 className="sr-only">프로필 정보</h2>
         <dl className="divide-y divide-[var(--border)]">
           {profile.map((row) => (
@@ -109,7 +108,7 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
         </dl>
       </section>
 
-      <section className={`${CARD} py-4`}>
+      <section className={`${CARD_FRAME} px-4 sm:px-5 py-4`}>
         <CardTitle>로그인</CardTitle>
         <ul className="flat-list">
           <DisclosureRow
@@ -224,7 +223,7 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
         </ul>
       </section>
 
-      <section className={`${CARD} py-2`}>
+      <section className={`${CARD_FRAME} px-4 sm:px-5 py-2`}>
         <button
           type="button"
           onClick={onDeleteAccountOpen}

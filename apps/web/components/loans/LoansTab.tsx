@@ -6,7 +6,7 @@ import { formatCurrency } from '@moneger/shared';
 import { dateOnly, daysUntilMaturity, formatRemaining } from '@/lib/utils/loan';
 import type { Loan } from './types';
 import { LOAN_LIMITS } from '@/lib/constants';
-import { CardTitle, DisclosureRow, EmptyState, ListAddButton, LoadError, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
+import { CARD, CardTitle, DisclosureRow, EmptyState, ListAddButton, LoadError, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
 import { useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
 import ConfirmModal from '@/components/settings/ConfirmModal';
@@ -76,7 +76,7 @@ export default function LoansTab() {
         }
       />
 
-      <section className="rounded-[16px] border border-[var(--border)] bg-bg-card p-4 sm:rounded-[20px]">
+      <section className={CARD}>
         <CardTitle
           count={`${loans.length}/${LOAN_LIMITS.MAX_COUNT}`}
           action={<ListAddButton label="대출 추가" isFull={loans.length >= LOAN_LIMITS.MAX_COUNT} onClick={() => openForm(null)} />}

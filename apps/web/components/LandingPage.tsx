@@ -8,11 +8,11 @@ import { MdAccountBalanceWallet, MdArrowForward, MdDarkMode, MdLightMode, MdLock
 import { formatCurrency } from '@moneger/shared';
 import ShareBar from '@/components/common/ShareBar';
 import { useTheme } from '@/contexts/ThemeContext';
+import { CARD_FRAME } from '@/components/common';
 
 // 색·글꼴·테마는 앱과 같은 토큰을 쓴다. 전에는 외부 글꼴(Outfit)과 전용 색을 따로 받아,
 // 로그인한 사람의 홈 첫 HTML에서도 외부 CSS를 기다렸고 여기서 바꾼 테마가 로그인 화면에 이어지지 않았다.
 
-const CARD = 'rounded-[16px] border border-[var(--border)] bg-bg-card sm:rounded-[20px]';
 const CTA =
   'inline-flex min-h-12 items-center justify-center gap-2 rounded-[14px] bg-gradient-to-br from-accent-mint to-accent-blue px-7 font-semibold text-bg-primary transition-shadow hover:shadow-[0_8px_32px_var(--glow-mint)]';
 
@@ -40,7 +40,7 @@ const SAMPLE_CATEGORIES = [
 function AppPreview() {
   return (
     <div aria-hidden className="flex flex-col gap-4">
-      <div className={`${CARD} px-5 pb-2 pt-5`}>
+      <div className={`${CARD_FRAME} px-5 pb-2 pt-5`}>
         <p className="text-sm text-text-secondary">잔액</p>
         <p className="mt-1 whitespace-nowrap text-[min(2.25rem,10vw)] font-bold leading-tight tracking-tight tabular-nums">{formatCurrency(1_660_000)}</p>
         <div className="mt-4 h-2 overflow-hidden rounded-full bg-bg-secondary">
@@ -61,7 +61,7 @@ function AppPreview() {
         </ul>
       </div>
 
-      <div className={`${CARD} px-5 pb-4 pt-5`}>
+      <div className={`${CARD_FRAME} px-5 pb-4 pt-5`}>
         <p className="mb-4 font-semibold">카테고리별 지출</p>
         <ShareBar
           items={SAMPLE_CATEGORIES.map(({ key, label, amount, color }) => ({ key, label, color, ratio: amount / 6400, value: formatCurrency(amount) }))}
@@ -144,7 +144,7 @@ export default function LandingPage() {
           <p className="mx-auto mt-3 max-w-[30rem] text-center text-text-secondary [word-break:keep-all]">
             복잡한 자산 관리를 간단하게.<br />MONEGER와 함께 재정 목표를 달성하세요.
           </p>
-          <ul className={`${CARD} mt-8 px-5 max-sm:divide-y max-sm:divide-[var(--border)] sm:grid sm:grid-cols-2 sm:gap-x-12 sm:px-8 sm:py-3`}>
+          <ul className={`${CARD_FRAME} mt-8 px-5 max-sm:divide-y max-sm:divide-[var(--border)] sm:grid sm:grid-cols-2 sm:gap-x-12 sm:px-8 sm:py-3`}>
             {FEATURES.map(({ Icon, title, description, tone }) => (
               <li key={title} className="flex items-start gap-4 py-5">
                 <Icon aria-hidden className={`mt-0.5 shrink-0 text-2xl ${tone}`} />

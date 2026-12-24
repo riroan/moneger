@@ -2,7 +2,7 @@
 
 import { memo } from 'react';
 import { formatNumber } from '@/utils/formatters';
-import { CardTitle, MoreLink } from '@/components/common';
+import { CARD, CardTitle, MoreLink } from '@/components/common';
 import { useAuthStore } from '@/stores';
 import { useApi } from '@/lib/client/api';
 
@@ -39,7 +39,7 @@ function CommittedSpendingCard({ onManage }: CommittedSpendingCardProps) {
 
   if (isLoading) {
     return (
-      <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-pulse p-4">
+      <div className={`${CARD} animate-pulse`}>
         <div className="h-5 bg-bg-secondary rounded w-1/3 mb-3" />
         <div className="h-8 bg-bg-secondary rounded w-2/3 mb-2" />
         <div className="h-4 bg-bg-secondary rounded w-1/2" />
@@ -49,7 +49,7 @@ function CommittedSpendingCard({ onManage }: CommittedSpendingCardProps) {
 
   if (!data || data.activeCount === 0) {
     return (
-      <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
+      <div className={CARD}>
         <CardTitle action={onManage && <MoreLink label="고정비 전체보기" onClick={onManage} />}>고정비</CardTitle>
         <p className="text-sm text-text-muted">매달 나가는 돈을 등록하면 자동으로 기록합니다</p>
         {onManage && (
@@ -77,7 +77,7 @@ function CommittedSpendingCard({ onManage }: CommittedSpendingCardProps) {
   })();
 
   return (
-    <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-[fadeIn_0.2s_ease-out] p-4">
+    <div className={`${CARD} animate-[fadeIn_0.2s_ease-out]`}>
       <CardTitle action={onManage && <MoreLink label="고정비 전체보기" onClick={onManage} />}>고정비</CardTitle>
 
       {/* 총액 — 이 카드의 주인공 */}

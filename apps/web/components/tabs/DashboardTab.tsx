@@ -7,7 +7,7 @@ import { useFilterHandlers } from '@/hooks/useFilterHandlers';
 import { usePlan } from '@/hooks';
 import { useApi } from '@/lib/client/api';
 import { readHomeLayout, writeHomeLayout } from '@/lib/client/homeLayout';
-import { CardTitle, ListSkeleton, LoadError, MoreLink } from '@/components/common';
+import { CARD, CardTitle, ListSkeleton, LoadError, MoreLink } from '@/components/common';
 import HomeHero from '@/components/dashboard/HomeHero';
 import TodaySummaryCard from '@/components/dashboard/TodaySummaryCard';
 import FirstRecordCard from '@/components/dashboard/FirstRecordCard';
@@ -192,7 +192,7 @@ export default function DashboardTab({
 
         {/* 가운데: 차트/캘린더 */}
         <div
-          className={`bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-[fadeIn_0.2s_ease-out] order-3 p-4 lg:order-2 ${isBrandNew ? 'max-lg:hidden' : ''}`}
+          className={`${CARD} animate-[fadeIn_0.2s_ease-out] order-3 lg:order-2 ${isBrandNew ? 'max-lg:hidden' : ''}`}
         >
           <CardTitle
             className="mb-4"
@@ -237,7 +237,7 @@ export default function DashboardTab({
           )}
 
           <div
-            className={`order-2 lg:order-none bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-[fadeIn_0.2s_ease-out] p-4 ${isBrandNew ? 'max-lg:hidden' : ''}`}
+            className={`${CARD} order-2 lg:order-none animate-[fadeIn_0.2s_ease-out] ${isBrandNew ? 'max-lg:hidden' : ''}`}
           >
             <CardTitle
               className="mb-1"

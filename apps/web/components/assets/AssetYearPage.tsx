@@ -7,7 +7,7 @@ import { MdCalendarViewMonth, MdChevronLeft, MdChevronRight } from 'react-icons/
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { percentText } from '@/lib/utils/percent';
 import { useApi } from '@/lib/client/api';
-import { EmptyState, LoadError, PageSkeleton, StatRows } from '@/components/common';
+import { CARD, EmptyState, LoadError, PageSkeleton, StatRows } from '@/components/common';
 
 interface YearSnapshot {
   month: string;
@@ -28,7 +28,6 @@ function shortMoney(value: number): string {
   return `${sign}${Math.round(abs).toLocaleString('ko-KR')}`;
 }
 
-const CARD = 'min-w-0 rounded-[16px] border border-[var(--border)] bg-bg-card p-4 sm:rounded-[20px] sm:p-5';
 const NAV_BTN =
   'inline-flex h-11 w-11 items-center justify-center rounded-xl text-text-secondary transition-colors hover:bg-bg-card-hover hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70 disabled:cursor-not-allowed disabled:opacity-30 cursor-pointer';
 

@@ -8,7 +8,7 @@ import { useModalStore } from '@/stores';
 import TransactionItem from '@/components/transactions/TransactionItem';
 import { MdFolder, MdFlight, MdHome, MdCelebration, MdWork, MdSchool, MdShoppingBag, MdFavorite } from 'react-icons/md';
 import type { TransactionWithCategory } from '@/types';
-import { CardTitle, DisclosureRow, EmptyState, ListAddButton, ListSkeleton, LoadError, PageSkeleton, QuietButton, StatRows, SummaryHero } from '@/components/common';
+import { CARD, CardTitle, DisclosureRow, EmptyState, ListAddButton, ListSkeleton, LoadError, PageSkeleton, QuietButton, StatRows, SummaryHero } from '@/components/common';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { useApi } from '@/lib/client/api';
@@ -191,7 +191,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
       {/* 마스터-디테일 레이아웃 (데스크톱) / 목록만 (모바일) */}
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[340px_1fr]">
         {/* 왼쪽: 그룹 목록 */}
-        <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
+        <div className={CARD}>
           <CardTitle
             count={`${groups.length}/${MAX_GROUPS}`}
             action={<ListAddButton label="그룹 추가" isFull={!canAddGroup} onClick={() => setIsAddModalOpen(true)} />}
@@ -302,7 +302,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
             {selectedGroup ? (
               <div className="flex flex-col gap-4">
                 {/* 그룹 헤더 */}
-                <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
+                <div className={CARD}>
                   <div className="mb-4 flex items-center gap-3">
                     {groupIcon(selectedGroup)}
                     <div className="min-w-0 flex-1">
@@ -332,7 +332,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
                 </div>
 
                 {/* 거래 내역 */}
-                <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
+                <div className={CARD}>
                   <CardTitle count={`${selectedGroup.transactionCount}건`}>거래 내역</CardTitle>
 
                   {isDetailLoading ? (
@@ -367,7 +367,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
                 </div>
               </div>
             ) : groups.length > 0 ? (
-              <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4 flex items-center justify-center min-h-[300px]">
+              <div className={`${CARD} flex items-center justify-center min-h-[300px]`}>
                 <p className="text-text-muted text-sm">왼쪽에서 그룹을 선택해주세요</p>
               </div>
             ) : null}

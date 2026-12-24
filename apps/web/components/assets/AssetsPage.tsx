@@ -4,7 +4,7 @@ import { startTransition, useCallback, useEffect, useMemo, useOptimistic, useSta
 import Link from 'next/link';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { percentText } from '@/lib/utils/percent';
-import { CardTitle, DetailRows, EmptyState, Segmented, ShareBar, StatRows } from '@/components/common';
+import { CARD, CardTitle, DetailRows, EmptyState, Segmented, ShareBar, StatRows } from '@/components/common';
 import { ExpenseCumulativeChart, InvestmentBalanceChart } from '@/components/charts';
 import {
   MdAutoAwesome,
@@ -208,7 +208,6 @@ interface AiSummaryResult {
   source: 'ai' | 'template';
 }
 
-const CARD = 'min-w-0 rounded-[16px] border border-[var(--border)] bg-bg-card p-4 sm:rounded-[20px] sm:p-5';
 /** 카드 안의 다음 묶음: 상자 대신 구분선(카드 안 카드 금지) */
 const INSET = 'mt-5 border-t border-[var(--border)] pt-5';
 const STATS = 'mt-4 border-t border-[var(--border)] pt-2 sm:pt-4';
@@ -831,16 +830,16 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
       </div>
 
       {error && (
-        <div className="rounded-xl border border-accent-coral/30 bg-accent-coral/10 px-3 py-3 text-sm text-accent-coral">
-          {error}
-        </div>
+        <p role="alert" className={`${CARD} text-sm text-accent-coral`}>{error}</p>
       )}
 
       <div className="grid gap-4 lg:grid-cols-[1.05fr_0.95fr]">
-        <section className={CARD}>
+        {/* 홈 요약과 같은 짜임: 왼쪽 큰 숫자, 오른쪽 줄 */}
+        <section className={`${CARD} sm:flex sm:flex-wrap sm:items-center sm:gap-x-8 lg:content-center`}>
+          <div className="sm:flex-1">
           <div className="text-sm text-text-secondary">총 자산</div>
           <div
-            className={`mt-1 tabular-nums font-bold leading-tight tracking-tight whitespace-nowrap text-text-primary sm:text-5xl ${
+            className={`mt-1 tabular-nums font-bold leading-tight tracking-tight whitespace-nowrap text-text-primary sm:text-4xl ${
               money(current.totalAssetKrw).length >= 15 ? 'text-2xl' : money(current.totalAssetKrw).length >= 13 ? 'text-3xl' : 'text-4xl'
             }`}
           >
@@ -862,13 +861,14 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
               <span className="text-sm text-text-muted">전월 스냅샷 대기 중</span>
             )}
           </div>
+          </div>
           {current.liabilityKrw > 0 && (
-            <dl className="mt-4 border-t border-[var(--border)] pt-2 text-sm tabular-nums sm:max-w-sm">
-              <div className="flex justify-between gap-3 py-1">
+            <dl className="mt-4 divide-y divide-[var(--border)] border-t border-[var(--border)] pt-1 text-sm tabular-nums sm:mt-0 sm:min-w-[220px] sm:flex-1 sm:border-l sm:border-t-0 sm:pl-8 sm:pt-0">
+              <div className="flex justify-between gap-3 py-2.5">
                 <dt className="text-text-muted">부채</dt>
                 <dd className="font-semibold text-text-secondary">{formatSignedCurrency(-current.liabilityKrw)}</dd>
               </div>
-              <div className="flex justify-between gap-3 py-1">
+              <div className="flex justify-between gap-3 pt-2.5 sm:pb-2.5">
                 <dt className="text-text-muted">순자산</dt>
                 <dd className="font-semibold">{money(current.totalAssetKrw - current.liabilityKrw)}</dd>
               </div>
@@ -1397,9 +1397,9 @@ function MonthStepper({ month, onChange }: { month: string; onChange: (next: (mo
 
 function HeaderSkeleton() {
   return (
-    <div className="flex items-center justify-between">
-      <div className="h-10 w-44 rounded-xl bg-bg-card" />
-      <div className="h-11 w-64 rounded-xl bg-bg-card" />
+    <div className="flex items-center justify-between gap-3">
+      <div className="h-11 w-24 rounded-xl bg-bg-card" />
+      <div className="h-11 w-44 rounded-xl bg-bg-card sm:w-52" />
     </div>
   );
 }

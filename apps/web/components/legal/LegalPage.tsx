@@ -7,6 +7,7 @@ import { MdDarkMode, MdLightMode } from 'react-icons/md';
 import { useAuthStore } from '@/stores';
 import { useTheme } from '@/contexts/ThemeContext';
 import Footer from '@/components/layout/Footer';
+import { CARD } from '@/components/common';
 
 interface LegalPageProps {
   title: string;
@@ -60,7 +61,7 @@ export default function LegalPage({ title, effectiveDate, intro, children }: Leg
         <main>
           <h1 className="text-2xl font-bold tracking-tight text-text-primary sm:text-3xl">{title}</h1>
           <p className="mt-1 text-sm text-text-muted">시행일: {effectiveDate}</p>
-          <div className="mt-5 rounded-[16px] border border-[var(--border)] bg-bg-card p-4 text-base leading-7 text-text-secondary sm:rounded-[20px] sm:p-6">
+          <div className={`${CARD} mt-5 text-base leading-7 text-text-secondary sm:p-6`}>
             {intro}
           </div>
           <div className="mt-8">{children}</div>

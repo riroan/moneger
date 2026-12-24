@@ -2,7 +2,7 @@
 
 import { memo } from 'react';
 import { formatNumber } from '@/utils/formatters';
-import { CardTitle, MoreLink } from '@/components/common';
+import { CARD, CardTitle, MoreLink } from '@/components/common';
 import { FaGift, FaHeartbeat } from 'react-icons/fa';
 import { MdSavings, MdHome, MdDirectionsCar, MdSchool, MdFlight, MdDevices } from 'react-icons/md';
 
@@ -40,7 +40,7 @@ function SavingsCard({
 
   return (
     <div
-      className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-[fadeIn_0.2s_ease-out] p-4"
+      className={`${CARD} animate-[fadeIn_0.2s_ease-out]`}
     >
       <CardTitle action={onViewAll && <MoreLink label="저축 전체보기" onClick={onViewAll} />}>저축</CardTitle>
 

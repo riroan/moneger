@@ -1,6 +1,6 @@
 import HomeHero from './HomeHero';
 import TodaySummaryCard from './TodaySummaryCard';
-import { ListSkeleton, Skeleton } from '@/components/common';
+import { CARD, ListSkeleton, Skeleton } from '@/components/common';
 
 const noop = () => {};
 const EMPTY = {
@@ -27,7 +27,7 @@ export default function HomeSkeleton() {
         <HomeHero isLoading {...EMPTY} budget={0} />
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[270px_1fr_310px] xl:grid-cols-[330px_1fr_380px]">
           <TodaySummaryCard data={null} isLoading />
-          <div className="rounded-[16px] border border-[var(--border)] bg-bg-card p-4 sm:rounded-[20px]">
+          <div className={CARD}>
             <Skeleton className="mb-5 h-6 w-28" />
             <ListSkeleton rows={5} />
           </div>

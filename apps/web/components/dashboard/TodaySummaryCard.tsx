@@ -3,7 +3,7 @@
 import { memo } from 'react';
 import { formatNumber } from '@/utils/formatters';
 import { CurrencyDisplay } from '@/components/transactions/TransactionItem';
-import { CardTitle, ListAddButton, Skeleton } from '@/components/common';
+import { CARD, CardTitle, ListAddButton, Skeleton } from '@/components/common';
 
 interface TodaySummary {
   date: string;
@@ -38,7 +38,7 @@ function TodaySummaryCard({ data, isLoading, onAdd }: TodaySummaryCardProps) {
   if (isLoading) {
     // 빈 상태('오늘 거래 내역이 없습니다')와 같은 높이
     return (
-      <div className="rounded-[16px] border border-[var(--border)] bg-bg-card p-4 sm:rounded-[20px]">
+      <div className={CARD}>
         <Skeleton className="mb-1 h-6 w-36 sm:h-7" />
         <Skeleton className="my-0.5 h-4 w-44" />
       </div>
@@ -58,7 +58,7 @@ function TodaySummaryCard({ data, isLoading, onAdd }: TodaySummaryCardProps) {
 
   return (
     <div
-      className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-[fadeIn_0.2s_ease-out] p-4"
+      className={`${CARD} animate-[fadeIn_0.2s_ease-out]`}
     >
       <CardTitle
         className="mb-1"

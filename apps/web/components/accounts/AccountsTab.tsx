@@ -18,12 +18,11 @@ import {
   type CashOverview,
 } from './types';
 import { ACCOUNT_LIMITS } from '@/lib/constants';
-import { CardTitle, DisclosureRow, EmptyState, ListAddButton, LoadError, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
+import { CARD, CardTitle, DisclosureRow, EmptyState, ListAddButton, LoadError, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
 
-const CARD = 'bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px]';
 type SheetState =
   | { type: 'form'; account: Account | null; presetLiving?: boolean }
   | { type: 'balance'; account: Account }
@@ -313,7 +312,7 @@ export default function AccountsTab() {
         )}
       </SummaryHero>
 
-      <div className={`${CARD} p-4`}>
+      <div className={CARD}>
         <CardTitle
           count={accounts.length}
           action={

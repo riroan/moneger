@@ -12,13 +12,12 @@ import type { YearReviewCategory, YearReviewResult } from '@/lib/services/year-r
 import { MdChevronLeft } from 'react-icons/md';
 import { MdChevronRight } from 'react-icons/md';
 import { useApi } from '@/lib/client/api';
-import { EmptyState, LoadError, PageSkeleton, StatRows } from '@/components/common';
+import { CARD, EmptyState, LoadError, PageSkeleton, StatRows } from '@/components/common';
 
 const COLOR_INCOME = 'var(--accent-mint)';
 const COLOR_EXPENSE = 'var(--accent-coral)';
 const COLOR_SAVINGS = 'var(--accent-blue)';
 
-const CARD = 'min-w-0 bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4';
 const HEADING = 'text-base font-semibold text-text-primary sm:text-lg';
 const NAV_BTN =
   'inline-flex h-11 w-11 items-center justify-center rounded-xl text-text-secondary transition-colors hover:bg-bg-card-hover hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70 disabled:cursor-not-allowed disabled:opacity-30 cursor-pointer';

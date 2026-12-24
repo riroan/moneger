@@ -4,7 +4,7 @@ import type { Category } from '@/types';
 import { getIconComponent } from './constants';
 import SettingsRow from './SettingsRow';
 import { CATEGORY_LIMITS } from '@/lib/constants';
-import { CardTitle, ListAddButton, ListSkeleton } from '@/components/common';
+import { CARD, CardTitle, ListAddButton, ListSkeleton } from '@/components/common';
 
 interface CategoryTabProps {
   categories: Category[];
@@ -25,7 +25,7 @@ export default function CategoryTab({ categories, isLoading, onAddCategory, onEd
         {SECTIONS.map(({ type, label }) => {
           const items = categories.filter((category) => category.type === type);
           return (
-            <section key={type} className="rounded-[16px] border border-[var(--border)] bg-bg-card p-4 pb-2 sm:rounded-[20px]">
+            <section key={type} className={`${CARD} pb-2`}>
               <CardTitle
                 className="mb-2"
                 count={`${items.length}/${CATEGORY_LIMITS.MAX_PER_TYPE}`}

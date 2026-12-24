@@ -6,7 +6,7 @@ import { useTransactions } from '@/hooks/useTransactions';
 import FilterPanel from '@/components/transactions/FilterPanel';
 import TransactionsToolbar, { type ActiveFilter } from '@/components/transactions/TransactionsToolbar';
 import TransactionList from '@/components/transactions/TransactionList';
-import { LoadError, Skeleton } from '@/components/common';
+import { CARD, LoadError, Skeleton } from '@/components/common';
 import { useApi } from '@/lib/client/api';
 import { UNCATEGORIZED_ID } from '@/lib/constants';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
@@ -217,7 +217,7 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
         resultCount={totalCount}
       />
 
-      <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
+      <div className={CARD}>
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
           <h2 className="text-base font-semibold sm:text-lg">
             합계
