@@ -168,11 +168,12 @@ export default function Header({
         ))}
       </nav>
 
-      <div className="flex items-center gap-2 sm:gap-4 lg:gap-3">
+      {/* 글자를 크게 키우면 월 이동 상자가 화면을 넘겼다 — 좁으면 화살표 칸부터 줄어든다 */}
+      <div className={`flex items-center gap-2 sm:gap-4 lg:gap-3 ${showDatePicker ? 'max-sm:min-w-0' : ''}`}>
         {plan && <span className="hidden sm:block lg:hidden xl:block"><PlanBadge plan={plan} /></span>}
 
         {showDatePicker && (
-          <div ref={datePickerRef} className="flex items-center bg-bg-card border border-[var(--border)] rounded-xl sm:relative select-none">
+          <div ref={datePickerRef} className="flex items-center bg-bg-card border border-[var(--border)] rounded-xl max-sm:min-w-0 sm:relative select-none">
             <button aria-label="이전 달"
               onClick={onPreviousMonth}
               disabled={isBooting || isPreviousMonthDisabled()}

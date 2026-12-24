@@ -128,7 +128,7 @@ function HomeHero(props: HomeHeroProps) {
                 <span className={`text-xs text-text-muted ${row.amount >= 10_000_000_000 ? 'max-[359px]:hidden' : ''}`}>{row.count}건</span>
               )}
               {isLoading && <Skeleton className="ml-auto h-4 w-24" />}
-              <span className={`${isLoading ? 'hidden' : 'ml-auto'} whitespace-nowrap font-semibold tabular-nums ${row.amount >= 10_000_000_000 ? 'text-sm' : 'text-base'} ${row.amount === 0 ? 'text-text-muted' : row.tone}`}>
+              <span className={`${isLoading ? 'hidden' : 'ml-auto'} whitespace-nowrap font-semibold tabular-nums ${row.amount >= 10_000_000_000 ? 'text-sm' : 'text-[min(1rem,5.8vw)]'} ${row.amount === 0 ? 'text-text-muted' : row.tone}`}>
                 {row.sign === 0 ? formatCurrency(row.amount) : formatSignedCurrency(row.sign * row.amount)}
               </span>
               <MdChevronRight aria-hidden className="-mr-1 shrink-0 text-lg text-text-muted" />

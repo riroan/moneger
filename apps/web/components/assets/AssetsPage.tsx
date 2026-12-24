@@ -855,7 +855,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <h1 className="hidden text-2xl font-bold tracking-tight text-text-primary lg:block">자산 현황</h1>
 
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <Link
             href="/assets/year"
             className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-bg-card px-3 text-sm text-text-secondary transition-colors hover:bg-bg-card-hover hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70"
@@ -1418,7 +1418,7 @@ function MonthStepper({ month, onChange }: { month: string; onChange: (next: (mo
       >
         <MdChevronLeft aria-hidden className="text-2xl" />
       </button>
-      <span className="min-w-[76px] sm:min-w-[120px] text-center text-sm font-semibold text-text-secondary sm:text-base">
+      <span className="min-w-[76px] whitespace-nowrap sm:min-w-[120px] text-center text-sm font-semibold text-text-secondary sm:text-base">
         {fullMonthLabel(shown)}
       </span>
       <button
