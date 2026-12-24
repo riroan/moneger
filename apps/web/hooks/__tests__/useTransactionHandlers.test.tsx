@@ -2,7 +2,8 @@ import { act, renderHook, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { ToastProvider } from '@/contexts/ToastContext';
 import { ToastContainer } from '@/components/Toast';
-import { useAuthStore } from '@/stores';
+import { useAuthStore, useModalStore } from '@/stores';
+import type { TransactionWithCategory } from '@/types';
 import { useTransactionHandlers } from '../useTransactionHandlers';
 
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -12,10 +13,10 @@ const wrapper = ({ children }: { children: ReactNode }) => (
   </ToastProvider>
 );
 
-async function save(budgetLeft: number | null) {
+async function save(budgetLeft: number | null, date = new Date().toISOString()) {
   (global.fetch as jest.Mock).mockResolvedValue({
     ok: true,
-    json: () => Promise.resolve({ success: true, data: { id: 't1', budgetLeft, category: { name: '식비' } } }),
+    json: () => Promise.resolve({ success: true, data: { id: 't1', date, budgetLeft, category: { name: '식비' } } }),
   });
   const { result } = renderHook(() => useTransactionHandlers(), { wrapper });
   await act(async () => {
@@ -39,5 +40,37 @@ describe('내역을 추가한 뒤 알림', () => {
   it('예산이 없으면 추가했다고만 한다', async () => {
     await save(null);
     expect(screen.getByRole('status')).toHaveTextContent(/^내역을 추가했습니다$/);
+  });
+
+  it('다른 달 날짜로 적었으면 그 달을 밝힌다', async () => {
+    await save(null, '2020-03-04T15:00:00.000Z');
+    expect(screen.getByRole('status')).toHaveTextContent('2020년 3월 5일 날짜로 적었습니다');
+  });
+
+  it('다른 달이면 예산도 그 달 것이라고 말한다', async () => {
+    await save(5000, '2020-03-04T15:00:00.000Z');
+    expect(screen.getByRole('status')).toHaveTextContent('2020년 3월 식비 예산 ₩5,000 남음');
+  });
+});
+
+describe('내역의 날짜를 고친 뒤 알림', () => {
+  const edit = async (date: string) => {
+    useAuthStore.setState({ userId: 'user-1' });
+    useModalStore.setState({ editingTransaction: { id: 't1', date: '2020-03-04T15:00:00.000Z' } as unknown as TransactionWithCategory });
+    (global.fetch as jest.Mock).mockResolvedValue({ ok: true, json: () => Promise.resolve({ success: true }) });
+    const { result } = renderHook(() => useTransactionHandlers(), { wrapper });
+    await act(async () => {
+      await result.current.handleEditTransaction({ type: 'EXPENSE', amount: 1, description: '', categoryId: 'c', groupId: '', date });
+    });
+  };
+
+  it('다른 달로 옮겼으면 어디로 갔는지 말한다', async () => {
+    await edit('2020-02-29');
+    expect(screen.getByRole('status')).toHaveTextContent('내역을 수정했습니다2020년 2월 29일로 옮겼습니다');
+  });
+
+  it('같은 달이면 고쳤다고만 한다', async () => {
+    await edit('2020-03-31');
+    expect(screen.getByRole('status')).toHaveTextContent(/^내역을 수정했습니다$/);
   });
 });
