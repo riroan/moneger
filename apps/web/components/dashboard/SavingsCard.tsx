@@ -69,7 +69,7 @@ function SavingsCard({
           progress={primaryGoal.progressPercent}
           rows={[
             { label: '목표 금액', value: formatCurrency(primaryGoal.targetAmount) },
-            { label: '목표일', value: primaryGoal.targetDate },
+            { label: '목표일', value: primaryGoal.targetDate.replace(/ 목표$/, '') },
           ]}
         />
       ) : goals && goals.count > 0 ? (

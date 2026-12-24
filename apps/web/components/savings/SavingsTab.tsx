@@ -89,6 +89,8 @@ function valuationsByGoal(overview: BrokerageOverview | undefined) {
   return byGoal;
 }
 
+const isDone = (goal: SavingsGoal) => goal.currentAmount >= goal.targetAmount;
+
 /** 목표를 지우면 무엇이 달라지는지. 계좌에 연결된 목표는 자산을 계좌 잔액으로 세므로 총자산은 그대로다 */
 function deleteMessage(goal: SavingsGoal | null) {
   if (!goal?.currentAmount) return '되돌릴 수 없습니다.';
@@ -118,22 +120,19 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
   // 입금 내역 아코디언: 펼친 목표 + "더보기"로 추가 로드된 페이지(goalId별).
   const [expandedGoals, setExpandedGoals] = useState<Set<string>>(new Set());
   const [moreByGoal, setMoreByGoal] = useState<Record<string, DepositPage>>({});
-  // 전역 저축 입금 모달(조회/삭제). 아코디언 항목 탭 → 이 모달을 연다.
   const openSavingsTransactionModal = useModalStore((s) => s.openSavingsTransactionModal);
-  const isSavingsTxModalOpen = useModalStore((s) => s.isSavingsTransactionModalOpen);
 
-  // 전역 저축 입금 모달이 닫히면(삭제 등 변경 가능) 목표·평가액을 다시 불러 동기화.
-  // recentDeposits가 /api/savings에 embed돼 있어 이 한 번으로 모든 목표의 최근 입금·합계가 갱신된다.
-  // 입금이 다른 목표로 이동/삭제된 경우, 다중 펼침, "닫힘 시점 펼친 목표≠편집 대상" 모두 처리.
-  const prevModalOpenRef = useRef(false);
+  // 저축 내역 시트는 화면 밖(MainLayout)에 있다. 거기서 고치거나 지우거나 되돌리면 목표도 다시 읽는다.
+  // recentDeposits가 /api/savings에 들어 있어 이 한 번으로 모든 목표의 최근 저축과 합계가 갱신된다.
+  const transactionVersion = useModalStore((s) => s.transactionVersion);
+  const seenVersionRef = useRef(transactionVersion);
   useEffect(() => {
-    if (prevModalOpenRef.current && !isSavingsTxModalOpen) {
-      setMoreByGoal({}); // 페이징 리셋 → embed된 최근 입금부터 다시 표시
-      fetchSavingsGoals();
-      fetchGoalValuations();
-    }
-    prevModalOpenRef.current = isSavingsTxModalOpen;
-  }, [isSavingsTxModalOpen, fetchSavingsGoals, fetchGoalValuations]);
+    if (seenVersionRef.current === transactionVersion) return;
+    seenVersionRef.current = transactionVersion;
+    setMoreByGoal({}); // 더 불러온 쪽은 버리고 최근 것부터 다시
+    fetchSavingsGoals();
+    fetchGoalValuations();
+  }, [transactionVersion, fetchSavingsGoals, fetchGoalValuations]);
 
   const toggleExpand = useCallback((goalId: string) => {
     setExpandedGoals((prev) => {
@@ -281,8 +280,10 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
       </div>
       <div className="mt-2 flex items-center justify-between gap-3">
         <p className="min-w-0 text-xs tabular-nums sm:text-sm">
-          {goal.isExpired ? (
-            <span className="text-text-muted">{goal.progressPercent >= 100 ? '목표를 채웠습니다' : '수정에서 목표일을 늘릴 수 있습니다'}</span>
+          {isDone(goal) ? (
+            <span className="font-medium text-accent-mint">목표를 다 모았습니다</span>
+          ) : goal.isExpired ? (
+            <span className="text-text-muted">수정에서 목표일을 늘릴 수 있습니다</span>
           ) : goal.thisMonthSavings >= goal.monthlyTarget ? (
             <span className="font-medium text-accent-mint">이번 달 목표 달성</span>
           ) : (
@@ -295,7 +296,10 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
           type="button"
           onClick={(e) => handleDepositClick(e, goal)}
           aria-label={`${goal.name} 저축하기`}
-          className="min-h-11 shrink-0 cursor-pointer whitespace-nowrap rounded-lg bg-accent-blue/15 px-3.5 text-sm font-medium text-accent-blue transition-opacity hover:opacity-80"
+          // 다 모은 목표에서는 더 넣으라고 재촉하지 않는다
+          className={`min-h-11 shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-3.5 text-sm font-medium transition-opacity hover:opacity-80 ${
+            isDone(goal) ? 'bg-bg-secondary text-text-secondary' : 'bg-accent-blue/15 text-accent-blue'
+          }`}
         >
           저축하기
         </button>
@@ -342,9 +346,9 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
         )}
 
         <div className="mt-4">
-          <p className="mb-1 text-xs font-medium text-text-secondary">입금 내역{goal.depositCount > 0 && ` ${goal.depositCount}건`}</p>
+          <p className="mb-1 text-xs font-medium text-text-secondary">저축 내역{goal.depositCount > 0 && ` ${goal.depositCount}건`}</p>
           {deposits.length === 0 ? (
-            <p className="text-xs text-text-muted">아직 입금 내역이 없습니다</p>
+            <p className="text-xs text-text-muted">아직 저축한 내역이 없습니다</p>
           ) : (
             deposits.map((deposit, index) => (
               <button
@@ -391,7 +395,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
             : '만든 목표가 없습니다'
         }
         stats={
-          activeGoalCount === 0
+          activeGoalCount === 0 || totalSavings >= totalTarget
             ? []
             : [
                 totalMonthlyRemaining === 0

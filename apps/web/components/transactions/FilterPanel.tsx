@@ -498,7 +498,7 @@ export default function FilterPanel({
 
         {/* 저축 필터 안내 */}
         {filterType === 'SAVINGS' && (
-          <p className="mb-4 text-sm text-text-muted">저축 목표에 입금한 내역만 표시됩니다</p>
+          <p className="mb-4 text-sm text-text-muted">저축 목표에 넣은 내역만 표시됩니다</p>
         )}
 
         {/* 모바일은 시트 아래에 고정 — 조건을 고르며 몇 건인지 보고 닫는다 */}
