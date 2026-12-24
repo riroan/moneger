@@ -196,7 +196,11 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
 
         {expense.isActive && (
           <p className="mt-3 text-xs text-text-muted sm:text-sm">
-            다음 지출은 <span className="whitespace-nowrap">{nextDueLabel(expense.nextDueDate)}</span>입니다
+            {getDaysUntilDue(expense.nextDueDate) < 0 ? (
+              <><span className="whitespace-nowrap">{nextDueLabel(expense.nextDueDate)}</span> 지출을 아직 기록하지 않았습니다</>
+            ) : (
+              <>다음 지출은 <span className="whitespace-nowrap">{nextDueLabel(expense.nextDueDate)}</span>입니다</>
+            )}
           </p>
         )}
 

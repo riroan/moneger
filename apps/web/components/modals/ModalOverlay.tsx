@@ -92,7 +92,7 @@ export default function ModalOverlay({
         <button
           onClick={onClose}
           aria-label="닫기"
-          className="absolute right-3 top-6 inline-flex h-11 w-11 items-center justify-center text-2xl text-text-secondary transition-colors hover:text-text-primary cursor-pointer sm:right-4 sm:top-4"
+          className="absolute right-3 top-5 inline-flex h-11 w-11 items-center justify-center text-2xl text-text-secondary transition-colors hover:text-text-primary cursor-pointer sm:right-4 sm:top-4"
         >
           ×
         </button>
