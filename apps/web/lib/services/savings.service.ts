@@ -85,7 +85,9 @@ export async function depositToSavingsGoal(
   userId: string,
   amount: number,
   goalName: string,
-  date: Date
+  date: Date,
+  /** 앱이 붙인 번호(createOnce) */
+  transactionId?: string
 ) {
   const updatedGoal = await tx.savingsGoal.update({
     where: { id: goalId },
@@ -95,6 +97,7 @@ export async function depositToSavingsGoal(
 
   const transaction = await tx.transaction.create({
     data: {
+      ...(transactionId && { id: transactionId }),
       userId,
       amount,
       type: 'EXPENSE',

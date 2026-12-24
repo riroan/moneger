@@ -178,7 +178,7 @@ describe('쓰기', () => {
     await expect(createTransfer('u1', { fromAccountId: 'a', toAccountId: 'b', amount: 0 })).rejects.toThrow('0보다');
     accountFind.mockResolvedValueOnce({ id: 'a', isLiving: true }).mockResolvedValueOnce({ id: 'b' });
     await expect(
-      createTransfer('u1', { fromAccountId: 'a', toAccountId: 'b', amount: 1000, date: '2099-01-01' }, now)
+      createTransfer('u1', { fromAccountId: 'a', toAccountId: 'b', amount: 1000, date: '2099-01-01' }, undefined, now)
     ).rejects.toThrow('미래 날짜');
   });
 
@@ -188,14 +188,14 @@ describe('쓰기', () => {
     transfers.mockResolvedValue({ _sum: { amount: 0 } });
     tx.mockResolvedValue({ _sum: { amount: 0 } });
     await expect(
-      createTransfer('u1', { fromAccountId: 'park', toAccountId: 'b', amount: 5_000_000 }, now)
+      createTransfer('u1', { fromAccountId: 'park', toAccountId: 'b', amount: 5_000_000 }, undefined, now)
     ).rejects.toThrow('파킹 잔액(₩750,000)보다');
 
     jest.resetAllMocks();
     accountFind.mockResolvedValueOnce({ id: 'living', isLiving: true }).mockResolvedValueOnce({ id: 'b' });
     (prisma.accountTransfer.create as jest.Mock).mockImplementation(async ({ data }) => data);
     await expect(
-      createTransfer('u1', { fromAccountId: 'living', toAccountId: 'b', amount: 5_000_000 }, now)
+      createTransfer('u1', { fromAccountId: 'living', toAccountId: 'b', amount: 5_000_000 }, undefined, now)
     ).resolves.toMatchObject({ amount: 5_000_000 });
   });
 

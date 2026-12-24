@@ -3,6 +3,7 @@ import { authenticatedHandlerWithParams } from '@/lib/auth-handler';
 import { requireFeature } from '@/lib/entitlements-server';
 import { prisma } from '@/lib/prisma';
 import { updateDailyBalanceInTransaction } from '@/lib/services/daily-balance.service';
+import { createOnce, onceId } from '@/lib/services/create-once';
 import { findSavingsGoal, depositToSavingsGoal } from '@/lib/services/savings.service';
 
 // POST /api/savings/[id]/deposit - 저축 목표에 입금 (거래 내역도 함께 생성)
@@ -26,12 +27,16 @@ export const POST = authenticatedHandlerWithParams<{ id: string }>('deposit to s
   }
 
   const transactionDate = new Date();
-  const { updatedGoal, transaction } = await prisma.$transaction(async (tx) => {
-    const result = await depositToSavingsGoal(
-      tx, id, userId, amount, savingsGoal.name, transactionDate
-    );
-    await updateDailyBalanceInTransaction(tx, userId, transactionDate);
-    return result;
+  const deposit = (transactionId?: string) =>
+    prisma.$transaction(async (tx) => {
+      const result = await depositToSavingsGoal(tx, id, userId, amount, savingsGoal.name, transactionDate, transactionId);
+      await updateDailyBalanceInTransaction(tx, userId, transactionDate);
+      return result;
+    });
+  const { updatedGoal, transaction } = await createOnce(onceId(request), deposit, async (transactionId) => {
+    const saved = await prisma.transaction.findFirst({ where: { id: transactionId, userId, savingsGoalId: id, deletedAt: null } });
+    // 이미 더해진 뒤의 목표
+    return saved && { updatedGoal: savingsGoal, transaction: saved };
   });
 
   return successResponse({ savingsGoal: updatedGoal, transaction });

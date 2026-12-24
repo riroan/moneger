@@ -29,3 +29,6 @@ export const ACCOUNT_LIMITS = {
   NOTE_MAX: 100,
   MAX_AMOUNT: 100_000_000_000,
 };
+
+/** 새로 적는 요청에 붙이는 번호. 같은 번호는 한 번만 적는다(lib/client/post-once.ts ↔ lib/services/create-once.ts) */
+export const ONCE_HEADER = 'Idempotency-Key';

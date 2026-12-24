@@ -8,6 +8,7 @@ import { kstDateInputValue } from '@/hooks/useTransactionForm';
 import Sheet, { INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN } from '@/components/common/Sheet';
 import type { Account } from './types';
 import { errorText } from '@/lib/client/error-text';
+import { postOnce } from '@/lib/client/post-once';
 
 interface Props {
   accounts: Account[];
@@ -86,16 +87,12 @@ export default function TransferSheet({ accounts, defaultToId, onClose, onSaved 
     setIsSaving(true);
     setError('');
     try {
-      const res = await fetch('/api/accounts/transfers', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fromAccountId: fromId,
-          toAccountId: toId,
-          amount: Number(amount),
-          date: isToday ? undefined : dateTime,
-          note: note.trim() || null,
-        }),
+      const res = await postOnce('/api/accounts/transfers', {
+        fromAccountId: fromId,
+        toAccountId: toId,
+        amount: Number(amount),
+        date: isToday ? undefined : dateTime,
+        note: note.trim() || null,
       });
       if (res.ok) return onSaved();
       const json = await res.json().catch(() => ({}));

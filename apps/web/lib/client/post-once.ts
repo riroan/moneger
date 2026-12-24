@@ -1,0 +1,29 @@
+import { ONCE_HEADER } from '@/lib/constants';
+
+/** 이 시간이 지나 같은 내용을 또 적으면 새 기록으로 본다(같은 커피를 다시 산 것) */
+const RETRY_MS = 5 * 60_000;
+
+/** 답을 받지 못한 마지막 저장 — 서버에는 적혔을 수도 있다 */
+let unanswered: { key: string; id: string; at: number } | null = null;
+
+/**
+ * 새로 적는 요청(POST). 지하철에서 저장이 서버에 닿고 답만 끊기면 '실패했습니다'를 보고 한 번 더 눌러 두 번 적혔다.
+ * 요청마다 번호를 붙이고, 답을 못 받은 뒤 같은 내용을 다시 보내면 같은 번호를 쓴다 — 서버는 같은 번호를 한 번만 적는다.
+ */
+export async function postOnce(url: string, data: unknown): Promise<Response> {
+  const body = JSON.stringify(data);
+  const key = `${url} ${body}`;
+  const isRetry = unanswered?.key === key && Date.now() - unanswered.at < RETRY_MS;
+  // https가 아닌 주소(개발 중 휴대폰으로 연 IP)에는 randomUUID가 없다 — 번호 없이 보낸다
+  const id = isRetry ? unanswered!.id : crypto.randomUUID?.();
+  if (id) unanswered = { key, id, at: Date.now() };
+
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(id && { [ONCE_HEADER]: id }) },
+    body,
+  });
+  // 중간 서버가 대신 답한 오류(502·504)면 적혔는지 알 수 없다
+  if (response.status < 500 && unanswered?.id === id) unanswered = null;
+  return response;
+}

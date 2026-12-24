@@ -10,6 +10,7 @@ import {
 } from '@/lib/api-utils';
 import { isValidDateInput } from '@/lib/date-utils';
 import { authenticatedHandler } from '@/lib/auth-handler';
+import { onceId } from '@/lib/services/create-once';
 import { getCategoryBudgetLeft } from '@/lib/services/category-budget.service';
 import { findGroup } from '@/lib/services/group.service';
 import {
@@ -111,6 +112,7 @@ export const POST = authenticatedHandler('create transaction', async (request, {
   }
 
   const transaction = await createTransaction({
+    id: onceId(request),
     userId,
     type,
     amount: parseFloat(amount),

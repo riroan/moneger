@@ -1,11 +1,14 @@
 import { prisma } from '@/lib/prisma';
 import { TransactionType, Prisma } from '@prisma/client';
 import { updateDailyBalanceInTransaction } from './daily-balance.service';
+import { createOnce } from './create-once';
 import { CATEGORY_SELECT } from '@/lib/prisma-selects';
 import { getDayRangeKST, getMonthRangeKST, getKSTDayStartUTC, getKSTDayEndUTC, getKSTDateParts } from '@/lib/date-utils';
 import { PAGINATION, UNCATEGORIZED_ID } from '@/lib/constants';
 
 interface CreateTransactionInput {
+  /** 앱이 붙인 번호. 같은 번호로 다시 오면 새로 만들지 않는다 */
+  id?: string;
   userId: string;
   type: TransactionType;
   amount: number;
@@ -66,10 +69,12 @@ const TRANSACTION_ORDER_BY: Record<string, Prisma.TransactionOrderByWithRelation
  */
 export async function createTransaction(input: CreateTransactionInput) {
   const { userId, type, amount, description, categoryId, groupId, recurringExpenseId, date } = input;
+  const include = { category: { select: CATEGORY_SELECT } };
 
-  return prisma.$transaction(async (tx) => {
+  const create = (id?: string) => prisma.$transaction(async (tx) => {
     const transaction = await tx.transaction.create({
       data: {
+        ...(id && { id }),
         userId,
         type,
         amount,
@@ -79,13 +84,14 @@ export async function createTransaction(input: CreateTransactionInput) {
         recurringExpenseId: recurringExpenseId || null,
         date: date || new Date(),
       },
-      include: { category: { select: CATEGORY_SELECT } },
+      include,
     });
 
     await updateDailyBalanceInTransaction(tx, userId, transaction.date);
 
     return transaction;
   });
+  return createOnce(input.id, create, (id) => prisma.transaction.findFirst({ where: { id, userId, deletedAt: null }, include }));
 }
 
 /**

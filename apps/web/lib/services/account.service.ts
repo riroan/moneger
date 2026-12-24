@@ -2,6 +2,7 @@ import type { AccountKind, Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { ACCOUNT_LIMITS } from '@/lib/constants';
 import { getKSTDateParts, getMonthRangeKST, isValidDateInput } from '@/lib/date-utils';
+import { createOnce } from './create-once';
 
 /**
  * 계좌 잔액 계산.
@@ -395,7 +396,16 @@ export interface TransferInput {
   note?: unknown;
 }
 
-export async function createTransfer(userId: string, input: TransferInput, now = new Date()) {
+/** `onceId`: 앱이 붙인 번호. 잔액을 따지기 전에 찾는다 — 이미 보낸 이체를 다시 물으면 '잔액보다 많이'로 막혔을 것이다 */
+export async function createTransfer(userId: string, input: TransferInput, onceId?: string, now = new Date()) {
+  return createOnce(
+    onceId,
+    (id) => recordTransfer(userId, input, now, id),
+    (id) => prisma.accountTransfer.findFirst({ where: { id, userId, deletedAt: null } })
+  );
+}
+
+async function recordTransfer(userId: string, input: TransferInput, now: Date, id?: string) {
   if (typeof input.fromAccountId !== 'string' || typeof input.toAccountId !== 'string') {
     throw new AccountError('보내는 계좌와 받는 계좌를 골라주세요');
   }
@@ -422,6 +432,7 @@ export async function createTransfer(userId: string, input: TransferInput, now =
   }
   return prisma.accountTransfer.create({
     data: {
+      ...(id && { id }),
       userId,
       fromAccountId: from.id,
       toAccountId: to.id,

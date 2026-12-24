@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 import { formatCurrency } from '@moneger/shared';
 import { useAuthStore, useModalStore } from '@/stores';
 import { useToast } from '@/contexts/ToastContext';
+import { postOnce } from '@/lib/client/post-once';
 import type { TransactionFormData } from './useTransactionForm';
 import { errorText } from '@/lib/client/error-text';
 
@@ -40,11 +41,7 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
 
     setSubmitting(true);
     try {
-      const response = await fetch('/api/transactions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-      });
+      const response = await postOnce('/api/transactions', data);
 
       const json = await response.json();
       if (!response.ok) throw new Error(json.error);
