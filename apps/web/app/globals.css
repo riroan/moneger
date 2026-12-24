@@ -333,6 +333,8 @@ input[type='checkbox']:checked::before {
   }
   input[type='date']::-webkit-date-and-time-value {
     text-align: left;
+    /* 값이 없으면 안쪽 글자 칸의 높이가 0이라 칸이 납작해진다 */
+    min-height: 1.5em;
   }
 }
 

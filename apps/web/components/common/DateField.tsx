@@ -42,15 +42,23 @@ export default function DateField({ id, label, value, onChange, shortcuts = [], 
           })}
         </div>
       </div>
-      <input
-        id={id}
-        type="date"
-        value={value}
-        min={min}
-        onChange={(e) => onChange(e.target.value)}
-        aria-invalid={!!error}
-        className={INPUT}
-      />
+      <div className="relative">
+        <input
+          id={id}
+          type="date"
+          value={value}
+          min={min}
+          onChange={(e) => onChange(e.target.value)}
+          aria-invalid={!!error}
+          className={`peer ${INPUT} ${value ? '' : 'not-focus:[&::-webkit-datetime-edit]:opacity-0'}`}
+        />
+        {/* iPhone은 빈 날짜 칸에 아무것도 적지 않아 회색 상자만 보인다. 자판으로 적는 동안에는 비킨다 */}
+        {!value && (
+          <span aria-hidden className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-base text-text-muted peer-focus:hidden">
+            날짜 선택
+          </span>
+        )}
+      </div>
       {error && <FieldError>{error}</FieldError>}
     </div>
   );
