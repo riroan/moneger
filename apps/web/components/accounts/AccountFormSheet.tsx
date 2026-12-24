@@ -134,6 +134,7 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
             onChange={(e) => setName(e.target.value)}
             maxLength={30}
             placeholder={isLiving ? '예: 월급통장' : '예: 청년도약계좌'}
+            autoFocus={!isEdit && hasLiving}
             className={INPUT}
           />
         </div>
@@ -161,7 +162,7 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
                   type="button"
                   aria-pressed={kind === k}
                   onClick={() => setKind(k)}
-                  className={`min-h-11 rounded-full border px-4 text-sm transition-colors cursor-pointer ${
+                  className={`min-h-11 rounded-full border px-3 text-sm sm:px-4 transition-colors cursor-pointer ${
                     kind === k
                       ? 'border-accent-blue bg-accent-blue/20 text-text-primary'
                       : 'border-[var(--border)] bg-bg-secondary text-text-secondary hover:bg-bg-card-hover'

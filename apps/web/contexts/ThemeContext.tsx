@@ -2,6 +2,8 @@
 
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 
+import { THEME_COLOR } from '@/lib/client/theme-color';
+
 type Theme = 'dark' | 'light';
 
 interface ThemeContextType {
@@ -19,6 +21,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
+    // 첫 스크립트가 맨 앞에 넣어 둔 것(app/layout.tsx)
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLOR[theme]);
   }, [theme]);
 
   const toggleTheme = () => {

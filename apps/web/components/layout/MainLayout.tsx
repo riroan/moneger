@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, ReactNode } from 'react';
+import { useCallback, useEffect, useState, ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { lazyClient } from '@/lib/client/lazy-client';
 import { useAuthStore, useAppStore, useModalStore, useCategoryStore, useTransactionStore } from '@/stores';
@@ -8,7 +8,7 @@ import { useDashboardData } from '@/hooks/useDashboardData';
 import { useTransactionHandlers } from '@/hooks/useTransactionHandlers';
 import { usePlan } from '@/hooks';
 import { LockedFeature, PageSkeleton } from '@/components/common';
-import { loadApi, peekApi, refreshMountedApi } from '@/lib/client/api';
+import { loadApi, peekApi } from '@/lib/client/api';
 import { assetReportUrl, currentMonthKey } from '@/lib/client/asset-report-url';
 import { prefetchTransactions } from '@/hooks/useTransactions';
 import type { Feature } from '@/lib/entitlements';
@@ -16,6 +16,7 @@ import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import BottomNav from './BottomNav';
 import ConnectionNotice from './ConnectionNotice';
+import PullToRefresh from './PullToRefresh';
 import { QUICK_PICKS_URL } from '@/lib/client/quick-picks-url';
 import { preloadCharts } from '@/components/charts/load';
 import { syncDialogGuard } from '@/lib/client/dialog-layers';
@@ -165,16 +166,15 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
     });
   }, [fetchSession, showToast]);
 
+  const refreshScreen = useCallback(async () => {
+    // 화면이 보고 있는 것 모두와, 목록을 따로 들고 있는 전체 내역까지
+    useModalStore.getState().notifyTransactionChange();
+    await Promise.all([fetchSession(), isHome && refreshData()]);
+  }, [fetchSession, isHome, refreshData]);
+
   // 홈 화면 앱은 며칠씩 떠 있다 — 1분 넘게 숨어 있다가 돌아오거나 끊겼던 인터넷이 이어지면 숫자를 새로 받는다
   useEffect(() => {
     if (!userId) return;
-    const refreshScreen = () => {
-      fetchSession();
-      refreshMountedApi();
-      // 전체 내역은 목록을 따로 들고 있다
-      useModalStore.getState().notifyTransactionChange();
-      if (isHome) refreshData();
-    };
     let hiddenAt = 0;
     let wasThisMonth = false;
     const isThisMonth = () => {
@@ -198,7 +198,7 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('online', refreshScreen);
     };
-  }, [userId, isHome, fetchSession, refreshData, goToMonth]);
+  }, [userId, refreshScreen, goToMonth]);
 
   // Check mobile on mount and resize
   useEffect(() => {
@@ -227,7 +227,7 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
       <div className="gradient-orb orb-1" />
       <div className="gradient-orb orb-2" />
 
-      <div className="relative z-10 max-w-[1400px] mx-auto p-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-4">
+      <div className="relative z-10 max-w-[1400px] mx-auto p-4 pb-22 lg:pb-4">
         <Header
           userName={userName}
           userEmail={userEmail}
@@ -263,6 +263,7 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
       />
 
       <ConnectionNotice />
+      <PullToRefresh onRefresh={refreshScreen} />
 
       {userId && (
         <>

@@ -33,7 +33,7 @@ export const PUT = authenticatedHandlerWithParams<{ id: string }>(
       return errorResponse('dayOfMonth must be between 1 and 31', 400);
     }
 
-    const description = body.description === undefined ? undefined : parseRequiredText(body.description, '설명을');
+    const description = body.description === undefined ? undefined : parseRequiredText(body.description, '이름을');
     if (isErrorResponse(description)) return description;
 
     // 남의 카테고리 id로 연결하지 못하게 소유 확인. 지운 카테고리를 그대로 둔 수정은 받는다

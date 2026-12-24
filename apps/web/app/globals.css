@@ -29,6 +29,7 @@
   --glow-coral: rgba(255, 107, 107, 0.15);
   --glow-blue: rgba(96, 165, 250, 0.15);
   --glow-purple: rgba(167, 139, 250, 0.15);
+  --status-bar: var(--bg-primary);
 }
 
 [data-theme="light"] {
@@ -53,6 +54,8 @@
   --text-primary: #0f172a;
   --text-secondary: #475569;
   --text-muted: #556575;
+
+  --status-bar: var(--text-primary);
 
   /* Border & Effects */
   --border: rgba(0, 0, 0, 0.08);
@@ -116,6 +119,24 @@ body {
   padding-right: env(safe-area-inset-right);
   padding-bottom: env(safe-area-inset-bottom);
   padding-left: env(safe-area-inset-left);
+}
+
+/* 홈 화면에 설치한 iPhone 앱: 내용이 시계·배터리 밑으로 지나가 글자가 겹쳤다. 그 높이만큼 흐린 띠를 고정한다.
+   black-translucent의 시계 글자는 테마와 상관없이 흰색이라 라이트에서는 띠를 어둡게 깐다.
+   안전 영역이 없는 곳(브라우저·데스크톱)에서는 높이가 0이다. 시트의 어두운 배경(z 200)보다는 아래 */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 150;
+  height: env(safe-area-inset-top);
+  background: color-mix(in srgb, var(--status-bar) 80%, transparent);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  /* 시계(위쪽 2/3)만 가리고 아래는 풀려 화면 배경과 이어진다 */
+  -webkit-mask-image: linear-gradient(#000 70%, transparent);
+  mask-image: linear-gradient(#000 70%, transparent);
+  pointer-events: none;
 }
 
 /* 테마를 바꾸는 순간에만 색을 부드럽게 넘긴다(ThemeContext가 0.3초 동안 붙인다).

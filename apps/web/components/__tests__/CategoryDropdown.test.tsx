@@ -14,7 +14,7 @@ describe('CategoryDropdown', () => {
 
   it('자주 쓰는 카테고리를 바로 누를 수 있고, 목록도 자주 쓰는 것부터', () => {
     const onSelect = jest.fn();
-    render(<CategoryDropdown categories={categories} selectedId="a" onSelect={onSelect} type="EXPENSE" />);
+    render(<CategoryDropdown byUse categories={categories} selectedId="a" onSelect={onSelect} type="EXPENSE" />);
 
     const chips = screen.getByRole('group', { name: '자주 쓰는 카테고리' }).querySelectorAll('button');
     expect([...chips].map((b) => b.textContent)).toEqual(['식비', '교통비']);
@@ -26,8 +26,15 @@ describe('CategoryDropdown', () => {
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['식비', '교통비', '의료']);
   });
 
+  it('고정비처럼 직접 적지 않는 곳에서는 가나다순 목록만', () => {
+    render(<CategoryDropdown categories={categories} selectedId="" onSelect={jest.fn()} type="EXPENSE" />);
+    expect(screen.queryByRole('group', { name: '자주 쓰는 카테고리' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '카테고리 목록 열기' }));
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['교통비', '식비', '의료']);
+  });
+
   it('쓴 적이 하나뿐이면 버튼 줄을 만들지 않는다', () => {
-    render(<CategoryDropdown categories={categories} selectedId="" onSelect={jest.fn()} type="INCOME" />);
+    render(<CategoryDropdown byUse categories={categories} selectedId="" onSelect={jest.fn()} type="INCOME" />);
     expect(screen.queryByRole('group', { name: '자주 쓰는 카테고리' })).not.toBeInTheDocument();
   });
 });

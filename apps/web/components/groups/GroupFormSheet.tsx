@@ -82,6 +82,7 @@ export default function GroupFormSheet({ group, onClose, onSave }: GroupFormShee
             placeholder="예: 제주도 여행"
             className={nameError ? INPUT_ERROR : INPUT}
             maxLength={30}
+            autoFocus={!group}
           />
           {nameError && <FieldError>{nameError}</FieldError>}
         </div>

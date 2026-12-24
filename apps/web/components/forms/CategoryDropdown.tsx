@@ -19,6 +19,8 @@ interface CategoryDropdownProps {
   onSelect: (id: string) => void;
   type: 'INCOME' | 'EXPENSE';
   error?: string;
+  /** 자주 쓰는 순서로 보이고 바로 누르는 버튼을 붙인다. 직접 적는 내역의 횟수라 고정비에는 맞지 않는다 */
+  byUse?: boolean;
 }
 
 function toOption(category: CategoryLike): SelectOption {
@@ -26,15 +28,16 @@ function toOption(category: CategoryLike): SelectOption {
   return { id: category.id, name: category.name, icon: <Icon />, color: category.color || DEFAULT_COLOR };
 }
 
-/** 자주 쓰는 카테고리는 목록을 열지 않고 바로 누른다. 펼친 목록도 자주 쓰는 것부터(나머지는 가나다순) */
-export default function CategoryDropdown({ categories, selectedId, current, onSelect, type, error }: CategoryDropdownProps) {
+export default function CategoryDropdown({ categories, selectedId, current, onSelect, type, error, byUse = false }: CategoryDropdownProps) {
   const { options, frequent } = useMemo(() => {
-    const byUse = byRecentUse(categories.filter((c) => c.type === type));
+    const list = categories.filter((c) => c.type === type);
+    if (!byUse) return { options: list.map(toOption), frequent: [] };
+    const sorted = byRecentUse(list);
     return {
-      options: byUse.map(toOption),
-      frequent: byUse.filter((c) => (c.recentCount ?? 0) > 0).slice(0, FREQUENT_LIMIT).map(toOption),
+      options: sorted.map(toOption),
+      frequent: sorted.filter((c) => (c.recentCount ?? 0) > 0).slice(0, FREQUENT_LIMIT).map(toOption),
     };
-  }, [categories, type]);
+  }, [categories, type, byUse]);
 
   return (
     <SearchSelect

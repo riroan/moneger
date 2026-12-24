@@ -69,7 +69,7 @@ export default function EditRecurringModal({ isOpen, expense, onClose, onSave, o
     let hasError = false;
 
     if (!description.trim()) {
-      setDescriptionError('설명을 입력해주세요');
+      setDescriptionError('이름을 입력해주세요');
       hasError = true;
     } else {
       setDescriptionError('');
@@ -175,10 +175,10 @@ export default function EditRecurringModal({ isOpen, expense, onClose, onSave, o
                 />
       }
     >
-      {/* 설명 */}
+      {/* 이름 */}
       <div className="mb-5">
         <label htmlFor="edit-recurring-modal-1" className={LABEL}>
-          설명
+          이름
         </label>
         <input id="edit-recurring-modal-1"
           type="text"

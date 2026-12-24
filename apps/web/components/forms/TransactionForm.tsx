@@ -99,6 +99,7 @@ export default function TransactionForm({
 
       {/* Category Dropdown */}
       <CategoryDropdown
+        byUse
         categories={categories}
         selectedId={formState.selectedCategory}
         current={initialTransaction?.category}

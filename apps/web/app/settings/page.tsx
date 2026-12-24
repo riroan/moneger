@@ -375,7 +375,7 @@ export default function SettingsPage() {
       <div className="gradient-orb orb-1" />
       <div className="gradient-orb orb-2" />
 
-      <div className="relative z-10 max-w-[1400px] mx-auto p-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-4">
+      <div className="relative z-10 max-w-[1400px] mx-auto p-4 pb-22 lg:pb-4">
         <Header
           userName={userName}
           userEmail={userEmail}

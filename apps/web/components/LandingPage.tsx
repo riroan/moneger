@@ -79,7 +79,7 @@ export default function LandingPage() {
       <div className="gradient-orb orb-1" />
       <div className="gradient-orb orb-2" />
 
-      <header className="relative z-10 mx-auto flex max-w-[1152px] items-center justify-between px-4 pt-[calc(1rem+env(safe-area-inset-top))] sm:px-6">
+      <header className="relative z-10 mx-auto flex max-w-[1152px] items-center justify-between px-4 pt-4 sm:px-6">
         <div className="flex items-center gap-3">
           <Image src="/logo.svg" alt="" width={40} height={40} loading="eager" className="h-10 w-10 rounded-[12px]" />
           <span className="text-lg font-bold tracking-tight max-[359px]:sr-only">MONEGER</span>
@@ -166,7 +166,7 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="relative z-10 border-t border-[var(--border)] pb-[calc(2rem+env(safe-area-inset-bottom))] pt-8 text-center text-sm text-text-muted">
+      <footer className="relative z-10 border-t border-[var(--border)] py-8 text-center text-sm text-text-muted">
         <p className="flex items-center justify-center gap-4">
           <Link href="/terms" className="tap-target hover:text-text-secondary">이용약관</Link>
           <Link href="/privacy" className="tap-target hover:text-text-secondary">개인정보 처리방침</Link>

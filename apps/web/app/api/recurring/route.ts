@@ -36,7 +36,7 @@ export const POST = authenticatedHandler('create recurring expense', async (requ
   const amountError = validateAmount(amount);
   if (amountError) return amountError;
 
-  const description = parseRequiredText(body.description, '설명을');
+  const description = parseRequiredText(body.description, '이름을');
   if (isErrorResponse(description)) return description;
 
   // 남의 카테고리 id로 연결하지 못하게 소유 확인
