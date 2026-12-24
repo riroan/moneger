@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useCallback, useEffect, useState, ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState, ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { lazyClient } from '@/lib/client/lazy-client';
 import { useAuthStore, useAppStore, useModalStore, useCategoryStore, useTransactionStore } from '@/stores';
@@ -182,35 +182,42 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
     await Promise.all([fetchSession(), isHome && refreshData()]);
   }, [fetchSession, isHome, refreshData]);
 
-  // 날이 바뀐 채 돌아오면 화면을 새로 그린다 — 받은 숫자가 같으면 다시 그리지 않아 '1일 후'·'오늘 20:58'이 어제 기준으로 남았다
+  // 날이 바뀌면 화면을 새로 그린다 — 받은 숫자가 같으면 다시 그리지 않아 '1일 후'·'오늘 20:58'이 어제 기준으로 남았다
   const [dayKey, setDayKey] = useState('');
+  const drawnOn = useRef(new Date());
 
   // 홈 화면 앱은 며칠씩 떠 있다 — 1분 넘게 숨어 있다가 돌아오거나 끊겼던 인터넷이 이어지면 숫자를 새로 받는다
   useEffect(() => {
     if (!userId) return;
     let hiddenAt = 0;
-    let wasThisMonth = false;
-    const isThisMonth = () => {
+    const followToday = () => {
+      const drawn = drawnOn.current;
       const now = new Date();
+      if (drawn.toDateString() === now.toDateString()) return;
+      // 적던 것이 있으면 그대로 두고, 끝난 뒤 다음 차례에 바꾼다
+      if (document.querySelector('[role=dialog]') || document.activeElement?.matches('input, textarea')) return;
       const shown = useAppStore.getState().currentDate;
-      return shown.getFullYear() === now.getFullYear() && shown.getMonth() === now.getMonth();
+      const wasThisMonth = shown.getFullYear() === drawn.getFullYear() && shown.getMonth() === drawn.getMonth();
+      // 이번 달을 보다가 달이 바뀌었으면 새 달로
+      if (wasThisMonth && now.getMonth() !== drawn.getMonth()) goToMonth(now.getFullYear(), now.getMonth());
+      drawnOn.current = now;
+      refreshScreen();
+      setDayKey(now.toDateString());
     };
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') {
         hiddenAt = Date.now();
-        wasThisMonth = isThisMonth();
-      } else if (hiddenAt && Date.now() - hiddenAt > 60_000) {
-        refreshScreen();
-        // 이번 달을 보다가 달이 바뀐 채 돌아왔으면 새 달로
-        if (wasThisMonth && !isThisMonth()) goToMonth(new Date().getFullYear(), new Date().getMonth());
-        // 시트에 적던 것이 있으면 그대로 둔다
-        const today = new Date().toDateString();
-        if (new Date(hiddenAt).toDateString() !== today && !document.querySelector('[role=dialog]')) setDayKey(today);
+        return;
       }
+      if (hiddenAt && Date.now() - hiddenAt > 60_000) refreshScreen();
+      followToday();
     };
+    // 켜 둔 채 자정을 넘기는 때
+    const timer = setInterval(followToday, 30_000);
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('online', refreshScreen);
     return () => {
+      clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('online', refreshScreen);
     };
