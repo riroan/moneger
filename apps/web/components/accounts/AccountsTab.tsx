@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { MdClose, MdCreditCard, MdKeyboardArrowDown, MdSwapHoriz } from 'react-icons/md';
+import { MdClose, MdSwapHoriz } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { useModalStore } from '@/stores';
 import { useToast } from '@/contexts/ToastContext';
@@ -18,15 +18,12 @@ import {
   type CashOverview,
 } from './types';
 import { ACCOUNT_LIMITS } from '@/lib/constants';
-import { EmptyState, ListAddButton, LoadError, PageSkeleton, SummaryHero } from '@/components/common';
+import { CardTitle, DisclosureRow, EmptyState, ListAddButton, LoadError, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
 
 const CARD = 'bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px]';
-const MUTED_BTN =
-  'min-h-11 rounded-lg bg-bg-card px-3.5 text-sm text-text-muted transition-colors hover:bg-bg-card-hover hover:text-text-secondary cursor-pointer';
-
 type SheetState =
   | { type: 'form'; account: Account | null; presetLiving?: boolean }
   | { type: 'balance'; account: Account }
@@ -116,49 +113,29 @@ export default function AccountsTab() {
     const entries = history[account.id];
     const linkable = goals.filter((g) => g.accountId === null);
     return (
-      <li key={account.id} className="flat-row rounded-[14px] bg-bg-secondary">
-        <button
-          type="button"
-          onClick={() => toggle(account.id)}
-          aria-expanded={expanded}
-          className="w-full min-h-11 py-4 sm:px-4 text-left cursor-pointer"
-        >
-          <span className="flex items-start justify-between gap-3">
-            <span className="flex min-w-0 items-center gap-2 flex-wrap">
-              <span className="text-sm sm:text-base font-medium break-all">{account.name}</span>
-              <span className="text-xs px-1.5 py-0.5 rounded-lg whitespace-nowrap bg-bg-card text-text-muted">
-                {account.isLiving ? '생활' : KIND_LABELS[account.kind]}
-              </span>
-            </span>
-            <span className="flex items-center gap-1 shrink-0">
-              <span className="text-sm sm:text-base font-semibold tabular-nums">{formatCurrency(account.balance)}</span>
-              <MdKeyboardArrowDown
-                aria-hidden
-                className={`text-lg text-text-muted transition-transform ${expanded ? 'rotate-180' : ''}`}
-              />
-            </span>
-          </span>
-          <span className="block text-xs text-text-muted mt-1 [overflow-wrap:anywhere]">
-            {account.institution ? `${account.institution} · ` : ''}
-            <span className="whitespace-nowrap">{confirmedLabel(account.confirmedAt)}</span>
+      <DisclosureRow
+        key={account.id}
+        title={account.name}
+        value={formatCurrency(account.balance)}
+        meta={
+          <>
+            {account.isLiving ? '생활' : KIND_LABELS[account.kind]}
+            {account.institution ? ` · ${account.institution}` : ''}
+            <span className="whitespace-nowrap"> · {confirmedLabel(account.confirmedAt)}</span>
             {account.linkedGoals.length > 0 && ` · 목표 ${account.linkedGoals.map((g) => g.name).join(', ')}`}
-          </span>
-        </button>
-
-        {expanded && (
-          <div className="pb-4 sm:px-4">
+          </>
+        }
+        expanded={expanded}
+        onToggle={() => toggle(account.id)}
+      >
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" onClick={() => setSheet({ type: 'balance', account })} className={MUTED_BTN}>
-                {account.isLiving ? '잔액 맞추기' : '잔액 갱신'}
-              </button>
+              <QuietButton onClick={() => setSheet({ type: 'balance', account })}>{account.isLiving ? '잔액 맞추기' : '잔액 갱신'}</QuietButton>
               {accounts.length > 1 && (
-                <button type="button" onClick={() => setSheet({ type: 'transfer', toId: account.isLiving ? undefined : account.id })} className={MUTED_BTN}>
+                <QuietButton onClick={() => setSheet({ type: 'transfer', toId: account.isLiving ? undefined : account.id })}>
                   {account.isLiving ? '이체' : '이 계좌로 옮기기'}
-                </button>
+                </QuietButton>
               )}
-              <button type="button" onClick={() => setSheet({ type: 'form', account })} className={MUTED_BTN}>
-                수정
-              </button>
+              <QuietButton onClick={() => setSheet({ type: 'form', account })}>수정</QuietButton>
             </div>
 
             {!account.isLiving && (
@@ -167,7 +144,7 @@ export default function AccountsTab() {
                 {account.linkedGoals.length > 0 && (
                   <ul className="flex flex-col gap-1.5 mb-2">
                     {account.linkedGoals.map((g) => (
-                      <li key={g.id} className="rounded-lg bg-bg-card px-3">
+                      <li key={g.id} className="rounded-lg bg-bg-secondary px-3">
                         <div className="flex items-center justify-between gap-2 min-h-11">
                           <span className="text-sm [overflow-wrap:anywhere]">{g.name}</span>
                           <button
@@ -214,7 +191,7 @@ export default function AccountsTab() {
                     aria-label={`${account.name}에 저축 목표 연결`}
                     value=""
                     onChange={(e) => e.target.value && linkGoal(e.target.value, account.id)}
-                    className="w-full min-h-11 rounded-lg border border-[var(--border)] bg-bg-card px-3 text-sm text-text-secondary"
+                    className="w-full min-h-11 rounded-lg border border-[var(--border)] bg-bg-secondary px-3 text-sm text-text-secondary"
                   >
                     <option value="">+ 저축 목표 연결</option>
                     {linkable.map((g) => (
@@ -286,9 +263,7 @@ export default function AccountsTab() {
                 </ul>
               )}
             </div>
-          </div>
-        )}
-      </li>
+      </DisclosureRow>
     );
   };
 
@@ -339,31 +314,32 @@ export default function AccountsTab() {
       </SummaryHero>
 
       <div className={`${CARD} p-4`}>
-        <div className="flex items-center justify-between mb-4 gap-2">
-          <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2">
-            <MdCreditCard className="text-lg sm:text-xl text-accent-blue" /> 계좌
-            <span className="text-xs sm:text-sm text-text-muted font-normal">({accounts.length})</span>
-          </h2>
-          <div className="flex items-center gap-3">
-            {accounts.length > 1 && (
-              <button
-                type="button"
-                onClick={() => setSheet({ type: 'transfer' })}
-                className="tap-target text-xs sm:text-sm text-text-muted hover:text-text-secondary transition-colors cursor-pointer flex items-center gap-1"
-              >
-                <MdSwapHoriz className="text-base" /> 이체
-              </button>
-            )}
-            <ListAddButton label="계좌 추가" isFull={accounts.length >= ACCOUNT_LIMITS.MAX_COUNT} onClick={() => setSheet({ type: 'form', account: null })} />
-          </div>
-        </div>
+        <CardTitle
+          count={accounts.length}
+          action={
+            <>
+              {accounts.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setSheet({ type: 'transfer' })}
+                  className="tap-target flex cursor-pointer items-center gap-1 text-xs text-text-muted transition-colors hover:text-text-secondary sm:text-sm"
+                >
+                  <MdSwapHoriz className="text-base" /> 이체
+                </button>
+              )}
+              <ListAddButton label="계좌 추가" isFull={accounts.length >= ACCOUNT_LIMITS.MAX_COUNT} onClick={() => setSheet({ type: 'form', account: null })} />
+            </>
+          }
+        >
+          계좌 목록
+        </CardTitle>
 
         {accounts.length === 0 ? (
           <EmptyState action={{ label: '계좌 추가', onClick: () => setSheet({ type: 'form', account: null }) }}>
             예금·적금·파킹통장처럼 돈을 모아 두는 계좌를 등록하면 잔액이 자산 현황에 들어갑니다
           </EmptyState>
         ) : (
-          <ul className="flat-list flex flex-col gap-3">
+          <ul className="flat-list">
             {living && renderRow(living)}
             {storage.map(renderRow)}
           </ul>

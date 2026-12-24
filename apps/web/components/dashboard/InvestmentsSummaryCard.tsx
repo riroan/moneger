@@ -3,13 +3,8 @@
 import { useRouter } from 'next/navigation';
 import { useApi } from '@/lib/client/api';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
-import {
-  MdAccountBalance,
-  MdErrorOutline,
-  MdShowChart,
-  MdTrendingDown,
-  MdTrendingUp,
-} from 'react-icons/md';
+import { MdErrorOutline } from 'react-icons/md';
+import { pnlMark } from '@/lib/utils/pnl';
 
 interface Props {
   userId: string;
@@ -73,7 +68,7 @@ export default function InvestmentsSummaryCard({ userId }: Props) {
       >
         <div className="flex items-center justify-between gap-2 mb-4">
           <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2">
-            <MdAccountBalance className="text-lg sm:text-xl text-accent-blue" /> 증권 자산
+            증권 자산
           </h2>
           <span className="shrink-0 text-xs sm:text-sm text-text-muted transition-colors group-hover:text-text-secondary">
             전체보기 →
@@ -98,7 +93,6 @@ export default function InvestmentsSummaryCard({ userId }: Props) {
       {/* 헤더 */}
       <div className="flex items-center justify-between gap-2 mb-4">
         <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2 min-w-0">
-          <MdAccountBalance className="text-lg sm:text-xl text-accent-blue shrink-0" />
           <span className="truncate">증권 자산</span>
           {hasError && (
             <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-accent-coral/15 px-2 py-0.5 text-xs font-medium text-accent-coral">
@@ -119,12 +113,11 @@ export default function InvestmentsSummaryCard({ userId }: Props) {
       <div className={`mt-1.5 flex items-center gap-1 text-xs ${changeClass(unrealizedPnl)}`}>
         {unrealizedPnl == null ? (
           <>
-            <MdShowChart className="text-sm" />
             데이터 대기 중
           </>
         ) : (
           <>
-            {unrealizedPnl >= 0 ? <MdTrendingUp className="text-sm" /> : <MdTrendingDown className="text-sm" />}
+            {pnlMark(unrealizedPnl)}{' '}
             {formatSignedCurrency(unrealizedPnl)}
             {unrealizedPnlRate ? ` · ${unrealizedPnlRate}` : ''}
           </>

@@ -7,9 +7,8 @@ import { useFilterHandlers } from '@/hooks/useFilterHandlers';
 import { usePlan } from '@/hooks';
 import { useApi } from '@/lib/client/api';
 import { readHomeLayout, writeHomeLayout } from '@/lib/client/homeLayout';
-import { ListSkeleton, LoadError } from '@/components/common';
+import { CardTitle, ListSkeleton, LoadError, MoreLink } from '@/components/common';
 import HomeHero from '@/components/dashboard/HomeHero';
-import SummaryCards from '@/components/dashboard/SummaryCards';
 import TodaySummaryCard from '@/components/dashboard/TodaySummaryCard';
 import FirstRecordCard from '@/components/dashboard/FirstRecordCard';
 import CommittedSpendingCard from '@/components/dashboard/CommittedSpendingCard';
@@ -18,7 +17,7 @@ import SavingsCard from '@/components/dashboard/SavingsCard';
 import GroupsCard from '@/components/dashboard/GroupsCard';
 import InvestmentsSummaryCard from '@/components/dashboard/InvestmentsSummaryCard';
 import TransactionItem from '@/components/transactions/TransactionItem';
-import { MdPieChart, MdHistory, MdCalendarMonth } from 'react-icons/md';
+import { MdPieChart, MdCalendarMonth } from 'react-icons/md';
 import type { TransactionWithCategory, CategoryChartData } from '@/types';
 
 const CategoryChart = lazyClient(() => import('@/components/dashboard/CategoryChart'), <div className="h-[200px]" />);
@@ -154,21 +153,6 @@ export default function DashboardTab({
         onExpenseClick={handleExpenseClick}
         onSavingsClick={onViewSavings}
       />
-      <SummaryCards
-        isLoading={isLoadingSummary}
-        totalIncome={totalIncome}
-        totalExpense={totalExpense}
-        balance={summary?.summary?.balance || 0}
-        lastMonthBalance={lastMonthBalance}
-        incomeCount={summary?.transactionCount?.income || 0}
-        expenseCount={summary?.transactionCount?.expense || 0}
-        totalSavings={summary?.savings?.totalAmount || 0}
-        savingsCount={summary?.savings?.count || 0}
-        onIncomeClick={handleIncomeClick}
-        onExpenseClick={handleExpenseClick}
-        onBalanceClick={handleBalanceClick}
-        onSavingsClick={onViewSavings}
-      />
 
       {features.includes('RECURRING') && <RecurringAlertBanner />}
 
@@ -211,17 +195,7 @@ export default function DashboardTab({
           className={`bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-[fadeIn_0.2s_ease-out] order-3 p-4 lg:order-2 ${isBrandNew ? 'max-lg:hidden' : ''}`}
         >
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2">
-              {chartViewMode === 'category' ? (
-                <>
-                  <MdPieChart className="text-lg sm:text-xl text-accent-blue" /> 카테고리별 지출
-                </>
-              ) : (
-                <>
-                  <MdCalendarMonth className="text-lg sm:text-xl text-accent-mint" /> 일별 내역
-                </>
-              )}
-            </h2>
+            <h2 className="text-base font-semibold sm:text-lg">{chartViewMode === 'category' ? '카테고리별 지출' : '일별 내역'}</h2>
             <button
               onClick={() => setChartViewMode(chartViewMode === 'category' ? 'calendar' : 'category')}
               aria-label={chartViewMode === 'category' ? '달력 보기' : '차트 보기'}
@@ -269,18 +243,17 @@ export default function DashboardTab({
           <div
             className={`order-2 lg:order-none bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-[fadeIn_0.2s_ease-out] p-4 ${isBrandNew ? 'max-lg:hidden' : ''}`}
           >
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2">
-                <MdHistory className="text-lg sm:text-xl text-accent-mint" /> {isThisMonth ? '최근 내역' : `${month}월 내역`}
-              </h2>
-              <button
-                onClick={isThisMonth ? onViewAllTransactions : handleBalanceClick}
-                aria-label={isThisMonth ? '내역 전체보기' : `${month}월 내역 전체보기`}
-                className="tap-target text-xs sm:text-sm text-text-muted hover:text-text-secondary transition-colors cursor-pointer"
-              >
-                전체보기 →
-              </button>
-            </div>
+            <CardTitle
+              className="mb-1"
+              action={
+                <MoreLink
+                  label={isThisMonth ? '내역 전체보기' : `${month}월 내역 전체보기`}
+                  onClick={isThisMonth ? onViewAllTransactions : handleBalanceClick}
+                />
+              }
+            >
+              {isThisMonth ? '최근 내역' : `${month}월 내역`}
+            </CardTitle>
             <div className="flex flex-col divide-y divide-[var(--border)]">
               {isLoadingList ? (
                 <ListSkeleton rows={5} />

@@ -2,13 +2,12 @@
 
 import { useState, useCallback } from 'react';
 import { lazyClient, usePreload } from '@/lib/client/lazy-client';
-import { formatNumber, formatDateOnly } from '@/utils/formatters';
-import { MdEventRepeat, MdEdit, MdDelete, MdHistory, MdExpandMore, MdPieChart, MdSchedule, MdCheckCircle, MdAccessTime, MdPause, MdPlayArrow } from 'react-icons/md';
+import { formatDateOnly } from '@/utils/formatters';
 import { RECURRING_EXPENSE_LIMITS } from '@/lib/constants';
 import { useModalStore } from '@/stores';
 import type { TransactionWithCategory } from '@/types';
 import ConfirmModal from '@/components/settings/ConfirmModal';
-import { Donut, EmptyState, ListAddButton, LoadError, PageSkeleton, SummaryHero } from '@/components/common';
+import { CardTitle, DisclosureRow, EmptyState, ListAddButton, LoadError, PageSkeleton, QuietButton, ShareBar, SummaryHero } from '@/components/common';
 import { formatCurrency } from '@moneger/shared';
 import { useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
@@ -68,6 +67,21 @@ function nextDueLabel(nextDueDate: string): string {
   return `${year === new Date().getFullYear() ? '' : `${year}년 `}${month}월 ${day}일`;
 }
 
+/** 이름 아래 한 마디. 급한 것만 색 */
+function dueStatus(expense: RecurringExpense): { text: string; tone: string } {
+  if (!expense.isActive) return { text: '일시정지', tone: '' };
+  if (expense.processedThisMonth) {
+    const month = (expense.lastProcessedDate ? new Date(expense.lastProcessedDate) : new Date()).getMonth() + 1;
+    return { text: `${month}월 처리됨`, tone: 'text-accent-mint' };
+  }
+  const days = getDaysUntilDue(expense.nextDueDate);
+  if (days < 0) return { text: `${-days}일 지남`, tone: 'font-medium text-accent-coral' };
+  if (days === 0) return { text: '오늘 예정', tone: 'font-medium text-accent-coral' };
+  return { text: `${days}일 후`, tone: days <= 3 ? 'font-medium text-accent-yellow' : '' };
+}
+
+const CARD = 'rounded-[16px] border border-[var(--border)] bg-bg-card p-4 sm:rounded-[20px]';
+
 interface RecurringSummary {
   balance: number;
   remainingTotal: number;
@@ -92,8 +106,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedExpense, setSelectedExpense] = useState<RecurringExpense | null>(null);
-  const [expandedHistoryId, setExpandedHistoryId] = useState<string | null>(null);
-  const [expandedTxId, setExpandedTxId] = useState<string | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [moreByExpense, setMoreByExpense] = useState<Record<string, TxPage>>({});
   const [deleteTargetExpense, setDeleteTargetExpense] = useState<RecurringExpense | null>(null);
   const openEditModal = useModalStore((s) => s.openEditModal);
@@ -154,16 +167,95 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
     [moreByExpense, userId]
   );
 
-  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-
-  // 쓰는 중인 것 먼저, 다음 결제일이 가까운 순 — 아래 '다가오는 지출'과 같은 순서
+  // 쓰는 중인 것 먼저, 다음 결제일이 가까운 순
   const sortedExpenses = [...expenses].sort(
     (a, b) => Number(b.isActive) - Number(a.isActive) || a.nextDueDate.localeCompare(b.nextDueDate)
   );
+  const activeExpenses = expenses.filter((e) => e.isActive).sort((a, b) => b.amount - a.amount);
+  const itemTotal = activeExpenses.reduce((sum, e) => sum + e.amount, 0);
   const totalMonthly = summary?.totalMonthly || 0;
   const activeCount = summary?.activeCount || 0;
   const processedThisMonth = summary?.processedThisMonth || 0;
   const remainingTotal = summary?.remainingTotal || 0;
+
+  const renderDetail = (expense: RecurringExpense) => {
+    const more = moreByExpense[expense.id];
+    const items = more?.items ?? expense.recentTransactions;
+    const showLoadMore = more ? more.hasMore : expense.transactionCount > 5;
+    return (
+      <>
+        <div className="flex flex-wrap gap-2">
+          <QuietButton
+            aria-label={`${expense.description} 수정`}
+            onClick={() => {
+              setSelectedExpense(expense);
+              setIsEditModalOpen(true);
+            }}
+          >
+            수정
+          </QuietButton>
+          <QuietButton
+            aria-label={`${expense.description} ${expense.isActive ? '일시정지' : '재개'}`}
+            onClick={() => handleToggleActive(expense)}
+          >
+            {expense.isActive ? '일시정지' : '재개'}
+          </QuietButton>
+          <QuietButton danger className="ml-auto" aria-label={`${expense.description} 삭제`} onClick={() => setDeleteTargetExpense(expense)}>
+            삭제
+          </QuietButton>
+        </div>
+
+        {expense.isActive && (
+          <p className="mt-3 text-xs text-text-muted sm:text-sm">
+            다음 지출은 <span className="whitespace-nowrap">{nextDueLabel(expense.nextDueDate)}</span>입니다
+          </p>
+        )}
+
+        {expense.history.length > 0 && (
+          <div className="mt-4">
+            <p className="mb-1 text-xs font-medium text-text-secondary">금액 변경 이력</p>
+            {expense.history.map((h) => (
+              <div key={h.id} className="flex items-center justify-between gap-3 py-1 text-xs tabular-nums">
+                <span className="text-text-muted">{formatDateOnly(h.changedAt)}</span>
+                <span className="text-text-secondary">
+                  <span className="whitespace-nowrap">{formatCurrency(h.previousAmount)}</span> →{' '}
+                  <span className="whitespace-nowrap">{formatCurrency(h.newAmount)}</span>
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {expense.transactionCount > 0 && (
+          <div className="mt-4">
+            <p className="mb-1 text-xs font-medium text-text-secondary">지출 내역 {expense.transactionCount}건</p>
+            {items.map((tx, index) => (
+              <button
+                key={tx.id}
+                type="button"
+                onClick={() => openEditModal(tx)}
+                className="flex min-h-11 w-full cursor-pointer items-center gap-2 text-left text-sm tabular-nums transition-colors hover:text-text-primary"
+              >
+                <span className="shrink-0 text-xs text-text-muted">{formatDateOnly(tx.date)}</span>
+                <span className="flex-1 text-text-muted">{expense.transactionCount - index}회차</span>
+                <span className="shrink-0 whitespace-nowrap text-text-secondary">{formatCurrency(tx.amount)}</span>
+              </button>
+            ))}
+            {showLoadMore && (
+              <button
+                type="button"
+                onClick={() => loadMoreTx(expense.id)}
+                disabled={more?.loading}
+                className="min-h-11 w-full cursor-pointer text-sm text-text-muted transition-colors hover:text-text-secondary disabled:opacity-50"
+              >
+                {more?.loading ? '불러오는 중…' : '더보기'}
+              </button>
+            )}
+          </div>
+        )}
+      </>
+    );
+  };
 
   if (isLoading) return <PageSkeleton heroRows={1} rows={4} />;
   if (!data) return <LoadError message={error ?? ''} onRetry={fetchData} />;
@@ -182,374 +274,71 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
               ? '이번 달 고정비가 모두 나갔습니다'
               : `${activeCount}건 중 ${processedThisMonth}건 나갔습니다`
         }
-        stats={activeCount > 0 ? [{ label: '매월 나가는 돈', value: formatCurrency(totalMonthly), tone: 'text-accent-coral' }] : []}
+        stats={activeCount > 0 ? [{ label: '매월 나가는 돈', value: formatCurrency(totalMonthly) }] : []}
       />
 
-      {/* 하단 2칸럼 — 저축 페이지와 동일한 구조 */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* 왼쪽: 고정비 목록 */}
-        <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4 self-start">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2">
-              <MdEventRepeat className="text-lg sm:text-xl text-accent-coral" /> 고정비
-              <span className="text-xs sm:text-sm text-text-muted font-normal">({expenses.length}/{RECURRING_EXPENSE_LIMITS.MAX_COUNT})</span>
-            </h2>
-            <ListAddButton
-              label="고정비 추가"
-              isFull={expenses.length >= RECURRING_EXPENSE_LIMITS.MAX_COUNT}
-              onClick={() => setIsAddModalOpen(true)}
-            />
-          </div>
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[3fr_2fr]">
+        <section className={CARD}>
+          <CardTitle
+            count={`${expenses.length}/${RECURRING_EXPENSE_LIMITS.MAX_COUNT}`}
+            action={
+              <ListAddButton
+                label="고정비 추가"
+                isFull={expenses.length >= RECURRING_EXPENSE_LIMITS.MAX_COUNT}
+                onClick={() => setIsAddModalOpen(true)}
+              />
+            }
+          >
+            고정비 목록
+          </CardTitle>
 
           {expenses.length > 0 ? (
-            <div className="flat-list flex flex-col gap-3">
-              {sortedExpenses.map((expense) => (
-                <div
-                  key={expense.id}
-                  className={`flat-row bg-bg-secondary hover:bg-bg-card-hover rounded-[14px] transition-colors p-4 ${
-                    !expense.isActive ? 'opacity-50' : ''
-                  }`}
-                >
-                  {/* 상단: (아이콘) + 이름/메타 + 금액. 모바일은 반복 장식인 아이콘 타일을 숨겨 이름 칸을 넓힌다 */}
-                  <div className="flex items-start gap-3">
-                    <div
-                      className={`hidden sm:flex w-11 h-11 rounded-[10px] items-center justify-center text-lg shrink-0 ${
-                        expense.isActive
-                          ? 'bg-accent-coral/15 text-accent-coral'
-                          : 'bg-bg-secondary text-text-muted'
-                      }`}
-                    >
-                      <MdEventRepeat />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <p className="text-sm sm:text-base font-medium [overflow-wrap:anywhere]">{expense.description}</p>
-                        {expense.category && (
-                          // 카테고리 색을 글자에 쓰면 라이트 모드에서 노랑·민트가 거의 안 보인다 — 색은 점으로, 글자는 토큰으로
-                          <span className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-lg whitespace-nowrap bg-bg-card text-text-secondary">
-                            <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: expense.category.color || 'var(--text-muted)' }} />
-                            {expense.category.name}
-                          </span>
-                        )}
-                        {(() => {
-                          if (!expense.isActive) {
-                            return (
-                              <span className="text-xs text-text-muted bg-bg-card px-1.5 py-0.5 rounded-lg whitespace-nowrap">일시정지</span>
-                            );
-                          }
-                          if (expense.processedThisMonth) {
-                            const processedMonth = expense.lastProcessedDate
-                              ? new Date(expense.lastProcessedDate).getMonth() + 1
-                              : new Date().getMonth() + 1;
-                            return (
-                              <span className="text-xs font-medium bg-accent-mint/15 text-accent-mint px-1.5 py-0.5 rounded-lg whitespace-nowrap inline-flex items-center gap-0.5">
-                                <MdCheckCircle className="text-xs" />
-                                {processedMonth}월 처리됨
-                              </span>
-                            );
-                          }
-                          const daysLeft = getDaysUntilDue(expense.nextDueDate);
-                          const label =
-                            daysLeft < 0
-                              ? `${Math.abs(daysLeft)}일 지남`
-                              : daysLeft === 0
-                              ? '오늘 예정'
-                              : `${daysLeft}일 후 예정`;
-                          const toneClass =
-                            daysLeft <= 0
-                              ? 'bg-accent-coral/15 text-accent-coral'
-                              : daysLeft <= 3
-                              ? 'bg-accent-yellow/15 text-accent-yellow'
-                              : 'bg-accent-blue/15 text-accent-blue';
-                          return (
-                            <span className={`text-xs font-medium px-1.5 py-0.5 rounded-lg whitespace-nowrap inline-flex items-center gap-0.5 ${toneClass}`}>
-                              <MdAccessTime className="text-xs" />
-                              {label}
-                            </span>
-                          );
-                        })()}
-                      </div>
-                    </div>
-                    {/* 이 목록은 전부 지출이라 색이 알려 주는 게 없다 — 빨강은 '지남·오늘' 배지에만 */}
-                    <p className="shrink-0 whitespace-nowrap text-base sm:text-lg font-semibold text-text-primary tabular-nums">
-                      ₩{formatNumber(expense.amount)}
-                    </p>
-                  </div>
-
-                  {/* 하단 한 줄: 결제일 + 이력(선택) + 일시정지/편집/삭제(44px 터치 영역) */}
-                  <div className="flex items-center gap-2 mt-1 -mb-2 -mr-2">
-                    <p className="text-xs text-text-muted">
-                      <span className="whitespace-nowrap sm:mr-2">매월 {expense.dayOfMonth}일</span>{' '}
-                      <span className="hidden whitespace-nowrap sm:inline">다음 {nextDueLabel(expense.nextDueDate)}</span>
-                    </p>
-                    {expense.history.length > 0 && (
-                      <button
-                        onClick={() => setExpandedHistoryId(expandedHistoryId === expense.id ? null : expense.id)}
-                        className="flex items-center gap-1 text-xs text-text-muted hover:text-accent-blue transition-colors cursor-pointer py-1.5 px-2 rounded-[8px]"
-                      >
-                        <MdHistory className="text-sm" /> 이력
-                      </button>
-                    )}
-                    <div className="ml-auto flex items-center gap-1">
-                      <button
-                        onClick={() => handleToggleActive(expense)}
-                        className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] text-text-muted hover:bg-bg-card hover:text-text-secondary transition-colors cursor-pointer"
-                        title={expense.isActive ? '일시정지' : '재개'}
-                        aria-label={`${expense.description} ${expense.isActive ? '일시정지' : '재개'}`}
-                      >
-                        {expense.isActive ? <MdPause className="text-lg" /> : <MdPlayArrow className="text-lg" />}
-                      </button>
-                      <button
-                        onClick={() => {
-                          setSelectedExpense(expense);
-                          setIsEditModalOpen(true);
-                        }}
-                        className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] text-text-muted hover:bg-bg-card hover:text-text-secondary transition-colors cursor-pointer"
-                        title="수정"
-                        aria-label={`${expense.description} 수정`}
-                      >
-                        <MdEdit className="text-lg" />
-                      </button>
-                      <button
-                        onClick={() => setDeleteTargetExpense(expense)}
-                        className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] text-text-muted hover:bg-bg-card hover:text-accent-coral transition-colors cursor-pointer"
-                        title="삭제"
-                        aria-label={`${expense.description} 삭제`}
-                      >
-                        <MdDelete className="text-lg" />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* 금액 변경 이력 (확장) */}
-                  {expandedHistoryId === expense.id && expense.history.length > 0 && (
-                    <div className="mt-3 pt-3 border-t border-[var(--border)]">
-                      <p className="text-xs text-text-muted mb-2">금액 변경 이력</p>
-                      {expense.history.map((h) => (
-                        <div key={h.id} className="flex items-center justify-between text-xs py-1">
-                          <span className="text-text-muted">
-                            {new Date(h.changedAt).toLocaleDateString('ko-KR')}
-                          </span>
-                          <span className="text-text-secondary tabular-nums">
-                            ₩{formatNumber(h.previousAmount)} → ₩{formatNumber(h.newAmount)}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* 지출 내역 아코디언 — 저축 입금 내역과 동일한 형식 */}
-                  {expense.transactionCount > 0 && (() => {
-                    const expanded = expandedTxId === expense.id;
-                    const more = moreByExpense[expense.id];
-                    const items = more?.items ?? expense.recentTransactions;
-                    const showLoadMore = more ? more.hasMore : expense.transactionCount > 5;
-                    return (
+            <ul className="flat-list">
+              {sortedExpenses.map((expense) => {
+                const status = dueStatus(expense);
+                return (
+                  <DisclosureRow
+                    key={expense.id}
+                    title={expense.description}
+                    // 이 목록은 전부 지출이라 빨강이 알려 주는 게 없다 — 색은 '지남·오늘·곧'에만
+                    value={formatCurrency(expense.amount)}
+                    meta={
                       <>
-                        <button
-                          onClick={() => setExpandedTxId(expanded ? null : expense.id)}
-                          className="mt-3 w-full flex items-center justify-center gap-1 text-xs text-text-muted hover:text-text-secondary transition-colors cursor-pointer border-t border-[var(--border)] pt-3 pb-1"
-                          aria-expanded={expanded}
-                        >
-                          지출 내역
-                          <MdExpandMore className={`text-sm transition-transform ${expanded ? 'rotate-180' : ''}`} />
-                        </button>
-                        {expanded && (
-                          <div className="mt-1 flex flex-col gap-0.5">
-                            {items.map((tx, index) => (
-                              <button
-                                key={tx.id}
-                                onClick={() => openEditModal(tx)}
-                                className="flex items-center gap-2 py-1.5 px-2 rounded-[8px] hover:bg-bg-card transition-colors cursor-pointer text-left w-full"
-                              >
-                                <span className="text-xs text-text-muted tabular-nums shrink-0 w-[64px]">
-                                  {formatDateOnly(tx.date)}
-                                </span>
-                                <span className="text-sm text-text-secondary tabular-nums flex-1">
-                                  {expense.transactionCount - index}회차
-                                </span>
-                                <span className="text-sm text-accent-coral tabular-nums whitespace-nowrap shrink-0">
-                                  ₩{formatNumber(tx.amount)}
-                                </span>
-                              </button>
-                            ))}
-                            {showLoadMore && (
-                              <button
-                                onClick={() => loadMoreTx(expense.id)}
-                                disabled={more?.loading}
-                                className="text-xs text-text-muted hover:text-text-secondary transition-colors cursor-pointer py-1.5 disabled:opacity-50"
-                              >
-                                {more?.loading ? '불러오는 중…' : '더보기'}
-                              </button>
-                            )}
-                          </div>
-                        )}
+                        <span className={`whitespace-nowrap ${status.tone}`}>{status.text}</span>
+                        <span className="whitespace-nowrap"> · 매월 {expense.dayOfMonth}일</span>
+                        {expense.category && <span> · {expense.category.name}</span>}
                       </>
-                    );
-                  })()}
-                </div>
-              ))}
-            </div>
+                    }
+                    isMuted={!expense.isActive}
+                    expanded={expandedId === expense.id}
+                    onToggle={() => setExpandedId(expandedId === expense.id ? null : expense.id)}
+                  >
+                    {renderDetail(expense)}
+                  </DisclosureRow>
+                );
+              })}
+            </ul>
           ) : (
             <EmptyState action={{ label: '고정비 등록', onClick: () => setIsAddModalOpen(true) }}>
               월세·구독료처럼 매달 나가는 돈을 등록하면 날짜에 맞춰 자동으로 기록합니다
             </EmptyState>
           )}
-        </div>
+        </section>
 
-        {/* 오른쪽 컬럼: 카테고리 현황 + 다가오는 지출. 등록한 것이 없으면 빈 카드를 늘어놓지 않는다 */}
-        {expenses.length > 0 && (
-        <div className="flex flex-col gap-4">
-          {/* 항목별 비중 */}
-          <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2">
-                <MdPieChart className="text-lg sm:text-xl text-accent-coral" /> 항목별 비중
-              </h2>
-            </div>
-
-            {(() => {
-              const activeExpenses = expenses.filter((e) => e.isActive).sort((a, b) => b.amount - a.amount);
-              const itemTotal = activeExpenses.reduce((sum, e) => sum + e.amount, 0);
-
-              if (activeExpenses.length === 0) {
-                return (
-                  <div className="text-center text-text-muted py-8 text-sm">
-                    나가고 있는 고정비가 없습니다
-                  </div>
-                );
-              }
-
-              return (
-                <>
-                  {/* Donut Chart */}
-                  <div className="flex justify-center items-center relative mb-4 h-[180px]">
-                    <Donut
-                      slices={activeExpenses.map((e, i) => ({ id: e.id, value: e.amount, color: itemColor(i) }))}
-                      size={166}
-                      activeIndex={hoveredIndex}
-                      onActiveChange={setHoveredIndex}
-                    />
-                    <div className="absolute inset-0 flex items-center justify-center flex-col pointer-events-none">
-                      {hoveredIndex !== null && activeExpenses[hoveredIndex] ? (
-                        <>
-                          <div className="font-bold text-text-primary text-sm sm:text-base">
-                            ₩{formatNumber(activeExpenses[hoveredIndex].amount)}
-                          </div>
-                          <div className="text-xs text-text-muted mt-0.5 max-w-[80px] text-center truncate">
-                            {activeExpenses[hoveredIndex].description}
-                          </div>
-                        </>
-                      ) : (
-                        <>
-                          <div className="font-bold text-text-primary text-sm sm:text-base">
-                            ₩{formatNumber(itemTotal)}
-                          </div>
-                          <div className="text-xs text-text-muted mt-0.5">
-                            월 합계
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Item List */}
-                  <div className="flat-list flex flex-col gap-2">
-                    {activeExpenses.map((e, i) => {
-                      const pct = itemTotal > 0 ? Math.round((e.amount / itemTotal) * 100) : 0;
-                      const color = itemColor(i);
-                      return (
-                        <div
-                          key={e.id}
-                          className={`flat-row flex items-center justify-between rounded-[12px] p-3 transition-all ${
-                            hoveredIndex === i ? 'bg-bg-card-hover sm:translate-x-1' : 'bg-bg-secondary hover:bg-bg-card-hover'
-                          }`}
-                          onMouseEnter={() => setHoveredIndex(i)}
-                          onMouseLeave={() => setHoveredIndex(null)}
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div
-                              className={`w-3 h-3 rounded-full shrink-0 transition-transform ${hoveredIndex === i ? 'scale-150' : ''}`}
-                              style={{ backgroundColor: color }}
-                            />
-                            <div className="min-w-0">
-                              <p className="text-sm font-medium [overflow-wrap:anywhere]">{e.description}</p>
-                              <p className="text-xs text-text-muted">₩{formatNumber(e.amount)}/월</p>
-                            </div>
-                          </div>
-                          <p className="text-sm sm:text-base font-semibold text-text-primary tabular-nums ml-2 shrink-0">
-                            {pct}%
-                          </p>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </>
-              );
-            })()}
-          </div>
-
-          {/* 다가오는 지출 일정 — 모바일은 위 목록이 이미 결제일순이라 되풀이하지 않는다 */}
-          <div className="hidden sm:block bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2">
-                <MdSchedule className="text-lg sm:text-xl text-accent-blue" /> 다가오는 지출
-              </h2>
-            </div>
-
-            {(() => {
-              const activeExpenses = expenses
-                .filter((e) => e.isActive)
-                .map((e) => {
-                  const now = new Date();
-                  const kstNow = new Date(now.getTime() + 9 * 60 * 60 * 1000);
-                  const todayStr = kstNow.toISOString().split('T')[0];
-                  const dueDate = e.nextDueDate.split('T')[0];
-                  const diffMs = new Date(dueDate).getTime() - new Date(todayStr).getTime();
-                  const daysLeft = Math.round(diffMs / (1000 * 60 * 60 * 24));
-                  return { ...e, daysLeft };
-                })
-                .sort((a, b) => a.daysLeft - b.daysLeft);
-
-              if (activeExpenses.length === 0) {
-                return (
-                  <div className="text-center text-text-muted py-8 text-sm">
-                    나가고 있는 고정비가 없습니다
-                  </div>
-                );
-              }
-
-              return (
-                <div className="flex flex-col gap-2">
-                  {activeExpenses.map((expense) => (
-                    <div
-                      key={expense.id}
-                      className="flex items-center justify-between bg-bg-secondary rounded-[12px] p-3"
-                    >
-                      {/* min-w-0이 없으면 긴 이름의 truncate가 안 먹고 행이 카드 밖으로 밀려
-                          페이지 폭 자체가 늘어난다(모바일에서 페이지 전체가 축소돼 보임). */}
-                      <div className="flex min-w-0 items-center gap-3">
-                        <div className={`min-w-[44px] shrink-0 whitespace-nowrap text-center text-xs font-medium rounded-[8px] py-1.5 px-2 ${
-                          expense.daysLeft <= 0
-                            ? 'bg-accent-coral/15 text-accent-coral'
-                            : expense.daysLeft <= 3
-                            ? 'bg-accent-yellow/15 text-accent-yellow'
-                            : 'bg-accent-blue/15 text-accent-blue'
-                        }`}>
-                          {expense.daysLeft < 0 ? `${-expense.daysLeft}일 지남` : expense.daysLeft === 0 ? '오늘' : `${expense.daysLeft}일 후`}
-                        </div>
-                        <p className="text-sm font-medium [overflow-wrap:anywhere]">{expense.description}</p>
-                      </div>
-                      <p className="text-sm font-semibold text-accent-coral whitespace-nowrap ml-2 shrink-0 tabular-nums">
-                        ₩{formatNumber(expense.amount)}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              );
-            })()}
-          </div>
-        </div>
+        {/* 하나뿐이면 나눌 것이 없다 */}
+        {activeExpenses.length > 1 && (
+          <section className={CARD}>
+            <CardTitle className="mb-4">항목별 비중</CardTitle>
+            <ShareBar
+              items={activeExpenses.map((e, i) => ({
+                key: e.id,
+                label: e.description,
+                ratio: itemTotal > 0 ? (e.amount / itemTotal) * 100 : 0,
+                color: itemColor(i),
+                value: formatCurrency(e.amount),
+              }))}
+            />
+          </section>
         )}
       </div>
 

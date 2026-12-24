@@ -2,7 +2,7 @@
 
 import { memo } from 'react';
 import { formatNumber } from '@/utils/formatters';
-import { MdEventRepeat } from 'react-icons/md';
+import { CardTitle, MoreLink } from '@/components/common';
 import { useAuthStore } from '@/stores';
 import { useApi } from '@/lib/client/api';
 
@@ -50,20 +50,7 @@ function CommittedSpendingCard({ onManage }: CommittedSpendingCardProps) {
   if (!data || data.activeCount === 0) {
     return (
       <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2">
-            <MdEventRepeat className="text-lg sm:text-xl text-accent-coral" /> 고정비
-          </h2>
-          {onManage && (
-            <button
-              onClick={onManage}
-              aria-label="고정비 전체보기"
-              className="tap-target text-xs sm:text-sm text-text-muted hover:text-text-secondary transition-colors cursor-pointer"
-            >
-              전체보기 →
-            </button>
-          )}
-        </div>
+        <CardTitle action={onManage && <MoreLink label="고정비 전체보기" onClick={onManage} />}>고정비</CardTitle>
         <p className="text-sm text-text-muted">매달 나가는 돈을 등록하면 자동으로 기록합니다</p>
         {onManage && (
           <button
@@ -91,24 +78,10 @@ function CommittedSpendingCard({ onManage }: CommittedSpendingCardProps) {
 
   return (
     <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-[fadeIn_0.2s_ease-out] p-4">
-      {/* 헤더 */}
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2">
-          <MdEventRepeat className="text-lg sm:text-xl text-accent-coral" /> 고정비
-        </h2>
-        {onManage && (
-          <button
-            onClick={onManage}
-            aria-label="고정비 전체보기"
-            className="tap-target text-xs sm:text-sm text-text-muted hover:text-text-secondary transition-colors cursor-pointer"
-          >
-            전체보기 →
-          </button>
-        )}
-      </div>
+      <CardTitle action={onManage && <MoreLink label="고정비 전체보기" onClick={onManage} />}>고정비</CardTitle>
 
       {/* 총액 — 이 카드의 주인공 */}
-      <p className="text-2xl font-bold text-accent-coral tabular-nums leading-none">
+      <p className="text-2xl font-bold tabular-nums leading-none">
         <span className="text-lg mr-0.5">₩</span>{formatNumber(data.totalMonthly)}
         <span className="text-sm font-normal text-text-muted ml-1.5">/월</span>
       </p>
@@ -127,7 +100,7 @@ function CommittedSpendingCard({ onManage }: CommittedSpendingCardProps) {
             <span className="text-text-muted [overflow-wrap:anywhere]">다음 · {nextAlert.description}</span>
             <span className="shrink-0 tabular-nums">
               <span className="mr-px">₩</span>{formatNumber(nextAlert.amount)}
-              <span className="text-accent-coral font-medium ml-1.5">
+              <span className={`ml-1.5 font-medium ${nextAlertDays !== null && nextAlertDays <= 0 ? 'text-accent-coral' : 'text-accent-yellow'}`}>
                 {nextAlertDays !== null && nextAlertDays <= 0 ? '오늘' : `${nextAlertDays}일 후`}
               </span>
             </span>

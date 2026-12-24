@@ -1,8 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect, useMemo } from 'react';
-import { MdSearch, MdSavings, MdEventRepeat } from 'react-icons/md';
-import { FaMoneyBillWave, FaCreditCard } from 'react-icons/fa';
+import { MdExpandMore } from 'react-icons/md';
 import { getIconComponent } from '@/components/settings/constants';
 import { AMOUNT_LIMITS } from '@/lib/constants';
 import { useBodyScrollLock, useBottomSheet, useEscapeKey } from '@/hooks';
@@ -313,9 +312,7 @@ export default function FilterPanel({
         </div>
 
         {/* 데스크탑 필터 헤더 */}
-        <h2 className="hidden lg:flex text-base font-semibold items-center gap-2 mb-4">
-          <MdSearch className="text-lg" /> 필터
-        </h2>
+        <h2 className="mb-3 hidden text-lg font-semibold lg:block">필터</h2>
 
         {/* 필터 내용 */}
         <div>
@@ -341,7 +338,7 @@ export default function FilterPanel({
                 type="checkbox"
                 checked={isDateFilterEnabled}
                 onChange={(e) => handleDateFilterToggle(e.target.checked)}
-                className="w-4 h-4 rounded accent-accent-mint cursor-pointer"
+                className="w-4 h-4 rounded accent-accent-blue cursor-pointer"
               />
               <span className="text-xs text-text-secondary">기간 필터 사용</span>
             </label>
@@ -419,7 +416,7 @@ export default function FilterPanel({
                 type="checkbox"
                 checked={isAmountFilterEnabled}
                 onChange={(e) => handleAmountFilterToggle(e.target.checked)}
-                className="w-4 h-4 rounded accent-accent-mint cursor-pointer"
+                className="w-4 h-4 rounded accent-accent-blue cursor-pointer"
               />
               <span className="text-xs text-text-secondary">금액 필터 사용</span>
             </label>
@@ -490,9 +487,7 @@ export default function FilterPanel({
 
         {/* 고정비 */}
         <div className="mb-4">
-          <p id="filter-panel-group-6" className="text-sm text-text-muted mb-2 flex items-center gap-1.5">
-            <MdEventRepeat className="text-sm text-accent-coral" /> 고정비
-          </p>
+          <p id="filter-panel-group-6" className="mb-2 block text-sm text-text-muted">고정비</p>
           <div role="group" aria-labelledby="filter-panel-group-6" className="grid grid-cols-3 gap-2">
             {[
               { value: 'all' as const, label: '전체' },
@@ -543,134 +538,62 @@ export default function FilterPanel({
         {filterType !== 'SAVINGS' && (
         <div className="mb-4">
           <p id="filter-panel-group-8" className="block text-sm text-text-muted mb-2">
-            카테고리 {filterCategories.length > 0 && <span className="text-accent-mint">({filterCategories.length})</span>}
+            카테고리 {filterCategories.length > 0 && <span className="text-accent-blue">{filterCategories.length}개 선택</span>}
           </p>
-          <div role="group" aria-labelledby="filter-panel-group-8" className="flex flex-col gap-2">
-            {/* 수입 카테고리 */}
-            {(filterType === 'ALL' || filterType === 'INCOME') && (
-              <div className="bg-bg-secondary rounded-[10px] overflow-hidden">
-                <button
-                  type="button"
-                  onClick={() => setIsIncomeCategoryOpen(!isIncomeCategoryOpen)}
-                  className="w-full flex items-center justify-between text-left cursor-pointer hover:bg-bg-card-hover transition-colors py-2.5 px-3"
-                >
-                  <span className="text-sm font-medium text-accent-mint flex items-center gap-2">
-                    <FaMoneyBillWave className="text-sm" /> 수입
-                    <span className="text-text-muted font-normal">
-                      ({incomeCategories.length})
+          <div role="group" aria-labelledby="filter-panel-group-8" className="divide-y divide-[var(--border)] border-y border-[var(--border)]">
+            {[
+              { type: 'INCOME' as const, label: '수입', list: incomeCategories, isOpen: isIncomeCategoryOpen, setIsOpen: setIsIncomeCategoryOpen },
+              { type: 'EXPENSE' as const, label: '지출', list: expenseCategories, isOpen: isExpenseCategoryOpen, setIsOpen: setIsExpenseCategoryOpen },
+            ]
+              .filter((section) => filterType === 'ALL' || filterType === section.type)
+              .map((section) => (
+                <div key={section.type}>
+                  <button
+                    type="button"
+                    onClick={() => section.setIsOpen(!section.isOpen)}
+                    aria-expanded={section.isOpen}
+                    className="flex min-h-11 w-full cursor-pointer items-center justify-between text-left"
+                  >
+                    <span className="text-sm font-medium text-text-primary">
+                      {section.label} <span className="font-normal text-text-muted">{section.list.length}</span>
                     </span>
-                  </span>
-                  <span className="text-text-muted text-xs">
-                    {isIncomeCategoryOpen ? '▲' : '▼'}
-                  </span>
-                </button>
-                {isIncomeCategoryOpen && (
-                  <div className="flex flex-col gap-1 px-2 pb-2">
-                    {incomeCategories.map((cat) => {
-                      const isChecked = filterCategories.includes(cat.id);
-                      const IconComponent = getIconComponent(cat.icon);
-                      return (
-                        <label
-                          key={cat.id}
-                          className="flex items-center gap-2 bg-bg-card rounded-[6px] cursor-pointer hover:bg-bg-card-hover transition-colors min-h-11 py-1.5 px-2"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={isChecked}
-                            onChange={() => {
-                              if (isChecked) {
-                                setFilterCategories((prev: string[]) => prev.filter((id: string) => id !== cat.id));
-                              } else {
-                                setFilterCategories((prev: string[]) => [...prev, cat.id]);
+                    <MdExpandMore aria-hidden className={`text-lg text-text-muted transition-transform ${section.isOpen ? 'rotate-180' : ''}`} />
+                  </button>
+                  {section.isOpen && (
+                    <div className="pb-2">
+                      {section.list.map((cat) => {
+                        const IconComponent = getIconComponent(cat.icon);
+                        return (
+                          <label key={cat.id} className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-text-secondary transition-colors hover:text-text-primary">
+                            <input
+                              type="checkbox"
+                              checked={filterCategories.includes(cat.id)}
+                              onChange={() =>
+                                setFilterCategories((prev: string[]) =>
+                                  prev.includes(cat.id) ? prev.filter((id: string) => id !== cat.id) : [...prev, cat.id]
+                                )
                               }
-                            }}
-                            className="w-4 h-4 rounded accent-accent-mint cursor-pointer"
-                          />
-                          <span className="text-sm text-text-primary flex items-center gap-1">
-                            <IconComponent className="text-accent-mint" />
-                            {cat.name}
-                          </span>
-                        </label>
-                      );
-                    })}
-                    {incomeCategories.length === 0 && (
-                      <div className="text-xs text-text-muted text-center py-2">
-                        수입 카테고리가 없습니다
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* 지출 카테고리 */}
-            {(filterType === 'ALL' || filterType === 'EXPENSE') && (
-              <div className="bg-bg-secondary rounded-[10px] overflow-hidden">
-                <button
-                  type="button"
-                  onClick={() => setIsExpenseCategoryOpen(!isExpenseCategoryOpen)}
-                  className="w-full flex items-center justify-between text-left cursor-pointer hover:bg-bg-card-hover transition-colors py-2.5 px-3"
-                >
-                  <span className="text-sm font-medium text-accent-coral flex items-center gap-2">
-                    <FaCreditCard className="text-sm" /> 지출
-                    <span className="text-text-muted font-normal">
-                      ({expenseCategories.length})
-                    </span>
-                  </span>
-                  <span className="text-text-muted text-xs">
-                    {isExpenseCategoryOpen ? '▲' : '▼'}
-                  </span>
-                </button>
-                {isExpenseCategoryOpen && (
-                  <div className="flex flex-col gap-1 px-2 pb-2">
-                    {expenseCategories.map((cat) => {
-                      const isChecked = filterCategories.includes(cat.id);
-                      const IconComponent = getIconComponent(cat.icon);
-                      return (
-                        <label
-                          key={cat.id}
-                          className="flex items-center gap-2 bg-bg-card rounded-[6px] cursor-pointer hover:bg-bg-card-hover transition-colors min-h-11 py-1.5 px-2"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={isChecked}
-                            onChange={() => {
-                              if (isChecked) {
-                                setFilterCategories((prev: string[]) => prev.filter((id: string) => id !== cat.id));
-                              } else {
-                                setFilterCategories((prev: string[]) => [...prev, cat.id]);
-                              }
-                            }}
-                            className="w-4 h-4 rounded accent-accent-mint cursor-pointer"
-                          />
-                          <span className="text-sm text-text-primary flex items-center gap-1">
-                            <IconComponent className="text-accent-coral" />
-                            {cat.name}
-                          </span>
-                        </label>
-                      );
-                    })}
-                    {expenseCategories.length === 0 && (
-                      <div className="text-xs text-text-muted text-center py-2">
-                        지출 카테고리가 없습니다
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
+                              className="h-4 w-4 shrink-0 cursor-pointer rounded accent-accent-blue"
+                            />
+                            <IconComponent className="shrink-0 text-base text-text-muted" />
+                            <span className="min-w-0 [overflow-wrap:anywhere]">{cat.name}</span>
+                          </label>
+                        );
+                      })}
+                      {section.list.length === 0 && (
+                        <p className="py-2 text-xs text-text-muted">{section.label} 카테고리가 없습니다</p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ))}
           </div>
         </div>
         )}
 
         {/* 저축 필터 안내 */}
         {filterType === 'SAVINGS' && (
-          <div className="bg-accent-blue/10 rounded-[10px] text-center p-4 mb-4">
-            <MdSavings className="text-2xl text-accent-blue mx-auto mb-2" />
-            <p className="text-sm text-text-secondary">
-              저축 목표에 입금한 내역만 표시됩니다
-            </p>
-          </div>
+          <p className="mb-4 text-sm text-text-muted">저축 목표에 입금한 내역만 표시됩니다</p>
         )}
 
         {/* 모바일은 시트 아래에 고정 — 조건을 고르며 몇 건인지 보고 닫는다 */}

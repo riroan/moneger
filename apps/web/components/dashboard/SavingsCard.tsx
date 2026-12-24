@@ -2,7 +2,8 @@
 
 import { memo } from 'react';
 import { formatNumber } from '@/utils/formatters';
-import { FaChartLine, FaGift, FaHeartbeat } from 'react-icons/fa';
+import { CardTitle, MoreLink } from '@/components/common';
+import { FaGift, FaHeartbeat } from 'react-icons/fa';
 import { MdSavings, MdHome, MdDirectionsCar, MdSchool, MdFlight, MdDevices } from 'react-icons/md';
 
 interface PrimaryGoal {
@@ -41,41 +42,27 @@ function SavingsCard({
     <div
       className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-[fadeIn_0.2s_ease-out] p-4"
     >
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2">
-          <FaChartLine className="text-lg sm:text-xl text-accent-blue" /> 저축
-        </h2>
-        {onViewAll && (
-          <button
-            onClick={onViewAll}
-            aria-label="저축 전체보기"
-            className="tap-target text-xs sm:text-sm text-text-muted hover:text-text-secondary transition-colors cursor-pointer"
-          >
-            전체보기 →
-          </button>
-        )}
-      </div>
+      <CardTitle action={onViewAll && <MoreLink label="저축 전체보기" onClick={onViewAll} />}>저축</CardTitle>
 
       {/* 대표 저축 목표 */}
       {primaryGoal && IconComponent ? (
         <>
           {/* 현재 금액 — 이 카드의 주인공 */}
-          <p className="text-2xl font-bold text-accent-blue tabular-nums leading-none">
+          <p className="text-2xl font-bold tabular-nums leading-none">
             <span className="text-lg mr-0.5">₩</span>{formatNumber(primaryGoal.currentAmount)}
-            <span className="text-sm font-semibold text-accent-mint ml-1.5">
+            <span className="text-sm font-normal text-text-muted ml-1.5">
               {primaryGoal.progressPercent}%
             </span>
           </p>
           <p className="flex items-center gap-1.5 text-xs text-text-muted mt-1.5 min-w-0">
             <IconComponent className="shrink-0" />
             <span className="[overflow-wrap:anywhere]">{primaryGoal.name}</span>
-            <span className="text-accent-yellow font-medium shrink-0">· 대표</span>
           </p>
 
           {/* 진행률 바 — 구분선 역할을 겸한다 */}
-          <div className="w-full h-1.5 bg-bg-secondary rounded-full overflow-hidden mt-4">
+          <div className="w-full h-2 bg-bg-secondary rounded-full overflow-hidden mt-4">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-accent-mint to-accent-blue transition-all duration-300"
+              className="h-full rounded-full bg-accent-blue transition-all duration-300"
               style={{ width: `${Math.min(primaryGoal.progressPercent, 100)}%` }}
             />
           </div>

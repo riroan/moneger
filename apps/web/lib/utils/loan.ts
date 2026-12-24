@@ -21,7 +21,7 @@ export function daysUntilMaturity(maturityDate: string | Date, now = new Date())
  * 'D-9948'처럼 큰 일수는 감이 오지 않아서.
  */
 export function formatRemaining(days: number): string {
-  if (days < 100) return `D-${days}`;
+  if (days < 100) return `${days}일 남음`;
   const months = Math.floor(days / 30.4375);
   const y = Math.floor(months / 12);
   const m = months % 12;

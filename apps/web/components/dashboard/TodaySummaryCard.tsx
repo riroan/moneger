@@ -3,7 +3,6 @@
 import { memo } from 'react';
 import { formatNumber } from '@/utils/formatters';
 import { CurrencyDisplay } from '@/components/transactions/TransactionItem';
-import { MdToday } from 'react-icons/md';
 import { Skeleton } from '@/components/common';
 
 interface TodaySummary {
@@ -65,7 +64,6 @@ function TodaySummaryCard({ data, isLoading, onAdd }: TodaySummaryCardProps) {
     >
       <div className="flex min-h-11 items-center justify-between gap-2">
         <h2 className="flex flex-wrap items-center gap-x-2 text-base sm:text-lg font-semibold text-text-primary">
-          <MdToday className="text-lg sm:text-xl text-accent-yellow" aria-hidden />
           오늘 <span className="whitespace-nowrap text-sm font-normal text-text-muted">{month}월 {day}일 {DAY_NAMES[dayOfWeek]}</span>
         </h2>
         {rows.length === 0 && onAdd && (

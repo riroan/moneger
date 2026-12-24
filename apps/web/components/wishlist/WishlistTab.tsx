@@ -2,12 +2,11 @@
 
 import { useState } from 'react';
 import { lazyClient, usePreload } from '@/lib/client/lazy-client';
-import { MdOutlineShoppingBag } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { WISHLIST_LIMITS } from '@/lib/constants';
 import { daysUntilReady, findDropHint } from '@/lib/utils/wishlist';
 import type { WishlistItem } from './types';
-import { EmptyState, ListAddButton, LoadError, PageSkeleton, SummaryHero } from '@/components/common';
+import { CardTitle, EmptyState, ListAddButton, LoadError, PageSkeleton, SummaryHero } from '@/components/common';
 import { useApi } from '@/lib/client/api';
 
 const WishlistFormModal = lazyClient(() => import('./WishlistFormModal'));
@@ -64,7 +63,7 @@ export default function WishlistTab() {
       <SummaryHero
         label="구매 후 예상 잔액"
         value={baseline?.hasDailyBalance ? formatCurrency(projected) : '-'}
-        valueTone={!baseline?.hasDailyBalance ? 'text-text-muted' : projected >= 0 ? 'text-accent-mint' : 'text-accent-coral'}
+        valueTone={!baseline?.hasDailyBalance ? 'text-text-muted' : projected >= 0 ? 'text-text-primary' : 'text-accent-coral'}
         sub={
           !baseline?.hasDailyBalance
             ? '거래를 먼저 기록하면 가용액을 계산합니다'
@@ -83,31 +82,29 @@ export default function WishlistTab() {
             tone: selectedTotal > 0 ? 'text-accent-coral' : 'text-text-muted',
           },
           ...(stats && stats.buyRate !== null
-            ? [{ label: '담아뒀다 안 산 금액', value: formatCurrency(stats.skippedTotal), tone: 'text-accent-mint' }]
+            ? [{ label: '담아뒀다 안 산 금액', value: formatCurrency(stats.skippedTotal) }]
             : []),
         ]}
       />
 
-      {/* 목록 */}
-      <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2">
-            <MdOutlineShoppingBag className="text-lg sm:text-xl text-accent-purple" /> 위시리스트
-            <span className="text-xs sm:text-sm text-text-muted font-normal">
-              ({items.length}/{WISHLIST_LIMITS.MAX_COUNT})
-            </span>
-          </h2>
-          <ListAddButton
-            label="위시리스트에 담기"
-            isFull={items.length >= WISHLIST_LIMITS.MAX_COUNT}
-            onClick={() => {
-              setFormItem(null);
-              setIsFormOpen(true);
-            }}
-          >
-            담기
-          </ListAddButton>
-        </div>
+      <section className="rounded-[16px] border border-[var(--border)] bg-bg-card p-4 sm:rounded-[20px]">
+        <CardTitle
+          count={`${items.length}/${WISHLIST_LIMITS.MAX_COUNT}`}
+          action={
+            <ListAddButton
+              label="위시리스트에 담기"
+              isFull={items.length >= WISHLIST_LIMITS.MAX_COUNT}
+              onClick={() => {
+                setFormItem(null);
+                setIsFormOpen(true);
+              }}
+            >
+              담기
+            </ListAddButton>
+          }
+        >
+          담아 둔 것
+        </CardTitle>
 
         {items.length === 0 ? (
           <EmptyState
@@ -122,60 +119,41 @@ export default function WishlistTab() {
             사고 싶은 것을 담아두면 샀을 때 얼마가 남는지 미리 계산합니다
           </EmptyState>
         ) : (
-          <div className="flat-list flex flex-col gap-3">
+          <ul className="flat-list">
             {items.map((item) => {
               const isSelected = selectedIds.has(item.id);
               const remainingDays = daysUntilReady(item.readyAt);
               return (
-                <div
-                  key={item.id}
-                  className={`flat-row rounded-[14px] transition-colors p-4 ${
-                    isSelected
-                      ? 'bg-accent-blue/10'
-                      : 'bg-bg-secondary hover:bg-bg-card-hover'
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    {/* 체크박스(20px)는 label로 감싸 누르는 영역을 44px로 넓힌다 — 보이는 크기는 그대로 */}
-                    <label className="-m-3 flex shrink-0 cursor-pointer items-center justify-center p-3">
-                      <input
-                        type="checkbox"
-                        checked={isSelected}
-                        onChange={() => toggleSelected(item.id)}
-                        aria-label={`${item.name} 선택`}
-                        className="w-5 h-5 rounded accent-accent-blue cursor-pointer shrink-0"
-                      />
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => setSheetItem(item)}
-                      className="flex-1 min-w-0 min-h-11 flex items-center gap-3 text-left cursor-pointer"
-                    >
-                      <span className="flex-1 min-w-0 flex items-center gap-2 flex-wrap">
-                        <span className="text-sm sm:text-base font-medium [overflow-wrap:anywhere] min-w-0">
-                          {item.name}
-                        </span>
-                        <span
-                          className={`text-xs px-1.5 py-0.5 rounded-lg whitespace-nowrap ${
-                            remainingDays > 0
-                              ? 'bg-accent-blue/15 text-accent-blue'
-                              : 'bg-accent-mint/15 text-accent-mint'
-                          }`}
-                        >
-                          {remainingDays > 0 ? `${remainingDays}일 더 고민` : '지금 살 수 있음'}
-                        </span>
-                      </span>
-                      <span className="text-sm sm:text-base font-medium tabular-nums shrink-0">
-                        {formatCurrency(item.amount)}
-                      </span>
-                    </button>
-                  </div>
-                </div>
+                <li key={item.id} className="flat-row flex items-center gap-3">
+                  {/* 체크박스(20px)는 label로 감싸 누르는 영역을 44px로 넓힌다 — 보이는 크기는 그대로 */}
+                  <label className="-m-3 flex shrink-0 cursor-pointer items-center justify-center p-3">
+                    <input
+                      type="checkbox"
+                      checked={isSelected}
+                      onChange={() => toggleSelected(item.id)}
+                      aria-label={`${item.name} 선택`}
+                      className="h-5 w-5 shrink-0 cursor-pointer rounded accent-accent-blue"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setSheetItem(item)}
+                    className="min-h-11 min-w-0 flex-1 cursor-pointer text-left"
+                  >
+                    <span className="flex items-baseline justify-between gap-3 text-sm sm:text-base">
+                      <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{item.name}</span>
+                      <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums">{formatCurrency(item.amount)}</span>
+                    </span>
+                    <span className={`mt-0.5 block text-xs sm:text-sm ${remainingDays > 0 ? 'text-text-muted' : 'text-accent-mint'}`}>
+                      {remainingDays > 0 ? `${remainingDays}일 더 고민` : '지금 살 수 있음'}
+                    </span>
+                  </button>
+                </li>
               );
             })}
-          </div>
+          </ul>
         )}
-      </div>
+      </section>
 
       {sheetItem && (
         <WishlistItemSheet

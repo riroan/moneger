@@ -6,12 +6,11 @@ import { lazyClient, usePreload } from '@/lib/client/lazy-client';
 import { formatNumber } from '@/utils/formatters';
 import { useModalStore } from '@/stores';
 import TransactionItem from '@/components/transactions/TransactionItem';
-import { MdFolder, MdFlight, MdHome, MdCelebration, MdWork, MdSchool, MdShoppingBag, MdFavorite, MdEdit, MdDelete } from 'react-icons/md';
+import { MdFolder, MdFlight, MdHome, MdCelebration, MdWork, MdSchool, MdShoppingBag, MdFavorite } from 'react-icons/md';
 import type { TransactionWithCategory } from '@/types';
-import { EmptyState, ListAddButton, ListSkeleton, LoadError, PageSkeleton, StatRows, SummaryHero } from '@/components/common';
+import { CardTitle, DisclosureRow, EmptyState, ListAddButton, ListSkeleton, LoadError, PageSkeleton, QuietButton, StatRows, SummaryHero } from '@/components/common';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
-import { pressable } from '@/lib/utils/pressable';
 import { useApi } from '@/lib/client/api';
 import { useGroupTransactions } from '@/hooks/useGroupTransactions';
 import { useMutate } from '@/hooks/useMutate';
@@ -59,6 +58,10 @@ function DetailError({ message, onRetry }: { message: string; onRetry: () => voi
     </div>
   );
 }
+
+/** 그룹은 거의 지출뿐이라 색 없이 쓴 돈을, 번 돈이 더 많을 때만 + 초록 */
+const groupAmount = (group: GroupSummary) => (group.netAmount > 0 ? formatSignedCurrency(group.netAmount) : formatCurrency(-group.netAmount));
+const groupTone = (group: GroupSummary) => (group.netAmount > 0 ? 'text-accent-mint' : '');
 
 export default function GroupsTab({ onDataChange }: GroupsTabProps) {
   usePreload([GroupFormSheet]);
@@ -151,6 +154,18 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
     return GROUP_ICON_MAP[iconName || 'folder'] || MdFolder;
   }, []);
 
+  const groupIcon = (group: GroupSummary) => {
+    const Icon = getIconComponent(group.icon);
+    return (
+      <span
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px]"
+        style={{ backgroundColor: group.color ? `${group.color}20` : 'rgba(99, 102, 241, 0.15)' }}
+      >
+        <Icon className="text-lg" style={{ color: group.color || '#6366F1' }} />
+      </span>
+    );
+  };
+
   const selectedGroup = useMemo(() => groups.find((g) => g.id === selectedGroupId), [groups, selectedGroupId]);
 
   if (isLoading) return <PageSkeleton heroRows={0} rows={3} />;
@@ -177,60 +192,54 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[340px_1fr]">
         {/* 왼쪽: 그룹 목록 */}
         <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2">
-              <MdFolder className="text-lg sm:text-xl text-accent-purple" /> 거래 그룹
-              <span className="text-xs sm:text-sm text-text-muted font-normal">({groups.length}/{MAX_GROUPS})</span>
-            </h2>
-            <ListAddButton label="그룹 추가" isFull={!canAddGroup} onClick={() => setIsAddModalOpen(true)} />
-          </div>
+          <CardTitle
+            count={`${groups.length}/${MAX_GROUPS}`}
+            action={<ListAddButton label="그룹 추가" isFull={!canAddGroup} onClick={() => setIsAddModalOpen(true)} />}
+          >
+            그룹 목록
+          </CardTitle>
 
           {groups.length > 0 ? (
-            <div className="flat-list flex flex-col gap-2">
-              {groups.map((group) => {
-                const IconComponent = getIconComponent(group.icon);
-                const isSelected = selectedGroupId === group.id;
-                const isAccordionExpanded = !isDesktop && isSelected;
-                return (
-                  <div key={group.id} className="flat-row">
-                    <div
-                      aria-expanded={isDesktop ? undefined : isSelected}
-                      className={`rounded-[12px] cursor-pointer transition-all p-3 max-sm:border-0 max-sm:bg-transparent max-sm:px-0 max-sm:py-4 focus-visible:outline-2 focus-visible:outline-accent-blue ${
-                        isSelected
-                          ? 'bg-accent-blue/10 border border-accent-blue/30'
-                          : 'bg-bg-secondary hover:bg-bg-card-hover border border-transparent'
+            isDesktop ? (
+              <ul className="-mx-2 flex flex-col gap-1">
+                {groups.map((group) => (
+                  <li key={group.id}>
+                    <button
+                      type="button"
+                      onClick={() => handleGroupClick(group)}
+                      aria-current={selectedGroupId === group.id ? 'true' : undefined}
+                      className={`flex w-full cursor-pointer items-center gap-3 rounded-[12px] px-2 py-2.5 text-left transition-colors ${
+                        selectedGroupId === group.id ? 'bg-accent-blue/10' : 'hover:bg-bg-card-hover'
                       }`}
-                      {...pressable(() => handleGroupClick(group))}
                     >
-                      <div className="flex items-center gap-3">
-                        <div
-                          className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
-                          style={{ backgroundColor: group.color ? `${group.color}20` : 'rgba(99, 102, 241, 0.15)' }}
-                        >
-                          <IconComponent className="text-base" style={{ color: group.color || '#6366F1' }} />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-semibold text-text-primary [overflow-wrap:anywhere]">{group.name}</p>
-                          <div className="flex items-center gap-2 text-xs text-text-muted mt-0.5">
-                            <span className={group.netAmount >= 0 ? 'text-accent-mint' : 'text-accent-coral'}>{group.netAmount >= 0 ? '+' : '-'}₩{formatNumber(Math.abs(group.netAmount))}</span>
-                            <span>·</span>
-                            <span>{group.transactionCount}건</span>
-                          </div>
-                        </div>
-                        {!isDesktop && (
-                          <svg
-                            width="16" height="16" viewBox="0 0 16 16" fill="none"
-                            className={`text-text-muted transition-transform flex-shrink-0 ${isAccordionExpanded ? 'rotate-180' : ''}`}
-                          >
-                            <path d="M4 6L8 10L12 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                          </svg>
-                        )}
-                      </div>
+                      {groupIcon(group)}
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-medium text-text-primary [overflow-wrap:anywhere]">{group.name}</span>
+                        <span className="mt-0.5 flex justify-between gap-3 text-sm">
+                          <span className="text-text-muted">{group.transactionCount}건</span>
+                          <span className={`whitespace-nowrap font-semibold tabular-nums ${groupTone(group)}`}>{groupAmount(group)}</span>
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <ul className="flat-list">
+                {groups.map((group) => (
+                  <DisclosureRow
+                    key={group.id}
+                    leading={groupIcon(group)}
+                    title={group.name}
+                    value={<span className={groupTone(group)}>{groupAmount(group)}</span>}
+                    meta={`${group.transactionCount}건`}
+                    expanded={selectedGroupId === group.id}
+                    onToggle={() => handleGroupClick(group)}
+                  >
+                    <div className="mb-3 flex gap-2">
+                      <QuietButton aria-label="그룹 수정" onClick={() => setIsEditModalOpen(true)}>수정</QuietButton>
+                      <QuietButton danger className="ml-auto" aria-label="그룹 삭제" onClick={() => setShowDeleteConfirm(true)}>삭제</QuietButton>
                     </div>
-
-                    {/* 모바일 아코디언 상세 */}
-                    {isAccordionExpanded && (
-                      <div className="mt-2 animate-[fadeIn_0.2s_ease-out]">
                         {/* 요약: 지출뿐이면 바로 위 줄과 같은 말이라 생략 */}
                         {group.totalIncome > 0 && (
                           <StatRows
@@ -244,30 +253,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
                         )}
 
                         {/* 거래 내역 */}
-                        <div className="pb-2">
-                          <div className="flex items-center justify-between">
-                            <p className="text-xs font-semibold text-text-secondary">거래 내역 ({group.transactionCount}건)</p>
-                            <div className="-mr-2 flex">
-                              <button aria-label="그룹 수정"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setIsEditModalOpen(true);
-                                }}
-                                className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] text-text-muted hover:text-text-secondary cursor-pointer"
-                              >
-                                <MdEdit className="text-lg" />
-                              </button>
-                              <button aria-label="그룹 삭제"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setShowDeleteConfirm(true);
-                                }}
-                                className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] text-text-muted hover:text-accent-coral cursor-pointer"
-                              >
-                                <MdDelete className="text-lg" />
-                              </button>
-                            </div>
-                          </div>
+                        <div>
                           {isDetailLoading ? (
                             <ListSkeleton rows={2} />
                           ) : detailError && detailTransactions.length === 0 ? (
@@ -299,12 +285,10 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
                             </div>
                           )}
                         </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+                  </DisclosureRow>
+                ))}
+              </ul>
+            )
           ) : (
             <EmptyState action={{ label: '그룹 만들기', onClick: () => setIsAddModalOpen(true) }}>
               여행·이사처럼 한데 묶어 볼 지출을 그룹으로 모으면 모두 얼마를 썼는지 보여줍니다
@@ -319,37 +303,17 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
               <div className="flex flex-col gap-4">
                 {/* 그룹 헤더 */}
                 <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
-                  <div className="flex items-center gap-3 mb-4">
-                    {(() => {
-                      const IconComponent = getIconComponent(selectedGroup.icon);
-                      return (
-                        <div
-                          className="w-10 h-10 rounded-xl flex items-center justify-center"
-                          style={{ backgroundColor: selectedGroup.color ? `${selectedGroup.color}20` : 'rgba(99, 102, 241, 0.15)' }}
-                        >
-                          <IconComponent className="text-xl" style={{ color: selectedGroup.color || '#6366F1' }} />
-                        </div>
-                      );
-                    })()}
-                    <div className="flex-1 min-w-0">
-                      <h2 className="text-lg font-bold text-text-primary [overflow-wrap:anywhere]">{selectedGroup.name}</h2>
+                  <div className="mb-4 flex items-center gap-3">
+                    {groupIcon(selectedGroup)}
+                    <div className="min-w-0 flex-1">
+                      <h2 className="text-lg font-semibold text-text-primary [overflow-wrap:anywhere]">{selectedGroup.name}</h2>
                       {selectedGroup.description && (
-                        <p className="text-xs text-text-muted [overflow-wrap:anywhere]">{selectedGroup.description}</p>
+                        <p className="text-sm text-text-muted [overflow-wrap:anywhere]">{selectedGroup.description}</p>
                       )}
                     </div>
                     <div className="flex gap-2">
-                      <button aria-label="그룹 수정"
-                        onClick={() => setIsEditModalOpen(true)}
-                        className="w-9 h-9 rounded-xl bg-bg-secondary flex items-center justify-center cursor-pointer hover:bg-bg-card-hover transition-colors"
-                      >
-                        <MdEdit className="text-lg text-text-secondary" />
-                      </button>
-                      <button aria-label="그룹 삭제"
-                        onClick={() => setShowDeleteConfirm(true)}
-                        className="w-9 h-9 rounded-xl bg-bg-secondary flex items-center justify-center cursor-pointer hover:bg-accent-coral/20 transition-colors"
-                      >
-                        <MdDelete className="text-lg text-text-secondary" />
-                      </button>
+                      <QuietButton aria-label="그룹 수정" onClick={() => setIsEditModalOpen(true)}>수정</QuietButton>
+                      <QuietButton danger aria-label="그룹 삭제" onClick={() => setShowDeleteConfirm(true)}>삭제</QuietButton>
                     </div>
                   </div>
 
@@ -359,7 +323,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
                       ...(selectedGroup.totalIncome > 0
                         ? [{ label: '수입', value: `₩${formatNumber(selectedGroup.totalIncome)}`, tone: 'text-accent-mint' }]
                         : []),
-                      { label: '지출', value: `₩${formatNumber(selectedGroup.totalExpense)}`, tone: 'text-accent-coral' },
+                      { label: '지출', value: `₩${formatNumber(selectedGroup.totalExpense)}` },
                       ...(selectedGroup.totalIncome > 0
                         ? [{ label: '합계', value: formatSignedCurrency(selectedGroup.netAmount) }]
                         : []),
@@ -369,9 +333,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
 
                 {/* 거래 내역 */}
                 <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
-                  <h3 className="text-base font-semibold mb-4">
-                    거래 내역 <span className="text-text-muted font-normal text-sm">({selectedGroup.transactionCount}건)</span>
-                  </h3>
+                  <CardTitle count={`${selectedGroup.transactionCount}건`}>거래 내역</CardTitle>
 
                   {isDetailLoading ? (
                     <ListSkeleton rows={5} />

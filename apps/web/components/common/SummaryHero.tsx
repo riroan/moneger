@@ -37,7 +37,7 @@ export default function SummaryHero({ label, value, valueTone = 'text-text-prima
         {progress !== undefined && (
           <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-bg-secondary" role="presentation">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-accent-mint to-accent-blue transition-all duration-300"
+              className="h-full rounded-full bg-accent-blue transition-all duration-300"
               style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
             />
           </div>

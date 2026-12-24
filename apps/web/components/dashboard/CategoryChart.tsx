@@ -4,7 +4,6 @@ import { useState, memo, useMemo } from 'react';
 import { formatNumber } from '@/utils/formatters';
 import { CurrencyDisplay } from '@/components/transactions/TransactionItem';
 import { getIconComponent } from '@/components/settings/constants';
-import { pressable } from '@/lib/utils/pressable';
 import { Donut, ListSkeleton, Skeleton } from '@/components/common';
 
 interface CategoryData {
@@ -59,7 +58,7 @@ function CategoryChart({
   if (isLoading) {
     return (
       <>
-        <div className="mb-6 flex h-[200px] items-center justify-center">
+        <div className="mb-4 flex h-[184px] items-center justify-center">
           <Skeleton className="h-40 w-40 rounded-full" />
         </div>
         <ListSkeleton rows={5} />
@@ -79,7 +78,7 @@ function CategoryChart({
     <>
       {/* Donut Chart */}
       <div
-        className="flex justify-center items-center relative mb-6 h-[200px]"
+        className="relative mb-4 flex h-[184px] items-center justify-center"
       >
         <Donut slices={slices} size={176} activeIndex={hoveredIndex} onActiveChange={setHoveredIndex} />
         <div className="absolute inset-0 flex items-center justify-center flex-col pointer-events-none">
@@ -106,99 +105,83 @@ function CategoryChart({
       </div>
 
       {/* Category List */}
-      <div className="flat-list flex flex-col gap-2">
+      <ul className="flat-list">
         {categories.map((category, index) => {
           const usagePercent = category.budgetUsagePercent ?? 0;
           const isHovered = hoveredIndex === index;
           const IconComponent = iconMap.get(category.id) || getIconComponent(null);
           const categoryColor = category.color || DEFAULT_COLOR;
+          const hasBudget = category.budget !== undefined && category.budget > 0;
 
           return (
-            <div
-              key={category.id}
-              className={`flat-row bg-bg-secondary rounded-[12px] sm:rounded-[14px] cursor-pointer transition-all p-3 focus-visible:outline-2 focus-visible:outline-accent-blue ${
-                // 모바일은 큰 순서로 다섯 개까지, 나머지는 '더 보기' — 열 개를 다 펼치면 이 카드만 화면 세 개 분량이었다
-                index >= MOBILE_LIMIT && !showAll ? 'max-sm:hidden' : ''
-              } ${isHovered ? 'sm:bg-bg-card-hover sm:translate-x-1' : 'hover:bg-bg-card-hover'}`}
-              {...pressable(() => onCategoryClick(category.id))}
-              onMouseEnter={() => setHoveredIndex(index)}
-              onMouseLeave={() => setHoveredIndex(null)}
-            >
-              <div className="flex items-center">
-                <div
-                  className={`w-9 h-9 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl flex items-center justify-center text-base sm:text-xl transition-transform mr-3 ${isHovered ? 'scale-110' : ''}`}
+            // 모바일은 큰 순서로 다섯 개까지, 나머지는 '더 보기' — 열 개를 다 펼치면 이 카드만 화면 세 개 분량이었다
+            <li key={category.id} className={`flat-row ${index >= MOBILE_LIMIT && !showAll ? 'max-sm:hidden' : ''}`}>
+              <button
+                type="button"
+                onClick={() => onCategoryClick(category.id)}
+                onMouseEnter={() => setHoveredIndex(index)}
+                onMouseLeave={() => setHoveredIndex(null)}
+                className="flex w-full cursor-pointer items-center gap-3 text-left"
+              >
+                <span
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] text-lg transition-transform ${isHovered ? 'scale-110' : ''}`}
                   style={{ backgroundColor: `${categoryColor}20`, color: categoryColor }}
                 >
                   <IconComponent />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm sm:text-base font-medium [overflow-wrap:anywhere] mb-0.5">
-                    {category.name}
-                  </div>
-                  <div className="text-xs sm:text-sm text-text-muted">{category.count}건</div>
-                </div>
-                <div className="text-right">
-                  <div className="text-sm sm:text-base font-semibold mb-1">
-                    <CurrencyDisplay amount={`₩${formatNumber(category.amount)}`} />
-                  </div>
-                  {/* 지난달과 견준 값은 금액 아래 — 옆에 두면 큰 글씨에서 '문화생/활'처럼 이름이 꺾인다 */}
-                  <div className="text-xs font-medium">
-                    {category.prevTotal === undefined ? (
-                      <span className="px-1 py-0.5 rounded bg-accent-blue/15 text-accent-blue">신규</span>
-                    ) : category.changePercent !== undefined && category.changePercent >= 3 ? (
-                      <span className="px-1 py-0.5 rounded bg-accent-coral/15 text-accent-coral">{category.changePercent}% ↗</span>
-                    ) : category.changePercent !== undefined && category.changePercent <= -3 ? (
-                      <span className="px-1 py-0.5 rounded bg-accent-mint/15 text-accent-mint">{Math.abs(category.changePercent)}% ↘</span>
-                    ) : (
-                      <span className="font-normal text-text-muted">→</span>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Budget Progress Bar */}
-              {category.budget !== undefined && category.budget > 0 && (
-                <div className="mt-2.5">
-                  <div
-                    className="w-full h-2 bg-bg-card rounded-full overflow-hidden"
-                  >
-                    <div
-                      className={`h-full rounded-full transition-all duration-300 ${
-                        usagePercent >= 90
-                          ? 'bg-accent-coral'
-                          : usagePercent >= 66
-                          ? 'bg-accent-yellow'
-                          : 'bg-accent-mint'
-                      }`}
-                      style={{ width: `${Math.max(Math.min(usagePercent, 100), category.amount > 0 ? 1 : 0)}%` }}
-                    />
-                  </div>
-                  <div className="mt-1 flex justify-between gap-2 text-xs text-text-muted">
-                    <span className="whitespace-nowrap">예산 ₩{formatNumber(category.budget)}</span>
-                    <span
-                      className={`font-medium ${
-                        usagePercent >= 90
-                          ? 'text-accent-coral'
-                          : usagePercent >= 66
-                          ? 'text-accent-yellow'
-                          : 'text-accent-mint'
-                      }`}
-                    >
-                      {usagePercent}%
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-baseline justify-between gap-3 text-sm sm:text-base">
+                    <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{category.name}</span>
+                    <span className="shrink-0 font-semibold">
+                      <CurrencyDisplay amount={`₩${formatNumber(category.amount)}`} />
                     </span>
-                  </div>
-                </div>
-              )}
-            </div>
+                  </span>
+                  <span className="mt-0.5 flex items-baseline justify-between gap-3 text-xs text-text-muted sm:text-sm">
+                    <span>{category.count}건</span>
+                    {/* 지난달과 견준 값. 비슷하면(3% 미만) 말하지 않는다 */}
+                    {category.prevTotal === undefined ? (
+                      <span className="whitespace-nowrap">지난달엔 없음</span>
+                    ) : category.changePercent !== undefined && Math.abs(category.changePercent) >= 3 ? (
+                      <span className="whitespace-nowrap tabular-nums">
+                        지난달보다{' '}
+                        <span className={`font-medium ${category.changePercent > 0 ? 'text-accent-coral' : 'text-accent-mint'}`}>
+                          {Math.abs(category.changePercent)}% {category.changePercent > 0 ? '늘음' : '줄음'}
+                        </span>
+                      </span>
+                    ) : null}
+                  </span>
+
+                  {hasBudget && (
+                    <>
+                      <span className="mt-2 block h-1.5 w-full overflow-hidden rounded-full bg-bg-secondary">
+                        <span
+                          className={`block h-full rounded-full transition-all duration-300 ${
+                            usagePercent >= 90 ? 'bg-accent-coral' : usagePercent >= 66 ? 'bg-accent-yellow' : 'bg-accent-mint'
+                          }`}
+                          style={{ width: `${Math.max(Math.min(usagePercent, 100), category.amount > 0 ? 1 : 0)}%` }}
+                        />
+                      </span>
+                      <span className="mt-1 flex justify-between gap-2 text-xs text-text-muted tabular-nums">
+                        <span className="whitespace-nowrap">예산 ₩{formatNumber(category.budget!)}</span>
+                        {/* 여유 있을 땐 막대로 충분하다. 색 글자는 넘길 것 같을 때만 */}
+                        <span className={usagePercent >= 90 ? 'font-medium text-accent-coral' : usagePercent >= 66 ? 'font-medium text-accent-yellow' : ''}>
+                          {usagePercent}%
+                        </span>
+                      </span>
+                    </>
+                  )}
+                </span>
+              </button>
+            </li>
           );
         })}
-      </div>
+      </ul>
       {categories.length > MOBILE_LIMIT && (
         <button
           type="button"
           onClick={() => setShowAll(!showAll)}
           aria-expanded={showAll}
-          className="mt-2 min-h-11 w-full rounded-[10px] bg-bg-secondary text-sm font-medium text-text-secondary cursor-pointer sm:hidden"
+          className="mt-3 min-h-11 w-full rounded-[10px] bg-bg-secondary text-sm font-medium text-text-secondary cursor-pointer sm:hidden"
         >
           {showAll ? '접기' : `${categories.length - MOBILE_LIMIT}개 더 보기`}
         </button>

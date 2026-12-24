@@ -18,8 +18,8 @@ describe('daysUntilMaturity', () => {
 
 describe('formatRemaining', () => {
   it('100일 미만은 D-n', () => {
-    expect(formatRemaining(1)).toBe('D-1');
-    expect(formatRemaining(99)).toBe('D-99');
+    expect(formatRemaining(1)).toBe('1일 남음');
+    expect(formatRemaining(99)).toBe('99일 남음');
   });
   it('1년 미만은 개월', () => {
     expect(formatRemaining(200)).toBe('6개월 남음');

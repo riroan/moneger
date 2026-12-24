@@ -2,16 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { lazyClient, usePreload } from '@/lib/client/lazy-client';
-import { formatNumber, formatDateOnly } from '@/utils/formatters';
+import { formatDateOnly } from '@/utils/formatters';
 import { formatCurrency } from '@moneger/shared';
 import { pnlClass, pnlMark, signedCurrency, signedPercent } from '@/lib/utils/pnl';
 import { useModalStore } from '@/stores';
 import type { TransactionWithCategory } from '@/types';
-import { MdExpandMore } from 'react-icons/md';
-import { FaPlus, FaGift, FaHeartbeat, FaStar, FaRegStar } from 'react-icons/fa';
-import { MdSavings, MdTrendingUp, MdHome, MdDirectionsCar, MdSchool, MdFlight, MdDevices, MdEdit, MdDelete, MdCalendarToday, MdCheckCircle } from 'react-icons/md';
+import { FaGift, FaHeartbeat } from 'react-icons/fa';
+import { MdSavings, MdHome, MdDirectionsCar, MdSchool, MdFlight, MdDevices } from 'react-icons/md';
 import ConfirmModal from '@/components/settings/ConfirmModal';
-import { EmptyState, ListAddButton, LoadError, PageSkeleton, SummaryHero } from '@/components/common';
+import { CardTitle, DisclosureRow, EmptyState, ListAddButton, LoadError, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
 import { refreshCachedApi, useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
 
@@ -49,6 +48,8 @@ interface DepositPage {
   hasMore: boolean;
   loading: boolean;
 }
+
+const CARD = 'rounded-[16px] border border-[var(--border)] bg-bg-card p-4 sm:rounded-[20px]';
 
 interface SavingsTabProps {
   userId: string;
@@ -268,6 +269,114 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
     return GOAL_ICON_MAP[iconName] || MdSavings;
   };
 
+  /** 이름 줄 아래에 늘 보이는 것: 모은 돈, 막대, 이번 달 할 일과 저축하기 */
+  const renderProgress = (goal: SavingsGoal) => (
+    <div className="mt-3">
+      <div className="flex flex-wrap items-baseline gap-x-1.5 tabular-nums">
+        <span className="whitespace-nowrap text-lg font-bold leading-tight text-text-primary sm:text-xl">{formatCurrency(goal.currentAmount)}</span>
+        <span className="whitespace-nowrap text-xs text-text-muted sm:text-sm">/ {formatCurrency(goal.targetAmount)}</span>
+      </div>
+      <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-bg-secondary">
+        <div
+          className="h-full rounded-full bg-accent-blue transition-all duration-300"
+          style={{ width: `${Math.min(goal.progressPercent, 100)}%` }}
+        />
+      </div>
+      <div className="mt-2 flex items-center justify-between gap-3">
+        <p className="min-w-0 text-xs tabular-nums sm:text-sm">
+          {goal.isExpired ? (
+            <span className="text-text-muted">{goal.progressPercent >= 100 ? '목표를 채웠습니다' : '수정에서 목표일을 늘릴 수 있습니다'}</span>
+          ) : goal.thisMonthSavings >= goal.monthlyTarget ? (
+            <span className="font-medium text-accent-mint">이번 달 목표 달성</span>
+          ) : (
+            <span className="text-text-secondary">
+              이번 달 <span className="whitespace-nowrap">{formatCurrency(goal.monthlyTarget - goal.thisMonthSavings)}</span> 더 필요
+            </span>
+          )}
+        </p>
+        <button
+          type="button"
+          onClick={(e) => handleDepositClick(e, goal)}
+          aria-label={`${goal.name} 저축하기`}
+          className="min-h-11 shrink-0 cursor-pointer whitespace-nowrap rounded-lg bg-accent-blue/15 px-3.5 text-sm font-medium text-accent-blue transition-opacity hover:opacity-80"
+        >
+          저축하기
+        </button>
+      </div>
+    </div>
+  );
+
+  const renderDetail = (goal: SavingsGoal) => {
+    const valuation = goalValuations[goal.id];
+    const pnl = (valuation?.marketValueKrw ?? 0) - goal.currentAmount;
+    const more = moreByGoal[goal.id];
+    const deposits = more?.items ?? goal.recentDeposits;
+    const showLoadMore = more ? more.hasMore : goal.recentDeposits.length >= 5;
+    return (
+      <>
+        <div className="flex flex-wrap gap-2">
+          <QuietButton aria-label={`${goal.name} 수정`} onClick={() => handleGoalClick(goal)}>수정</QuietButton>
+          <QuietButton
+            aria-label={`${goal.name} — ${goal.isPrimary ? '대표 목표 해제' : '대표 목표로 설정'}`}
+            onClick={(e) => handleTogglePrimary(e, goal.id, goal.isPrimary)}
+          >
+            {goal.isPrimary ? '대표 해제' : '대표로 설정'}
+          </QuietButton>
+          <QuietButton danger className="ml-auto" aria-label={`${goal.name} 삭제`} onClick={() => setDeleteTargetGoal(goal)}>
+            삭제
+          </QuietButton>
+        </div>
+
+        {/* 증권 계좌를 연결한 목표: 넣은 돈 대비 평가액. 손익 색은 증권 화면과 같다 */}
+        {valuation && (
+          <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-xs tabular-nums sm:text-sm">
+            {valuation.hasValue ? (
+              <>
+                <span className="whitespace-nowrap text-text-secondary">증권 평가액 {formatCurrency(valuation.marketValueKrw)}</span>
+                <span className={`whitespace-nowrap font-medium ${pnlClass(pnl)}`}>
+                  {pnlMark(pnl)} {signedCurrency(pnl)}
+                  {goal.currentAmount > 0 && <span className="ml-1">{signedPercent(pnl / goal.currentAmount)}</span>}
+                </span>
+              </>
+            ) : (
+              <span className="text-text-muted">증권 평가액 동기화 중…</span>
+            )}
+          </div>
+        )}
+
+        <div className="mt-4">
+          <p className="mb-1 text-xs font-medium text-text-secondary">입금 내역{goal.depositCount > 0 && ` ${goal.depositCount}건`}</p>
+          {deposits.length === 0 ? (
+            <p className="text-xs text-text-muted">아직 입금 내역이 없습니다</p>
+          ) : (
+            deposits.map((deposit, index) => (
+              <button
+                key={deposit.id}
+                type="button"
+                onClick={() => openSavingsTransactionModal(deposit)}
+                className="flex min-h-11 w-full cursor-pointer items-center gap-2 text-left text-sm tabular-nums"
+              >
+                <span className="shrink-0 text-xs text-text-muted">{formatDateOnly(deposit.date)}</span>
+                <span className="flex-1 text-text-muted">{goal.depositCount - index}회차</span>
+                <span className="shrink-0 whitespace-nowrap text-text-secondary">{formatCurrency(deposit.amount)}</span>
+              </button>
+            ))
+          )}
+          {deposits.length > 0 && showLoadMore && (
+            <button
+              type="button"
+              onClick={() => loadMore(goal.id)}
+              disabled={more?.loading}
+              className="min-h-11 w-full cursor-pointer text-sm text-text-muted transition-colors hover:text-text-secondary disabled:opacity-50"
+            >
+              {more?.loading ? '불러오는 중…' : '더보기'}
+            </button>
+          )}
+        </div>
+      </>
+    );
+  };
+
   if (isLoading) return <PageSkeleton heroRows={1} rows={3} />;
   if (!data) return <LoadError message={error ?? ''} onRetry={fetchSavingsGoals} />;
 
@@ -293,299 +402,58 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
         }
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* 저축 목표 카드 */}
-        <div
-          className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4"
-        >
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2">
-              <MdSavings className="text-lg sm:text-xl text-accent-yellow" /> 저축 목표
-              <span className="text-xs sm:text-sm text-text-muted font-normal">({savingsGoals.length}/{MAX_GOALS})</span>
-            </h2>
-            <ListAddButton label="저축 목표 추가" isFull={!canAddGoal} onClick={() => setIsAddModalOpen(true)}>
-              목표 추가
-            </ListAddButton>
-          </div>
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[3fr_2fr]">
+        <section className={CARD}>
+          <CardTitle
+            count={`${savingsGoals.length}/${MAX_GOALS}`}
+            action={<ListAddButton label="저축 목표 추가" isFull={!canAddGoal} onClick={() => setIsAddModalOpen(true)} />}
+          >
+            저축 목표
+          </CardTitle>
 
           {savingsGoals.length > 0 ? (
-            <div className="flat-list flex flex-col gap-3">
+            <ul className="flat-list">
               {savingsGoals.map((goal) => {
-                const IconComponent = getIconComponent(goal.icon);
-                const valuation = goalValuations[goal.id];
-                const isLinked = valuation != null;
-                const hasValue = valuation?.hasValue ?? false;
-                const marketValue = valuation?.marketValueKrw ?? 0;
-                const pnl = marketValue - goal.currentAmount;
-                const expanded = expandedGoals.has(goal.id);
-                const more = moreByGoal[goal.id];
-                const deposits = more?.items ?? goal.recentDeposits;
-                const showLoadMore = more ? more.hasMore : goal.recentDeposits.length >= 5;
+                const Icon = getIconComponent(goal.icon);
                 return (
-                  <div
+                  <DisclosureRow
                     key={goal.id}
-                    className="flat-row bg-bg-secondary hover:bg-bg-card-hover rounded-[14px] transition-colors p-4"
+                    leading={
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-bg-secondary text-lg text-accent-blue">
+                        <Icon />
+                      </span>
+                    }
+                    title={goal.name}
+                    value={`${goal.progressPercent}%`}
+                    meta={
+                      <>
+                        {goal.isPrimary && <span className="whitespace-nowrap font-medium text-accent-yellow">대표 · </span>}
+                        {goal.isExpired && <span className="whitespace-nowrap font-medium text-accent-yellow">목표일 지남 · </span>}
+                        <span className="whitespace-nowrap">{goal.targetDate}</span>
+                      </>
+                    }
+                    expanded={expandedGoals.has(goal.id)}
+                    onToggle={() => toggleExpand(goal.id)}
+                    always={renderProgress(goal)}
                   >
-                    {/* 상단: 아이콘 + 이름/배지/날짜 (이름은 길면 줄임, 배지는 항상 보임) */}
-                    <div className="flex items-start gap-3 mb-2">
-                      <button
-                        onClick={(e) => handleTogglePrimary(e, goal.id, goal.isPrimary)}
-                        className="w-11 h-11 rounded-[10px] flex items-center justify-center text-lg relative cursor-pointer transition-all hover:scale-105 bg-accent-yellow/15 text-accent-yellow shrink-0"
-                        title={goal.isPrimary ? '대표 목표 해제' : '대표 목표로 설정'}
-                        aria-label={`${goal.name} — ${goal.isPrimary ? '대표 목표 해제' : '대표 목표로 설정'}`}
-                      >
-                        <IconComponent />
-                        <div className={`absolute -top-1 -right-1 w-4 h-4 rounded-full flex items-center justify-center transition-all ${
-                          goal.isPrimary ? 'bg-accent-yellow' : 'bg-text-muted/50'
-                        }`}>
-                          {goal.isPrimary ? (
-                            <FaStar className="text-[8px] text-bg-card" />
-                          ) : (
-                            <FaRegStar className="text-[8px] text-white/70" />
-                          )}
-                        </div>
-                      </button>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <p className="text-sm sm:text-base font-medium [overflow-wrap:anywhere] max-w-full">{goal.name}</p>
-                          {goal.isPrimary && (
-                            <span className="text-xs text-accent-yellow font-medium shrink-0">대표</span>
-                          )}
-                          {goal.isExpired && (
-                            <span className="text-xs font-medium rounded-lg px-2 py-0.5 bg-accent-yellow/20 text-accent-yellow shrink-0">
-                              목표일 지남
-                            </span>
-                          )}
-                          {isLinked && (
-                            <span className="text-xs font-medium rounded-lg px-2 py-0.5 bg-accent-blue/20 text-accent-blue shrink-0">
-                              연동
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-xs text-text-muted mt-0.5">{goal.targetDate}</p>
-                        {/* 이번 달 할 일은 이름 바로 아래에 — 버튼 줄 밑 오른쪽 끝에 있어 눈에 안 띄었다 */}
-                        <p className="text-xs sm:text-sm mt-0.5 tabular-nums">
-                          {goal.isExpired ? (
-                            <span className="text-text-muted">
-                              {goal.progressPercent >= 100 ? '목표를 채웠습니다' : '수정에서 목표일을 늘릴 수 있습니다'}
-                            </span>
-                          ) : goal.thisMonthSavings >= goal.monthlyTarget ? (
-                            <span className="font-medium text-accent-mint">이번 달 목표 달성</span>
-                          ) : (
-                            <span className="text-text-secondary">이번 달 ₩{formatNumber(goal.monthlyTarget - goal.thisMonthSavings)} 더 필요</span>
-                          )}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* 모은 돈은 왼쪽, 진척은 오른쪽 — 막대의 시작과 끝에 맞춘다 */}
-                    <div className="mb-2 mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 tabular-nums">
-                      <span className="text-xl font-bold leading-tight text-text-primary whitespace-nowrap sm:text-2xl">
-                        {formatCurrency(goal.currentAmount)}
-                      </span>
-                      <span className="text-xs text-text-muted whitespace-nowrap">
-                        / {formatCurrency(goal.targetAmount)}
-                        <span className="ml-1.5 text-sm font-semibold text-accent-mint">{goal.progressPercent}%</span>
-                      </span>
-                    </div>
-
-                    {/* 진행률 바 (원금/목표 기준 — 비연결 목표와 의미 동일) */}
-                    <div className="w-full h-2 bg-bg-card rounded-full overflow-hidden mb-3">
-                      <div
-                        className="h-full rounded-full bg-gradient-to-r from-accent-mint to-accent-blue transition-all duration-300"
-                        style={{ width: `${Math.min(goal.progressPercent, 100)}%` }}
-                      />
-                    </div>
-
-                    {/* 연동 목표: 원금(위 currentAmount) 대비 평가액·손익 보조줄.
-                        손익 색/마크는 InvestmentsTab과 동일 컨벤션(pnl 유틸 재사용). */}
-                    {isLinked && (
-                      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 mb-3 text-xs sm:text-sm tabular-nums">
-                        {hasValue ? (
-                          <>
-                            <span className="text-text-secondary whitespace-nowrap">
-                              평가액 {formatCurrency(marketValue)}
-                            </span>
-                            <span className={`font-medium whitespace-nowrap ${pnlClass(pnl)}`}>
-                              {pnlMark(pnl)} {signedCurrency(pnl)}
-                              {goal.currentAmount > 0 && (
-                                <span className="ml-1 opacity-70">{signedPercent(pnl / goal.currentAmount)}</span>
-                              )}
-                            </span>
-                          </>
-                        ) : (
-                          <span className="text-text-muted">평가액 동기화 중…</span>
-                        )}
-                      </div>
-                    )}
-
-                    {/* 하단: 저축하기 + 편집/삭제 버튼 (한 줄) */}
-                    <div>
-                      <div className="flex items-center gap-1">
-                        <button
-                          onClick={(e) => handleDepositClick(e, goal)}
-                          className="min-h-11 text-sm text-accent-mint rounded-[10px] hover:opacity-80 transition-colors cursor-pointer flex flex-1 items-center justify-center gap-1.5 px-3.5 font-medium bg-accent-mint/15 whitespace-nowrap"
-                        >
-                          <FaPlus className="text-xs" /> 저축하기
-                        </button>
-                        <button
-                          onClick={() => handleGoalClick(goal)}
-                          className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] text-text-muted hover:bg-bg-card hover:text-text-secondary transition-colors cursor-pointer"
-                          title="수정"
-                          aria-label={`${goal.name} 수정`}
-                        >
-                          <MdEdit className="text-base" />
-                        </button>
-                        <button
-                          onClick={() => setDeleteTargetGoal(goal)}
-                          className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] text-text-muted hover:bg-bg-card hover:text-accent-coral transition-colors cursor-pointer"
-                          title="삭제"
-                          aria-label={`${goal.name} 삭제`}
-                        >
-                          <MdDelete className="text-base" />
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* 입금 내역 아코디언 (조회 + 탭하면 조회/삭제 모달). 기본 접힘.
-                        상단 구분선으로 액션 영역과 분리. */}
-                    <button
-                      onClick={() => toggleExpand(goal.id)}
-                      className="mt-1 w-full min-h-11 flex items-center justify-center gap-1 text-sm text-text-muted hover:text-text-secondary transition-colors cursor-pointer"
-                      aria-expanded={expanded}
-                    >
-                      입금 내역
-                      <MdExpandMore className={`text-sm transition-transform ${expanded ? 'rotate-180' : ''}`} />
-                    </button>
-                    {expanded && (
-                      <div className="mt-1 flex flex-col gap-0.5">
-                        {deposits.length === 0 ? (
-                          <p className="text-xs text-text-muted text-center py-3">아직 입금 내역이 없습니다</p>
-                        ) : (
-                          <>
-                            {deposits.map((deposit, index) => (
-                              <button
-                                key={deposit.id}
-                                onClick={() => openSavingsTransactionModal(deposit)}
-                                className="flex min-h-11 items-center gap-2 py-1.5 px-2 rounded-[8px] hover:bg-bg-card transition-colors cursor-pointer text-left"
-                              >
-                                <span className="text-xs text-text-muted tabular-nums shrink-0 w-[64px]">
-                                  {formatDateOnly(deposit.date)}
-                                </span>
-                                <span className="text-sm text-text-secondary tabular-nums flex-1">
-                                  {goal.depositCount - index}회차
-                                </span>
-                                <span className="text-sm text-accent-mint tabular-nums whitespace-nowrap shrink-0">
-                                  {signedCurrency(deposit.amount)}
-                                </span>
-                              </button>
-                            ))}
-                            {showLoadMore && (
-                              <button
-                                onClick={() => loadMore(goal.id)}
-                                disabled={more?.loading}
-                                className="text-xs text-text-muted hover:text-text-secondary transition-colors cursor-pointer min-h-11 disabled:opacity-50"
-                              >
-                                {more?.loading ? '불러오는 중…' : '더보기'}
-                              </button>
-                            )}
-                          </>
-                        )}
-                      </div>
-                    )}
-                  </div>
+                    {renderDetail(goal)}
+                  </DisclosureRow>
                 );
               })}
-            </div>
+            </ul>
           ) : (
             <EmptyState action={{ label: '목표 만들기', onClick: () => setIsAddModalOpen(true) }}>
               모을 금액과 날짜를 정하면 매달 얼마를 모아야 하는지 계산합니다
             </EmptyState>
           )}
-        </div>
+        </section>
 
-        {/* 오른쪽 컬럼: 추세 + 이번 달 진행. 목표가 없으면 빈 카드를 늘어놓지 않는다 */}
+        {/* 목표가 없으면 빈 카드를 늘어놓지 않는다 */}
         {savingsGoals.length > 0 && (
-        <div className="flex flex-col gap-4">
-          {/* 저축 추세 차트 */}
-          <div
-            className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4"
-          >
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2">
-                <MdTrendingUp className="text-lg sm:text-xl text-accent-mint" /> 저축 추세
-              </h2>
-            </div>
-
+          <section className={CARD}>
+            <CardTitle className="mb-4">저축 추세</CardTitle>
             <SavingsTrendChart userId={userId} />
-          </div>
-
-          {/* 이번 달 진행 — 모바일은 위 목표마다 '이번 달 … 더 필요'가 있어 같은 말이 된다 */}
-          <div
-            className="hidden sm:block bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4"
-          >
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2">
-                <MdCalendarToday className="text-lg sm:text-xl text-accent-blue" /> 이번 달 진행
-              </h2>
-            </div>
-
-            {savingsGoals.some((goal) => !goal.isExpired) ? (
-              <div className="flex flex-col gap-2">
-                {savingsGoals.filter((goal) => !goal.isExpired).map((goal) => {
-                  const IconComponent = getIconComponent(goal.icon);
-                  const progress = goal.monthlyTarget > 0
-                    ? Math.min(Math.round((goal.thisMonthSavings / goal.monthlyTarget) * 100), 100)
-                    : 0;
-                  const isComplete = goal.thisMonthSavings >= goal.monthlyTarget;
-
-                  return (
-                    <div
-                      key={goal.id}
-                      className="bg-bg-secondary rounded-[12px] p-3"
-                    >
-                      <div className="flex items-center gap-3 mb-2">
-                        <div className="w-7 h-7 rounded-[8px] flex items-center justify-center text-sm bg-accent-yellow/15 text-accent-yellow">
-                          <IconComponent />
-                        </div>
-                        <p className="text-sm font-medium flex-1 [overflow-wrap:anywhere]">{goal.name}</p>
-                        {isComplete ? (
-                          <MdCheckCircle className="text-lg text-accent-mint" />
-                        ) : (
-                          <span className="text-xs text-text-muted">
-                            {progress}%
-                          </span>
-                        )}
-                      </div>
-                      <div className="w-full h-1.5 bg-bg-card rounded-full overflow-hidden mb-1.5">
-                        <div
-                          className={`h-full rounded-full transition-all duration-300 ${
-                            isComplete ? 'bg-accent-mint' : progress >= 50 ? 'bg-accent-blue' : 'bg-text-muted'
-                          }`}
-                          style={{ width: `${isComplete ? 100 : Math.max(progress, goal.thisMonthSavings > 0 ? 2 : 0)}%` }}
-                        />
-                      </div>
-                      <div className="flex items-center justify-between overflow-hidden">
-                        <p className="text-xs text-text-muted [overflow-wrap:anywhere]">
-                          <span className="mr-px">₩</span>{formatNumber(goal.thisMonthSavings)}
-                          <span className="mx-1">/</span>
-                          <span className="mr-px">₩</span>{formatNumber(goal.monthlyTarget)}
-                        </p>
-                        {isComplete && (
-                          <p className="text-xs font-medium text-accent-mint">목표 달성</p>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="text-center text-text-muted py-8 text-sm">
-                기한이 남은 목표가 없습니다
-              </div>
-            )}
-          </div>
-        </div>
+          </section>
         )}
       </div>
 

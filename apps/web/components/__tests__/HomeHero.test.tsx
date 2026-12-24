@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react';
-import { formatSignedCurrency } from '@moneger/shared';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import HomeHero from '../dashboard/HomeHero';
 
 const base = {
@@ -14,7 +14,7 @@ const base = {
   budget: 2_500_000,
 };
 
-describe('HomeHero (모바일 홈 요약)', () => {
+describe('HomeHero (홈 요약)', () => {
   it('잔액·지난달 차이·예산 진행을 보여준다', () => {
     render(<HomeHero {...base} />);
     expect(screen.getByText('₩1,450,000')).toBeInTheDocument();
@@ -32,5 +32,37 @@ describe('HomeHero (모바일 홈 요약)', () => {
   it('예산을 넘으면 초과 금액', () => {
     render(<HomeHero {...base} totalExpense={2_600_000} />);
     expect(screen.getByText('₩100,000 초과')).toBeInTheDocument();
+  });
+
+  it('수입·지출·저축의 금액과 건수', () => {
+    render(<HomeHero {...base} totalSavings={500_000} savingsCount={3} />);
+    expect(screen.getByText(formatSignedCurrency(4_520_000))).toBeInTheDocument();
+    expect(screen.getByText('1건')).toBeInTheDocument();
+    expect(screen.getByText('31건')).toBeInTheDocument();
+    expect(screen.getByText('₩500,000')).toBeInTheDocument();
+    expect(screen.getByText('3건')).toBeInTheDocument();
+  });
+
+  it('잔액이 음수이고 지난달보다 줄었을 때', () => {
+    render(<HomeHero {...base} balance={-300_000} lastMonthBalance={200_000} />);
+    expect(screen.getByText(formatCurrency(-300_000))).toBeInTheDocument();
+    expect(screen.getByText(formatSignedCurrency(-500_000))).toBeInTheDocument();
+  });
+
+  it('기록이 없어도 0건으로 그린다', () => {
+    render(<HomeHero {...base} balance={0} lastMonthBalance={0} totalIncome={0} incomeCount={0} totalExpense={0} expenseCount={0} budget={0} />);
+    expect(screen.getAllByText('0건')).toHaveLength(3);
+  });
+
+  it.each([
+    ['잔액', 'onBalanceClick'],
+    ['수입', 'onIncomeClick'],
+    ['지출', 'onExpenseClick'],
+    ['저축', 'onSavingsClick'],
+  ] as const)('%s 을(를) 누르면 해당 내역으로 간다', (label, handler) => {
+    const onClick = jest.fn();
+    render(<HomeHero {...base} {...{ [handler]: onClick }} />);
+    fireEvent.click(screen.getByText(label));
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 });

@@ -2,7 +2,7 @@
 
 import { memo } from 'react';
 import { useApi } from '@/lib/client/api';
-import { Skeleton } from '@/components/common';
+import { CardTitle, MoreLink, Skeleton } from '@/components/common';
 import { formatNumber } from '@/utils/formatters';
 import { MdFolder, MdFlight, MdHome, MdCelebration, MdWork, MdSchool, MdShoppingBag, MdFavorite } from 'react-icons/md';
 
@@ -41,20 +41,7 @@ function GroupsCard({ userId, onViewAll }: GroupsCardProps) {
 
   return (
     <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] animate-[fadeIn_0.2s_ease-out] p-4">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2">
-          <MdFolder className="text-lg sm:text-xl text-accent-purple" /> 그룹
-        </h2>
-        {onViewAll && (
-          <button
-            onClick={onViewAll}
-            aria-label="그룹 전체보기"
-            className="tap-target text-xs sm:text-sm text-text-muted hover:text-text-secondary transition-colors cursor-pointer"
-          >
-            전체보기 →
-          </button>
-        )}
-      </div>
+      <CardTitle action={onViewAll && <MoreLink label="그룹 전체보기" onClick={onViewAll} />}>그룹</CardTitle>
 
       {isLoading ? (
         <div className="space-y-3 py-1">

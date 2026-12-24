@@ -9,7 +9,6 @@ import TransactionList from '@/components/transactions/TransactionList';
 import { LoadError, Skeleton } from '@/components/common';
 import { useApi } from '@/lib/client/api';
 import { UNCATEGORIZED_ID } from '@/lib/constants';
-import { MdReceipt } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import type { TransactionWithCategory } from '@/types';
 
@@ -219,38 +218,26 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
       />
 
       <div className="bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4">
-        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 sm:mb-4">
-          <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2">
-            <MdReceipt aria-hidden className="hidden sm:block text-xl text-accent-purple" />
-            <span className="sm:hidden">합계</span>
-            <span className="hidden sm:inline">전체 내역</span>
-            {totalCount > 0 && (
-              <span className="text-sm text-text-muted font-normal">{totalCount.toLocaleString()}건</span>
-            )}
+        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
+          <h2 className="text-base font-semibold sm:text-lg">
+            합계
+            {totalCount > 0 && <span className="ml-1.5 text-sm font-normal text-text-muted">{totalCount.toLocaleString()}건</span>}
           </h2>
-          <span className="ml-auto whitespace-nowrap text-lg font-bold tabular-nums sm:hidden">
+          <span className="ml-auto whitespace-nowrap text-lg font-bold tabular-nums sm:text-xl">
             {isFirstLoad ? <Skeleton className="h-6 w-28" /> : formatSignedCurrency(allTransactionsSummary.balance)}
           </span>
         </div>
 
-
-        {/* 합계 — 모바일은 상자 없이 '라벨 왼쪽 · 금액 오른쪽' 한 줄씩(전에는 상자 넷이 첫 화면의 1/4을 썼다) */}
-        <dl
-          className="grid grid-cols-1 gap-y-1.5 sm:grid-cols-4 sm:gap-3"
-        >
+        {/* 상자 없이 — 모바일은 '라벨 왼쪽 · 금액 오른쪽' 한 줄씩, 넓은 화면은 나란히 */}
+        <dl className="grid grid-cols-1 gap-y-1.5 sm:flex sm:flex-wrap sm:gap-x-6">
           {[
             { label: '수입', text: formatSignedCurrency(allTransactionsSummary.totalIncome), tone: 'text-accent-mint' },
             { label: '지출', text: formatSignedCurrency(-allTransactionsSummary.totalExpense), tone: 'text-accent-coral' },
             { label: '저축', text: formatCurrency(allTransactionsSummary.totalSavings), tone: 'text-accent-blue' },
-            { label: '합계', text: formatSignedCurrency(allTransactionsSummary.balance), tone: 'text-text-primary' },
           ].map((item) => (
-            <div
-              key={item.label}
-              // 모바일의 합계는 제목 줄에 있다
-              className={`${item.label === '합계' ? 'hidden' : 'flex'} items-baseline justify-between gap-2 sm:block sm:rounded-[12px] sm:border sm:border-[var(--border)] sm:bg-bg-secondary sm:p-3 sm:text-right`}
-            >
-              <dt className="text-xs text-text-muted sm:mb-1">{item.label}</dt>
-              <dd className={`text-sm sm:text-base font-semibold tabular-nums whitespace-nowrap ${item.tone}`}>{isFirstLoad ? <Skeleton className="my-0.5 ml-auto h-4 w-20" /> : item.text}</dd>
+            <div key={item.label} className="flex items-baseline justify-between gap-2">
+              <dt className="text-xs text-text-muted sm:text-sm">{item.label}</dt>
+              <dd className={`text-sm font-semibold tabular-nums whitespace-nowrap sm:text-base ${item.tone}`}>{isFirstLoad ? <Skeleton className="my-0.5 ml-auto h-4 w-20" /> : item.text}</dd>
             </div>
           ))}
         </dl>
