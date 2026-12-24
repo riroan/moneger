@@ -149,12 +149,14 @@ export default function YearReviewPage({ userId }: { userId: string }) {
 
   const isEmpty = data !== null && data.highlights.transactionCount === 0;
   skipIfEmpty(isEmpty && data.year === year);
-  const period = data && data.isCurrentYear ? `1–${data.endMonth}월` : '1–12월';
+  const startMonth = data?.startMonth ?? 1;
+  const endMonth = data?.endMonth ?? 12;
+  const period = startMonth === endMonth ? `${endMonth}월` : `${startMonth}–${endMonth}월`;
   const versus = data?.isCurrentYear ? '작년 이맘때' : '작년';
 
-  // 아직 오지 않은 달은 null로 두어 선을 잇지 않는다. 0으로 그리면 "안 썼다"로 읽힌다.
+  // 아직 오지 않은 달은 null로 두어 선을 잇지 않고, 기록을 시작하기 전 달은 뺀다. 0으로 그리면 "안 썼다"로 읽힌다.
   const chartData = data
-    ? data.months.map((m) => ({
+    ? data.months.slice(startMonth - 1).map((m) => ({
         label: isMobile ? String(m.month) : `${m.month}월`,
         수입: m.isFuture ? null : m.income,
         지출: m.isFuture ? null : m.expense,

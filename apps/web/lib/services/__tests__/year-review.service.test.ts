@@ -5,6 +5,7 @@ jest.mock('@/lib/prisma', () => ({
   prisma: {
     transaction: {
       findMany: jest.fn(),
+      findFirst: jest.fn(),
       aggregate: jest.fn(),
       groupBy: jest.fn(),
     },
@@ -36,6 +37,8 @@ function mockPrev({ income = 0, expense = 0, savings = 0, count = 0, categories 
 describe('year-review.service', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    // 전부터 적어 온 사람
+    (prisma.transaction.findFirst as jest.Mock).mockResolvedValue({ id: 'older' });
   });
 
   // 2026-12-07 KST 정오
@@ -160,5 +163,33 @@ describe('year-review.service', () => {
     expect(result.highlights.avgDailyExpense).toBe(1000);
     // 기록이 한 달뿐이면 "가장 아낀 달"은 의미가 없다
     expect(result.highlights.lowestExpenseMonth).toBeNull();
+  });
+
+  it('이 해에 쓰기 시작했으면 첫 기록부터 센다', async () => {
+    (prisma.transaction.findFirst as jest.Mock).mockResolvedValue(null);
+    (prisma.transaction.findMany as jest.Mock).mockResolvedValueOnce([
+      tx({ amount: 60000, type: 'EXPENSE', date: new Date('2026-12-05T03:00:00Z') }),
+      // UTC로는 11월 27일, KST로는 28일
+      tx({ amount: 40000, type: 'EXPENSE', date: new Date('2026-11-27T15:30:00Z') }),
+    ]);
+    mockPrev();
+
+    const result = await getYearReview('user-1', 2026, now);
+
+    expect(result.startMonth).toBe(11);
+    // 11월 28일–12월 7일, 열흘
+    expect(result.highlights.avgDailyExpense).toBe(10000);
+  });
+
+  it('전부터 적어 왔으면 1월에 기록이 없어도 1월부터 센다', async () => {
+    (prisma.transaction.findMany as jest.Mock).mockResolvedValueOnce([
+      tx({ amount: 341000, type: 'EXPENSE', date: new Date('2026-03-05T03:00:00Z') }),
+    ]);
+    mockPrev();
+
+    const result = await getYearReview('user-1', 2026, now);
+
+    expect(result.startMonth).toBe(1);
+    expect(result.highlights.avgDailyExpense).toBe(1000);
   });
 });

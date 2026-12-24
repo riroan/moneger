@@ -34,6 +34,8 @@ export interface YearReviewResult {
   /** 집계에 포함된 마지막 월. 올해면 이번 달, 지난 해면 12. */
   endMonth: number;
   isCurrentYear: boolean;
+  /** 기록을 시작한 달. 전부터 적어 왔으면 1 */
+  startMonth: number;
   totals: YearReviewTotals;
   /** 작년 1월–endMonth. 작년 거래가 하나도 없으면 null. */
   prevTotals: YearReviewTotals | null;
@@ -55,11 +57,7 @@ export interface YearReviewResult {
 
 const UNCATEGORIZED = '미분류';
 
-function isLeapYear(year: number): boolean {
-  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
-}
-
-/** KST 기준 1월 1일부터 오늘까지 지난 일수(오늘 포함). */
+/** 1월 1일부터 그날까지의 일수(그날 포함). */
 function elapsedDaysKST(year: number, month: number, day: number): number {
   return Math.round((Date.UTC(year, month - 1, day) - Date.UTC(year, 0, 1)) / 86400000) + 1;
 }
@@ -101,7 +99,7 @@ export async function getYearReview(userId: string, year: number, now: Date = ne
 
   const prevWhere = { userId, deletedAt: null, date: { gte: prevStart, lte: prevEnd } };
 
-  const [transactions, prevIncome, prevExpense, prevSavings, prevCategoryRows] = await Promise.all([
+  const [transactions, prevIncome, prevExpense, prevSavings, prevCategoryRows, older] = await Promise.all([
     prisma.transaction.findMany({
       where: { userId, deletedAt: null, date: { gte: startDate, lte: endDate } },
       select: {
@@ -127,7 +125,12 @@ export async function getYearReview(userId: string, year: number, now: Date = ne
       where: { ...prevWhere, type: 'EXPENSE', savingsGoalId: null },
       _sum: { amount: true },
     }),
+    prisma.transaction.findFirst({ where: { userId, deletedAt: null, date: { lt: startDate } }, select: { id: true } }),
   ]);
+
+  // 이 해에 쓰기 시작했으면 첫 기록부터 센다 — 1월부터 나누면 7월에 시작한 사람의 하루 평균이 절반으로 나왔다
+  const firstDate = older ? null : transactions.reduce<Date | null>((first, tx) => (!first || tx.date < first ? tx.date : first), null);
+  const start = firstDate ? getKSTDateParts(firstDate) : { month: 1, day: 1 };
 
   const months: YearReviewMonth[] = Array.from({ length: 12 }, (_, i) => ({
     month: i + 1,
@@ -214,14 +217,14 @@ export async function getYearReview(userId: string, year: number, now: Date = ne
   const closed = isCurrentYear ? recorded.filter((m) => m.month !== endMonth) : recorded;
   const lowest = closed.reduce<YearReviewMonth | null>((a, m) => (!a || m.expense < a.expense ? m : a), null);
 
-  const daysInPeriod = isCurrentYear
-    ? elapsedDaysKST(year, today.month, today.day)
-    : isLeapYear(year) ? 366 : 365;
+  const lastDay = isCurrentYear ? today : { month: 12, day: 31 };
+  const daysInPeriod = Math.max(1, elapsedDaysKST(year, lastDay.month, lastDay.day) - elapsedDaysKST(year, start.month, start.day) + 1);
 
   return {
     year,
     endMonth,
     isCurrentYear,
+    startMonth: start.month,
     totals,
     prevTotals,
     savingsRate: totals.income > 0 ? (totals.savings / totals.income) * 100 : null,

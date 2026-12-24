@@ -273,7 +273,7 @@ export function YearFlowChart({ data }: { data: { label: string }[] }) {
           contentStyle={tooltipStyle}
           formatter={(value, name) => [formatCurrency(Number(value ?? 0)), String(name)]}
           itemSorter={inOrder(['수입', '지출', '저축'])}
-          labelFormatter={(label) => `${label}월`}
+          labelFormatter={(label) => `${parseInt(String(label), 10)}월`}
         />
         {/* 아직 오지 않은 달은 null이라 선이 거기서 끊긴다(connectNulls 기본 false) — 0으로 떨어지지 않게 */}
         {[
