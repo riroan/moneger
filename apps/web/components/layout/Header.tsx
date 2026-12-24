@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { MdAdd, MdArrowBackIosNew, MdChevronLeft, MdChevronRight, MdExpandMore } from 'react-icons/md';
 import { formatYearMonth } from '@/utils/formatters';
 import type { Plan } from '@prisma/client';
-import { PlanBadge } from '@/components/common';
+import { MonthPanel, PlanBadge } from '@/components/common';
 import ProfileMenu from './ProfileMenu';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { PAGES_WITH_OWN_H1, desktopNav, isInDesktopNav, pageTitle } from './nav';
@@ -50,7 +50,6 @@ export default function Header({
   const pathname = usePathname();
   const datePickerRef = useRef<HTMLDivElement>(null);
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
-  const [pickerYear, setPickerYear] = useState(() => new Date().getFullYear());
 
   useEscapeKey(isDatePickerOpen, () => setIsDatePickerOpen(false));
 
@@ -66,13 +65,6 @@ export default function Header({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isDatePickerOpen]);
 
-  const handleDatePickerToggle = () => {
-    if (!isDatePickerOpen) {
-      setPickerYear(currentDate.getFullYear());
-    }
-    setIsDatePickerOpen(!isDatePickerOpen);
-  };
-
   const isNextMonthDisabled = () => {
     const nextMonth = new Date(currentDate);
     nextMonth.setMonth(currentDate.getMonth() + 1);
@@ -86,18 +78,6 @@ export default function Header({
     const oldestMonth = oldestDate.month - 1; // API returns 1-based month
     return currentDate.getFullYear() < oldestDate.year ||
       (currentDate.getFullYear() === oldestDate.year && currentDate.getMonth() <= oldestMonth);
-  };
-
-  const isPastMonth = (year: number, month: number) => {
-    if (!oldestDate) return false;
-    const oldestMonth = oldestDate.month - 1; // API returns 1-based month
-    return year < oldestDate.year ||
-      (year === oldestDate.year && month < oldestMonth);
-  };
-
-  const isPastYear = (year: number) => {
-    if (!oldestDate) return false;
-    return year < oldestDate.year;
   };
 
   const title = pageTitle(pathname);
@@ -119,7 +99,7 @@ export default function Header({
   return (
     <>
     <header
-      className="relative flex justify-between items-center gap-3 mb-4 sm:mb-6 min-h-11"
+      className="relative flex justify-between items-center gap-1.5 min-[360px]:gap-3 mb-4 sm:mb-6 min-h-11"
     >
       {/* 위쪽 메뉴가 없는 폭(폰·태블릿): 로고 대신 '지금 어느 화면인지'와 뒤로 가기. 홈만 로고를 둔다 */}
       {title && (
@@ -199,7 +179,7 @@ export default function Header({
             </button>
             <button
               type="button"
-              onClick={handleDatePickerToggle}
+              onClick={() => setIsDatePickerOpen(!isDatePickerOpen)}
               disabled={isBooting}
               aria-expanded={isDatePickerOpen}
               className="inline-flex h-11 items-center justify-center gap-0.5 whitespace-nowrap text-base font-semibold sm:min-w-[120px] cursor-pointer"
@@ -218,60 +198,16 @@ export default function Header({
             {/* 모바일은 날짜 버튼 기준으로 정렬하면 화면 밖으로 나간다(가운데: 오른쪽, 오른쪽 끝: '더 큰 텍스트' 320px에서 왼쪽).
                 모바일에선 날짜 묶음을 static으로 두어 헤더 전체 폭(relative)에 맞춰 오른쪽 정렬한다. */}
             {isDatePickerOpen && (
-            <div
-              className="absolute top-full right-0 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 bg-bg-card border border-[var(--border)] rounded-[16px] z-50 select-none w-[min(320px,calc(100vw-2rem))] p-5 mt-2 sm:mt-0.5 shadow-2xl"
-            >
-              <div className="flex items-center justify-between mb-4">
-                <button aria-label="이전 해"
-                  onClick={() => setPickerYear(prev => prev - 1)}
-                  disabled={isPastYear(pickerYear - 1)}
-                  className="text-text-secondary hover:text-text-primary transition-colors text-lg cursor-pointer w-11 h-11 -my-1.5 flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed"
-                >
-                  <MdChevronLeft aria-hidden className="text-2xl" />
-                </button>
-                <div className="text-text-primary font-semibold text-base">
-                  {pickerYear}년
-                </div>
-                <button aria-label="다음 해"
-                  onClick={() => setPickerYear(prev => prev + 1)}
-                  disabled={pickerYear >= new Date().getFullYear()}
-                  className="text-text-secondary hover:text-text-primary transition-colors text-lg cursor-pointer w-11 h-11 -my-1.5 flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed"
-                >
-                  <MdChevronRight aria-hidden className="text-2xl" />
-                </button>
-              </div>
-
-              <div className="grid grid-cols-4 gap-2">
-                {Array.from({ length: 12 }, (_, i) => i).map(month => {
-                  const isSelected = currentDate.getFullYear() === pickerYear && currentDate.getMonth() === month;
-                  const now = new Date();
-                  const isFuture = pickerYear > now.getFullYear() ||
-                    (pickerYear === now.getFullYear() && month > now.getMonth());
-                  const isPast = isPastMonth(pickerYear, month);
-                  const isDisabled = isFuture || isPast;
-                  return (
-                    <button
-                      key={month}
-                      onClick={() => {
-                        onMonthSelect?.(pickerYear, month);
-                        setIsDatePickerOpen(false);
-                      }}
-                      disabled={isDisabled}
-                      className={`rounded-[8px] font-medium transition-all min-h-11 text-sm ${
-                        isDisabled
-                          ? 'bg-bg-secondary text-text-muted opacity-30 cursor-not-allowed'
-                          : isSelected
-                          ? 'bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary cursor-pointer'
-                          : 'bg-bg-secondary text-text-secondary hover:bg-bg-card-hover cursor-pointer'
-                      }`}
-                    >
-                      {month + 1}월
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+              <MonthPanel
+                selected={currentDate}
+                oldest={oldestDate}
+                onSelect={(year, month) => {
+                  onMonthSelect?.(year, month);
+                  setIsDatePickerOpen(false);
+                }}
+                className="right-0 sm:right-auto sm:left-1/2 sm:-translate-x-1/2"
+              />
+            )}
           </div>
         )}
 

@@ -3,6 +3,7 @@
 import { useState, useCallback } from 'react';
 import { lazyClient, usePreload } from '@/lib/client/lazy-client';
 import { formatDateOnly } from '@/utils/formatters';
+import { itemColor } from '@/lib/utils/item-color';
 import { RECURRING_EXPENSE_LIMITS } from '@/lib/constants';
 import { useModalStore } from '@/stores';
 import type { TransactionWithCategory } from '@/types';
@@ -36,17 +37,6 @@ interface TxPage {
   cursor: string | null;
   hasMore: boolean;
   loading: boolean;
-}
-
-/**
- * 항목별 비중 색. 카테고리 색을 쓰면 같은 카테고리 항목끼리 한 색이 되어 도넛이 고리 하나로 보인다 —
- * 항목 순서대로 토큰 색을 돌려 쓰고, 다섯 개를 넘으면 같은 색을 옅게.
- */
-const ITEM_COLORS = ['--accent-blue', '--accent-coral', '--accent-yellow', '--accent-purple', '--accent-mint'];
-function itemColor(index: number): string {
-  const token = `var(${ITEM_COLORS[index % ITEM_COLORS.length]})`;
-  const step = Math.floor(index / ITEM_COLORS.length);
-  return step === 0 ? token : `color-mix(in srgb, ${token} ${Math.max(25, 100 - step * 30)}%, var(--bg-card))`;
 }
 
 /**

@@ -8,7 +8,7 @@ import { getIconComponent } from './constants';
 import SettingsRow from './SettingsRow';
 import { MdChevronLeft } from 'react-icons/md';
 import { MdChevronRight } from 'react-icons/md';
-import { CARD, CardTitle, ListSkeleton } from '@/components/common';
+import { CARD, CardTitle, ListSkeleton, MonthPanel } from '@/components/common';
 
 interface BudgetTabProps {
   categories: Category[];
@@ -38,7 +38,6 @@ export default function BudgetTab({
   onOpenBudgetModal,
 }: BudgetTabProps) {
   const [isBudgetDatePickerOpen, setIsBudgetDatePickerOpen] = useState(false);
-  const [budgetPickerYear, setBudgetPickerYear] = useState(() => new Date().getFullYear());
 
   const closeDatePicker = useCallback(() => setIsBudgetDatePickerOpen(false), []);
   const budgetDatePickerRef = useOutsideClick<HTMLDivElement>(closeDatePicker, isBudgetDatePickerOpen);
@@ -71,28 +70,9 @@ export default function BudgetTab({
     }
   };
 
-  const handleBudgetDatePickerToggle = () => {
-    if (!isBudgetDatePickerOpen) {
-      setBudgetPickerYear(budgetDate.getFullYear());
-    }
-    setIsBudgetDatePickerOpen(!isBudgetDatePickerOpen);
-  };
-
   const handleBudgetMonthSelect = (year: number, month: number) => {
     onBudgetDateChange(new Date(year, month, 1));
     setIsBudgetDatePickerOpen(false);
-  };
-
-  const isBudgetPastMonth = (year: number, month: number) => {
-    if (!oldestTransactionDate) return false;
-    const oldestMonth = oldestTransactionDate.month - 1;
-    return year < oldestTransactionDate.year ||
-      (year === oldestTransactionDate.year && month < oldestMonth);
-  };
-
-  const isBudgetPastYear = (year: number) => {
-    if (!oldestTransactionDate) return false;
-    return year < oldestTransactionDate.year;
   };
 
   const formatYearMonth = (date: Date) => {
@@ -116,7 +96,7 @@ export default function BudgetTab({
 
   return (
     <div>
-      <section className="mb-4 rounded-[16px] border border-[var(--border)] bg-bg-card px-4 py-2 sm:rounded-[20px]">
+      <section className={`${CARD} mb-4 py-2 sm:py-2`}>
         {isLoading ? (
           <ListSkeleton rows={1} />
         ) : (
@@ -131,9 +111,11 @@ export default function BudgetTab({
       </section>
 
       <section className={`${CARD} mb-4 pb-2`}>
-        <CardTitle>월별 예산</CardTitle>
+        {/* 넓은 화면은 제목 오른쪽에 달 이동 */}
+        <div className="mb-3 sm:flex sm:items-center sm:justify-between sm:gap-4">
+        <CardTitle className="mb-3 sm:mb-0">월별 예산</CardTitle>
 
-        <div ref={budgetDatePickerRef} className="flex items-center justify-center bg-bg-card border border-[var(--border)] rounded-xl relative select-none py-2 px-3 mb-3 gap-2">
+        <div ref={budgetDatePickerRef} className="relative flex select-none items-center justify-center gap-2 rounded-xl border border-[var(--border)] px-3 py-2">
           <button aria-label="이전 달"
             onClick={handleBudgetPreviousMonth}
             disabled={isBudgetPreviousMonthDisabled()}
@@ -143,7 +125,7 @@ export default function BudgetTab({
           </button>
           <button
             type="button"
-            onClick={handleBudgetDatePickerToggle}
+            onClick={() => setIsBudgetDatePickerOpen(!isBudgetDatePickerOpen)}
             aria-expanded={isBudgetDatePickerOpen}
             className="min-w-[96px] text-center text-sm font-semibold tabular-nums cursor-pointer sm:min-w-[120px] sm:text-base"
           >
@@ -158,57 +140,14 @@ export default function BudgetTab({
           </button>
 
           {isBudgetDatePickerOpen && (
-            <div
-              className="absolute top-full left-1/2 -translate-x-1/2 bg-bg-card border border-[var(--border)] rounded-[16px] z-50 select-none w-[min(320px,calc(100vw-2rem))] p-5 mt-0.5 shadow-2xl"
-            >
-              <div className="flex items-center justify-between mb-4">
-                <button aria-label="이전 해"
-                  onClick={() => setBudgetPickerYear(prev => prev - 1)}
-                  disabled={isBudgetPastYear(budgetPickerYear - 1)}
-                  className="text-text-secondary hover:text-text-primary transition-colors text-lg cursor-pointer w-8 h-8 flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed"
-                >
-                  <MdChevronLeft aria-hidden className="text-2xl" />
-                </button>
-                <div className="text-text-primary font-semibold text-base">
-                  {budgetPickerYear}년
-                </div>
-                <button aria-label="다음 해"
-                  onClick={() => setBudgetPickerYear(prev => prev + 1)}
-                  disabled={budgetPickerYear >= new Date().getFullYear()}
-                  className="text-text-secondary hover:text-text-primary transition-colors text-lg cursor-pointer w-8 h-8 flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed"
-                >
-                  <MdChevronRight aria-hidden className="text-2xl" />
-                </button>
-              </div>
-
-              <div className="grid grid-cols-4 gap-2">
-                {Array.from({ length: 12 }, (_, i) => i).map(month => {
-                  const isSelected = budgetDate.getFullYear() === budgetPickerYear && budgetDate.getMonth() === month;
-                  const now = new Date();
-                  const isFuture = budgetPickerYear > now.getFullYear() ||
-                    (budgetPickerYear === now.getFullYear() && month > now.getMonth());
-                  const isPast = isBudgetPastMonth(budgetPickerYear, month);
-                  const isDisabled = isFuture || isPast;
-                  return (
-                    <button
-                      key={month}
-                      onClick={() => handleBudgetMonthSelect(budgetPickerYear, month)}
-                      disabled={isDisabled}
-                      className={`rounded-[8px] font-medium transition-all py-2.5 text-sm ${
-                        isDisabled
-                          ? 'bg-bg-secondary text-text-muted opacity-30 cursor-not-allowed'
-                          : isSelected
-                          ? 'bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary cursor-pointer'
-                          : 'bg-bg-secondary text-text-secondary hover:bg-bg-card-hover cursor-pointer'
-                      }`}
-                    >
-                      {month + 1}월
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            <MonthPanel
+              selected={budgetDate}
+              oldest={oldestTransactionDate}
+              onSelect={handleBudgetMonthSelect}
+              className="left-1/2 -translate-x-1/2 sm:left-auto sm:right-0 sm:translate-x-0"
+            />
           )}
+        </div>
         </div>
 
         {isLoading ? (

@@ -14,6 +14,7 @@ import { useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { brokerName } from '@/lib/utils/broker-name';
+import { itemColor } from '@/lib/utils/item-color';
 import { CARD, EmptyState, CardTitle, LoadError, PageSkeleton, Segmented, ShareBar, SummaryHero, type HeroStat, SwitchRow } from '@/components/common';
 import { errorText } from '@/lib/client/error-text';
 
@@ -953,8 +954,6 @@ function PositionCard({ position, displayCurrency }: { position: Position; displ
   );
 }
 
-const POSITION_COLORS = ['#60a5fa', '#4ade80', '#a78bfa', '#ff6b6b', '#fbbf24', '#38bdf8', '#f472b6', '#34d399', '#fb923c', '#818cf8'];
-
 function PositionShares({ data }: { data: Overview }) {
   // 같은 종목을 여러 계좌에 나눠 담아도 비중은 하나로 본다
   const bySymbol = new Map<string, { name: string; value: number }>();
@@ -972,7 +971,7 @@ function PositionShares({ data }: { data: Overview }) {
     ...top.map((p, i) => ({
       name: p.name,
       value: p.value,
-      color: POSITION_COLORS[i],
+      color: itemColor(i),
     })),
     ...(rest.length > 0
       ? [{ name: '기타', value: rest.reduce((s, p) => s + p.value, 0), color: 'var(--text-muted)' }]
@@ -1016,8 +1015,6 @@ function BreakdownPanel({ data }: { data: Overview }) {
   );
 }
 
-const BREAKDOWN_COLORS = ['var(--accent-blue)', 'var(--accent-mint)', 'var(--accent-purple)', 'var(--accent-coral)', 'var(--accent-yellow)'];
-
 function Breakdown({ title, rows }: { title: string; rows: Array<{ label: string; value: string }> }) {
   const values = rows.map((r) => ({ label: r.label, value: money(r.value) }));
   const total = values.reduce((sum, row) => sum + row.value, 0);
@@ -1036,7 +1033,7 @@ function Breakdown({ title, rows }: { title: string; rows: Array<{ label: string
               label: row.label,
               ratio,
               ratioText: ratio < 0.1 && ratio > 0 ? '<0.1%' : `${ratio.toFixed(1)}%`,
-              color: BREAKDOWN_COLORS[idx % BREAKDOWN_COLORS.length],
+              color: itemColor(idx),
               value: formatCurrency(row.value),
             };
           })}
