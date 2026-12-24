@@ -3,6 +3,7 @@ import { UNCATEGORIZED_ID } from '@/lib/constants';
 import { CATEGORY_WITH_BUDGET_SELECT } from '@/lib/prisma-selects';
 import { getMonthRangeKST, getLastNDaysRange, getDateKey } from '@/lib/date-utils';
 import { calculateEffectiveMonthlyBudget } from './budget-calculation';
+import { filledPercent } from '@/lib/utils/percent';
 
 interface CategoryStat {
   categoryId: string;
@@ -111,9 +112,7 @@ export async function getMonthlyStats(userId: string, year: number, month: numbe
   const budgetAmount = calculateEffectiveMonthlyBudget(categories.filter((c) => !c.deletedAt), budgets, userBudgetSetting?.defaultExpenseBudget);
   const budgetUsed = totalExpense;
   const budgetRemaining = Math.max(0, budgetAmount - budgetUsed);
-  const budgetUsagePercent = budgetAmount > 0
-    ? Math.min(100, Math.round((budgetUsed / budgetAmount) * 100))
-    : 0;
+  const budgetUsagePercent = Math.min(100, filledPercent(budgetUsed, budgetAmount));
 
   // 일별 지출 통계 (최근 7일) - DB 집계 사용
   const last7Days = await getLast7DaysExpensesFromDB(userId);

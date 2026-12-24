@@ -6,6 +6,7 @@ import { CARD, CardTitle, MoreLink } from '@/components/common';
 import CardStat from './CardStat';
 import { FaGift, FaHeartbeat } from 'react-icons/fa';
 import { MdSavings, MdHome, MdDirectionsCar, MdSchool, MdFlight, MdDevices } from 'react-icons/md';
+import { filledPercent } from '@/lib/utils/percent';
 
 interface PrimaryGoal {
   id: string;
@@ -41,7 +42,7 @@ function SavingsCard({
   onViewAll,
 }: SavingsCardProps) {
   const hasGoals = !!primaryGoal || (goals?.count ?? 0) > 0;
-  const goalsPercent = goals && goals.targetAmount > 0 ? Math.round((goals.currentAmount / goals.targetAmount) * 100) : 0;
+  const goalsPercent = goals ? filledPercent(goals.currentAmount, goals.targetAmount) : 0;
   const IconComponent = primaryGoal ? (GOAL_ICON_MAP[primaryGoal.icon] || MdSavings) : null;
 
   return (

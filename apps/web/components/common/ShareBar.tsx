@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { shareText } from '@/lib/utils/percent';
 
 export interface Share {
   key: string;
@@ -14,9 +15,7 @@ export interface Share {
   note?: ReactNode;
 }
 
-function percent(item: Share): string {
-  return item.ratioText ?? (item.ratio > 0 && item.ratio < 1 ? '1% 미만' : `${item.ratio.toFixed(0)}%`);
-}
+const percent = (item: Share): string => item.ratioText ?? shareText(item.ratio);
 
 /** 전체를 이루는 몫: 가로 막대 하나 + '색 이름 비율 … 금액' 줄. 자산 구성비·고정비 비중 */
 export default function ShareBar({ items }: { items: Share[] }) {

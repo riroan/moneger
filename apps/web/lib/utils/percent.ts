@@ -13,6 +13,22 @@ export function percentText(value: number, { digits = 0, signed = false }: { dig
   return `${signed && value > 0 ? '+' : ''}${text}%`;
 }
 
+/**
+ * 얼마나 찼는지(저축 진행률·예산 사용률)를 정수로. 반올림이 100%를 넘나들지 않게 한다 —
+ * 99.6%를 '100%'로 적으면 다 모은 목표가 '이번 달 더 필요'라고 했고, 넘긴 예산은 '100% 사용'이라고 했다.
+ */
+export function filledPercent(part: number, whole: number): number {
+  if (whole <= 0) return 0;
+  const rounded = Math.round((part / whole) * 100);
+  if (part < whole) return Math.min(rounded, 99);
+  return part > whole ? Math.max(rounded, 101) : 100;
+}
+
+/** 전체에서 차지하는 몫. 조금이라도 있으면 '0%'라고 하지 않는다 */
+export function shareText(ratio: number): string {
+  return ratio > 0 && ratio < 1 ? '1% 미만' : `${Math.round(ratio)}%`;
+}
+
 /** 견준 크기를 말로: '17% 적음'. +/-와 빨강·초록만으로는 좋은지 나쁜지 읽어 내야 한다 */
 export function moreOrLess(pct: number): string {
   const size = Math.round(Math.abs(pct));

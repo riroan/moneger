@@ -1,4 +1,4 @@
-import { comparedTo, moreOrLess, percentText } from '../percent';
+import { comparedTo, filledPercent, moreOrLess, percentText, shareText } from '../percent';
 
 describe('percentText', () => {
   it('자릿수와 부호', () => {
@@ -23,5 +23,23 @@ describe('moreOrLess · comparedTo', () => {
     ['작년 이맘때', -0.4, '작년 이맘때와 비슷'],
   ])('%s, %d', (name, pct, text) => {
     expect(`${comparedTo(name, pct)} ${moreOrLess(pct)}`).toBe(text);
+  });
+});
+
+describe('filledPercent', () => {
+  it.each([
+    ['거의 다 모은 목표는 100%가 아니다', 9_960_000, 10_000_000, 99],
+    ['조금 넘긴 예산은 100%가 아니다', 1_002_000, 1_000_000, 101],
+    ['딱 맞으면 100%', 500, 500, 100],
+    ['그 밖에는 반올림', 456, 1000, 46],
+    ['예산이 없으면 0%', 500, 0, 0],
+  ])('%s', (_name, part, whole, expected) => {
+    expect(filledPercent(part, whole)).toBe(expected);
+  });
+});
+
+describe('shareText', () => {
+  it.each([[0, '0%'], [0.3, '1% 미만'], [61.2, '61%'], [100, '100%']])('%d', (ratio, text) => {
+    expect(shareText(ratio)).toBe(text);
   });
 });

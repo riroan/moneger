@@ -2,6 +2,7 @@ import { successResponse } from '@/lib/api-utils';
 import { authenticatedHandler } from '@/lib/auth-handler';
 import { requireFeature } from '@/lib/entitlements-server';
 import { prisma } from '@/lib/prisma';
+import { filledPercent } from '@/lib/utils/percent';
 
 // GET /api/savings/summary - 저축 요약 조회
 export const GET = authenticatedHandler('fetch savings summary', async (request, { userId }) => {
@@ -23,8 +24,6 @@ export const GET = authenticatedHandler('fetch savings summary', async (request,
     totalCurrentAmount,
     totalTargetAmount,
     goalsCount,
-    progressPercent: totalTargetAmount > 0
-      ? Math.round((totalCurrentAmount / totalTargetAmount) * 100)
-      : 0,
+    progressPercent: filledPercent(totalCurrentAmount, totalTargetAmount),
   });
 });

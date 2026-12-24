@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
 import { getKSTDateParts, getMonthRangeKST } from '@/lib/date-utils';
 import { monthlyTarget as monthlyTargetOf } from '@/lib/utils/savings-goal';
+import { filledPercent } from '@/lib/utils/percent';
 
 type TransactionClient = Prisma.TransactionClient;
 
@@ -201,9 +202,7 @@ export async function getActiveSavingsGoalsWithProgress(userId: string) {
     const thisMonthSavings = thisMonthSavingsMap.get(goal.id) || 0;
     const monthlyTarget = monthlyTargetOf(goal, { year: currentYear, month: currentMonth });
     const monthlyRequired = Math.max(0, monthlyTarget - thisMonthSavings);
-    const progressPercent = goal.targetAmount > 0
-      ? Math.round((goal.currentAmount / goal.targetAmount) * 100)
-      : 0;
+    const progressPercent = filledPercent(goal.currentAmount, goal.targetAmount);
 
     return {
       id: goal.id,

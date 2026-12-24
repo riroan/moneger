@@ -13,6 +13,7 @@ import ConfirmModal from '@/components/settings/ConfirmModal';
 import { CARD, CardTitle, DisclosureRow, EmptyState, ListAddButton, LoadError, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
 import { refreshCachedApi, useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
+import { filledPercent } from '@/lib/utils/percent';
 
 const AddSavingsGoalModal = lazyClient(() => import('./AddSavingsGoalModal'));
 const EditSavingsGoalModal = lazyClient(() => import('./EditSavingsGoalModal'));
@@ -391,7 +392,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
         progress={totalTarget > 0 ? (totalSavings / totalTarget) * 100 : undefined}
         sub={
           totalTarget > 0
-            ? `목표 ${formatCurrency(totalTarget)} 중 ${Math.round((totalSavings / totalTarget) * 100)}%`
+            ? `목표 ${formatCurrency(totalTarget)} 중 ${filledPercent(totalSavings, totalTarget)}%`
             : '만든 목표가 없습니다'
         }
         stats={

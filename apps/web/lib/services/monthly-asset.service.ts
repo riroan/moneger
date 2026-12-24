@@ -14,6 +14,7 @@ import {
   ymFromMonthKey,
 } from '@/lib/utils/asset-month';
 import { latestSnapshotWhere } from './brokerage-latest';
+import { filledPercent } from '@/lib/utils/percent';
 
 const DEFAULT_RANGE = 6;
 const MAX_RANGE = 12;
@@ -872,7 +873,7 @@ async function getCurrentMonthReportSummary(
 
   return {
     expenseBudgetKrw: roundWon(totalBudget),
-    expenseBudgetUsedPercent: totalBudget > 0 ? Math.round((current.monthlyExpenseKrw / totalBudget) * 100) : null,
+    expenseBudgetUsedPercent: totalBudget > 0 ? filledPercent(current.monthlyExpenseKrw, totalBudget) : null,
     expenseMomPercent: previous ? percentDelta(current.monthlyExpenseKrw, previousExpense) : null,
     savingsRate: current.monthlyIncomeKrw > 0 ? Number(((current.monthlySavingsKrw / current.monthlyIncomeKrw) * 100).toFixed(1)) : null,
     emergencyMonths: averageExpense > 0 ? Number((current.cashKrw / averageExpense).toFixed(1)) : null,
@@ -1038,8 +1039,7 @@ async function getCurrentMonthReportDetail(
       targetYear: goal.targetYear,
       targetMonth: goal.targetMonth,
       isPrimary: goal.isPrimary,
-      progressPercent:
-        goal.targetAmount > 0 ? Math.min(100, Math.round((goal.currentAmount / goal.targetAmount) * 100)) : 0,
+      progressPercent: filledPercent(goal.currentAmount, goal.targetAmount),
       monthlyDepositKrw: depositByGoal.get(goal.id) ?? 0,
       linkedAccountIds,
       marketValueKrw,
@@ -1063,7 +1063,7 @@ async function getCurrentMonthReportDetail(
         color: category.color,
         amount,
         budgetKrw: budget,
-        usedPercent: budget && budget > 0 ? Math.min(999, Math.round((amount / budget) * 100)) : null,
+        usedPercent: budget && budget > 0 ? Math.min(999, filledPercent(amount, budget)) : null,
       };
     })
     .filter((row): row is NonNullable<typeof row> => row !== null)
@@ -1079,7 +1079,7 @@ async function getCurrentMonthReportDetail(
 
   return {
     expenseBudgetKrw: roundWon(totalBudget),
-    expenseBudgetUsedPercent: totalBudget > 0 ? Math.round((current.monthlyExpenseKrw / totalBudget) * 100) : null,
+    expenseBudgetUsedPercent: totalBudget > 0 ? filledPercent(current.monthlyExpenseKrw, totalBudget) : null,
     expenseMomPercent: previous ? percentDelta(current.monthlyExpenseKrw, previousExpense) : null,
     accountAdjustmentKrw,
     savingsRate: current.monthlyIncomeKrw > 0 ? Number(((current.monthlySavingsKrw / current.monthlyIncomeKrw) * 100).toFixed(1)) : null,

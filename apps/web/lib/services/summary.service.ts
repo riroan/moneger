@@ -4,6 +4,7 @@ import { UNCATEGORIZED_ID } from '@/lib/constants';
 import { CATEGORY_WITH_BUDGET_SELECT } from '@/lib/prisma-selects';
 import { calculateEffectiveMonthlyBudget } from './budget-calculation';
 import { getAccountAdjustmentTotal, getLivingOffsetAt } from './account.service';
+import { filledPercent } from '@/lib/utils/percent';
 
 interface CategorySummary {
   id: string;
@@ -191,7 +192,7 @@ async function buildCategoryStats(
         total: spent,
         budget: effectiveBudget,
         budgetUsagePercent: effectiveBudget && effectiveBudget > 0
-          ? Math.round((spent / effectiveBudget) * 100)
+          ? filledPercent(spent, effectiveBudget)
           : undefined,
         prevTotal,
         changePercent,
@@ -272,9 +273,7 @@ export async function getTransactionSummary(userId: string, year: number, month:
   const monthlyBudget = calculateEffectiveMonthlyBudget(expenseCategories, budgets, userBudgetSetting?.defaultExpenseBudget);
   const budgetUsed = totalExpense;
   const budgetRemaining = Math.max(0, monthlyBudget - budgetUsed);
-  const budgetUsagePercent = monthlyBudget > 0
-    ? Math.min(100, Math.round((budgetUsed / monthlyBudget) * 100))
-    : 0;
+  const budgetUsagePercent = Math.min(100, filledPercent(budgetUsed, monthlyBudget));
 
   // 3. 거래 건수
   const incomeCount = agg.transactionCounts.find((t) => t.type === 'INCOME')?._count || 0;
@@ -334,9 +333,7 @@ export async function getTransactionSummary(userId: string, year: number, month:
             currentAmount: primaryGoal.currentAmount,
             targetAmount: primaryGoal.targetAmount,
             targetDate: `${primaryGoal.targetYear}년 ${primaryGoal.targetMonth}월${isExpiredGoal(primaryGoal) ? ' (기한 지남)' : ' 목표'}`,
-            progressPercent: primaryGoal.targetAmount > 0
-              ? Math.round((primaryGoal.currentAmount / primaryGoal.targetAmount) * 100)
-              : 0,
+            progressPercent: filledPercent(primaryGoal.currentAmount, primaryGoal.targetAmount),
           }
         : null,
     },

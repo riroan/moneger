@@ -5,6 +5,7 @@ import { formatCurrency } from '@moneger/shared';
 import { CurrencyInput, DateField, LABEL, PRIMARY_BTN, SECONDARY_BTN, Sheet, FieldError } from '@/components/common';
 import QuickAmounts from '@/components/forms/QuickAmounts';
 import { kstDateInputValue } from '@/hooks/useTransactionForm';
+import { filledPercent } from '@/lib/utils/percent';
 
 interface SavingsGoal {
   id: string;
@@ -69,7 +70,7 @@ export default function DepositModal({ isOpen, goal, onClose, onDeposit }: Depos
   const remainingAmount = goal.targetAmount - goal.currentAmount;
   const adding = parseInt(amount || '0', 10);
   const newAmount = goal.currentAmount + adding;
-  const newProgress = goal.targetAmount > 0 ? Math.round((newAmount / goal.targetAmount) * 100) : 0;
+  const newProgress = filledPercent(newAmount, goal.targetAmount);
 
   return (
     <Sheet

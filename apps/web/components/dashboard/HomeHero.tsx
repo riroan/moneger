@@ -5,6 +5,7 @@ import { MdChevronRight } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { Skeleton } from '@/components/common';
 import { heroSize } from '@/lib/utils/line-fit';
+import { filledPercent } from '@/lib/utils/percent';
 
 interface HomeHeroProps {
   balance: number;
@@ -39,7 +40,7 @@ interface HomeHeroProps {
 function HomeHero(props: HomeHeroProps) {
   const { isLoading = false, reserveBudget = true, balance, monthChange, budget, totalExpense, dailyBudget = null, monthName = '이번 달' } = props;
   const balanceText = formatCurrency(balance);
-  const usedPercent = budget > 0 ? Math.round((totalExpense / budget) * 100) : 0;
+  const usedPercent = filledPercent(totalExpense, budget);
   const remaining = budget - totalExpense;
   // DESIGN.md: 66%부터 경고(yellow), 90%부터 위험(coral)
   const budgetTone = usedPercent >= 90 ? 'bg-accent-coral' : usedPercent >= 66 ? 'bg-accent-yellow' : 'bg-accent-mint';

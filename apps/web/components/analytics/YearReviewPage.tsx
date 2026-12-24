@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { YearFlowChart } from '@/components/charts';
 import { MdBarChart } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
-import { comparedTo, moreOrLess, percentText } from '@/lib/utils/percent';
+import { comparedTo, moreOrLess, percentText, shareText } from '@/lib/utils/percent';
 import { useAppStore, useModalStore } from '@/stores';
 import { getGoalIcon } from '@/components/savings/constants';
 import type { YearReviewCategory, YearReviewResult } from '@/lib/services/year-review.service';
@@ -73,7 +73,7 @@ function CategoryRow({ category, showYoY }: { category: YearReviewCategory; show
         <span className="flex min-w-0 items-baseline gap-2 text-sm text-text-primary">
           <span className="h-2 w-2 shrink-0 -translate-y-px rounded-full" style={{ backgroundColor: color }} />
           <span className="min-w-0 [overflow-wrap:anywhere]">{category.name}</span>
-          <span className="shrink-0 text-xs tabular-nums text-text-muted">{category.share.toFixed(1)}%</span>
+          <span className="shrink-0 text-xs tabular-nums text-text-muted">{shareText(category.share)}</span>
         </span>
         <span className="ml-auto shrink-0 text-sm font-semibold tabular-nums text-text-primary">
           {formatCurrency(category.amount)}
