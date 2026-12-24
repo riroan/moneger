@@ -39,8 +39,13 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
   const openTransactionModal = useModalStore((state) => state.openTransactionModal);
   const { months, averages, monthlyTarget, categoryTrends, dowPattern } = data;
 
+  // 기록을 시작하기 전 달은 그리지 않는다 — 12개월을 고르면 빈 달이 반을 차지해 막대가 실처럼 가늘었다
+  const isRecorded = (m: AnalyticsResult['months'][number]) => m.income > 0 || m.expense > 0 || m.savingsDeposit > 0;
+  const firstRecorded = Math.max(0, months.findIndex(isRecorded));
+  const trends = { ...categoryTrends, data: categoryTrends.data.slice(firstRecorded) };
+
   // --- 차트 1: 수입/지출/저축/남은 돈 ---
-  const barData = months.map((m) => ({
+  const barData = months.slice(firstRecorded).map((m) => ({
     label: monthLabel(m.year, m.month),
     수입: m.income,
     지출: m.expense,
@@ -54,7 +59,8 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
   const expenseDiff = usual ? Math.round(((currentMonth.expense - usual) / usual) * 100) : 0;
   const peakMonth = months.reduce((max, m) => (m.expense > max.expense ? m : max), months[0]);
   // 기록이 없는데 '상승 중'·'흑자'라고 하지 않는다
-  const hasRecords = months.some((m) => m.income > 0 || m.expense > 0 || m.savingsDeposit > 0);
+  const recorded = months.filter(isRecorded);
+  const hasRecords = recorded.length > 0;
   // 저축률의 흐름은 저축률끼리 견준다: 마지막 달과 그 앞 달들의 평균. 수입이 있는 달이 하나면 흐름이 없다
   const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / (values.length || 1);
   const savingsRates = months.filter((m) => m.income > 0).map((m) => (m.savingsDeposit / m.income) * 100);
@@ -63,7 +69,6 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
   const expenseMonths = months.filter((m) => m.expense > 0).length;
   const totalNet = months.reduce((sum, m) => sum + m.net, 0);
   const dowTotal = dowPattern.reduce((sum, d) => sum + d.amount, 0);
-  const recorded = months.filter((m) => m.income > 0 || m.expense > 0 || m.savingsDeposit > 0);
   const shortMonths = recorded.filter((m) => m.net < 0).length;
   // 가장 많이 쓴 카테고리(목록은 많이 쓴 순)의 몫. 요일도 카테고리도 하나뿐이면 견줄 것이 없어 말하지 않는다
   const spentOn = (key: string) => categoryTrends.data.reduce((sum, row) => sum + (Number(row[key]) || 0), 0);
@@ -182,7 +187,7 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
             카테고리별 지출 추이
           </CardTitle>
           <div className="h-[180px] sm:h-[220px]">
-            <CategoryTrendsChart trends={categoryTrends} isMobile={isMobile} />
+            <CategoryTrendsChart trends={trends} isMobile={isMobile} />
           </div>
           <ChartLegend items={[
             ...categoryTrends.categories.map((cat, i) => ({
