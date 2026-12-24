@@ -2,6 +2,7 @@
 
 import ModalOverlay from './ModalOverlay';
 import TransactionForm from '@/components/forms/TransactionForm';
+import type { TransactionPreset } from '@/stores/useModalStore';
 import type { Category } from '@/types';
 import type { TransactionFormData } from '@/hooks/useTransactionForm';
 
@@ -13,8 +14,8 @@ interface TransactionModalProps {
   categories: Category[];
   userId: string;
   isSubmitting: boolean;
-  /** 달력에서 고른 날에 추가할 때(YYYY-MM-DD) */
-  presetDate?: string | null;
+  /** 달력에서 고른 날, 보고 있던 그룹 */
+  preset?: TransactionPreset | null;
 }
 
 export default function TransactionModal({
@@ -24,7 +25,7 @@ export default function TransactionModal({
   categories,
   userId,
   isSubmitting,
-  presetDate,
+  preset,
 }: TransactionModalProps) {
   if (!isOpen) return null;
 
@@ -37,7 +38,7 @@ export default function TransactionModal({
         isSubmitting={isSubmitting}
         onSubmit={onSubmit}
         onCancel={onClose}
-        presetDate={presetDate}
+        preset={preset}
       />
     </ModalOverlay>
   );

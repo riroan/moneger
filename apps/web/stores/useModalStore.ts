@@ -3,10 +3,17 @@ import { refreshCachedApi, refreshMountedApi } from '@/lib/client/api';
 import { QUICK_PICKS_URL } from '@/lib/client/quick-picks-url';
 import type { TransactionWithCategory } from '@/types';
 
+/** 추가 시트를 열 때 미리 정해 둔 값 */
+export interface TransactionPreset {
+  /** 달력에서 고른 날(YYYY-MM-DD). 없으면 오늘 */
+  date?: string;
+  /** 보고 있던 그룹 */
+  groupId?: string;
+}
+
 interface ModalState {
   isTransactionModalOpen: boolean;
-  /** 달력에서 고른 날(YYYY-MM-DD)에 추가할 때. 없으면 오늘 */
-  presetDate: string | null;
+  preset: TransactionPreset | null;
   isEditModalOpen: boolean;
   isDeleteConfirmOpen: boolean;
   isSavingsTransactionModalOpen: boolean;
@@ -17,7 +24,7 @@ interface ModalState {
 
 interface ModalActions {
   openTransactionModal: () => void;
-  openTransactionModalOn: (date: string) => void;
+  openTransactionModalWith: (preset: TransactionPreset) => void;
   closeTransactionModal: () => void;
   openEditModal: (transaction: TransactionWithCategory) => void;
   closeEditModal: () => void;
@@ -35,7 +42,7 @@ type ModalStore = ModalState & ModalActions;
 
 export const useModalStore = create<ModalStore>((set) => ({
   isTransactionModalOpen: false,
-  presetDate: null,
+  preset: null,
   isEditModalOpen: false,
   isDeleteConfirmOpen: false,
   isSavingsTransactionModalOpen: false,
@@ -43,8 +50,8 @@ export const useModalStore = create<ModalStore>((set) => ({
   isSubmitting: false,
   transactionVersion: 0,
 
-  openTransactionModal: () => set({ isTransactionModalOpen: true, presetDate: null }),
-  openTransactionModalOn: (date) => set({ isTransactionModalOpen: true, presetDate: date }),
+  openTransactionModal: () => set({ isTransactionModalOpen: true, preset: null }),
+  openTransactionModalWith: (preset) => set({ isTransactionModalOpen: true, preset }),
   closeTransactionModal: () => set({ isTransactionModalOpen: false }),
 
   openEditModal: (transaction) => set({

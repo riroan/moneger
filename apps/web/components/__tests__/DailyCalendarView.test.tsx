@@ -26,7 +26,7 @@ describe('달력에서 고른 날에 추가', () => {
     const onSubmit = jest.fn().mockResolvedValue(true);
     const categories = [{ id: 'c1', name: '식비', type: 'EXPENSE', icon: null, color: null, recentCount: 3 }] as Category[];
     render(
-      <TransactionForm mode="add" categories={categories} userId="u1" isSubmitting={false} onSubmit={onSubmit} onCancel={jest.fn()} presetDate="2026-03-05" />
+      <TransactionForm mode="add" categories={categories} userId="u1" isSubmitting={false} onSubmit={onSubmit} onCancel={jest.fn()} preset={{ date: '2026-03-05' }} />
     );
     const date = screen.getByLabelText('날짜');
     expect(date).toHaveValue('2026-03-05');

@@ -67,7 +67,7 @@ const groupTone = (group: GroupSummary) => (group.netAmount > 0 ? 'text-accent-m
 export default function GroupsTab({ onDataChange }: GroupsTabProps) {
   usePreload([GroupFormSheet]);
   const router = useRouter();
-  const { openEditModal, openSavingsTransactionModal } = useModalStore();
+  const { openEditModal, openSavingsTransactionModal, openTransactionModalWith } = useModalStore();
   const [isDesktop, setIsDesktop] = useState(false);
 
   useEffect(() => {
@@ -232,6 +232,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
                     onToggle={() => handleGroupClick(group)}
                   >
                     <div className="mb-3 flex gap-2">
+                      <QuietButton aria-label={`${group.name}에 내역 추가`} onClick={() => openTransactionModalWith({ groupId: group.id })}>내역 추가</QuietButton>
                       <QuietButton aria-label="그룹 수정" onClick={() => setIsEditModalOpen(true)}>수정</QuietButton>
                       <QuietButton danger className="ml-auto" aria-label="그룹 삭제" onClick={() => setShowDeleteConfirm(true)}>삭제</QuietButton>
                     </div>
@@ -275,9 +276,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
                               )}
                             </div>
                           ) : (
-                            <div className="text-center text-text-muted py-4 text-xs">
-                              연결된 거래가 없습니다
-                            </div>
+                            <p className="py-2 text-xs text-text-muted">내역을 적을 때 이 그룹을 고르면 여기에 모입니다</p>
                           )}
                         </div>
                   </DisclosureRow>
@@ -328,7 +327,17 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
 
                 {/* 거래 내역 */}
                 <div className={CARD}>
-                  <CardTitle count={`${selectedGroup.transactionCount}건`}>거래 내역</CardTitle>
+                  <CardTitle
+                    count={selectedGroup.transactionCount > 0 ? `${selectedGroup.transactionCount}건` : undefined}
+                    action={
+                      <ListAddButton
+                        label={`${selectedGroup.name}에 내역 추가`}
+                        onClick={() => openTransactionModalWith({ groupId: selectedGroup.id })}
+                      />
+                    }
+                  >
+                    거래 내역
+                  </CardTitle>
 
                   {isDetailLoading ? (
                     <ListSkeleton rows={5} />
@@ -355,9 +364,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
                       )}
                     </div>
                   ) : (
-                    <div className="text-center text-text-muted py-8 text-sm">
-                      이 그룹에 연결된 거래가 없습니다
-                    </div>
+                    <EmptyState>내역을 적을 때 이 그룹을 고르면 여기에 모입니다</EmptyState>
                   )}
                 </div>
               </div>

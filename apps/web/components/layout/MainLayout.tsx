@@ -68,7 +68,7 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
     isDeleteConfirmOpen,
     isSavingsTransactionModalOpen,
     editingTransaction,
-    presetDate,
+    preset,
     isSubmitting,
     openTransactionModal,
     openDeleteConfirm,
@@ -275,7 +275,7 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
             categories={categories}
             userId={userId}
             isSubmitting={isSubmitting}
-            presetDate={presetDate}
+            preset={preset}
           />}
 
           {mountEditModal && <EditTransactionModal

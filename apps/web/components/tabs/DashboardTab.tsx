@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, useEffect } from 'react';
+import { useCallback, useMemo, useState, useEffect } from 'react';
 import { lazyClient } from '@/lib/client/lazy-client';
 import { useAppStore, useTransactionStore, useCategoryStore, useAuthStore, useModalStore } from '@/stores';
 import { useFilterHandlers } from '@/hooks/useFilterHandlers';
@@ -55,7 +55,8 @@ export default function DashboardTab({
   const currentDate = useAppStore((state) => state.currentDate);
   const userId = useAuthStore((state) => state.userId);
   const openTransactionModal = useModalStore((state) => state.openTransactionModal);
-  const openTransactionModalOn = useModalStore((state) => state.openTransactionModalOn);
+  const openTransactionModalWith = useModalStore((state) => state.openTransactionModalWith);
+  const addOn = useCallback((date: string) => openTransactionModalWith({ date }), [openTransactionModalWith]);
   const { features } = usePlan(userId);
 
   // 개별 selector로 불필요한 리렌더 방지
@@ -232,7 +233,7 @@ export default function DashboardTab({
               month={month}
               isLoading={isLoadingCalendar}
               onTransactionClick={onTransactionClick}
-              onAddOn={openTransactionModalOn}
+              onAddOn={addOn}
             />
           )}
         </div>

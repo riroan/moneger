@@ -7,6 +7,7 @@ import CategoryDropdown from './CategoryDropdown';
 import GroupDropdown from './GroupDropdown';
 import QuickPicks from './QuickPicks';
 import type { QuickPick } from '@/lib/services/quick-pick.service';
+import type { TransactionPreset } from '@/stores/useModalStore';
 import type { Category, TransactionWithCategory } from '@/types';
 import { DANGER_BTN, DateField, INPUT, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Segmented } from '@/components/common';
 
@@ -25,7 +26,7 @@ interface TransactionFormProps {
   onSubmit: (data: TransactionFormData) => Promise<boolean | void>;
   onCancel: () => void;
   onDelete?: () => void;
-  presetDate?: string | null;
+  preset?: TransactionPreset | null;
 }
 
 export default function TransactionForm({
@@ -37,12 +38,12 @@ export default function TransactionForm({
   onSubmit,
   onCancel,
   onDelete,
-  presetDate,
+  preset,
 }: TransactionFormProps) {
   const { formState, errors, setters, validate, getFormData, reset } = useTransactionForm({
     initialTransaction,
     mode,
-    presetDate,
+    preset,
   });
 
   const { features } = usePlan(userId);
@@ -65,7 +66,8 @@ export default function TransactionForm({
     setters.setDescription(pick.description);
     setters.setAmount(String(Math.round(pick.amount)));
     setters.setCategory(pick.categoryId);
-    setters.setGroup(pick.groupId ?? '');
+    // 그룹을 보다가 연 시트면 그 그룹에 그대로 적는다
+    setters.setGroup(preset?.groupId ?? pick.groupId ?? '');
   };
 
   const handleCancel = () => {
@@ -87,9 +89,15 @@ export default function TransactionForm({
     />
   );
 
+  // 그룹을 쓸 수 없는 요금제에는 내지 않는다 — '메뉴에서 만들어주세요'라고 해 놓고 그 화면은 잠겨 있었다
+  const groupField = features.includes('GROUPS') && (
+    <GroupDropdown userId={userId} selectedId={formState.selectedGroup} onSelect={setters.setGroup} />
+  );
+
   return (
     <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
-      {presetDate && dateField}
+      {preset?.groupId && groupField}
+      {preset?.date && dateField}
 
       {mode === 'add' && (
         <QuickPicks
@@ -113,7 +121,8 @@ export default function TransactionForm({
         value={formState.amount}
         onChange={setters.setAmount}
         error={errors.amountError}
-        quickAdd
+        // 고칠 때는 더하기보다 새로 친다(칸을 누르면 전체 선택)
+        quickAdd={mode === 'add'}
       />
 
       {/* Category Dropdown */}
@@ -144,17 +153,9 @@ export default function TransactionForm({
         />
       </div>
 
-      {!presetDate && dateField}
+      {!preset?.date && dateField}
 
-      {/* Group Dropdown */}
-      {/* 그룹을 쓸 수 없는 요금제에는 내지 않는다 — '메뉴에서 만들어주세요'라고 해 놓고 그 화면은 잠겨 있었다 */}
-      {features.includes('GROUPS') && (
-        <GroupDropdown
-          userId={userId}
-          selectedId={formState.selectedGroup}
-          onSelect={setters.setGroup}
-        />
-      )}
+      {!preset?.groupId && groupField}
 
       {/* Action Buttons — 시트 하단에 고정. 작은 화면에선 폼이 길어 '추가'까지 스크롤해야 했다 */}
       <div className="sheet-footer">

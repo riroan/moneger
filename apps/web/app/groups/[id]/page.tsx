@@ -4,7 +4,7 @@ import { useState, use } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuthStore, useModalStore } from '@/stores';
-import { CARD, CardTitle, ListSkeleton, LoadError, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
+import { CARD, CardTitle, EmptyState, ListAddButton, ListSkeleton, LoadError, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
 import { useApi } from '@/lib/client/api';
 import { useGroupTransactions } from '@/hooks/useGroupTransactions';
 import { useMutate } from '@/hooks/useMutate';
@@ -15,7 +15,6 @@ import TransactionItem from '@/components/transactions/TransactionItem';
 import { MdChevronLeft } from 'react-icons/md';
 import { lazyClient, usePreload } from '@/lib/client/lazy-client';
 import type { TransactionWithCategory } from '@/types';
-import { DOT } from '@/lib/utils/dot';
 
 const GroupFormSheet = lazyClient(() => import('@/components/groups/GroupFormSheet'));
 
@@ -37,7 +36,7 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
   const router = useRouter();
   const userId = useAuthStore((state) => state.userId);
   const mutate = useMutate();
-  const { openEditModal, openSavingsTransactionModal } = useModalStore();
+  const { openEditModal, openSavingsTransactionModal, openTransactionModalWith } = useModalStore();
   const { data: group, isLoading, error, refetch } = useApi<GroupDetail>(userId ? `/api/groups/${id}` : null);
   const { transactions, isLoading: isLoadingTransactions, isLoadingMore, refetch: refetchTransactions, loadMore } =
     useGroupTransactions(userId ? id : null);
@@ -52,6 +51,8 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
       openEditModal(tx);
     }
   };
+
+  const addHere = () => openTransactionModalWith({ groupId: id });
 
   const handleEditGroup = async (groupData: { id: string; name: string; description?: string; icon?: string; color?: string }) => {
     const saved = await mutate(`/api/groups/${groupData.id}`, 'PATCH', groupData, '그룹을 수정하지 못했습니다');
@@ -100,11 +101,8 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
             </>
           }
           value={formatCurrency(group.totalExpense)}
-          sub={
-            <span className="[overflow-wrap:anywhere]">
-              거래 {group.transactionCount}건{group.description ? `${DOT}${group.description}` : ''}
-            </span>
-          }
+          // 건수는 바로 아래 '거래 내역'에 있다
+          sub={group.description ? <span className="[overflow-wrap:anywhere]">{group.description}</span> : undefined}
           stats={
             group.totalIncome > 0
               ? [
@@ -122,7 +120,13 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
 
         {/* 거래 내역 */}
         <div className={CARD}>
-          <CardTitle className="mb-1" count={group.transactionCount}>거래 내역</CardTitle>
+          <CardTitle
+            className="mb-1"
+            count={group.transactionCount > 0 ? group.transactionCount : undefined}
+            action={group.transactionCount > 0 && <ListAddButton label="이 그룹에 내역 추가" onClick={addHere} />}
+          >
+            거래 내역
+          </CardTitle>
 
           {isLoadingTransactions ? (
             <ListSkeleton rows={5} />
@@ -147,9 +151,9 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
               )}
             </div>
           ) : (
-            <div className="text-center text-text-muted py-8 text-sm">
-              이 그룹에 연결된 거래가 없습니다
-            </div>
+            <EmptyState action={{ label: '내역 추가', onClick: addHere }}>
+              내역을 적을 때 이 그룹을 고르면 여기에 모입니다
+            </EmptyState>
           )}
         </div>
       </div>

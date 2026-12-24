@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from 'react';
 import { getKSTDateParts } from '@moneger/shared';
+import type { TransactionPreset } from '@/stores/useModalStore';
 import type { TransactionWithCategory } from '@/types';
 import { AMOUNT_LIMITS } from '@/lib/constants';
 
@@ -43,12 +44,12 @@ export interface TransactionFormData {
 interface UseTransactionFormOptions {
   initialTransaction?: TransactionWithCategory | null;
   mode?: 'add' | 'edit';
-  /** 추가할 날(YYYY-MM-DD)이 정해져 있으면. 없으면 오늘 */
-  presetDate?: string | null;
+  /** 추가할 때 미리 정해진 날·그룹 */
+  preset?: TransactionPreset | null;
 }
 
 export function useTransactionForm(options: UseTransactionFormOptions = {}) {
-  const { initialTransaction, mode = 'add', presetDate } = options;
+  const { initialTransaction, mode = 'add', preset } = options;
   const isEdit = mode === 'edit' && !!initialTransaction;
   const initialDate = toDateInputValue(
     isEdit ? new Date(initialTransaction.date) : new Date()
@@ -68,9 +69,9 @@ export function useTransactionForm(options: UseTransactionFormOptions = {}) {
     isEdit ? initialTransaction.categoryId || '' : ''
   );
   const [selectedGroup, setSelectedGroup] = useState(() =>
-    isEdit ? initialTransaction.groupId || '' : ''
+    isEdit ? initialTransaction.groupId || '' : preset?.groupId ?? ''
   );
-  const [date, setDate] = useState(presetDate ?? initialDate);
+  const [date, setDate] = useState(preset?.date ?? initialDate);
 
   // Error state
   const [amountError, setAmountError] = useState('');

@@ -631,20 +631,19 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
     current.totalMomDelta == null
       ? null
       : current.totalMomDelta - (netOperatingFlow + investmentChange + accountAdjustment);
-  const changeDrivers =
+  // 이름만으로 아는 것(수입·소비)에는 설명을 붙이지 않는다
+  const changeDrivers: { key: string; label: string; description?: string; value: number }[] =
     current.totalMomDelta == null
       ? []
       : [
           {
             key: 'income',
             label: '수입',
-            description: '이번 달 들어온 금액',
             value: current.monthlyIncomeKrw,
           },
           {
             key: 'expense',
             label: '소비',
-            description: '이번 달 빠져나간 소비',
             value: -current.monthlyExpenseKrw,
           },
           {

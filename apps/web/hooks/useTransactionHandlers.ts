@@ -16,7 +16,7 @@ interface UseTransactionHandlersOptions {
 function budgetText(saved?: { budgetLeft?: number | null; category?: { name: string } | null }): string | undefined {
   const left = saved?.budgetLeft;
   if (left == null || !saved?.category) return undefined;
-  return `${saved.category.name} 예산 ${formatCurrency(Math.abs(left))} ${left < 0 ? '초과' : '남음'}`;
+  return `${saved.category.name} 예산 ${formatCurrency(Math.abs(left))}\u00a0${left < 0 ? '초과' : '남음'}`;
 }
 
 export function useTransactionHandlers(options: UseTransactionHandlersOptions = {}) {
