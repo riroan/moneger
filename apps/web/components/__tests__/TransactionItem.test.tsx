@@ -1,4 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react';
+import { formatSignedCurrency } from '@moneger/shared';
 import TransactionItem from '../transactions/TransactionItem';
 import type { TransactionWithCategory } from '@/types';
 
@@ -53,7 +54,7 @@ describe('TransactionItem', () => {
 
     expect(screen.getByText('점심 식사')).toBeInTheDocument();
     expect(screen.getByText('식비')).toBeInTheDocument();
-    expect(screen.getByText('15,000')).toBeInTheDocument();
+    expect(screen.getByText(formatSignedCurrency(-15000))).toBeInTheDocument();
   });
 
   it('should render income transaction correctly', () => {
@@ -61,7 +62,7 @@ describe('TransactionItem', () => {
 
     expect(screen.getByText('월급')).toBeInTheDocument();
     expect(screen.getByText('급여')).toBeInTheDocument();
-    expect(screen.getByText('3,000,000')).toBeInTheDocument();
+    expect(screen.getByText(formatSignedCurrency(3000000))).toBeInTheDocument();
   });
 
   it('should render savings transaction correctly', () => {
@@ -69,7 +70,7 @@ describe('TransactionItem', () => {
 
     expect(screen.getByText('비상금 저축')).toBeInTheDocument();
     expect(screen.getByText('저축')).toBeInTheDocument();
-    expect(screen.getByText('500,000')).toBeInTheDocument();
+    expect(screen.getByText(formatSignedCurrency(-500000))).toBeInTheDocument();
   });
 
   it('should call onClick when clicked', () => {
@@ -98,14 +99,14 @@ describe('TransactionItem', () => {
     render(<TransactionItem transaction={mockExpenseTransaction} />);
 
     // Check that minus sign exists
-    expect(screen.getByText('-')).toBeInTheDocument();
+    expect(screen.getByText(formatSignedCurrency(-15000))).toHaveClass('text-accent-coral');
   });
 
   it('should show income with plus sign styling', () => {
     render(<TransactionItem transaction={mockIncomeTransaction} />);
 
     // Check that plus sign exists
-    expect(screen.getByText('+')).toBeInTheDocument();
+    expect(screen.getByText(formatSignedCurrency(3000000))).toHaveClass('text-accent-mint');
   });
 
   it('onClick이 있으면 키보드(Enter·Space)로도 연다', () => {

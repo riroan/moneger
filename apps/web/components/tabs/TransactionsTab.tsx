@@ -136,8 +136,10 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
   /** 목록이 한 번도 오지 않았다 — ₩0이라고 말하지 않는다 */
   const isFirstLoad = isLoadingAllTransactions && allTransactions.length === 0 && serverTotals === null;
   const totalCount = serverTotals?.count ?? allTransactions.length;
-  const hasFilter =
-    searchKeyword !== '' || filterType !== 'ALL' || filterCategories.length > 0 || amountRange !== null || dateRange !== null || recurringFilter !== 'all';
+  const hasCondition =
+    filterType !== 'ALL' || filterCategories.length > 0 || amountRange !== null || dateRange !== null || recurringFilter !== 'all';
+  const hasFilter = searchKeyword !== '' || hasCondition;
+  const isOnlySearch = searchKeyword.trim() !== '' && !hasCondition;
   const monthText = (year: number, month: number) => `${year}.${month + 1}`;
   // 지운 카테고리는 목록에 없다 — 걸러 낸 내역에 붙어 있는 이름을 쓴다
   const categoryLabel = (id: string) =>
@@ -235,6 +237,8 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
       />
 
       <div className={CARD}>
+        {/* 찾은 것이 없으면 ₩0 합계는 알려 주는 게 없다 */}
+        {(isFirstLoad || totalCount > 0) && <>
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
           <h2 className="text-base font-semibold sm:text-lg">
             합계
@@ -269,6 +273,7 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
 
         {/* Divider */}
         <div className="border-t border-[var(--border)] my-4" />
+        </>}
 
         {error && allTransactions.length === 0 ? (
           <LoadError message={error} onRetry={refreshAllTransactions} />
@@ -279,8 +284,8 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
           transactions={allTransactions}
           isLoading={isLoadingAllTransactions}
           hasMore={hasMoreTransactions}
-          emptyMessage={hasFilter ? '조건에 맞는 내역이 없습니다' : '수입과 지출을 적으면 날짜별로 모아 보여줍니다'}
-          emptyAction={hasFilter ? { label: '필터 초기화', onClick: resetFilters } : { label: '내역 추가', onClick: openTransactionModal }}
+          emptyMessage={isOnlySearch ? `'${searchKeyword.trim()}'에 맞는 내역이 없습니다` : hasFilter ? '조건에 맞는 내역이 없습니다' : '수입과 지출을 적으면 날짜별로 모아 보여줍니다'}
+          emptyAction={isOnlySearch ? { label: '검색어 지우기', onClick: () => setSearchKeyword('') } : hasFilter ? { label: '필터 초기화', onClick: resetFilters } : { label: '내역 추가', onClick: openTransactionModal }}
           onTransactionClick={onTransactionClick}
           // 날짜순일 때만 날짜별로 묶는다(금액순이면 날짜가 섞여 머리글이 의미 없음)
           showDateHeaders={sortOrder === 'recent' || sortOrder === 'oldest'}

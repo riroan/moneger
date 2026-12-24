@@ -30,8 +30,9 @@ const formatDateHeader = (dateString: string) => {
   return `${yearText}${month}월 ${day}일 (${dayOfWeek})`;
 };
 
-/** 날짜 머리글 오른쪽의 그날 합계 — 수입·지출(저축 포함)이 있을 때만 */
+/** 날짜 머리글 오른쪽의 그날 합계 — 수입·지출(저축 포함)이 있을 때만. 한 건뿐이면 바로 아래 줄과 같은 금액이라 뺀다 */
 function DayTotals({ transactions }: { transactions: TransactionWithCategory[] }) {
+  if (transactions.length < 2) return null;
   let income = 0;
   let expense = 0;
   for (const tx of transactions) {
