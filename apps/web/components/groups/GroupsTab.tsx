@@ -11,7 +11,7 @@ import type { TransactionWithCategory } from '@/types';
 import { CARD, CardTitle, DisclosureRow, EmptyState, ListAddButton, ListSkeleton, LoadError, PageSkeleton, QuietButton, StatRows, SummaryHero } from '@/components/common';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
-import { refreshMountedApi, useApi } from '@/lib/client/api';
+import { peekApi, refreshMountedApi, useApi } from '@/lib/client/api';
 import { useGroupTransactions } from '@/hooks/useGroupTransactions';
 import { useMutate } from '@/hooks/useMutate';
 import { DOT } from '@/lib/utils/dot';
@@ -114,7 +114,11 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
   const handleAddGroup = async (groupData: { name: string; description?: string; icon?: string; color?: string }) => {
     const saved = await mutate('/api/groups', 'POST', groupData, '그룹을 만들지 못했습니다');
     if (saved) {
+      const known = new Set(groups.map((group) => group.id));
       await fetchGroups();
+      // 만들자마자 펼친다 — 다음에 할 일(내역 넣기)이 그 안에 있다
+      const created = peekApi<GroupSummary[]>('/api/groups')?.find((group) => !known.has(group.id));
+      if (created) setSelectedGroupId(created.id);
       onDataChange?.();
     }
     return saved;
@@ -280,7 +284,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
                               )}
                             </div>
                           ) : (
-                            <p className="py-2 text-xs text-text-muted">내역을 적을 때 이 그룹을 고르면 여기에 모입니다</p>
+                            <p className="py-2 text-xs text-text-muted">이미 적은 내역을 넣거나, 내역을 적을 때 이 그룹을 고르면 모입니다</p>
                           )}
                         </div>
                   </DisclosureRow>
@@ -366,7 +370,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
                       )}
                     </div>
                   ) : (
-                    <EmptyState>내역을 적을 때 이 그룹을 고르면 여기에 모입니다</EmptyState>
+                    <EmptyState>이미 적은 내역을 넣거나, 내역을 적을 때 이 그룹을 고르면 모입니다</EmptyState>
                   )}
                 </div>
               </div>

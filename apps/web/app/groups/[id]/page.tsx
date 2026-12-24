@@ -160,7 +160,7 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
             </div>
           ) : (
             <EmptyState action={{ label: '내역 추가', onClick: addHere }}>
-              내역을 적을 때 이 그룹을 고르면 여기에 모입니다
+              이미 적은 내역을 넣거나, 내역을 적을 때 이 그룹을 고르면 모입니다
             </EmptyState>
           )}
         </div>
