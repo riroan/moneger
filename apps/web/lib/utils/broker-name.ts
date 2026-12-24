@@ -4,3 +4,19 @@ export function brokerName(broker: string): string {
   if (broker === 'TOSS') return '토스증권';
   return broker;
 }
+
+/** 마지막 동기화가 왜 안 됐고(what) 무엇을 하면 되는지(todo). 서버는 사유를 내부 코드('auth' 등)로만 저장한다 */
+export function syncFailure(reason: string | null): { what: string; todo: string } {
+  switch (reason) {
+    case 'auth':
+      // 한국투자증권은 키가 멀쩡해도 1분 안에 다시 물으면 같은 코드로 거절한다
+      return { what: '증권사가 키를 거절했습니다', todo: '1분쯤 뒤 다시 동기화하고, 계속되면 새 키로 연결해주세요' };
+    case 'rate_limit':
+      return { what: '요청이 몰려 증권사가 잠시 막았습니다', todo: '1분쯤 뒤 다시 동기화해주세요' };
+    case 'network':
+    case 'upstream':
+      return { what: '증권사 서버가 답하지 않았습니다', todo: '잠시 뒤 다시 동기화해주세요' };
+    default:
+      return { what: '마지막 동기화를 하지 못했습니다', todo: '잠시 뒤 다시 동기화해주세요' };
+  }
+}

@@ -12,7 +12,7 @@ import {
 import { useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
 import ConfirmModal from '@/components/settings/ConfirmModal';
-import { brokerName } from '@/lib/utils/broker-name';
+import { brokerName, syncFailure } from '@/lib/utils/broker-name';
 import { itemColor } from '@/lib/utils/item-color';
 import { CARD, EmptyState, CardTitle, DetailRows, LoadError, PageSkeleton, Segmented, ShareBar, SummaryHero, type HeroStat, SwitchRow, saveLabel } from '@/components/common';
 import { errorText } from '@/lib/client/error-text';
@@ -251,7 +251,8 @@ export default function InvestmentsTab({ userId }: InvestmentsTabProps) {
         });
         if (!res.ok) {
           const j = await res.json().catch(() => ({}));
-          throw new Error(errorText(j.error, '동기화하지 못했습니다'));
+          // 증권사 쪽 실패(400)는 연결에 사유가 남아 아래 카드가 말해 준다
+          if (res.status !== 400) throw new Error(errorText(j.error, '동기화하지 못했습니다'));
         }
         await fetchOverview();
       } catch (e) {
@@ -655,8 +656,9 @@ function ConnectionCard({
       </p>
 
       {connection.status === 'ERROR' && (
-        <div role="alert" className="mt-3 text-sm text-accent-coral">
-          마지막 동기화를 하지 못했습니다{connection.failureReason ? ` (${connection.failureReason})` : ''}
+        <div role="alert" className="mt-3 text-sm">
+          <p className="text-accent-coral">{syncFailure(connection.failureReason).what}</p>
+          <p className="mt-0.5 text-text-muted">{syncFailure(connection.failureReason).todo}</p>
         </div>
       )}
 
