@@ -2,6 +2,7 @@
 
 import { MdFolder, MdFlight, MdHome, MdCelebration, MdWork, MdSchool, MdShoppingBag, MdFavorite } from 'react-icons/md';
 import { useApi } from '@/lib/client/api';
+import { createItem } from '@/lib/client/create-item';
 import SearchSelect from './SearchSelect';
 
 const GROUP_ICON_MAP: Record<string, React.ComponentType<{ className?: string; style?: React.CSSProperties }>> = {
@@ -35,20 +36,13 @@ const LABEL = (
 );
 
 export default function GroupDropdown({ userId, selectedId, onSelect }: GroupDropdownProps) {
-  const { data: groups = [], isLoading } = useApi<GroupOption[]>(userId ? '/api/groups' : null);
+  const { data: groups = [], refetch } = useApi<GroupOption[]>(userId ? '/api/groups' : null);
 
-  if (groups.length === 0) {
-    return (
-      <div>
-        <p className="block text-sm text-text-secondary font-medium mb-2">{LABEL}</p>
-        <div className="w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] py-3.5 px-4">
-          <span className="text-sm text-text-muted">
-            {isLoading ? '불러오는 중…' : <>메뉴의 &lsquo;그룹&rsquo;에서 먼저 만들어주세요</>}
-          </span>
-        </div>
-      </div>
-    );
-  }
+  const create = async (name: string) => {
+    const created = await createItem<GroupOption>('/api/groups', { name }, '그룹을 만들지 못했습니다');
+    await refetch();
+    return created.id;
+  };
 
   return (
     <SearchSelect
@@ -61,6 +55,7 @@ export default function GroupDropdown({ userId, selectedId, onSelect }: GroupDro
       selectedId={selectedId}
       onSelect={onSelect}
       onClear={() => onSelect('')}
+      onCreate={create}
     />
   );
 }

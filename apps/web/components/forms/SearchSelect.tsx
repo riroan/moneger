@@ -3,8 +3,9 @@
 import { FieldError } from '@/components/common';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { MdClose, MdKeyboardArrowDown } from 'react-icons/md';
+import { MdAdd, MdClose, MdKeyboardArrowDown } from 'react-icons/md';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
+import { errorText } from '@/lib/client/error-text';
 
 export interface SelectOption {
   id: string;
@@ -24,10 +25,14 @@ interface SearchSelectProps {
   onSelect: (id: string) => void;
   /** 고른 것을 비울 수 있는 칸이면 */
   onClear?: () => void;
+  /** 찾는 이름이 없을 때 그 이름으로 만들고 id를 돌려준다. 못 만들면 이유를 담아 던진다 */
+  onCreate?: (name: string) => Promise<string>;
   error?: string;
   /** 칸 바로 아래, 펼친 목록에 덮이는 자리(자주 쓰는 것 등) */
   children?: ReactNode;
 }
+
+const NEW_NAME_MAX = 20;
 
 /** 마우스를 쓰는 기기는 자판이 늘 있어 한 번 더 누를 필요가 없다 */
 const hasKeyboard = () => window.matchMedia?.('(hover: hover) and (pointer: fine)').matches ?? false;
@@ -46,7 +51,8 @@ export default function SearchSelect({
   missingSelected,
   onSelect,
   onClear,
-  error,
+  onCreate,
+  error: fieldError,
   children,
 }: SearchSelectProps) {
   const id = useId();
@@ -54,10 +60,14 @@ export default function SearchSelect({
   const [isTyping, setIsTyping] = useState(false);
   const [search, setSearch] = useState('');
   const [active, setActive] = useState(-1);
+  const [isCreating, setIsCreating] = useState(false);
+  const [isNaming, setIsNaming] = useState(false);
+  const [createError, setCreateError] = useState('');
   const boxRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const wasOpen = useRef(false);
+  const error = createError || fieldError;
 
   const selected = options.find((o) => o.id === selectedId) ?? (missingSelected?.id === selectedId ? missingSelected : undefined);
   const shown = useMemo(() => {
@@ -65,22 +75,60 @@ export default function SearchSelect({
     return q ? options.filter((o) => o.name.toLowerCase().includes(q)) : options;
   }, [options, search]);
 
+  // 목록 끝 줄: 아직 안 쳤으면 이름을 묻고, 똑같은 이름이 없으면 그 이름으로 만든다. 한글을 치는 중간('ㅅ')에는 내지 않는다
+  const newName = search.trim();
+  const canCreate =
+    !!onCreate &&
+    newName.length <= NEW_NAME_MAX &&
+    !/[ㄱ-ㅎㅏ-ㅣ]/.test(newName) &&
+    !options.some((o) => o.name.toLowerCase() === newName.toLowerCase());
+  const rowCount = shown.length + (canCreate ? 1 : 0);
+
+  // 키보드는 초점을 받을 때의 inputMode로 정해진다 — 바꾼 뒤 다시 초점을 준다
+  const startTyping = () => {
+    flushSync(() => setIsTyping(true));
+    inputRef.current?.blur();
+    inputRef.current?.focus();
+  };
+
   const open = () => {
     if (isOpen) return;
     setSearch('');
+    setCreateError('');
     setActive(-1);
     setIsOpen(true);
   };
   const close = () => {
     setIsOpen(false);
     setIsTyping(false);
+    setIsNaming(false);
     setSearch('');
     setActive(-1);
   };
   const choose = (optionId: string) => {
+    setCreateError('');
     onSelect(optionId);
     close();
     inputRef.current?.blur();
+  };
+
+  const create = async () => {
+    if (!onCreate || isCreating) return;
+    if (!newName) {
+      setIsNaming(true);
+      startTyping();
+      return;
+    }
+    setIsCreating(true);
+    try {
+      choose(await onCreate(newName));
+    } catch (e) {
+      setCreateError(errorText(e, `${noun} 만들기에 실패했습니다`));
+      close();
+      inputRef.current?.blur();
+    } finally {
+      setIsCreating(false);
+    }
   };
 
   // 목록만 닫는다 — 시트까지 닫혀 입력이 사라지지 않게
@@ -116,10 +164,11 @@ export default function SearchSelect({
       e.preventDefault();
       if (!isOpen) return open();
       const step = e.key === 'ArrowDown' ? 1 : -1;
-      setActive((i) => (shown.length === 0 ? -1 : (i + step + shown.length) % shown.length));
+      setActive((i) => (rowCount === 0 ? -1 : (Math.max(i, step > 0 ? -1 : 0) + step + rowCount) % rowCount));
     } else if (e.key === 'Enter' && isOpen) {
       // 폼이 저장돼 버리지 않게 막고, 짚은 것(없으면 검색 결과 맨 위)을 고른다
       e.preventDefault();
+      if (canCreate && active === shown.length) return void create();
       const target = shown[active] ?? (search.trim() ? shown[0] : undefined);
       if (target) choose(target.id);
     } else if (e.key === 'Tab') {
@@ -157,7 +206,9 @@ export default function SearchSelect({
             autoComplete="off"
             enterKeyHint="done"
             inputMode={isTyping ? 'text' : 'none'}
-            placeholder={isOpen ? (isTyping || hasKeyboard() ? `${noun} 검색` : '한 번 더 누르면 검색') : `${noun} 선택`}
+            placeholder={
+              !isOpen ? `${noun} 선택` : isNaming ? `새 ${noun} 이름` : isTyping || hasKeyboard() ? `${noun} 검색` : '한 번 더 누르면 검색'
+            }
             value={isOpen ? search : selected?.name ?? ''}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -167,14 +218,9 @@ export default function SearchSelect({
             onPointerDown={() => {
               wasOpen.current = isOpen;
             }}
-            onClick={(e) => {
+            onClick={() => {
               if (!isOpen) return open();
-              if (!wasOpen.current || isTyping) return;
-              // 키보드는 초점을 받을 때의 inputMode로 정해진다 — 바꾼 뒤 다시 초점을 준다
-              const input = e.currentTarget;
-              flushSync(() => setIsTyping(true));
-              input.blur();
-              input.focus();
+              if (wasOpen.current && !isTyping) startTyping();
             }}
             onFocus={open}
             onKeyDown={onKeyDown}
@@ -231,7 +277,26 @@ export default function SearchSelect({
                 <span className="min-w-0 [overflow-wrap:anywhere]">{option.name}</span>
               </button>
             ))}
-            {shown.length === 0 && (
+            {canCreate && (
+              <button
+                id={`${id}-${shown.length}`}
+                type="button"
+                role="option"
+                tabIndex={-1}
+                aria-selected={false}
+                disabled={isCreating}
+                onClick={create}
+                className={`flex min-h-12 w-full cursor-pointer items-center gap-3 px-4 py-3 text-left text-base text-accent-blue transition-colors hover:bg-bg-card-hover disabled:opacity-50 ${
+                  active === shown.length ? 'bg-bg-card-hover' : ''
+                }`}
+              >
+                <MdAdd aria-hidden className="shrink-0" />
+                <span className="min-w-0 [overflow-wrap:anywhere]">
+                  {isCreating ? '만드는 중…' : newName ? `'${newName}' ${noun} 만들기` : `새 ${noun} 만들기`}
+                </span>
+              </button>
+            )}
+            {rowCount === 0 && (
               <p className="px-4 py-3 text-center text-sm text-text-muted">일치하는 {noun === '카테고리' ? '카테고리가' : `${noun}이`} 없습니다</p>
             )}
           </div>

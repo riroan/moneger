@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import CategoryDropdown from '@/components/forms/CategoryDropdown';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import CategoryDropdown, { lookFor } from '@/components/forms/CategoryDropdown';
+import { useCategoryStore } from '@/stores';
 import type { Category } from '@/types';
 
 const cat = (id: string, name: string, recentCount: number, type: 'INCOME' | 'EXPENSE' = 'EXPENSE') =>
@@ -23,18 +24,68 @@ describe('CategoryDropdown', () => {
     expect(onSelect).toHaveBeenCalledWith('b');
 
     fireEvent.click(screen.getByRole('button', { name: '카테고리 목록 열기' }));
-    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['식비', '교통비', '의료']);
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['식비', '교통비', '의료', '새 카테고리 만들기']);
   });
 
   it('고정비처럼 직접 적지 않는 곳에서는 가나다순 목록만', () => {
     render(<CategoryDropdown categories={categories} selectedId="" onSelect={jest.fn()} type="EXPENSE" />);
     expect(screen.queryByRole('group', { name: '자주 쓰는 카테고리' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '카테고리 목록 열기' }));
-    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['교통비', '식비', '의료']);
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['교통비', '식비', '의료', '새 카테고리 만들기']);
   });
 
   it('쓴 적이 하나뿐이면 버튼 줄을 만들지 않는다', () => {
     render(<CategoryDropdown byUse categories={categories} selectedId="" onSelect={jest.fn()} type="INCOME" />);
     expect(screen.queryByRole('group', { name: '자주 쓰는 카테고리' })).not.toBeInTheDocument();
+  });
+
+  describe('찾는 이름이 없으면 바로 만든다', () => {
+    const search = (text: string) => {
+      fireEvent.click(screen.getByRole('button', { name: '카테고리 목록 열기' }));
+      fireEvent.change(screen.getByRole('combobox', { name: '카테고리' }), { target: { value: text } });
+    };
+    const respond = (ok: boolean, body: object) =>
+      (global.fetch as jest.Mock).mockResolvedValue({ ok, json: () => Promise.resolve(body) });
+
+    it('만들고 나면 목록에 넣고 고른다', async () => {
+      useCategoryStore.setState({ categories });
+      respond(true, { success: true, data: cat('new', '반려동물', 0) });
+      const onSelect = jest.fn();
+      render(<CategoryDropdown categories={categories} selectedId="" onSelect={onSelect} type="EXPENSE" />);
+      search(' 반려동물 ');
+      fireEvent.click(screen.getByRole('option', { name: "'반려동물' 카테고리 만들기" }));
+
+      await waitFor(() => expect(onSelect).toHaveBeenCalledWith('new'));
+      const [url, init] = (global.fetch as jest.Mock).mock.calls.at(-1);
+      expect(url).toBe('/api/categories');
+      expect(JSON.parse(init.body)).toEqual({ name: '반려동물', type: 'EXPENSE', icon: 'pet', color: '#EF4444' });
+      expect(useCategoryStore.getState().categories.map((c) => c.id)).toContain('new');
+    });
+
+    it('같은 이름이 있거나 한글을 치는 중이면 권하지 않고, Enter로는 만들지 않는다', () => {
+      render(<CategoryDropdown categories={categories} selectedId="" onSelect={jest.fn()} type="EXPENSE" />);
+      search('식비');
+      expect(screen.queryByRole('option', { name: /만들기/ })).not.toBeInTheDocument();
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: 'ㅂ' } });
+      expect(screen.queryByRole('option', { name: /만들기/ })).not.toBeInTheDocument();
+      (global.fetch as jest.Mock).mockClear();
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: '경조사' } });
+      fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
+      expect(global.fetch).not.toHaveBeenCalled();
+    });
+
+    it('못 만들면 이유를 칸 아래에 보여 준다', async () => {
+      respond(false, { success: false, error: '지출 카테고리는 최대 20개까지만 추가할 수 있습니다' });
+      render(<CategoryDropdown categories={categories} selectedId="" onSelect={jest.fn()} type="EXPENSE" />);
+      search('경조사');
+      fireEvent.click(screen.getByRole('option', { name: /만들기/ }));
+      expect(await screen.findByText('지출 카테고리는 최대 20개까지만 추가할 수 있습니다')).toBeInTheDocument();
+    });
+
+    it('색은 가장 덜 쓴 것, 아이콘은 이름과 맞는 것', () => {
+      const used = [{ id: '1', name: 'x', color: '#EF4444' }, { id: '2', name: 'y', color: '#f97316' }];
+      expect(lookFor('운동용품', used)).toEqual({ icon: 'fitness', color: '#FBBF24' });
+      expect(lookFor('경조사', []).icon).toBe('star');
+    });
   });
 });

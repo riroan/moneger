@@ -1,7 +1,10 @@
 'use client';
 
 import { useMemo } from 'react';
-import { getIconComponent } from '@/components/settings/constants';
+import { COLOR_LIST, getIconComponent, ICON_LABELS, ICON_LIST } from '@/components/settings/constants';
+import { refreshCachedApi } from '@/lib/client/api';
+import { createItem } from '@/lib/client/create-item';
+import { useCategoryStore } from '@/stores';
 import { byRecentUse } from '@/lib/client/categories';
 import type { Category } from '@/types';
 import SearchSelect, { type SelectOption } from './SearchSelect';
@@ -28,6 +31,15 @@ function toOption(category: CategoryLike): SelectOption {
   return { id: category.id, name: category.name, icon: <Icon />, color: category.color || DEFAULT_COLOR };
 }
 
+/** 이름만 받고 만들 때의 아이콘·색: 이름과 맞는 아이콘, 가장 덜 쓴 색. 설정에서 바꿀 수 있다 */
+export function lookFor(name: string, sameType: CategoryLike[]) {
+  const uses = (color: string) => sameType.filter((c) => c.color?.toUpperCase() === color).length;
+  return {
+    icon: ICON_LIST.find((id) => ICON_LABELS[id].length > 1 && name.includes(ICON_LABELS[id])) ?? 'star',
+    color: COLOR_LIST.map((c) => c.value).reduce((best, c) => (uses(c) < uses(best) ? c : best)),
+  };
+}
+
 export default function CategoryDropdown({ categories, selectedId, current, onSelect, type, error, byUse = false }: CategoryDropdownProps) {
   const { options, frequent } = useMemo(() => {
     const list = categories.filter((c) => c.type === type);
@@ -39,6 +51,16 @@ export default function CategoryDropdown({ categories, selectedId, current, onSe
     };
   }, [categories, type, byUse]);
 
+  // 맞는 것이 없으면 적던 것을 접고 설정까지 가야 했다
+  const create = async (name: string) => {
+    const look = lookFor(name, categories.filter((c) => c.type === type));
+    const created = await createItem<Category>('/api/categories', { name, type, ...look }, '카테고리를 만들지 못했습니다');
+    const store = useCategoryStore.getState();
+    store.setCategories([...store.categories, created]);
+    refreshCachedApi('/api/categories');
+    return created.id;
+  };
+
   return (
     <SearchSelect
       label="카테고리"
@@ -47,6 +69,7 @@ export default function CategoryDropdown({ categories, selectedId, current, onSe
       selectedId={selectedId}
       missingSelected={current ? toOption(current) : undefined}
       onSelect={onSelect}
+      onCreate={create}
       error={error}
     >
       {frequent.length > 1 && (
