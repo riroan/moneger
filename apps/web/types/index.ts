@@ -12,6 +12,8 @@ export interface Category {
   createdAt: Date;
   updatedAt: Date;
   deletedAt: Date | null;
+  /** 최근 90일에 직접 적은 횟수. 목록을 불러올 때만 있다 */
+  recentCount?: number;
 }
 
 export interface CategoryWithSelect {

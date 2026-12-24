@@ -9,6 +9,7 @@ import { formatYearMonth } from '@/utils/formatters';
 import type { Plan } from '@prisma/client';
 import { MonthPanel, PlanBadge } from '@/components/common';
 import ProfileMenu from './ProfileMenu';
+import TransactionsMonth from './TransactionsMonth';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { PAGES_WITH_OWN_H1, desktopNav, isInDesktopNav, pageTitle } from './nav';
 import type { Feature } from '@/lib/entitlements';
@@ -212,6 +213,8 @@ export default function Header({
             )}
           </div>
         )}
+
+        {pathname === '/transactions' && !isBooting && <TransactionsMonth />}
 
         {onAdd && (
           <button

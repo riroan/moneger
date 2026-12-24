@@ -14,6 +14,7 @@ jest.mock('@/lib/prisma', () => ({
       findFirst: jest.fn(),
       count: jest.fn(),
     },
+    transaction: { groupBy: jest.fn().mockResolvedValue([]) },
   },
 }));
 
@@ -53,7 +54,7 @@ describe('GET /api/categories', () => {
 
     expect(response.status).toBe(200);
     expect(data.success).toBe(true);
-    expect(data.data).toEqual(mockCategories);
+    expect(data.data).toEqual(mockCategories.map((c) => ({ ...c, recentCount: 0 })));
     expect(prisma.category.findMany).toHaveBeenCalledWith({
       where: {
         userId: 'user-1',

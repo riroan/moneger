@@ -127,6 +127,12 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
     };
   }, [allTransactions]);
   const allTransactionsSummary = serverTotals ?? loadedSummary;
+  // 합계와 같은 숫자를 되풀이하거나 ₩0만 말하는 줄은 뺀다 — 두 가지 이상 섞여 있을 때만 나눠 보여 준다
+  const breakdown = [
+    { label: '수입', amount: allTransactionsSummary.totalIncome, text: formatSignedCurrency(allTransactionsSummary.totalIncome), tone: 'text-accent-mint' },
+    { label: '지출', amount: allTransactionsSummary.totalExpense, text: formatSignedCurrency(-allTransactionsSummary.totalExpense), tone: 'text-accent-coral' },
+    { label: '저축', amount: allTransactionsSummary.totalSavings, text: formatCurrency(allTransactionsSummary.totalSavings), tone: 'text-accent-blue' },
+  ].filter((item) => item.amount > 0);
   /** 목록이 한 번도 오지 않았다 — ₩0이라고 말하지 않는다 */
   const isFirstLoad = isLoadingAllTransactions && allTransactions.length === 0 && serverTotals === null;
   const totalCount = serverTotals?.count ?? allTransactions.length;
@@ -141,13 +147,11 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
         allTransactions.find((tx) => tx.categoryId === id)?.category?.name ??
         '카테고리';
   const activeFilters: ActiveFilter[] = [
-    ...(dateRange
+    // 한 달만 볼 때는 머리글의 달 고르기가 이미 말해 준다
+    ...(dateRange && (dateRange.startYear !== dateRange.endYear || dateRange.startMonth !== dateRange.endMonth)
       ? [{
           key: 'date',
-          label:
-            dateRange.startYear === dateRange.endYear && dateRange.startMonth === dateRange.endMonth
-              ? `${dateRange.startYear}년 ${dateRange.startMonth + 1}월`
-              : `${monthText(dateRange.startYear, dateRange.startMonth)}~${monthText(dateRange.endYear, dateRange.endMonth)}`,
+          label: `${monthText(dateRange.startYear, dateRange.startMonth)}~${monthText(dateRange.endYear, dateRange.endMonth)}`,
           onRemove: () => setDateRange(null),
         }]
       : []),
@@ -242,18 +246,26 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
         </div>
 
         {/* 상자 없이 — 모바일은 '라벨 왼쪽 · 금액 오른쪽' 한 줄씩, 넓은 화면은 나란히 */}
-        <dl className="grid grid-cols-1 gap-y-1.5 sm:flex sm:flex-wrap sm:gap-x-6">
-          {[
-            { label: '수입', text: formatSignedCurrency(allTransactionsSummary.totalIncome), tone: 'text-accent-mint' },
-            { label: '지출', text: formatSignedCurrency(-allTransactionsSummary.totalExpense), tone: 'text-accent-coral' },
-            { label: '저축', text: formatCurrency(allTransactionsSummary.totalSavings), tone: 'text-accent-blue' },
-          ].map((item) => (
-            <div key={item.label} className="flex items-baseline justify-between gap-2">
-              <dt className="text-xs text-text-muted sm:text-sm">{item.label}</dt>
-              <dd className={`text-sm font-semibold tabular-nums whitespace-nowrap sm:text-base ${item.tone}`}>{isFirstLoad ? <Skeleton className="my-0.5 ml-auto h-4 w-20" /> : item.text}</dd>
-            </div>
-          ))}
-        </dl>
+        {breakdown.length > 1 && (
+          <dl className="grid grid-cols-1 gap-y-1.5 sm:flex sm:flex-wrap sm:gap-x-6">
+            {breakdown.map((item) => (
+              <div key={item.label} className="flex items-baseline justify-between gap-2">
+                <dt className="text-xs text-text-muted sm:text-sm">{item.label}</dt>
+                <dd className={`text-sm font-semibold tabular-nums whitespace-nowrap sm:text-base ${item.tone}`}>{item.text}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {isFirstLoad && filterType === 'ALL' && (
+          <div aria-hidden className="grid gap-y-1.5 sm:hidden">
+            {['수입', '지출', '저축'].map((label) => (
+              <div key={label} className="flex h-5 items-center justify-between">
+                <Skeleton className="h-3 w-8" />
+                <Skeleton className="h-4 w-20" />
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* Divider */}
         <div className="border-t border-[var(--border)] my-4" />

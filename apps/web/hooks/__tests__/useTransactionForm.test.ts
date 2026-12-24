@@ -109,24 +109,6 @@ describe('useTransactionForm', () => {
 
       expect(result.current.formState.description).toBe('점심 식사');
     });
-
-    it('should clear error when description is entered', () => {
-      const { result } = renderHook(() => useTransactionForm());
-
-      // First validate to set error
-      act(() => {
-        result.current.validate();
-      });
-
-      expect(result.current.errors.descriptionError).toBe('내용을 입력해주세요');
-
-      // Then enter description
-      act(() => {
-        result.current.setters.setDescription('점심');
-      });
-
-      expect(result.current.errors.descriptionError).toBe('');
-    });
   });
 
   describe('handleCategoryChange', () => {
@@ -187,8 +169,24 @@ describe('useTransactionForm', () => {
 
       expect(isValid).toBe(false);
       expect(result.current.errors.amountError).toBe('금액을 입력해주세요');
-      expect(result.current.errors.descriptionError).toBe('내용을 입력해주세요');
       expect(result.current.errors.categoryError).toBe('카테고리를 선택해주세요');
+    });
+
+    it('내용은 비워 두어도 된다(목록에는 카테고리 이름이 나온다)', () => {
+      const { result } = renderHook(() => useTransactionForm());
+
+      act(() => {
+        result.current.setters.setAmount('5000');
+        result.current.setters.setCategory('cat-1');
+      });
+
+      let isValid = false;
+      act(() => {
+        isValid = result.current.validate();
+      });
+
+      expect(isValid).toBe(true);
+      expect(result.current.getFormData().description).toBe('');
     });
 
     it('should return true when form is valid', () => {
@@ -311,7 +309,6 @@ describe('useTransactionForm', () => {
       expect(result.current.formState.description).toBe('');
       expect(result.current.formState.selectedCategory).toBe('');
       expect(result.current.errors.amountError).toBe('');
-      expect(result.current.errors.descriptionError).toBe('');
       expect(result.current.errors.categoryError).toBe('');
     });
   });

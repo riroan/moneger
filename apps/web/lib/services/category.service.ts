@@ -53,6 +53,33 @@ export async function getCategories(userId: string, type?: TransactionType) {
   });
 }
 
+/** 이 기간에 직접 적은 횟수로 '자주 쓰는 카테고리'를 정한다. 오래전 습관이 요즘 것을 밀어내지 않게 */
+const USAGE_WINDOW_DAYS = 90;
+
+/** 카테고리마다 요즘 몇 번 적었는지(recentCount)를 붙인다. 저절로 적히는 고정비와 저축은 세지 않는다 */
+export async function withRecentCount<T extends { id: string }>(
+  userId: string,
+  categories: Promise<T[]>,
+  now: Date = new Date()
+): Promise<(T & { recentCount: number })[]> {
+  const [list, usage] = await Promise.all([
+    categories,
+    prisma.transaction.groupBy({
+      by: ['categoryId'],
+      where: {
+        userId,
+        deletedAt: null,
+        date: { gte: new Date(now.getTime() - USAGE_WINDOW_DAYS * 86_400_000) },
+        savingsGoalId: null,
+        recurringExpenseId: null,
+      },
+      _count: { _all: true },
+    }),
+  ]);
+  const counts = new Map(usage.map((row) => [row.categoryId, row._count._all]));
+  return list.map((category) => ({ ...category, recentCount: counts.get(category.id) ?? 0 }));
+}
+
 export async function countActiveCategoriesByType(userId: string, type: TransactionType) {
   return prisma.category.count({
     where: { userId, type, deletedAt: null },

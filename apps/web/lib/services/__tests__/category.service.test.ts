@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import {
   getCategories,
+  withRecentCount,
   findCategory,
   findDuplicateCategory,
   countActiveCategoriesByType,
@@ -19,12 +20,40 @@ jest.mock('@/lib/prisma', () => ({
       update: jest.fn(),
       count: jest.fn(),
     },
+    transaction: { groupBy: jest.fn() },
   },
 }));
 
 describe('category.service', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  describe('withRecentCount', () => {
+    it('최근 90일에 직접 적은 횟수를 붙이고, 안 쓴 카테고리는 0이다', async () => {
+      (prisma.transaction.groupBy as jest.Mock).mockResolvedValue([
+        { categoryId: 'cat-1', _count: { _all: 12 } },
+        { categoryId: null, _count: { _all: 3 } },
+      ]);
+
+      const result = await withRecentCount(
+        'user-1',
+        Promise.resolve([{ id: 'cat-1' }, { id: 'cat-2' }]),
+        new Date('2026-12-24T00:00:00Z')
+      );
+
+      expect(result).toEqual([
+        { id: 'cat-1', recentCount: 12 },
+        { id: 'cat-2', recentCount: 0 },
+      ]);
+      expect((prisma.transaction.groupBy as jest.Mock).mock.calls[0][0].where).toEqual({
+        userId: 'user-1',
+        deletedAt: null,
+        date: { gte: new Date('2026-09-25T00:00:00Z') },
+        savingsGoalId: null,
+        recurringExpenseId: null,
+      });
+    });
   });
 
   describe('getCategories', () => {

@@ -28,6 +28,15 @@ describe('BottomNav', () => {
     expect(within(nav()).getByRole('link', { name: '분석' })).toHaveAttribute('href', '/analytics');
   });
 
+  it('보고 있는 탭을 다시 누르면 맨 위로 간다', () => {
+    const scrollTo = jest.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    render(<BottomNav {...props} />);
+    const active = screen.getAllByRole('link').find((link) => link.getAttribute('aria-current') === 'page')!;
+    fireEvent.click(active);
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
+    scrollTo.mockRestore();
+  });
+
   it('가운데 +로 내역을 추가한다', () => {
     render(<BottomNav {...props} />);
     fireEvent.click(screen.getByRole('button', { name: '내역 추가' }));

@@ -25,6 +25,8 @@ interface SearchSelectProps {
   /** 고른 것을 비울 수 있는 칸이면 */
   onClear?: () => void;
   error?: string;
+  /** 칸 바로 아래, 펼친 목록에 덮이는 자리(자주 쓰는 것 등) */
+  children?: ReactNode;
 }
 
 /** 마우스를 쓰는 기기는 자판이 늘 있어 한 번 더 누를 필요가 없다 */
@@ -45,6 +47,7 @@ export default function SearchSelect({
   onSelect,
   onClear,
   error,
+  children,
 }: SearchSelectProps) {
   const id = useId();
   const [isOpen, setIsOpen] = useState(false);
@@ -132,7 +135,7 @@ export default function SearchSelect({
       <div className="relative">
         <div
           className={`flex w-full items-center rounded-[12px] border bg-bg-secondary pl-4 text-text-primary transition-colors ${
-            error ? 'border-accent-coral focus-within:border-accent-coral' : 'border-[var(--border)] focus-within:border-accent-mint'
+            error ? 'border-accent-coral focus-within:border-accent-coral' : 'border-[var(--border)] focus-within:border-accent-blue'
           }`}
         >
           {selected && !isOpen && (
@@ -234,6 +237,7 @@ export default function SearchSelect({
           </div>
         )}
       </div>
+      {children}
       {error && (
         <FieldError id={`${id}-error`}>{error}</FieldError>
       )}

@@ -1,18 +1,19 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { MdExpandMore } from 'react-icons/md';
 import { getIconComponent } from '@/components/settings/constants';
 import { AMOUNT_LIMITS } from '@/lib/constants';
 import { SelectBox, SwitchRow } from '@/components/common';
 import { useBodyScrollLock, useBottomSheet, useEscapeKey } from '@/hooks';
 import { useApi } from '@/lib/client/api';
+import { byRecentUse } from '@/lib/client/categories';
 
 interface Category {
   id: string;
   name: string;
   type: 'INCOME' | 'EXPENSE';
   icon: string | null;
+  recentCount?: number;
 }
 
 interface DateRange {
@@ -77,8 +78,6 @@ export default function FilterPanel({
   // 시트를 연 채 다른 화면에 갔다 오면 열려 있지 않게
   useEffect(() => () => setIsFilterOpen(false), [setIsFilterOpen]);
 
-  const [isIncomeCategoryOpen, setIsIncomeCategoryOpen] = useState(true);
-  const [isExpenseCategoryOpen, setIsExpenseCategoryOpen] = useState(true);
   const [isDateFilterEnabled, setIsDateFilterEnabled] = useState(dateRange !== null);
   const [isAmountFilterEnabled, setIsAmountFilterEnabled] = useState(amountRange !== null);
   const [minAmountInput, setMinAmountInput] = useState(amountRange?.minAmount?.toLocaleString('ko-KR') || '');
@@ -207,8 +206,8 @@ export default function FilterPanel({
     };
   }, [maxYear, lastMonth, dateRange]);
 
-  const incomeCategories = useMemo(() => categories.filter((category) => category.type === 'INCOME'), [categories]);
-  const expenseCategories = useMemo(() => categories.filter((category) => category.type === 'EXPENSE'), [categories]);
+  const incomeCategories = useMemo(() => byRecentUse(categories.filter((category) => category.type === 'INCOME')), [categories]);
+  const expenseCategories = useMemo(() => byRecentUse(categories.filter((category) => category.type === 'EXPENSE')), [categories]);
 
   return (
     // 모바일: 아래에서 올라오는 시트(닫혀 있으면 숨김) / 데스크톱: 왼쪽에 늘 펼친 패널. 내용은 같은 것을 쓴다
@@ -258,6 +257,69 @@ export default function FilterPanel({
             className="w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] text-text-primary text-base focus:outline-none focus:border-accent-blue transition-colors py-2.5 px-4"
           />
         </div>
+
+        {/* 거래 유형 (모바일은 TransactionsToolbar) */}
+        <div className="mb-4 hidden lg:block">
+          <p id="filter-panel-group-5" className="block text-sm text-text-muted mb-2">거래 유형</p>
+          <div role="group" aria-labelledby="filter-panel-group-5" className="grid grid-cols-2 gap-2">
+            {[
+              { value: 'ALL', label: '전체', activeClass: 'bg-accent-blue/20 text-accent-blue' },
+              { value: 'INCOME', label: '수입', activeClass: 'bg-accent-blue/20 text-accent-blue' },
+              { value: 'EXPENSE', label: '지출', activeClass: 'bg-accent-blue/20 text-accent-blue' },
+              { value: 'SAVINGS', label: '저축', activeClass: 'bg-accent-blue/20 text-accent-blue' },
+            ].map((option) => (
+              <button
+                key={option.value}
+                aria-pressed={filterType === option.value}
+                onClick={() => setFilterType(option.value as 'ALL' | 'INCOME' | 'EXPENSE' | 'SAVINGS')}
+                className={`rounded-[10px] text-sm font-medium transition-colors cursor-pointer min-h-11 py-2 px-3 ${
+                  filterType === option.value
+                    ? option.activeClass
+                    : 'bg-bg-secondary text-text-secondary hover:text-text-primary'
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* 카테고리 - 저축 필터일 때는 숨김. 가장 자주 쓰는 조건이라 위에 두고, 자주 쓰는 것부터 */}
+        {filterType !== 'SAVINGS' &&
+          [
+            { type: 'EXPENSE' as const, label: '지출 카테고리', list: expenseCategories },
+            { type: 'INCOME' as const, label: '수입 카테고리', list: incomeCategories },
+          ]
+            .filter((section) => section.list.length > 0 && (filterType === 'ALL' || filterType === section.type))
+            .map((section) => (
+              <div key={section.type} className="mb-4">
+                <p id={`filter-panel-${section.type}`} className="mb-2 block text-sm text-text-muted">{section.label}</p>
+                <div role="group" aria-labelledby={`filter-panel-${section.type}`} className="flex flex-wrap gap-2">
+                  {section.list.map((cat) => {
+                    const Icon = getIconComponent(cat.icon);
+                    const isSelected = filterCategories.includes(cat.id);
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() =>
+                          setFilterCategories((prev: string[]) =>
+                            prev.includes(cat.id) ? prev.filter((id: string) => id !== cat.id) : [...prev, cat.id]
+                          )
+                        }
+                        className={`inline-flex min-h-11 max-w-full cursor-pointer items-center gap-1.5 rounded-[10px] px-3 py-2 text-left text-sm font-medium transition-colors ${
+                          isSelected ? 'bg-accent-blue/20 text-accent-blue' : 'bg-bg-secondary text-text-secondary hover:text-text-primary'
+                        }`}
+                      >
+                        <Icon aria-hidden className="shrink-0 text-base" />
+                        <span className="min-w-0 [overflow-wrap:anywhere]">{cat.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
 
         {/* 켰을 때만 조건 칸이 펼쳐진다 */}
         <div className="mb-4 divide-y divide-[var(--border)] border-y border-[var(--border)]">
@@ -380,31 +442,6 @@ export default function FilterPanel({
 
         </div>
 
-        {/* 거래 유형 (모바일은 TransactionsToolbar) */}
-        <div className="mb-4 hidden lg:block">
-          <p id="filter-panel-group-5" className="block text-sm text-text-muted mb-2">거래 유형</p>
-          <div role="group" aria-labelledby="filter-panel-group-5" className="grid grid-cols-2 gap-2">
-            {[
-              { value: 'ALL', label: '전체', activeClass: 'bg-accent-blue/20 text-accent-blue' },
-              { value: 'INCOME', label: '수입', activeClass: 'bg-accent-blue/20 text-accent-blue' },
-              { value: 'EXPENSE', label: '지출', activeClass: 'bg-accent-blue/20 text-accent-blue' },
-              { value: 'SAVINGS', label: '저축', activeClass: 'bg-accent-blue/20 text-accent-blue' },
-            ].map((option) => (
-              <button
-                key={option.value}
-                onClick={() => setFilterType(option.value as 'ALL' | 'INCOME' | 'EXPENSE' | 'SAVINGS')}
-                className={`rounded-[10px] text-sm font-medium transition-colors cursor-pointer min-h-11 py-2 px-3 ${
-                  filterType === option.value
-                    ? option.activeClass
-                    : 'bg-bg-secondary text-text-secondary hover:text-text-primary'
-                }`}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
         {/* 고정비 */}
         <div className="mb-4">
           <p id="filter-panel-group-6" className="mb-2 block text-sm text-text-muted">고정비</p>
@@ -416,6 +453,7 @@ export default function FilterPanel({
             ].map((option) => (
               <button
                 key={option.value}
+                aria-pressed={recurringFilter === option.value}
                 onClick={() => setRecurringFilter(option.value)}
                 className={`rounded-[10px] text-sm font-medium transition-colors cursor-pointer min-h-11 py-2 px-1 ${
                   recurringFilter === option.value
@@ -441,6 +479,7 @@ export default function FilterPanel({
             ].map((option) => (
               <button
                 key={option.value}
+                aria-pressed={sortOrder === option.value}
                 onClick={() => setSortOrder(option.value as 'recent' | 'oldest' | 'expensive' | 'cheapest')}
                 className={`rounded-[10px] text-sm font-medium transition-colors cursor-pointer min-h-11 py-2 px-3 ${
                   sortOrder === option.value
@@ -453,62 +492,6 @@ export default function FilterPanel({
             ))}
           </div>
         </div>
-
-        {/* 카테고리 - 저축 필터일 때는 숨김 */}
-        {filterType !== 'SAVINGS' && (
-        <div className="mb-4">
-          <p id="filter-panel-group-8" className="block text-sm text-text-muted mb-2">
-            카테고리 {filterCategories.length > 0 && <span className="text-accent-blue">{filterCategories.length}개 선택</span>}
-          </p>
-          <div role="group" aria-labelledby="filter-panel-group-8" className="divide-y divide-[var(--border)] border-y border-[var(--border)]">
-            {[
-              { type: 'INCOME' as const, label: '수입', list: incomeCategories, isOpen: isIncomeCategoryOpen, setIsOpen: setIsIncomeCategoryOpen },
-              { type: 'EXPENSE' as const, label: '지출', list: expenseCategories, isOpen: isExpenseCategoryOpen, setIsOpen: setIsExpenseCategoryOpen },
-            ]
-              .filter((section) => filterType === 'ALL' || filterType === section.type)
-              .map((section) => (
-                <div key={section.type}>
-                  <button
-                    type="button"
-                    onClick={() => section.setIsOpen(!section.isOpen)}
-                    aria-expanded={section.isOpen}
-                    className="flex min-h-11 w-full cursor-pointer items-center justify-between text-left"
-                  >
-                    <span className="text-sm font-medium text-text-primary">
-                      {section.label} <span className="font-normal text-text-muted">{section.list.length}</span>
-                    </span>
-                    <MdExpandMore aria-hidden className={`text-lg text-text-muted transition-transform ${section.isOpen ? 'rotate-180' : ''}`} />
-                  </button>
-                  {section.isOpen && (
-                    <div className="pb-2">
-                      {section.list.map((cat) => {
-                        const IconComponent = getIconComponent(cat.icon);
-                        return (
-                          <label key={cat.id} className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-text-secondary transition-colors hover:text-text-primary">
-                            <input
-                              type="checkbox"
-                              checked={filterCategories.includes(cat.id)}
-                              onChange={() =>
-                                setFilterCategories((prev: string[]) =>
-                                  prev.includes(cat.id) ? prev.filter((id: string) => id !== cat.id) : [...prev, cat.id]
-                                )
-                              }
-                            />
-                            <IconComponent className="shrink-0 text-base text-text-muted" />
-                            <span className="min-w-0 [overflow-wrap:anywhere]">{cat.name}</span>
-                          </label>
-                        );
-                      })}
-                      {section.list.length === 0 && (
-                        <p className="py-2 text-xs text-text-muted">{section.label} 카테고리가 없습니다</p>
-                      )}
-                    </div>
-                  )}
-                </div>
-              ))}
-          </div>
-        </div>
-        )}
 
         {/* 저축 필터 안내 */}
         {filterType === 'SAVINGS' && (

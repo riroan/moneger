@@ -253,6 +253,20 @@ body:has([aria-modal='true']) .fab {
   transform: translate(-50%, -50%);
 }
 
+/* 손가락으로 누르면 눌린 티가 나게. 터치 기기에는 hover가 없어 누른 뒤 화면이 바뀔 때까지 아무 반응이 없었다.
+   빠르게 두 번 누를 때 화면이 확대되지 않고(+1만 여러 번), 길게 눌러도 글자 선택·링크 미리보기가 뜨지 않는다 */
+@media (hover: none) {
+  :where(button, a, summary, [role='button'], [role='option']) {
+    touch-action: manipulation;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  :where(button:not(:disabled), a[href], summary, [role='button'], [role='option']):active {
+    opacity: 0.65;
+  }
+}
+
 /* 체크박스: 브라우저 기본 모양은 어두운 화면에서 회색 덩어리로 보이고 기기마다 다르다. 고른 것은 어디서나 blue */
 input[type='checkbox'] {
   appearance: none;

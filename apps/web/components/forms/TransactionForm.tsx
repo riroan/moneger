@@ -8,7 +8,7 @@ import GroupDropdown from './GroupDropdown';
 import QuickPicks from './QuickPicks';
 import type { QuickPick } from '@/lib/services/quick-pick.service';
 import type { Category, TransactionWithCategory } from '@/types';
-import { DANGER_BTN, INPUT, INPUT_ERROR, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Segmented, FieldError } from '@/components/common';
+import { DANGER_BTN, INPUT, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Segmented } from '@/components/common';
 
 const TYPES = [
   { value: 'EXPENSE', label: '지출', tone: 'bg-accent-coral/15 text-accent-coral' },
@@ -110,19 +110,17 @@ export default function TransactionForm({
       {/* Description Input */}
       <div>
         <label htmlFor="transaction-form-2" className="block text-sm text-text-secondary font-medium mb-2">
-          내용
+          내용 <span className="font-normal text-text-muted">(선택)</span>
         </label>
         <input id="transaction-form-2"
           type="text"
           placeholder="예: 점심 식사, 월급 등"
+          enterKeyHint="done"
           maxLength={100}
           value={formState.description}
           onChange={(e) => setters.setDescription(e.target.value)}
-          className={errors.descriptionError ? INPUT_ERROR : INPUT}
+          className={INPUT}
         />
-        {errors.descriptionError && (
-          <FieldError>{errors.descriptionError}</FieldError>
-        )}
       </div>
 
       {/* Date Input — 대부분 오늘·어제 기록이라 달력을 열지 않고 고르는 버튼을 붙인다 */}

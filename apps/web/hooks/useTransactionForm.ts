@@ -27,7 +27,6 @@ export interface TransactionFormState {
 
 export interface TransactionFormErrors {
   amountError: string;
-  descriptionError: string;
   categoryError: string;
 }
 
@@ -73,7 +72,6 @@ export function useTransactionForm(options: UseTransactionFormOptions = {}) {
 
   // Error state
   const [amountError, setAmountError] = useState('');
-  const [descriptionError, setDescriptionError] = useState('');
   const [categoryError, setCategoryError] = useState('');
 
   const handleAmountChange = useCallback((value: string) => {
@@ -106,13 +104,6 @@ export function useTransactionForm(options: UseTransactionFormOptions = {}) {
     setAmountError('');
   }, []);
 
-  const handleDescriptionChange = useCallback((value: string) => {
-    setDescription(value);
-    if (value.trim()) {
-      setDescriptionError('');
-    }
-  }, []);
-
   const handleCategoryChange = useCallback((categoryId: string) => {
     setSelectedCategory(categoryId);
     setCategoryError('');
@@ -135,18 +126,13 @@ export function useTransactionForm(options: UseTransactionFormOptions = {}) {
       hasError = true;
     }
 
-    if (!description || description.trim() === '') {
-      setDescriptionError('내용을 입력해주세요');
-      hasError = true;
-    }
-
     if (!selectedCategory) {
       setCategoryError('카테고리를 선택해주세요');
       hasError = true;
     }
 
     return !hasError;
-  }, [amount, amountError, description, selectedCategory]);
+  }, [amount, amountError, selectedCategory]);
 
   const getFormData = useCallback((): TransactionFormData => {
     return {
@@ -167,7 +153,6 @@ export function useTransactionForm(options: UseTransactionFormOptions = {}) {
     setSelectedGroup('');
     setDate(toDateInputValue(new Date()));
     setAmountError('');
-    setDescriptionError('');
     setCategoryError('');
   }, []);
 
@@ -184,14 +169,13 @@ export function useTransactionForm(options: UseTransactionFormOptions = {}) {
     // Errors
     errors: {
       amountError,
-      descriptionError,
       categoryError,
     },
     // Setters
     setters: {
       setType: handleTypeChange,
       setAmount: handleAmountChange,
-      setDescription: handleDescriptionChange,
+      setDescription,
       setCategory: handleCategoryChange,
       setGroup: handleGroupChange,
       setDate,

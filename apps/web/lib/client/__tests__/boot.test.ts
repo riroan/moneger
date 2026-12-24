@@ -32,10 +32,12 @@ describe('첫 스크립트가 먼저 부르는 데이터', () => {
     expect(boot('/', [])).not.toContain('/api/groups');
   });
 
-  it('걸러 들어온 화면이나 모르는 화면은 세션과 요금제만 확인한다', () => {
+  it('걸러 들어온 화면은 세션과 요금제만, 세션을 쓰지 않는 화면은 아무것도 부르지 않는다', () => {
     const base = ['/api/auth/me', '/api/user/entitlements'];
     expect(boot('/transactions?type=EXPENSE', [])).toEqual(base);
-    expect(boot('/terms', [])).toEqual(base);
+    expect(boot('/groups/g1', ['GROUPS'])).toEqual(base);
+    expect(boot('/terms', [])).toEqual([]);
+    expect(boot('/nope', [])).toEqual([]);
   });
 
   it('먼저 부른 답은 한 번만 주고, 다음부터는 새로 부른다', async () => {

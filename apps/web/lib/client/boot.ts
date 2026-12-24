@@ -12,6 +12,7 @@ type BootRequest = string | [url: string, feature: Feature];
 const EVERY_PAGE: BootRequest[] = ['/api/auth/me', '/api/user/entitlements'];
 const REPORT = (range: string) => `/api/assets/monthly-report?month={y}-{mm}&range=${range}`;
 
+/** 여기 있는 화면(과 /groups/…)만 부른다. 약관·처리방침·없는 주소는 세션을 쓰지 않아 받을 곳이 없다 */
 const BOOT_REQUESTS: Record<string, BootRequest[]> = {
   '/': [
     '/api/dashboard/bootstrap?year={y}&month={m}&recentLimit=10',
@@ -50,12 +51,15 @@ const BOOT_REQUESTS: Record<string, BootRequest[]> = {
   '/loans': [['/api/loans', 'ASSETS']],
   '/wishlist': [['/api/wishlist', 'WISHLIST']],
   '/investments': [['/api/brokerage/overview', 'BROKERAGE']],
+  '/settings': [],
+  '/assets/compare': [],
 };
 
 /** 첫 스크립트에 이어 붙이는 조각. `s`는 로그인 표시(SessionHint), 주소에 ?가 있으면 거른 화면이라 부르지 않는다 */
 export const BOOT_FETCH_SCRIPT =
-  `var n=new Date,y=n.getFullYear(),m=n.getMonth()+1,f=s.features||[],b=window.__boot={};` +
-  `${JSON.stringify(EVERY_PAGE)}.concat(location.search?[]:${JSON.stringify(BOOT_REQUESTS)}[location.pathname]||[]).forEach(function(r){` +
+  `var n=new Date,y=n.getFullYear(),m=n.getMonth()+1,f=s.features||[],b=window.__boot={},p=location.pathname,` +
+  `q=${JSON.stringify(BOOT_REQUESTS)}[p]||(p.indexOf('/groups/')==0&&[]);` +
+  `q&&${JSON.stringify(EVERY_PAGE)}.concat(location.search?[]:q).forEach(function(r){` +
   `if(typeof r!='string'){if(f.indexOf(r[1])<0)return;r=r[0]}` +
   `r=r.replace('{y}',y).replace('{mm}',('0'+m).slice(-2)).replace('{m}',m).replace('{uid}',s.userId);` +
   `b[r]=fetch(r).catch(function(){})})`;

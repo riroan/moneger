@@ -45,6 +45,13 @@ export default function BottomNav({ features, plan, userName, userEmail, onAdd, 
       key={tab.href}
       href={tab.href}
       aria-current={tab.active ? 'page' : undefined}
+      onClick={(e) => {
+        // 지금 보는 탭을 다시 누르면 맨 위로 — 긴 목록에서 되짚어 올라가지 않게
+        if (pathname !== tab.href) return;
+        e.preventDefault();
+        const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+      }}
       className={`${TAB} ${tab.active ? 'text-accent-mint' : 'text-text-muted'}`}
     >
       <tab.icon className="text-2xl" aria-hidden />

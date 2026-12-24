@@ -1,7 +1,7 @@
 import { isErrorResponse, parseYearMonth, successResponse } from '@/lib/api-utils';
 import { authenticatedHandler } from '@/lib/auth-handler';
 import { getKSTDateParts } from '@/lib/date-utils';
-import { getOrSeedCategories } from '@/lib/services/category.service';
+import { getOrSeedCategories, withRecentCount } from '@/lib/services/category.service';
 import { getTransactionSummary } from '@/lib/services/summary.service';
 import { getOldestTransactionDate, getRecentTransactions, getTodaySummary } from '@/lib/services/transaction.service';
 
@@ -20,7 +20,7 @@ export const GET = authenticatedHandler('fetch dashboard bootstrap', async (requ
   const limit = normalizeLimit(searchParams.get('recentLimit'));
 
   const [categories, oldestDate, recentTransactions, todaySummary, summary] = await Promise.all([
-    getOrSeedCategories(userId),
+    withRecentCount(userId, getOrSeedCategories(userId)),
     getOldestTransactionDate(userId),
     getRecentTransactions(userId, limit),
     getTodaySummary(userId),

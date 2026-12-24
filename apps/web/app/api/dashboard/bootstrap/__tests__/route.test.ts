@@ -9,6 +9,7 @@ jest.mock('@/lib/session');
 
 jest.mock('@/lib/services/category.service', () => ({
   getOrSeedCategories: jest.fn(),
+  withRecentCount: (_userId: string, categories: unknown) => categories,
 }));
 
 jest.mock('@/lib/services/summary.service', () => ({

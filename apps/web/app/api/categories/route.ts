@@ -11,6 +11,7 @@ import {
 import { authenticatedHandler } from '@/lib/auth-handler';
 import {
   getCategories,
+  withRecentCount,
   findDuplicateCategory,
   findSoftDeletedCategory,
   restoreCategory,
@@ -24,9 +25,9 @@ export const GET = authenticatedHandler('fetch categories', async (request, { us
   const searchParams = request.nextUrl.searchParams;
   const type = searchParams.get('type') as TransactionType | null;
 
-  const categories = await getCategories(
+  const categories = await withRecentCount(
     userId,
-    type && (type === 'INCOME' || type === 'EXPENSE') ? type : undefined
+    getCategories(userId, type && (type === 'INCOME' || type === 'EXPENSE') ? type : undefined)
   );
 
   return listResponse(categories, categories.length);
