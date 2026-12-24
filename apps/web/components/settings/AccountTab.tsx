@@ -139,6 +139,8 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
             }}
           >
           <form onSubmit={handleChangePassword} className="pb-1 sm:max-w-md">
+            {/* 암호 앱이 어느 계정의 비밀번호를 갱신할지 알게 한다 */}
+            <input type="email" autoComplete="username" value={userEmail} readOnly hidden />
             <div className="flex flex-col gap-4">
               {hasPassword && (
               <div>
