@@ -58,9 +58,12 @@ export default function WishlistTab() {
   if (isLoading) return <PageSkeleton rows={3} />;
   if (!data) return <LoadError message={error ?? ''} onRetry={fetchData} />;
 
+  // 다 사거나 뺀 뒤에도 '안 산 금액'은 남는다 — 한 번도 담은 적 없을 때만 빈 화면
+  const isEmpty = items.length === 0 && (stats === null || stats.buyRate === null);
+
   return (
     <div className="animate-[fadeIn_0.2s_ease-out]">
-      {items.length > 0 && <SummaryHero
+      {!isEmpty && <SummaryHero
         label="구매 후 예상 잔액"
         value={baseline?.hasDailyBalance ? formatCurrency(projected) : '-'}
         valueTone={!baseline?.hasDailyBalance ? 'text-text-muted' : projected >= 0 ? 'text-text-primary' : 'text-accent-coral'}
@@ -88,7 +91,7 @@ export default function WishlistTab() {
       />}
 
       <section className={CARD}>
-        {items.length > 0 && <CardTitle
+        {!isEmpty && <CardTitle
           count={`${items.length}/${WISHLIST_LIMITS.MAX_COUNT}`}
           action={
             <ListAddButton
@@ -108,7 +111,7 @@ export default function WishlistTab() {
 
         {items.length === 0 ? (
           <EmptyState
-            title="사고 싶은 것을 담아보세요"
+            title={isEmpty ? '사고 싶은 것을 담아보세요' : undefined}
             action={{
               label: '담기',
               onClick: () => {
