@@ -1,6 +1,6 @@
 // 신호가 끊겨도 앱이 열리게 한다(전에는 브라우저의 흰 오류 화면이었고, 다시 연결돼도 그대로였다).
 //
-// - 화면(HTML): 늘 서버가 먼저. 답이 없거나 3초 넘게 늦을 때만 지난번에 받아 둔 틀을 쓴다. 틀에는 누구의 정보도 없다.
+// - 화면(HTML): 늘 서버가 먼저. 답이 없거나 서버 오류거나 3초 넘게 늦을 때만 지난번에 받아 둔 틀을 쓴다. 틀에는 누구의 정보도 없다.
 // - 코드·글꼴(/_next/static): 이름에 내용의 해시가 있어 바뀌지 않는다. 받아 둔 것을 쓴다.
 // - 데이터(/api): 건드리지 않는다. 금액은 이 기기에 저장하지 않는다.
 
@@ -52,7 +52,8 @@ async function page(event) {
   if (!cached) return network.catch(() => offlinePage());
   const slow = new Promise((resolve) => setTimeout(() => resolve(cached), SLOW_MS));
   event.waitUntil(network.catch(() => {}));
-  return Promise.race([network.catch(() => cached), slow]);
+  // 배포하는 몇 초 동안 앞단 서버가 대신 답한 502도 오류 화면 대신 틀로
+  return Promise.race([network.then((response) => (response.status >= 500 ? cached : response), () => cached), slow]);
 }
 
 async function file(event) {
