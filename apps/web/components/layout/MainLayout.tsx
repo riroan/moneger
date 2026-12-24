@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState, ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useState, ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { lazyClient } from '@/lib/client/lazy-client';
 import { useAuthStore, useAppStore, useModalStore, useCategoryStore, useTransactionStore } from '@/stores';
@@ -173,6 +173,9 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
     await Promise.all([fetchSession(), isHome && refreshData()]);
   }, [fetchSession, isHome, refreshData]);
 
+  // 날이 바뀐 채 돌아오면 화면을 새로 그린다 — 받은 숫자가 같으면 다시 그리지 않아 '1일 후'·'오늘 20:58'이 어제 기준으로 남았다
+  const [dayKey, setDayKey] = useState('');
+
   // 홈 화면 앱은 며칠씩 떠 있다 — 1분 넘게 숨어 있다가 돌아오거나 끊겼던 인터넷이 이어지면 숫자를 새로 받는다
   useEffect(() => {
     if (!userId) return;
@@ -191,6 +194,9 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
         refreshScreen();
         // 이번 달을 보다가 달이 바뀐 채 돌아왔으면 새 달로
         if (wasThisMonth && !isThisMonth()) goToMonth(new Date().getFullYear(), new Date().getMonth());
+        // 시트에 적던 것이 있으면 그대로 둔다
+        const today = new Date().toDateString();
+        if (new Date(hiddenAt).toDateString() !== today && !document.querySelector('[role=dialog]')) setDayKey(today);
       }
     };
     document.addEventListener('visibilitychange', onVisibility);
@@ -248,7 +254,7 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
         <main>
           {isBooting && !showChildren && skeleton}
           {isLocked && requiredFeature && <LockedFeature feature={requiredFeature} />}
-          {showChildren && children}
+          {showChildren && <Fragment key={dayKey}>{children}</Fragment>}
         </main>
 
         <Footer />
