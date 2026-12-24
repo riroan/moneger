@@ -1,4 +1,4 @@
-import { axisTicks } from '../axis-ticks';
+import { axisTicks, evenLabels } from '../axis-ticks';
 
 describe('axisTicks', () => {
   it('마이너스 쪽과 플러스 쪽을 자료에 맞춰 따로 자른다', () => {
@@ -27,5 +27,19 @@ describe('axisTicks', () => {
 
   it('모두 0이면 눈금 하나', () => {
     expect(axisTicks(0, 0)).toEqual([0]);
+  });
+});
+
+describe('가로축 이름', () => {
+  const months = (n: number) => Array.from({ length: n }, (_, i) => ({ label: `${i + 1}월` }));
+
+  it('들어갈 만큼만, 마지막부터 같은 간격으로', () => {
+    expect(evenLabels(months(12), 6)).toEqual(['2월', '4월', '6월', '8월', '10월', '12월']);
+    expect(evenLabels(months(11), 6)).toEqual(['1월', '3월', '5월', '7월', '9월', '11월']);
+  });
+
+  it('다 들어가면 모두, 없으면 없음', () => {
+    expect(evenLabels(months(3), 6)).toEqual(['1월', '2월', '3월']);
+    expect(evenLabels([], 6)).toEqual([]);
   });
 });

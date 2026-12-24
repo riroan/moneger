@@ -5,7 +5,8 @@
  * 화면마다 따로 import하면 번들러가 recharts(압축 110KB)를 화면 수만큼 복제해, 자산 → 분석으로 옮길 때마다 새로 받았다.
  * 화면에서는 여기 말고 '@/components/charts'(지연 로딩)를 import한다.
  */
-import { axisTicks } from '@/lib/utils/axis-ticks';
+import { useAppStore } from '@/stores/useAppStore';
+import { axisTicks, evenLabels } from '@/lib/utils/axis-ticks';
 import {
   Area,
   AreaChart,
@@ -70,6 +71,11 @@ function axisMoney(value: number): string {
   return `${sign}${Math.round(abs).toLocaleString('ko-KR')}`;
 }
 
+/** 좁은 화면에서는 이름을 같은 간격으로 솎는다. 넓으면 차트에 맡긴다(첫 달에 연도가 붙어 폭이 제각각) */
+function monthAxis(data: { label: string }[], isMobile: boolean) {
+  return isMobile ? { ticks: evenLabels(data, 6), interval: 0 as const } : { minTickGap: 1 };
+}
+
 function formatXAxisLabel(label: string, isMobile: boolean, index: number) {
   const month = label.replace(/^\d{4}년 /, '');
   // 넓은 화면은 첫 달과 해가 바뀌는 1월에만 연도를 붙인다. 좁은 화면은 달만 — 연도는 눌렀을 때 나오는 말풍선에
@@ -120,7 +126,7 @@ export function MonthlyFlowChart({
     <ResponsiveContainer width="100%" height="100%">
       <ComposedChart data={data} margin={{ top: 10, right: 8, left: 0, bottom: 0 }} barGap={3}>
         <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
-        <XAxis dataKey="label" tickFormatter={(label, index) => formatXAxisLabel(label, isMobile, index)} minTickGap={1} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
+        <XAxis dataKey="label" tickFormatter={(label, index) => formatXAxisLabel(label, isMobile, index)} {...monthAxis(data, isMobile)} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
         <YAxis interval={0} tickFormatter={axisMoney} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} width={64} />
         <Tooltip
           formatter={(value, name) => [formatCurrency(Number(value) || 0), String(name)]}
@@ -174,7 +180,7 @@ export function CategoryTrendsChart({ trends, isMobile }: { trends: AnalyticsRes
     <ResponsiveContainer width="100%" height="100%">
       <ComposedChart data={trends.data} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
         <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
-        <XAxis dataKey="label" tickFormatter={(label, index) => formatXAxisLabel(label, isMobile, index)} minTickGap={1} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} padding={isMobile ? { left: 10, right: 10 } : { left: 24, right: 24 }} />
+        <XAxis dataKey="label" tickFormatter={(label, index) => formatXAxisLabel(label, isMobile, index)} {...monthAxis(trends.data as { label: string }[], isMobile)} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} padding={isMobile ? { left: 10, right: 10 } : { left: 24, right: 24 }} />
         <YAxis interval={0} tickFormatter={axisMoney} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} width={64} />
         <Tooltip
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -239,7 +245,8 @@ export function SavingsFlowChart({ data }: { data: { label: string; amount: numb
   );
 }
 
-export function YearFlowChart({ data }: { data: object[] }) {
+export function YearFlowChart({ data }: { data: { label: string }[] }) {
+  const isMobile = useAppStore((state) => state.isMobile);
   return (
     <ResponsiveContainer width="100%" height="100%">
       {/* 12개월 × 3계열을 막대로 그리면 모바일에서 막대가 실선처럼 가늘어진다 → 곡선 3개로 흐름을 본다 */}
@@ -247,6 +254,7 @@ export function YearFlowChart({ data }: { data: object[] }) {
         <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
         <XAxis
           dataKey="label"
+          ticks={evenLabels(data, isMobile ? 6 : 12)}
           interval={0}
           tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
           axisLine={false}
@@ -336,6 +344,7 @@ export interface AssetTrendSnapshot {
 }
 
 export function AssetTrendChart({ snapshots }: { snapshots: AssetTrendSnapshot[] }) {
+  const isMobile = useAppStore((state) => state.isMobile);
   const chartData = snapshots.map((snapshot) => ({
     label: `${Number(snapshot.month.split('-')[1])}월`,
     현금: snapshot.cashKrw,
@@ -361,7 +370,7 @@ export function AssetTrendChart({ snapshots }: { snapshots: AssetTrendSnapshot[]
         {/* sign: 마이너스 현금은 0 아래에, 나머지는 0 위에 쌓는다 — 그냥 쌓으면 위 칸들이 0 아래로 끌려와 겹친다 */}
         <ComposedChart stackOffset="sign" data={chartData} margin={{ top: 12, right: 10, left: 0, bottom: 0 }}>
           <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
-          <XAxis dataKey="label" tick={{ fill: 'var(--text-muted)', fontSize: 12 }} axisLine={false} tickLine={false} tickMargin={8} />
+          <XAxis dataKey="label" ticks={evenLabels(chartData, isMobile ? 6 : 12)} interval={0} tick={{ fill: 'var(--text-muted)', fontSize: 12 }} axisLine={false} tickLine={false} tickMargin={8} />
           <YAxis ticks={ticks} domain={[ticks[0], ticks[ticks.length - 1]]} interval={0} tickFormatter={axisMoney} tick={{ fill: 'var(--text-muted)', fontSize: 12 }} axisLine={false} tickLine={false} width={56} />
           <Tooltip
             contentStyle={tooltipStyle}
@@ -387,6 +396,7 @@ interface DailyExpensePoint {
 }
 
 export function ExpenseCumulativeChart({ data, hasBudget }: { data: DailyExpensePoint[]; hasBudget: boolean }) {
+  const isMobile = useAppStore((state) => state.isMobile);
   const trend = linearRegression(data.map((point) => ({ x: point.day, y: point.cumulativeAmount })));
   const chartData = data.map((point) => ({
     label: `${point.day}일`,
@@ -417,7 +427,8 @@ export function ExpenseCumulativeChart({ data, hasBudget }: { data: DailyExpense
             tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
             axisLine={false}
             tickLine={false}
-            minTickGap={16}
+            ticks={evenLabels(chartData, isMobile ? 6 : 11)}
+            interval={0}
           />
           <YAxis
             interval={0}
@@ -477,6 +488,7 @@ export function ExpenseCumulativeChart({ data, hasBudget }: { data: DailyExpense
 }
 
 export function InvestmentBalanceChart({ data }: { data: { date: string; totalEquityKrw: number }[] }) {
+  const isMobile = useAppStore((state) => state.isMobile);
   const chartData = data.map((point) => ({
     date: point.date,
     label: dayLabel(point.date),
@@ -505,7 +517,8 @@ export function InvestmentBalanceChart({ data }: { data: { date: string; totalEq
             tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
             axisLine={false}
             tickLine={false}
-            minTickGap={16}
+            ticks={evenLabels(chartData, isMobile ? 6 : 11)}
+            interval={0}
           />
           <YAxis
             interval={0}
