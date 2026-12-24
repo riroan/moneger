@@ -1,3 +1,4 @@
+import { percentText } from '@/lib/utils/percent';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import type { MonthlyAssetReport } from './monthly-asset.service';
 import { formatMonthKey, kstMonthKey } from '@/lib/utils/asset-month';
@@ -46,13 +47,13 @@ function signedKrw(value: number): string {
   return value === 0 ? krw(0) : formatSignedCurrency(Math.round(value));
 }
 
+// 비율은 화면과 같은 글자로 — 한 줄 평만 '41.7%'이면 바로 위 구성비의 '42%'와 다른 숫자로 읽힌다
 function ratio(value: number): string {
-  return `${value.toFixed(1)}%`;
+  return percentText(value);
 }
 
-
 function percentagePoint(value: number): string {
-  return `${value > 0 ? '+' : ''}${value.toFixed(1)}%p`;
+  return `${percentText(value, { signed: true })}p`;
 }
 
 function monthLabel(month: string): string {
@@ -109,7 +110,7 @@ export function buildAiFacts(report: MonthlyAssetReport, now = new Date()): AiFa
       ? []
       : allocationItems
           .map((item) => ({ label: item.label, delta: item.ratio - (item.previousRatio ?? 0) }))
-          .filter((item) => Math.abs(item.delta) >= 0.1)
+          .filter((item) => Math.round(Math.abs(item.delta)) > 0)
           .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
           .slice(0, 2);
   const driverItems =
@@ -176,7 +177,7 @@ export function buildAiFacts(report: MonthlyAssetReport, now = new Date()): AiFa
   }
   if (report.report.savingsRate != null) {
     const savingsRateSignal =
-      savingsRateChange == null ? '' : `, ${than} ${percentagePoint(savingsRateChange)}`;
+      savingsRateChange == null || Math.round(Math.abs(savingsRateChange)) === 0 ? '' : `, ${than} ${percentagePoint(savingsRateChange)}`;
     insightCandidates.push({
       priority: report.report.savingsRate < 15 ? 85 : report.report.savingsRate >= 30 ? 74 : 62,
       text: `저축률은 ${ratio(report.report.savingsRate)}${savingsRateSignal}입니다`,

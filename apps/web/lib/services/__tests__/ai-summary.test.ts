@@ -96,12 +96,12 @@ describe('ai-summary service', () => {
 
     expect(facts.monthLabel).toBe('2026년 6월');
     expect(facts.totalAssetText).toBe('₩12,000,000');
-    expect(facts.allocationText).toContain('투자 41.7%');
-    expect(facts.allocationChangeText).toContain('현금 -6.8%p');
+    expect(facts.allocationText).toContain('투자 42%');
+    expect(facts.allocationChangeText).toContain('현금 -7%p');
     expect(facts.monthlyFlowText).toContain('수입 ₩4,000,000');
     expect(facts.netCashFlowText).toContain(`저축 전 ${formatSignedCurrency(2200000)}`);
     expect(facts.expenseBudgetText).toContain('82%를 썼고');
-    expect(facts.savingsRateChangeText).toContain('+4.4%p');
+    expect(facts.savingsRateChangeText).toContain('+4%p');
     expect(facts.changeDriversText).toContain(`기타 변동 ${formatSignedCurrency(-1500000)}`);
     expect(facts.insightCandidates[0]).toMatch(/\[(핵심|중요)\]/);
     expect(facts.insightCandidates.join(' ')).toContain('총자산을 가장 크게 바꾼 것은');

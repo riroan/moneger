@@ -182,7 +182,7 @@ export default function AssetYearPage({ userId }: { userId: string }) {
                   stats.delta > 0 ? 'text-accent-mint' : stats.delta < 0 ? 'text-accent-coral' : 'text-text-primary'
                 }`}
               >
-                {percentText(stats.percent, { digits: 1, signed: true })}
+                {percentText(stats.percent, { signed: true })}
               </p>
             )}
 

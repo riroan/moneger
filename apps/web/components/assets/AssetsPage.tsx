@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { pnlClass } from '@/lib/utils/pnl';
-import { comparedTo, moreOrLess, percentText } from '@/lib/utils/percent';
+import { comparedTo, moreOrLess, percentText, shareText } from '@/lib/utils/percent';
 import { monthWords } from '@/lib/utils/month-words';
 import { fullMonthLabel, moveMonth } from '@/lib/utils/month-key';
 import { heroSize, subHeroSize } from '@/lib/utils/line-fit';
@@ -285,7 +285,8 @@ function ratioText(value: number | null | undefined, digits = 0): string {
   return percentText(value, { digits });
 }
 
-function percentagePoint(value: number | null | undefined, digits = 1): string {
+/** 비중이 달라진 폭. 옆에 적는 비중처럼 정수로 */
+function percentagePoint(value: number | null | undefined, digits = 0): string {
   if (value == null || !Number.isFinite(value)) return UNKNOWN;
   return `${percentText(value, { digits, signed: true })}`.replace('%', '%p');
 }
@@ -773,7 +774,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
       color: item.color,
       value: money(item.value),
       valueClass: item.negative ? 'text-accent-coral' : undefined,
-      note: delta !== null && Math.abs(delta) >= 0.05 ? percentagePoint(delta) : undefined,
+      note: delta !== null && Math.round(Math.abs(delta)) > 0 ? percentagePoint(delta) : undefined,
       isEmpty: item.value === 0,
     };
   }).filter((share) => !share.isEmpty || share.note);
@@ -791,8 +792,8 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
       value: ratioText(data.report.savingsRate, 0),
       sub: savingsRateDelta == null
           ? '수입 가운데 저축한 몫'
-          : Math.abs(savingsRateDelta) < 0.05
-            ? `${prevMonthName}과 같습니다`
+          : Math.round(Math.abs(savingsRateDelta)) === 0
+            ? `${prevMonthName}과 비슷합니다`
             : `${prevMonthName}보다 ${percentagePoint(savingsRateDelta)}`,
       tone: savingsRateTone,
     },
@@ -901,7 +902,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                 <span className={`font-semibold tabular-nums whitespace-nowrap ${signedAmountClass(current.totalMomDelta)}`}>
                   {formatSignedCurrency(current.totalMomDelta)}
                 </span>
-                {current.totalMomPercent != null && <span className="text-text-muted max-[359px]:hidden">({percent(current.totalMomPercent)})</span>}
+                {current.totalMomPercent != null && <span className="text-text-muted max-[359px]:hidden">({percent(current.totalMomPercent, 0)})</span>}
               </>
             ) : (
               <span className="text-sm text-text-muted">
@@ -1274,7 +1275,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                 { label: '계좌 현금', value: money(visibleInvestmentCashKrw) },
                 ...(activeInvestmentBroker === 'ALL'
                   ? []
-                  : [{ label: '투자 내 비중', value: visibleInvestmentWeight == null ? UNKNOWN : `${visibleInvestmentWeight.toFixed(1)}%` }]),
+                  : [{ label: '투자 내 비중', value: visibleInvestmentWeight == null ? UNKNOWN : shareText(visibleInvestmentWeight) }]),
                 { label: '평가손익', value: formatSignedCurrency(visibleInvestmentPnlKrw), tone: pnlClass(visibleInvestmentPnlKrw) },
               ].filter((item) => item.value !== UNKNOWN)}
             />
@@ -1381,7 +1382,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                                     ? `$${position.lastPrice.toLocaleString('ko-KR')}`
                                     : formatCurrency(position.lastPrice)}
                               </td>
-                              <td className="px-3 py-3 text-right text-text-secondary">{weight == null ? UNKNOWN : `${weight.toFixed(1)}%`}</td>
+                              <td className="px-3 py-3 text-right text-text-secondary">{weight == null ? UNKNOWN : shareText(weight)}</td>
                               <td className="whitespace-nowrap px-3 py-3 text-right font-semibold text-text-primary">{money(position.marketValueKrw)}</td>
                               <td className={`whitespace-nowrap py-3 pl-3 text-right font-semibold ${pnlClass(position.unrealizedPnlKrw)}`}>
                                 {formatSignedCurrency(position.unrealizedPnlKrw)}
