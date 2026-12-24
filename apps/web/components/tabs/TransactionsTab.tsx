@@ -16,6 +16,13 @@ interface TransactionsTabProps {
   onTransactionClick: (tx: TransactionWithCategory) => void;
 }
 
+/** '₩10,000 ~ ₩50,000', '₩10,000 이상'. 아직 적지 않았으면 이름만 */
+function amountRangeLabel({ minAmount, maxAmount }: { minAmount: number | null; maxAmount: number | null }): string {
+  if (minAmount !== null && maxAmount !== null) return `${formatCurrency(minAmount)} ~ ${formatCurrency(maxAmount)}`;
+  if (minAmount !== null) return `${formatCurrency(minAmount)} 이상`;
+  return maxAmount !== null ? `${formatCurrency(maxAmount)} 이하` : '금액 범위';
+}
+
 export default function TransactionsTab({ onTransactionClick }: TransactionsTabProps) {
   const userId = useAuthStore((state) => state.userId);
   const categories = useCategoryStore((state) => state.categories);
@@ -161,7 +168,7 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
       label: categoryLabel(id),
       onRemove: () => setFilterCategories(filterCategories.filter((c) => c !== id)),
     })),
-    ...(amountRange ? [{ key: 'amount', label: '금액 범위', onRemove: () => setAmountRange(null) }] : []),
+    ...(amountRange ? [{ key: 'amount', label: amountRangeLabel(amountRange), onRemove: () => setAmountRange(null) }] : []),
     ...(recurringFilter !== 'all'
       ? [{ key: 'recurring', label: recurringFilter === 'only' ? '고정비만' : '고정비 제외', onRemove: () => setRecurringFilter('all') }]
       : []),

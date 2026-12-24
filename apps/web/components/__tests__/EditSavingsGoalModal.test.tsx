@@ -1,0 +1,36 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import EditSavingsGoalModal from '../savings/EditSavingsGoalModal';
+
+const goal = {
+  id: 'g1', name: '여행', icon: 'home', targetDate: '2027년 12월 목표',
+  currentAmount: 1350000, depositTotal: 150000, targetAmount: 3000000, progressPercent: 45, monthlyRequired: 0,
+};
+const overview = { data: { connections: [{ broker: 'TOSS', accounts: [{ id: 'b1', displayName: '123-45', nickname: null, savingsGoalId: 'g1' }] }] } };
+
+async function open(response: Promise<unknown>) {
+  global.fetch = jest.fn(() => response) as jest.Mock;
+  const onSave = jest.fn().mockResolvedValue(true);
+  await act(async () => {
+    render(<EditSavingsGoalModal isOpen goal={goal} userId="u1" onClose={jest.fn()} onSave={onSave} />);
+  });
+  const save = () => act(async () => { fireEvent.click(screen.getByRole('button', { name: '저장' })); });
+  return { onSave, save };
+}
+
+it('처음 있던 돈을 고쳤을 때만 보낸다', async () => {
+  const { onSave, save } = await open(Promise.resolve({ ok: true, json: async () => overview }));
+  expect(screen.getByLabelText('목표를 만들 때 있던 돈')).toHaveValue('1,200,000');
+  await save();
+  expect(onSave.mock.calls[0][0]).toMatchObject({ brokerageAccountIds: ['b1'] });
+  expect(onSave.mock.calls[0][0]).not.toHaveProperty('startAmount');
+
+  fireEvent.change(screen.getByLabelText('목표를 만들 때 있던 돈'), { target: { value: '1000000' } });
+  await save();
+  expect(onSave.mock.calls[1][0].startAmount).toBe(1000000);
+});
+
+it('증권 계좌를 받지 못한 채 저장해도 연결을 풀지 않는다', async () => {
+  const { onSave, save } = await open(new Promise(() => {}));
+  await save();
+  expect(onSave.mock.calls[0][0]).not.toHaveProperty('brokerageAccountIds');
+});

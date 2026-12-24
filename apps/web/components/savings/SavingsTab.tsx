@@ -40,6 +40,7 @@ interface SavingsGoal {
   accountId?: string | null;
   recentDeposits: TransactionWithCategory[];
   depositCount: number;
+  depositTotal: number;
 }
 
 // 아코디언 "더보기"로 추가 로드된 입금 페이지 상태 (goalId별).
@@ -212,7 +213,8 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
     targetAmount: number;
     targetYear: number;
     targetMonth: number;
-    brokerageAccountIds: string[];
+    startAmount?: number;
+    brokerageAccountIds?: string[];
   }) => {
     const saved = await mutate(`/api/savings/${goalData.id}`, 'PUT', goalData, '목표를 수정하지 못했습니다');
     if (saved) {

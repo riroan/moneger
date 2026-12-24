@@ -28,8 +28,11 @@ export async function updateSavingsGoalWithPrimary(
     targetYear?: number;
     targetMonth?: number;
     isPrimary?: boolean;
+    /** 목표를 만들 때 이미 있던 돈. 잘못 적었을 때 고친다 */
+    startAmount?: number;
   }
 ) {
+  const { startAmount, ...rest } = data;
   return prisma.$transaction(async (tx) => {
     if (data.isPrimary === true) {
       await tx.savingsGoal.updateMany({
@@ -38,13 +41,17 @@ export async function updateSavingsGoalWithPrimary(
       });
     }
 
-    return tx.savingsGoal.update({
-      where: { id },
-      data: {
-        ...data,
-        ...(data.isPrimary !== undefined ? { isPrimary: data.isPrimary } : {}),
-      },
-    });
+    let currentAmount: { increment: number } | undefined;
+    if (startAmount !== undefined) {
+      const [goal, deposits] = await Promise.all([
+        tx.savingsGoal.findUniqueOrThrow({ where: { id }, select: { currentAmount: true } }),
+        tx.transaction.aggregate({ where: { savingsGoalId: id, deletedAt: null }, _sum: { amount: true } }),
+      ]);
+      // 저축하기와 겹쳐도 그 몫을 잃지 않게 덮어쓰지 않고 차이만 더한다
+      currentAmount = { increment: startAmount - (goal.currentAmount - (deposits._sum.amount ?? 0)) };
+    }
+
+    return tx.savingsGoal.update({ where: { id }, data: { ...rest, currentAmount } });
   });
 }
 
@@ -163,6 +170,7 @@ export async function getActiveSavingsGoalsWithProgress(userId: string) {
       by: ['savingsGoalId'],
       where: { savingsGoalId: { in: goalIds }, type: 'EXPENSE', deletedAt: null },
       _count: { _all: true },
+      _sum: { amount: true },
     }),
   ]);
 
@@ -189,9 +197,7 @@ export async function getActiveSavingsGoalsWithProgress(userId: string) {
     ])
   );
 
-  const depositCountByGoal = new Map(
-    depositCounts.map((d) => [d.savingsGoalId, d._count._all])
-  );
+  const depositsByGoal = new Map(depositCounts.map((d) => [d.savingsGoalId, d]));
 
   // 진행률 및 월별 필요 금액 계산
   return activeGoals.map((goal) => {
@@ -224,7 +230,9 @@ export async function getActiveSavingsGoalsWithProgress(userId: string) {
       isPrimary: goal.isPrimary,
       isExpired: expired,
       recentDeposits: recentByGoal.get(goal.id) ?? [],
-      depositCount: depositCountByGoal.get(goal.id) ?? 0,
+      depositCount: depositsByGoal.get(goal.id)?._count._all ?? 0,
+      // 나머지(currentAmount - depositTotal)가 목표를 만들 때 이미 있던 돈이다
+      depositTotal: depositsByGoal.get(goal.id)?._sum?.amount ?? 0,
     };
   });
 }

@@ -1,7 +1,9 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { formatCurrency } from '@moneger/shared';
 import { CurrencyInput, IconPicker, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sheet, FieldError } from '@/components/common';
+import { brokerName } from '@/lib/utils/broker-name';
 import { GOAL_ICONS } from './constants';
 import GoalDateField from './GoalDateField';
 
@@ -11,6 +13,8 @@ interface SavingsGoal {
   icon: string;
   targetDate: string;
   currentAmount: number;
+  /** 저축하기로 모은 합계. 나머지는 목표를 만들 때 있던 돈 */
+  depositTotal: number;
   targetAmount: number;
   progressPercent: number;
   monthlyRequired: number;
@@ -35,7 +39,10 @@ interface EditSavingsGoalModalProps {
     targetAmount: number;
     targetYear: number;
     targetMonth: number;
-    brokerageAccountIds: string[];
+    /** 고쳤을 때만 */
+    startAmount?: number;
+    /** 계좌 목록을 받았을 때만 — 못 받은 채 저장하면 연결이 모두 풀린다 */
+    brokerageAccountIds?: string[];
   }) => Promise<boolean>;
 }
 
@@ -47,16 +54,18 @@ function parseTargetDate(targetDate: string): { year: number; month: number } {
   return { year: new Date().getFullYear() + 1, month: 12 };
 }
 
+const startAmountOf = (goal: SavingsGoal) => Math.max(0, Math.round(goal.currentAmount - goal.depositTotal));
+
 export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, onSave }: EditSavingsGoalModalProps) {
   const [name, setName] = useState('');
   const [selectedIcon, setSelectedIcon] = useState('home');
   const [targetAmount, setTargetAmount] = useState('');
-  const [currentAmount, setCurrentAmount] = useState('');
+  const [startAmount, setStartAmount] = useState('');
   const [targetYear, setTargetYear] = useState(new Date().getFullYear() + 1);
   const [targetMonth, setTargetMonth] = useState(12);
   const [isSaving, setIsSaving] = useState(false);
   // 증권 계좌 연결(1목표 ↔ N계좌). 전체 계좌 목록 + 이 목표에 연결할 계좌 선택.
-  const [brokerageAccounts, setBrokerageAccounts] = useState<BrokerageAccountOption[]>([]);
+  const [brokerageAccounts, setBrokerageAccounts] = useState<BrokerageAccountOption[] | null>(null);
   const [selectedAccountIds, setSelectedAccountIds] = useState<string[]>([]);
 
   const [nameError, setNameError] = useState('');
@@ -68,7 +77,7 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
       // 목록에 없는 옛 아이콘은 화면에 저금통으로 보인다 — 고르기에서도 같은 것을 고른 상태로
       setSelectedIcon(GOAL_ICONS.some((item) => item.id === goal.icon) ? goal.icon : 'savings');
       setTargetAmount(goal.targetAmount.toString());
-      setCurrentAmount(goal.currentAmount.toString());
+      setStartAmount(startAmountOf(goal).toString());
       const { year, month } = parseTargetDate(goal.targetDate);
       setTargetYear(year);
       setTargetMonth(month);
@@ -81,6 +90,7 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
   useEffect(() => {
     if (!goal || !isOpen) return;
     let cancelled = false;
+    setBrokerageAccounts(null);
     (async () => {
       try {
         const response = await fetch(`/api/brokerage/overview`);
@@ -143,6 +153,7 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
     }
 
     if (hasError) return;
+    const startNum = parseInt(startAmount || '0', 10);
 
     setIsSaving(true);
     try {
@@ -153,7 +164,8 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
         targetAmount: targetNum,
         targetYear,
         targetMonth,
-        brokerageAccountIds: selectedAccountIds,
+        ...(startNum !== startAmountOf(goal) && { startAmount: startNum }),
+        ...(brokerageAccounts && { brokerageAccountIds: selectedAccountIds }),
       });
       if (!saved) return; // 실패하면 입력을 남겨 둔다
       onClose();
@@ -226,20 +238,17 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
         {targetAmountError && <FieldError>{targetAmountError}</FieldError>}
       </div>
 
-      {/* 현재 저축액 (읽기 전용) */}
+      {/* 저축하기로 모은 돈은 내역에서 고친다. 여기서는 처음 적은 금액만 */}
       <div className="mb-5">
         <label htmlFor="edit-savings-goal-modal-3" className={LABEL}>
-          현재 저축액
+          목표를 만들 때 있던 돈
         </label>
-        <CurrencyInput id="edit-savings-goal-modal-3"
-          value={currentAmount}
-          onChange={() => {}}
-          disabled
-          className="bg-bg-secondary/50 text-text-muted"
-        />
-        <p className="text-xs text-text-muted mt-1.5">
-          저축액은 &apos;저축하기&apos; 버튼으로만 바꿀 수 있습니다
-        </p>
+        <CurrencyInput id="edit-savings-goal-modal-3" value={startAmount} onChange={setStartAmount} />
+        {goal.depositTotal > 0 && (
+          <p className="mt-1.5 text-xs text-text-muted">
+            그 뒤로 저축한 {formatCurrency(goal.depositTotal)}은 저축 내역에서 고칠 수 있습니다
+          </p>
+        )}
       </div>
 
       <div className="mb-5">
@@ -251,55 +260,47 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
             setTargetMonth(month);
           }}
           targetAmount={parseInt(targetAmount || '0', 10)}
-          currentAmount={parseInt(currentAmount || '0', 10)}
+          currentAmount={parseInt(startAmount || '0', 10) + goal.depositTotal}
         />
       </div>
 
-      {/* 증권 계좌 연결 (원금 vs 평가액) */}
-      <div className="mb-5">
-        <p id="edit-savings-goal-modal-group-2" className={LABEL}>
-          증권 계좌 연결
-        </p>
-        {brokerageAccounts.length === 0 ? (
-          <div className="rounded-[12px] border border-[var(--border)] bg-bg-secondary p-4 text-sm text-text-muted">
-            연결된 증권 계좌가 없습니다.
-            <a href="/investments" className="text-accent-blue hover:underline ml-1">
-              증권 연결 설정으로 →
-            </a>
+      {/* 증권 계좌 연결 (원금 vs 평가액). 연결할 증권 계좌가 있을 때만 */}
+      {brokerageAccounts && brokerageAccounts.length > 0 && (
+        <div className="mb-5" role="group" aria-labelledby="edit-savings-goal-modal-group-2">
+          <p id="edit-savings-goal-modal-group-2" className={LABEL}>
+            증권 계좌 연결
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            {brokerageAccounts.map((account) => {
+              const isSelected = selectedAccountIds.includes(account.id);
+              const takenByOther =
+                account.savingsGoalId != null && account.savingsGoalId !== goal.id && !isSelected;
+              return (
+                <button
+                  key={account.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => toggleAccount(account.id)}
+                  className={`min-h-[44px] flex flex-col items-start justify-center rounded-[12px] px-3 py-2 text-left transition-colors cursor-pointer ${
+                    isSelected
+                      ? 'bg-accent-blue/20 text-accent-blue'
+                      : 'bg-bg-secondary text-text-secondary hover:bg-bg-card-hover'
+                  }`}
+                >
+                  <span className="text-sm font-medium [overflow-wrap:anywhere] w-full">{account.displayName}</span>
+                  <span className="text-xs text-text-muted [overflow-wrap:anywhere] w-full">
+                    {brokerName(account.broker)}
+                    {takenByOther ? ' · 다른 목표 연결됨' : ''}
+                  </span>
+                </button>
+              );
+            })}
           </div>
-        ) : (
-          <>
-            <div className="grid grid-cols-2 gap-2">
-              {brokerageAccounts.map((account) => {
-                const isSelected = selectedAccountIds.includes(account.id);
-                const takenByOther =
-                  account.savingsGoalId != null && account.savingsGoalId !== goal.id && !isSelected;
-                return (
-                  <button
-                    key={account.id}
-                    type="button"
-                    onClick={() => toggleAccount(account.id)}
-                    className={`min-h-[44px] flex flex-col items-start justify-center rounded-[12px] px-3 py-2 text-left transition-colors cursor-pointer ${
-                      isSelected
-                        ? 'bg-accent-blue/20 text-accent-blue'
-                        : 'bg-bg-secondary text-text-secondary hover:bg-bg-card-hover'
-                    }`}
-                  >
-                    <span className="text-sm font-medium [overflow-wrap:anywhere] w-full">{account.displayName}</span>
-                    <span className="text-xs text-text-muted [overflow-wrap:anywhere] w-full">
-                      {account.broker}
-                      {takenByOther ? ' · 다른 목표 연결됨' : ''}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            <p className="text-xs text-text-muted mt-2">
-              연결하면 이 목표의 원금이 자산 합계에서 중복 계산되지 않고, 평가액·손익이 함께 표시됩니다
-            </p>
-          </>
-        )}
-      </div>
+          <p className="text-xs text-text-muted mt-2">
+            연결하면 자산에서 원금 대신 평가액으로 한 번만 세고, 손익도 보여줍니다
+          </p>
+        </div>
+      )}
 
       {/* 아이콘 선택 */}
       <div>
