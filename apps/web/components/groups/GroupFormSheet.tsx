@@ -2,19 +2,18 @@
 
 import { useState } from 'react';
 import { MdFolder, MdFlight, MdHome, MdCelebration, MdWork, MdSchool, MdShoppingBag, MdFavorite } from 'react-icons/md';
-import Sheet, { INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN } from '@/components/accounts/Sheet';
-import ColorSwatches from '@/components/common/ColorSwatches';
+import { ColorSwatches, IconPicker, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, Sheet } from '@/components/common';
 import { COLOR_OPTIONS } from './constants';
 
 const ICON_OPTIONS = [
-  { key: 'folder', icon: MdFolder, label: '기본' },
-  { key: 'travel', icon: MdFlight, label: '여행' },
-  { key: 'home', icon: MdHome, label: '집' },
-  { key: 'celebration', icon: MdCelebration, label: '행사' },
-  { key: 'work', icon: MdWork, label: '업무' },
-  { key: 'school', icon: MdSchool, label: '학교' },
-  { key: 'shopping', icon: MdShoppingBag, label: '쇼핑' },
-  { key: 'health', icon: MdFavorite, label: '건강' },
+  { id: 'folder', icon: MdFolder, label: '기본' },
+  { id: 'travel', icon: MdFlight, label: '여행' },
+  { id: 'home', icon: MdHome, label: '집' },
+  { id: 'celebration', icon: MdCelebration, label: '행사' },
+  { id: 'work', icon: MdWork, label: '업무' },
+  { id: 'school', icon: MdSchool, label: '학교' },
+  { id: 'shopping', icon: MdShoppingBag, label: '쇼핑' },
+  { id: 'health', icon: MdFavorite, label: '건강' },
 ];
 
 export interface GroupFormData {
@@ -98,22 +97,7 @@ export default function GroupFormSheet({ group, onClose, onSave }: GroupFormShee
 
         <div>
           <p id="group-form-icon" className={LABEL}>아이콘</p>
-          <div role="group" aria-labelledby="group-form-icon" className="grid grid-cols-4 gap-2.5">
-            {ICON_OPTIONS.map((option) => (
-              <button
-                key={option.key}
-                type="button"
-                onClick={() => setIcon(option.key)}
-                aria-label={option.label}
-                aria-pressed={icon === option.key}
-                className={`flex h-11 items-center justify-center rounded-[10px] transition-colors cursor-pointer ${
-                  icon === option.key ? 'bg-accent-blue/20 ring-2 ring-accent-blue' : 'bg-bg-secondary hover:bg-bg-card-hover'
-                }`}
-              >
-                <option.icon className="text-xl" style={{ color }} />
-              </button>
-            ))}
-          </div>
+          <IconPicker labelledBy="group-form-icon" options={ICON_OPTIONS} value={icon} onChange={setIcon} color={color} />
         </div>
 
         <div>

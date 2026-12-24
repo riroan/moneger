@@ -11,7 +11,7 @@ export default function QuietButton({ danger = false, className = '', ...props }
     <button
       type="button"
       {...props}
-      className={`min-h-11 cursor-pointer rounded-lg bg-bg-secondary px-3.5 text-sm whitespace-nowrap transition-colors hover:bg-bg-card-hover disabled:cursor-not-allowed disabled:opacity-50 ${
+      className={`min-h-11 cursor-pointer rounded-lg bg-bg-secondary px-3 sm:px-3.5 text-sm whitespace-nowrap transition-colors hover:bg-bg-card-hover disabled:cursor-not-allowed disabled:opacity-50 ${
         danger ? 'text-accent-coral' : 'text-text-secondary hover:text-text-primary'
       } ${className}`}
     />

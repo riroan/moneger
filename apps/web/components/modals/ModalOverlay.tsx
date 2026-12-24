@@ -67,7 +67,7 @@ export default function ModalOverlay({
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className="relative w-full max-w-[520px] max-h-[92dvh] overflow-y-auto overflow-x-hidden bg-bg-card border border-b-0 border-[var(--border)] rounded-t-[24px] px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl outline-none animate-[slideUp_0.25s_ease-out] sm:w-[90%] sm:border-b sm:rounded-[24px] sm:p-8 sm:animate-[fadeIn_0.2s_ease-out]"
+        className="relative w-full max-w-md max-h-[92dvh] overflow-y-auto overflow-x-hidden bg-bg-card border border-b-0 border-[var(--border)] rounded-t-[24px] px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl outline-none animate-[slideUp_0.25s_ease-out] sm:m-5 sm:border-b sm:rounded-[24px] sm:p-6 sm:animate-[fadeIn_0.2s_ease-out]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* 끌기 영역: 손잡이 + 제목 줄 (모바일만 동작) */}
@@ -82,7 +82,7 @@ export default function ModalOverlay({
           <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-text-muted/40 sm:hidden" aria-hidden="true" />
 
           {/* Modal Header — 닫기 버튼은 자리만 비워 두고 마크업 맨 끝에 둔다(KRDS: 본문을 먼저 읽게) */}
-          <div className="flex items-center mb-4 pr-10 sm:mb-6">
+          <div className="flex items-center mb-4 pr-10 sm:mb-5">
             <h2 className="text-xl font-bold">{title}</h2>
           </div>
         </div>
@@ -92,7 +92,7 @@ export default function ModalOverlay({
         <button
           onClick={onClose}
           aria-label="닫기"
-          className="absolute right-3 top-6 inline-flex h-11 w-11 items-center justify-center text-2xl text-text-secondary transition-colors hover:text-text-primary cursor-pointer sm:right-6 sm:top-[1.625rem]"
+          className="absolute right-3 top-6 inline-flex h-11 w-11 items-center justify-center text-2xl text-text-secondary transition-colors hover:text-text-primary cursor-pointer sm:right-4 sm:top-4"
         >
           ×
         </button>

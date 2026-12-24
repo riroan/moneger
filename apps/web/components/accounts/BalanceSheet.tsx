@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { CurrencyInput } from '@/components/common';
+import { CurrencyInput, DetailRows } from '@/components/common';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
-import Sheet, { LABEL, PRIMARY_BTN, SECONDARY_BTN } from './Sheet';
+import Sheet, { LABEL, PRIMARY_BTN, SECONDARY_BTN } from '@/components/common/Sheet';
 import type { Account } from './types';
 import { errorText } from '@/lib/client/error-text';
 
@@ -53,6 +53,7 @@ export default function BalanceSheet({ account, onClose, onSaved, onAddTransacti
     <Sheet
       error={error}
       title={title}
+      sub={account.institution ? `${account.name} · ${account.institution}` : account.name}
       onClose={onClose}
       footer={
         <>
@@ -65,11 +66,6 @@ export default function BalanceSheet({ account, onClose, onSaved, onAddTransacti
         </>
       }
     >
-      <p className="text-sm text-text-secondary mb-4">
-        {account.name}
-        {account.institution && <span className="text-text-muted"> · {account.institution}</span>}
-      </p>
-
       <div>
         <label htmlFor="balance-sheet-amount" className={LABEL}>
           {account.isLiving ? '지금 통장 잔액' : '지금 잔액'}
@@ -78,25 +74,19 @@ export default function BalanceSheet({ account, onClose, onSaved, onAddTransacti
       </div>
 
       {account.isLiving && (
-        <div className="mt-4 rounded-[12px] bg-bg-secondary p-4 text-sm" aria-live="polite">
-          <div className="flex justify-between gap-3">
-            <span className="text-text-muted">Moneger 계산</span>
-            <span className="tabular-nums text-text-secondary">{formatCurrency(account.balance)}</span>
-          </div>
-          <div className="flex justify-between gap-3 mt-1.5">
-            <span className="text-text-muted">실제 통장</span>
-            <span className="tabular-nums text-text-secondary">{entered === null ? '-' : formatCurrency(entered)}</span>
-          </div>
-          <div className="flex justify-between gap-3 mt-2 pt-2 border-t border-[var(--border)] font-semibold">
-            <span className="text-text-primary">차이</span>
-            <span
-              className={`tabular-nums ${
-                diff === null || diff === 0 ? 'text-text-primary' : diff < 0 ? 'text-accent-coral' : 'text-accent-mint'
-              }`}
-            >
-              {diff === null ? '-' : diff === 0 ? '딱 맞습니다' : formatSignedCurrency(diff)}
-            </span>
-          </div>
+        <div className="mt-5" aria-live="polite">
+          {/* '실제 통장'은 바로 위 입력 칸이라 되풀이하지 않는다 */}
+          <DetailRows
+            rows={[
+              { key: 'calc', label: 'Moneger 계산', value: formatCurrency(account.balance) },
+              {
+                key: 'diff',
+                label: '차이',
+                value: diff === null ? '-' : diff === 0 ? '딱 맞습니다' : formatSignedCurrency(diff),
+                tone: diff === null || diff === 0 ? undefined : diff < 0 ? 'text-accent-coral' : 'text-accent-mint',
+              },
+            ]}
+          />
           {diff !== null && diff !== 0 && (
             <div className="mt-3 text-xs leading-relaxed text-text-muted">
               {diff < 0 ? '기록하지 않은 지출이 있을 수 있습니다.' : '기록하지 않은 수입이 있거나, 카드값이 아직 안 빠져나갔을 수 있습니다.'}

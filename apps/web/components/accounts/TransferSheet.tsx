@@ -5,7 +5,7 @@ import { MdKeyboardArrowDown } from 'react-icons/md';
 import { CurrencyInput } from '@/components/common';
 import { formatCurrency } from '@moneger/shared';
 import { kstDateInputValue } from '@/hooks/useTransactionForm';
-import Sheet, { INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN } from './Sheet';
+import Sheet, { INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN } from '@/components/common/Sheet';
 import type { Account } from './types';
 import { errorText } from '@/lib/client/error-text';
 
@@ -124,6 +124,7 @@ export default function TransferSheet({ accounts, defaultToId, onClose, onSaved 
     <Sheet
       error={error}
       title="계좌 이체"
+      sub="수입·지출로 치지 않아 통계와 예산은 그대로입니다"
       onClose={onClose}
       footer={
         <>
@@ -136,10 +137,6 @@ export default function TransferSheet({ accounts, defaultToId, onClose, onSaved 
         </>
       }
     >
-      <p className="text-xs text-text-muted -mt-1 mb-5 leading-relaxed">
-        내 계좌끼리 옮긴 돈을 기록합니다. 수입·지출로 치지 않아 소비 통계와 예산에 영향이 없습니다.
-      </p>
-
       <AccountSelect id="transfer-from" label="보내는 계좌" accounts={accounts} value={fromId} onChange={pickFrom} delta={-moved} at={movedAt} />
 
       <div className="my-1 flex justify-center">

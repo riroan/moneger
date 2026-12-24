@@ -373,7 +373,7 @@ input[type="number"]:focus::-webkit-outer-spin-button {
 
 /* 시트·모달의 취소/저장 줄. 내용이 길어 스크롤돼도 늘 바닥에 보인다(KRDS 모달: 푸터는 항상 보이게).
    음수 여백으로 시트 안쪽 여백(홈 바 포함)까지 덮어, 아래로 지나가는 내용이 비치지 않게 한다.
-   --sheet-pad는 sm 이상에서 그 모달의 안쪽 여백과 같아야 한다(p-6 기본, p-8은 sheet-footer-lg). */
+   --sheet-pad는 시트의 안쪽 여백과 같아야 한다(좁은 화면 p-5, sm 이상 p-6). */
 @layer components {
   .sheet-footer {
     --sheet-pad: 1.25rem;
@@ -394,10 +394,6 @@ input[type="number"]:focus::-webkit-outer-spin-button {
       --sheet-pad: 1.5rem;
       --sheet-pad-bottom: 1.5rem;
       padding-top: 1rem;
-    }
-    .sheet-footer-lg {
-      --sheet-pad: 2rem;
-      --sheet-pad-bottom: 2rem;
     }
   }
   /* 눕힌 폰: 버튼 줄을 고정하면 높이 320px 중 100px을 차지해 입력 칸이 안 보인다 → 내용 끝에 둔다.

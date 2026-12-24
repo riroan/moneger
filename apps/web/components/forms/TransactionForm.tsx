@@ -8,7 +8,7 @@ import GroupDropdown from './GroupDropdown';
 import QuickPicks from './QuickPicks';
 import type { QuickPick } from '@/lib/services/quick-pick.service';
 import type { Category, TransactionWithCategory } from '@/types';
-import { Segmented } from '@/components/common';
+import { DANGER_BTN, INPUT, INPUT_ERROR, PRIMARY_BTN, SECONDARY_BTN, Segmented } from '@/components/common';
 
 const TYPES = [
   { value: 'EXPENSE', label: '지출', tone: 'bg-accent-coral/15 text-accent-coral' },
@@ -118,11 +118,7 @@ export default function TransactionForm({
           maxLength={100}
           value={formState.description}
           onChange={(e) => setters.setDescription(e.target.value)}
-          className={`w-full bg-bg-secondary border rounded-[12px] text-base text-text-primary focus:outline-none transition-colors py-3.5 px-4 ${
-            errors.descriptionError
-              ? 'border-accent-coral focus:border-accent-coral'
-              : 'border-[var(--border)] focus:border-accent-blue'
-          }`}
+          className={errors.descriptionError ? INPUT_ERROR : INPUT}
         />
         {errors.descriptionError && (
           <p className="text-accent-coral text-xs mt-1.5">
@@ -166,7 +162,7 @@ export default function TransactionForm({
           type="date"
           value={formState.date}
           onChange={(e) => setters.setDate(e.target.value)}
-          className="w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] text-base text-text-primary focus:outline-none focus:border-accent-blue transition-colors py-3.5 px-4"
+          className={INPUT}
         />
       </div>
 
@@ -181,12 +177,12 @@ export default function TransactionForm({
       )}
 
       {/* Action Buttons — 시트 하단에 고정. 작은 화면에선 폼이 길어 '추가'까지 스크롤해야 했다 */}
-      <div className="sheet-footer sheet-footer-lg">
+      <div className="sheet-footer">
         {mode === 'edit' && onDelete && (
           <button
             type="button"
             onClick={onDelete}
-            className="bg-bg-secondary text-accent-coral border border-accent-coral rounded-[12px] font-medium hover:bg-accent-coral hover:text-bg-primary transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed px-4 py-3.5"
+            className={DANGER_BTN}
             disabled={isSubmitting}
           >
             삭제
@@ -195,7 +191,7 @@ export default function TransactionForm({
         <button
           type="button"
           onClick={handleCancel}
-          className="flex-1 bg-bg-secondary text-text-primary rounded-[12px] font-medium hover:bg-bg-card-hover transition-colors cursor-pointer p-3.5"
+          className={SECONDARY_BTN}
           disabled={isSubmitting}
         >
           취소
@@ -203,7 +199,7 @@ export default function TransactionForm({
         <button
           type="submit"
           disabled={isSubmitting || !!errors.amountError || !formState.amount}
-          className="flex-1 rounded-[12px] font-medium transition-all hover:shadow-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed p-3.5 bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary"
+          className={PRIMARY_BTN}
         >
           {isSubmitting ? (mode === 'add' ? '추가 중...' : '저장 중...') : (mode === 'add' ? '추가' : '저장')}
         </button>

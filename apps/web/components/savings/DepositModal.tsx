@@ -1,11 +1,9 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { formatNumber } from '@/utils/formatters';
-import { CurrencyInput } from '@/components/common';
+import { formatCurrency } from '@moneger/shared';
+import { CurrencyInput, LABEL, PRIMARY_BTN, SECONDARY_BTN, Sheet } from '@/components/common';
 import QuickAmounts from '@/components/forms/QuickAmounts';
-import { useEscapeKey, useBottomSheet } from '@/hooks';
-import { getGoalIcon } from './constants';
 
 interface SavingsGoal {
   id: string;
@@ -31,8 +29,6 @@ export default function DepositModal({ isOpen, goal, onClose, onDeposit }: Depos
   const [amount, setAmount] = useState('');
   const [isDepositing, setIsDepositing] = useState(false);
   const [amountError, setAmountError] = useState('');
-
-  useEscapeKey(isOpen, onClose);
 
   useEffect(() => {
     if (isOpen) {
@@ -64,133 +60,24 @@ export default function DepositModal({ isOpen, goal, onClose, onDeposit }: Depos
     setAmountError('');
   };
 
-  const sheetRef = useBottomSheet(onClose, { open: isOpen });
-
   if (!isOpen || !goal) return null;
 
-  const IconComponent = getGoalIcon(goal.icon);
   const remainingAmount = goal.targetAmount - goal.currentAmount;
-  const newAmount = goal.currentAmount + (parseInt(amount || '0', 10));
+  const adding = parseInt(amount || '0', 10);
+  const newAmount = goal.currentAmount + adding;
   const newProgress = goal.targetAmount > 0 ? Math.round((newAmount / goal.targetAmount) * 100) : 0;
 
   return (
-    <div
-      className="fixed inset-0 bg-black/70 flex items-end sm:items-center justify-center z-[200] animate-[fadeIn_0.2s_ease-out]"
-      onClick={onClose}
-    >
-      <div
-        ref={sheetRef}
-        tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-        aria-label="저축하기"
-        className="bg-bg-card border border-[var(--border)] sheet rounded-t-[24px] sm:rounded-[24px] border-b-0 sm:border-b w-full max-w-md animate-[slideUp_0.25s_ease-out] sm:animate-[fadeInUp_0.3s_ease-out] max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto overflow-x-hidden px-5 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-8 sm:m-5"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between mb-6 max-sm:sticky max-sm:-top-5 max-sm:z-10 max-sm:-mx-5 max-sm:px-5 max-sm:py-2 max-sm:bg-bg-card">
-          <h2 className="text-xl sm:text-xl font-bold text-text-primary">
-            저축하기
-          </h2>
-          <button aria-label="닫기"
-            type="button"
-            onClick={onClose}
-            className="tap-target text-text-secondary hover:text-text-primary transition-colors text-2xl w-8 h-8 flex items-center justify-center cursor-pointer"
-          >
-            ×
-          </button>
-        </div>
-
-        {/* 목표 정보 */}
-        <div
-          className="bg-bg-secondary rounded-[14px] flex items-center gap-4 p-4 mb-5"
-        >
-          <div
-            className="w-12 h-12 rounded-[12px] flex items-center justify-center text-xl bg-accent-yellow/15 text-accent-yellow"
-          >
-            <IconComponent />
-          </div>
-          <div className="flex-1">
-            <p className="text-base font-semibold">{goal.name}</p>
-            <p className="text-xs text-text-muted">
-              <span className="whitespace-nowrap">현재 ₩{formatNumber(goal.currentAmount)}</span>{' '}
-              <span className="whitespace-nowrap">/ 목표 ₩{formatNumber(goal.targetAmount)}</span>
-            </p>
-          </div>
-          <div className="text-right">
-            <p className="text-lg font-bold text-accent-mint">{goal.progressPercent}%</p>
-          </div>
-        </div>
-
-        {/* 남은 금액 */}
-        <div
-          className="bg-accent-mint/10 rounded-[12px] text-center p-3 mb-5"
-        >
-          <p className="text-xs text-text-muted mb-1">목표까지 남은 금액</p>
-          <p className="text-lg font-bold text-accent-mint">
-            <span className="mr-px">₩</span>{formatNumber(Math.max(remainingAmount, 0))}
-          </p>
-        </div>
-
-        {/* 저축 금액 입력 */}
-        <div className="mb-4">
-          <label htmlFor="deposit-modal-1" className="block text-sm font-medium text-text-secondary mb-2">
-            저축 금액
-          </label>
-          <CurrencyInput id="deposit-modal-1"
-            value={amount}
-            onChange={(value) => {
-              setAmount(value);
-              if (value && parseInt(value, 10) > 0) setAmountError('');
-            }}
-            hasError={!!amountError}
-          />
-          {amountError && <p className="text-xs text-accent-coral mt-1.5">{amountError}</p>}
-        </div>
-
-        {/* 빠른 금액 버튼 */}
-        <div className="mb-5">
-          <QuickAmounts amounts={QUICK_AMOUNTS} onAdd={handleQuickAmount} />
-            {remainingAmount > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setAmount(remainingAmount.toString());
-                  setAmountError('');
-                }}
-                className="mt-2 w-full min-h-11 cursor-pointer rounded-lg bg-accent-mint/15 px-3 text-sm font-medium tabular-nums text-accent-mint transition-colors hover:bg-accent-mint/25"
-              >
-                남은 금액 모두 채우기
-              </button>
-            )}
-        </div>
-
-        {/* 저축 후 예상 */}
-        {parseInt(amount || '0', 10) > 0 && (
-          <div
-            className="bg-bg-secondary rounded-[12px] p-3 mb-5"
-          >
-            <p className="text-xs text-text-muted mb-2">저축 후 예상</p>
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-medium">
-                <span className="mr-px">₩</span>{formatNumber(newAmount)}
-              </p>
-              <p className="text-sm font-semibold text-accent-mint">{Math.min(newProgress, 100)}%</p>
-            </div>
-            <div className="w-full h-2 bg-bg-card rounded-full overflow-hidden mt-2">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-accent-mint to-accent-blue transition-all duration-300"
-                style={{ width: `${Math.min(newProgress, 100)}%` }}
-              />
-            </div>
-          </div>
-        )}
-
-        {/* 버튼 */}
-        <div className="sheet-footer sheet-footer-lg">
+    <Sheet
+      title="저축하기"
+      sub={goal.name}
+      onClose={onClose}
+      footer={
+        <>
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 bg-bg-secondary text-text-primary rounded-[12px] font-medium hover:bg-bg-card-hover transition-colors cursor-pointer p-3.5"
+            className={SECONDARY_BTN}
             disabled={isDepositing}
           >
             취소
@@ -199,12 +86,59 @@ export default function DepositModal({ isOpen, goal, onClose, onDeposit }: Depos
             type="button"
             onClick={handleDeposit}
             disabled={isDepositing || !amount || parseInt(amount, 10) <= 0}
-            className="flex-1 bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary rounded-[12px] font-medium hover:shadow-lg transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed p-3.5"
+            className={PRIMARY_BTN}
           >
             {isDepositing ? '저축 중...' : '저축하기'}
           </button>
-        </div>
+        </>
+      }
+    >
+      {/* 저축 금액 입력 */}
+      <div className="mb-4">
+        <label htmlFor="deposit-modal-1" className={LABEL}>
+          저축 금액
+        </label>
+        <CurrencyInput id="deposit-modal-1"
+          value={amount}
+          onChange={(value) => {
+            setAmount(value);
+            if (value && parseInt(value, 10) > 0) setAmountError('');
+          }}
+          hasError={!!amountError}
+        />
+        {amountError && <p className="text-xs text-accent-coral mt-1.5">{amountError}</p>}
       </div>
-    </div>
+
+      {/* 빠른 금액 버튼 */}
+      <div className="mb-5">
+        <QuickAmounts amounts={QUICK_AMOUNTS} onAdd={handleQuickAmount} />
+          {remainingAmount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setAmount(remainingAmount.toString());
+                setAmountError('');
+              }}
+              className="mt-2 w-full min-h-11 cursor-pointer rounded-lg bg-accent-blue/15 px-3 text-sm font-medium tabular-nums text-accent-blue transition-colors hover:bg-accent-blue/25"
+            >
+              남은 {formatCurrency(remainingAmount)} 모두 채우기
+            </button>
+          )}
+      </div>
+
+      {/* 넣기 전에는 지금, 금액을 적으면 넣은 뒤의 모습 — 상자 대신 막대 하나 */}
+      <div aria-live="polite">
+        <div className="h-2 overflow-hidden rounded-full bg-bg-secondary" aria-hidden="true">
+          <div className="h-full rounded-full bg-accent-blue transition-[width] duration-300" style={{ width: `${Math.min(newProgress, 100)}%` }} />
+        </div>
+        <p className="mt-2 flex flex-wrap justify-between gap-x-3 text-sm tabular-nums text-text-muted">
+          <span className="whitespace-nowrap">
+            {adding > 0 ? '넣은 뒤 ' : '지금 '}
+            <b className="font-semibold text-text-primary">{formatCurrency(newAmount)}</b> · {newProgress}%
+          </span>
+          <span className="whitespace-nowrap">목표 {formatCurrency(goal.targetAmount)}</span>
+        </p>
+      </div>
+    </Sheet>
   );
 }

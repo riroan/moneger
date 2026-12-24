@@ -1,5 +1,6 @@
 'use client';
 
+import { INPUT, LABEL, SECONDARY_BTN } from '@/components/common';
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useDialogFocus, useEscapeKey } from '@/hooks';
@@ -82,11 +83,11 @@ export default function DeleteAccountModal({ isOpen, userId, onClose }: DeleteAc
         role="dialog"
         aria-modal="true"
         aria-label="계정 삭제"
-        className="outline-none bg-bg-card border border-accent-coral/50 rounded-[20px] w-full max-w-md animate-[fadeIn_0.2s_ease-out] p-5 sm:p-6 m-5"
+        className="outline-none bg-bg-card border border-[var(--border)] rounded-[20px] w-full max-w-md animate-[fadeIn_0.2s_ease-out] p-5 sm:p-6 m-5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex justify-between items-center mb-3">
-          <h2 className="text-lg font-bold text-accent-coral">계정을 삭제할까요?</h2>
+          <h2 className="text-lg font-bold text-text-primary">계정을 삭제할까요?</h2>
           <button aria-label="닫기"
             type="button"
             onClick={handleClose}
@@ -101,7 +102,7 @@ export default function DeleteAccountModal({ isOpen, userId, onClose }: DeleteAc
 
         {hasPassword && (
         <div className="mb-5">
-          <label htmlFor="delete-account-modal-1" className="block text-sm text-text-muted mb-2">
+          <label htmlFor="delete-account-modal-1" className={LABEL}>
             비밀번호 확인
           </label>
           <input id="delete-account-modal-1"
@@ -111,8 +112,8 @@ export default function DeleteAccountModal({ isOpen, userId, onClose }: DeleteAc
               setDeletePassword(e.target.value);
               setDeleteError('');
             }}
-            className="w-full bg-bg-secondary border border-[var(--border)] rounded-[10px] text-base text-text-primary focus:outline-none focus:border-accent-coral transition-colors py-3 px-3.5"
-            placeholder="비밀번호를 입력해주세요"
+            className={INPUT}
+            placeholder="비밀번호 입력"
           />
           {deleteError && (
             <p className="text-accent-coral text-sm mt-2">{deleteError}</p>
@@ -124,7 +125,7 @@ export default function DeleteAccountModal({ isOpen, userId, onClose }: DeleteAc
         <div className="flex gap-3">
           <button
             onClick={handleClose}
-            className="flex-1 bg-bg-secondary text-text-primary rounded-[12px] font-medium hover:bg-bg-card-hover transition-colors cursor-pointer p-3.5"
+            className={SECONDARY_BTN}
             disabled={isDeletingAccount}
           >
             취소

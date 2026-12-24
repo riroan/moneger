@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useRef, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { MdExpandMore } from 'react-icons/md';
 import { getIconComponent } from '@/components/settings/constants';
 import { AMOUNT_LIMITS } from '@/lib/constants';
+import { SelectBox } from '@/components/common';
 import { useBodyScrollLock, useBottomSheet, useEscapeKey } from '@/hooks';
 import { useApi } from '@/lib/client/api';
 
@@ -47,77 +48,6 @@ interface FilterPanelProps {
   setAmountRange: (range: AmountRange | null) => void;
   recurringFilter: 'all' | 'only' | 'none';
   setRecurringFilter: (filter: 'all' | 'only' | 'none') => void;
-}
-
-interface CustomSelectProps {
-  value: number;
-  options: { value: number; label: string }[];
-  onChange: (value: number) => void;
-  placeholder?: string;
-}
-
-function CustomSelect({ value, options, onChange, placeholder }: CustomSelectProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEscapeKey(isOpen, () => setIsOpen(false));
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleClickOutside = (event: MouseEvent) => {
-      if (ref.current && !ref.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isOpen]);
-
-  const selectedOption = options.find(opt => opt.value === value);
-
-  return (
-    <div ref={ref} className="relative flex-1">
-      <button
-        type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className="w-full bg-bg-card border border-[var(--border)] rounded-[8px] text-text-primary text-sm focus:outline-none focus:border-accent-blue cursor-pointer flex items-center justify-between py-2 px-2.5"
-      >
-        <span>{selectedOption?.label || placeholder}</span>
-        <svg
-          width="12"
-          height="12"
-          viewBox="0 0 16 16"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          className={`transition-transform text-text-secondary ${isOpen ? 'rotate-180' : ''}`}
-        >
-          <path d="M4 6L8 10L12 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
-      </button>
-      {isOpen && (
-        <div
-          className="absolute top-full left-0 right-0 mt-1 bg-bg-card border border-[var(--border)] rounded-[8px] overflow-y-auto overflow-x-hidden z-20 shadow-lg max-h-40"
-        >
-          {options.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              onClick={() => {
-                onChange(option.value);
-                setIsOpen(false);
-              }}
-              className={`w-full text-left text-sm transition-colors cursor-pointer py-2 px-2.5 ${
-                value === option.value
-                  ? 'bg-accent-mint/20 text-accent-mint'
-                  : 'text-text-primary hover:bg-bg-card-hover'
-              }`}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
 }
 
 export default function FilterPanel({
@@ -325,7 +255,7 @@ export default function FilterPanel({
             value={searchKeyword}
             onChange={(e) => setSearchKeyword(e.target.value)}
             placeholder="내용·카테고리·금액"
-            className="w-full bg-bg-secondary border border-[var(--border)] rounded-[10px] text-text-primary text-base focus:outline-none focus:border-accent-blue transition-colors py-2.5 px-3"
+            className="w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] text-text-primary text-base focus:outline-none focus:border-accent-blue transition-colors py-2.5 px-4"
           />
         </div>
 
@@ -344,13 +274,13 @@ export default function FilterPanel({
             </label>
           </div>
           {isDateFilterEnabled && dateRange && (
-            <div role="group" aria-labelledby="filter-panel-group-1" className="bg-bg-secondary rounded-[10px] p-3">
-              <div className="flex flex-col gap-3">
+            <div role="group" aria-labelledby="filter-panel-group-1" className="flex flex-col gap-3">
                 {/* 시작 날짜 */}
                 <div>
-                  <p id="filter-panel-group-2" className="block text-xs text-text-muted mb-1.5">시작</p>
+                  <p id="filter-panel-group-2" className="mb-1.5 text-xs text-text-muted">시작</p>
                   <div role="group" aria-labelledby="filter-panel-group-2" className="flex gap-2">
-                    <CustomSelect
+                    <SelectBox
+                      ariaLabel="시작 연도"
                       value={dateRange.startYear}
                       options={yearOptions}
                       onChange={(newYear) => {
@@ -365,7 +295,8 @@ export default function FilterPanel({
                         setDateRange({ ...dateRange, startYear: newYear, startMonth: newStartMonth, endYear: newEndYear, endMonth: newEndMonth });
                       }}
                     />
-                    <CustomSelect
+                    <SelectBox
+                      ariaLabel="시작 월"
                       value={dateRange.startMonth}
                       options={getMonthOptions(dateRange.startYear)}
                       onChange={(newMonth) => {
@@ -381,9 +312,10 @@ export default function FilterPanel({
                 </div>
                 {/* 종료 날짜 */}
                 <div>
-                  <p id="filter-panel-group-3" className="block text-xs text-text-muted mb-1.5">종료</p>
+                  <p id="filter-panel-group-3" className="mb-1.5 text-xs text-text-muted">종료</p>
                   <div role="group" aria-labelledby="filter-panel-group-3" className="flex gap-2">
-                    <CustomSelect
+                    <SelectBox
+                      ariaLabel="종료 연도"
                       value={dateRange.endYear}
                       options={yearOptions.filter(opt => opt.value >= dateRange.startYear)}
                       onChange={(newYear) => {
@@ -395,14 +327,14 @@ export default function FilterPanel({
                         setDateRange({ ...dateRange, endYear: newYear, endMonth: newEndMonth });
                       }}
                     />
-                    <CustomSelect
+                    <SelectBox
+                      ariaLabel="종료 월"
                       value={dateRange.endMonth}
                       options={getMonthOptions(dateRange.endYear, true)}
                       onChange={(newMonth) => setDateRange({ ...dateRange, endMonth: newMonth })}
                     />
                   </div>
                 </div>
-              </div>
             </div>
           )}
         </div>
@@ -422,40 +354,38 @@ export default function FilterPanel({
             </label>
           </div>
           {isAmountFilterEnabled && amountRange && (
-            <div role="group" aria-labelledby="filter-panel-group-4" className="bg-bg-secondary rounded-[10px] p-3">
-              <div className="flex flex-col gap-3">
+            <div role="group" aria-labelledby="filter-panel-group-4" className="flex flex-col gap-3">
                 <div>
                   <label htmlFor="filter-panel-2" className="block text-xs text-text-muted mb-1.5">최소 금액</label>
                   <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-sm">₩</span>
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted text-sm">₩</span>
                     <input id="filter-panel-2"
                       type="text"
                       inputMode="numeric"
                       value={minAmountInput}
                       onChange={(e) => handleAmountInputChange('min', e.target.value)}
                       placeholder="0"
-                      className="w-full bg-bg-card border border-[var(--border)] rounded-[8px] text-right text-text-primary text-base focus:outline-none focus:border-accent-blue transition-colors py-2 pr-2.5 pl-6"
+                      className="min-h-12 w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] text-right text-text-primary text-base focus:outline-none focus:border-accent-blue transition-colors py-2 pr-4 pl-8"
                     />
                   </div>
                 </div>
                 <div>
                   <label htmlFor="filter-panel-3" className="block text-xs text-text-muted mb-1.5">최대 금액</label>
                   <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-sm">₩</span>
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted text-sm">₩</span>
                     <input id="filter-panel-3"
                       type="text"
                       inputMode="numeric"
                       value={maxAmountInput}
                       onChange={(e) => handleAmountInputChange('max', e.target.value)}
                       placeholder="제한 없음"
-                      className="w-full bg-bg-card border border-[var(--border)] rounded-[8px] text-right text-text-primary text-base focus:outline-none focus:border-accent-blue transition-colors py-2 pr-2.5 pl-6"
+                      className="min-h-12 w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] text-right text-text-primary text-base focus:outline-none focus:border-accent-blue transition-colors py-2 pr-4 pl-8"
                     />
                   </div>
                 </div>
                 {amountRange.minAmount !== null && amountRange.maxAmount !== null && amountRange.minAmount > amountRange.maxAmount && (
                   <p role="alert" className="text-xs text-accent-coral">최소 금액이 최대 금액보다 큽니다</p>
                 )}
-              </div>
             </div>
           )}
         </div>
@@ -473,7 +403,7 @@ export default function FilterPanel({
               <button
                 key={option.value}
                 onClick={() => setFilterType(option.value as 'ALL' | 'INCOME' | 'EXPENSE' | 'SAVINGS')}
-                className={`rounded-[8px] text-sm font-medium transition-all cursor-pointer min-h-11 py-2 px-3 ${
+                className={`rounded-[10px] text-sm font-medium transition-colors cursor-pointer min-h-11 py-2 px-3 ${
                   filterType === option.value
                     ? option.activeClass
                     : 'bg-bg-secondary text-text-secondary hover:text-text-primary'
@@ -497,7 +427,7 @@ export default function FilterPanel({
               <button
                 key={option.value}
                 onClick={() => setRecurringFilter(option.value)}
-                className={`rounded-[8px] text-sm font-medium transition-all cursor-pointer min-h-11 py-2 px-1 ${
+                className={`rounded-[10px] text-sm font-medium transition-colors cursor-pointer min-h-11 py-2 px-1 ${
                   recurringFilter === option.value
                     ? 'bg-accent-blue/20 text-accent-blue'
                     : 'bg-bg-secondary text-text-secondary hover:text-text-primary'
@@ -522,7 +452,7 @@ export default function FilterPanel({
               <button
                 key={option.value}
                 onClick={() => setSortOrder(option.value as 'recent' | 'oldest' | 'expensive' | 'cheapest')}
-                className={`rounded-[8px] text-sm font-medium transition-all cursor-pointer min-h-11 py-2 px-3 ${
+                className={`rounded-[10px] text-sm font-medium transition-colors cursor-pointer min-h-11 py-2 px-3 ${
                   sortOrder === option.value
                     ? 'bg-accent-blue/20 text-accent-blue'
                     : 'bg-bg-secondary text-text-secondary hover:text-text-primary'
@@ -601,14 +531,14 @@ export default function FilterPanel({
           <button
             onClick={handleReset}
             disabled={!hasActiveFilters}
-            className="min-h-11 flex-1 bg-bg-secondary text-text-secondary hover:text-text-primary rounded-[10px] text-sm font-medium transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-text-secondary px-3"
+            className="min-h-12 flex-1 bg-bg-secondary text-text-secondary hover:text-text-primary rounded-[12px] text-sm font-medium transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-text-secondary px-3"
           >
             필터 초기화
           </button>
           <button
             type="button"
             onClick={() => setIsFilterOpen(false)}
-            className="min-h-11 flex-1 rounded-[10px] bg-gradient-to-br from-accent-mint to-accent-blue px-3 text-sm font-medium text-bg-primary cursor-pointer lg:hidden"
+            className="min-h-12 flex-1 rounded-[12px] bg-gradient-to-br from-accent-mint to-accent-blue px-3 text-sm font-medium text-bg-primary cursor-pointer lg:hidden"
           >
             {resultCount.toLocaleString()}건 보기
           </button>

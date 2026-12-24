@@ -60,9 +60,9 @@ export default function MenuSheet({ features, plan, userName, userEmail, onClose
         </Link>
 
         {visibleSections(features).map((section) => (
-          <section key={section.title} className="mt-5">
-            <h2 className="mb-2 px-1 text-xs font-medium text-text-muted">{section.title}</h2>
-            <ul className="grid grid-cols-2 gap-2">
+          <section key={section.title} className="mt-2 border-t border-[var(--border)] pt-2">
+            <h2 className="mb-1 px-2 text-xs font-medium text-text-muted">{section.title}</h2>
+            <ul className="grid grid-cols-2 gap-x-2">
               {section.items.map((item) => {
                 const active = pathname === item.href;
                 return (
@@ -71,10 +71,10 @@ export default function MenuSheet({ features, plan, userName, userEmail, onClose
                       href={item.href}
                       onClick={onClose}
                       aria-current={active ? 'page' : undefined}
-                      className={`flex min-h-12 items-center gap-2.5 rounded-[12px] px-3 text-sm font-medium transition-colors ${
+                      className={`flex min-h-11 items-center gap-3 rounded-[12px] px-2 text-base font-medium transition-colors ${
                         active
                           ? 'bg-accent-mint/15 text-accent-mint'
-                          : 'bg-bg-secondary text-text-primary active:bg-bg-card-hover'
+                          : 'text-text-primary active:bg-bg-card-hover'
                       }`}
                     >
                       <item.icon aria-hidden className={`shrink-0 text-xl ${active ? '' : 'text-text-secondary'}`} />
@@ -87,9 +87,9 @@ export default function MenuSheet({ features, plan, userName, userEmail, onClose
           </section>
         ))}
 
-        <div className="mt-5 overflow-hidden rounded-[12px] bg-bg-secondary">
-          <ThemeSwitch />
-          <Link href="/settings" onClick={onClose} className="flex min-h-11 items-center gap-2 px-3.5 text-sm text-text-primary">
+        <div className="mt-2 border-t border-[var(--border)] px-2 pt-2">
+          <div className="-mx-3.5"><ThemeSwitch /></div>
+          <Link href="/settings" onClick={onClose} className="flex min-h-11 items-center gap-2 text-sm text-text-primary">
             <MdSettings aria-hidden className="text-lg" /> 설정
             <MdChevronRight aria-hidden className="ml-auto text-lg text-text-muted" />
           </Link>
@@ -99,7 +99,7 @@ export default function MenuSheet({ features, plan, userName, userEmail, onClose
               onClose();
               onLogout();
             }}
-            className="flex min-h-11 w-full items-center gap-2 px-3.5 text-left text-sm text-text-primary cursor-pointer"
+            className="flex min-h-11 w-full items-center gap-2 text-left text-sm text-text-primary cursor-pointer"
           >
             <MdLogout aria-hidden className="text-lg" /> 로그아웃
           </button>
