@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { lazyClient, usePreload } from '@/lib/client/lazy-client';
-import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
+import { formatCurrency } from '@moneger/shared';
 import { WISHLIST_LIMITS } from '@/lib/constants';
 import { daysUntilReady, findDropHint } from '@/lib/utils/wishlist';
 import type { WishlistItem } from './types';
@@ -64,7 +64,7 @@ export default function WishlistTab() {
   return (
     <div className="animate-[fadeIn_0.2s_ease-out]">
       {!isEmpty && <SummaryHero
-        label="구매 후 예상 잔액"
+        label={selectedItems.length > 0 ? '구매 후 예상 잔액' : '고정비 빼고 남은 돈'}
         value={baseline?.hasDailyBalance ? formatCurrency(projected) : '-'}
         valueTone={!baseline?.hasDailyBalance ? 'text-text-muted' : projected >= 0 ? 'text-text-primary' : 'text-accent-coral'}
         sub={
@@ -74,16 +74,10 @@ export default function WishlistTab() {
               ? `${dropHint.name} 하나만 빼면 ${formatCurrency(projected + dropHint.amount)}`
               : selectedItems.length === 0
                 ? '살 것을 고르면 남을 돈을 보여줍니다'
-                : undefined
+                : `고른 ${selectedItems.length}건 ${formatCurrency(selectedTotal)}을 뺐습니다`
         }
+        // 고를 때마다 줄이 생기고 없어지면 누르던 목록이 밀린다 — 계산은 위 한 줄로만
         stats={[
-          ...(baseline?.hasDailyBalance ? [{ label: '고정비 뺀 가용액', value: formatCurrency(disposable) }] : []),
-          {
-            label: `선택 ${selectedItems.length}건`,
-            value: formatSignedCurrency(-selectedTotal),
-            // 0건은 지출이 아니라 '아직 안 골랐다'는 중립 상태
-            tone: selectedTotal > 0 ? 'text-accent-coral' : 'text-text-muted',
-          },
           ...(stats && stats.buyRate !== null
             ? [{ label: '담아뒀다 안 산 금액', value: formatCurrency(stats.skippedTotal) }]
             : []),

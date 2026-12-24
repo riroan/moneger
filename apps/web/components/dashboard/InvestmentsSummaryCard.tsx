@@ -6,6 +6,7 @@ import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { CARD, CardTitle, MoreLink } from '@/components/common';
 import { pnlClass } from '@/lib/utils/pnl';
 import CardStat from './CardStat';
+import { DOT } from '@/lib/utils/dot';
 
 interface Props {
   userId: string;
@@ -85,12 +86,12 @@ export default function InvestmentsSummaryCard({ userId }: Props) {
 
       <CardStat
         value={formatCurrency(Number(data?.totalEquityKrw ?? 0))}
-        sub={unrealizedPnl == null ? '평가손익은 동기화한 뒤 보여줍니다' : [formatSignedCurrency(unrealizedPnl), unrealizedPnlRate].filter(Boolean).join(' · ')}
+        sub={unrealizedPnl == null ? '평가손익은 동기화한 뒤 보여줍니다' : [formatSignedCurrency(unrealizedPnl), unrealizedPnlRate].filter(Boolean).join(DOT)}
         subTone={unrealizedPnl == null ? undefined : pnlClass(unrealizedPnl)}
         rows={[
           ...(monthChange == null
             ? []
-            : [{ label: `${Number(latestReport?.month.slice(5, 7))}월 변화`, value: [formatSignedCurrency(monthChange), monthChangeRate].filter(Boolean).join(' · '), tone: pnlClass(monthChange) }]),
+            : [{ label: `${Number(latestReport?.month.slice(5, 7))}월 변화`, value: [formatSignedCurrency(monthChange), monthChangeRate].filter(Boolean).join(DOT), tone: pnlClass(monthChange) }]),
           { label: `증권사 ${data?.connections.length ?? 0}곳`, value: latestSync ? `${latestSync} 기준` : '동기화 전', tone: 'text-text-muted' },
         ]}
       />

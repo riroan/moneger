@@ -6,10 +6,11 @@ import { formatCurrency } from '@moneger/shared';
 import { dateOnly, daysUntilMaturity, formatRemaining } from '@/lib/utils/loan';
 import type { Loan } from './types';
 import { LOAN_LIMITS } from '@/lib/constants';
-import { CARD, CardTitle, DisclosureRow, EmptyState, ListAddButton, LoadError, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
+import { CARD, CardTitle, DisclosureRow, DotList, EmptyState, ListAddButton, LoadError, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
 import { useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
 import ConfirmModal from '@/components/settings/ConfirmModal';
+import { DOT } from '@/lib/utils/dot';
 
 const LoanFormModal = lazyClient(() => import('./LoanFormModal'));
 const LoanExtendModal = lazyClient(() => import('./LoanExtendModal'));
@@ -62,7 +63,7 @@ export default function LoansTab() {
       {loans.length > 0 && <SummaryHero
         label="총 대출 잔액"
         value={formatCurrency(totalBalance)}
-        sub={`대출 ${loans.length}건 · 순자산 계산에서 차감됩니다`}
+        sub={`대출 ${loans.length}건${DOT}순자산 계산에서 차감됩니다`}
         stats={
           nearest
             ? [
@@ -98,11 +99,13 @@ export default function LoansTab() {
                   title={loan.name}
                   value={formatCurrency(loan.balance)}
                   meta={
-                    <>
-                      <span className={`whitespace-nowrap ${due.tone}`}>{due.text}</span>
-                      <span className="whitespace-nowrap"> · 연 {loan.interestRate}%</span>
-                      {loan.extensionCount > 0 && <span className="whitespace-nowrap"> · 연장 {loan.extensionCount}회</span>}
-                    </>
+                    <DotList
+                      items={[
+                        <span key="due" className={due.tone}>{due.text}</span>,
+                        `연 ${loan.interestRate}%`,
+                        loan.extensionCount > 0 && `연장 ${loan.extensionCount}회`,
+                      ]}
+                    />
                   }
                   expanded={expandedId === loan.id}
                   onToggle={() => setExpandedId(expandedId === loan.id ? null : loan.id)}
@@ -116,7 +119,7 @@ export default function LoansTab() {
                   </div>
                   <p className="mt-3 text-xs text-text-muted tabular-nums sm:text-sm">
                     <span className="whitespace-nowrap">{dateOnly(loan.startDate)} 시작</span>
-                    <span className="whitespace-nowrap"> · {dateOnly(loan.maturityDate)} 만기</span>
+                    {DOT}<span className="whitespace-nowrap">{dateOnly(loan.maturityDate)} 만기</span>
                   </p>
                   {loan.note && <p className="mt-1 text-xs text-text-muted [overflow-wrap:anywhere] sm:text-sm">{loan.note}</p>}
                   {loan.extensions.length > 0 && (
@@ -125,8 +128,8 @@ export default function LoansTab() {
                       <ul className="flex flex-col gap-1">
                         {loan.extensions.slice(0, 3).map((ext) => (
                           <li key={ext.id} className="text-xs text-text-muted tabular-nums">
-                            {dateOnly(ext.createdAt)} 연장 · 만기 {dateOnly(ext.previousMaturityDate)} → {dateOnly(ext.newMaturityDate)}
-                            {ext.previousRate !== ext.newRate && ` · 금리 ${ext.previousRate}% → ${ext.newRate}%`}
+                            {dateOnly(ext.createdAt)} 연장{DOT}만기 {dateOnly(ext.previousMaturityDate)} → {dateOnly(ext.newMaturityDate)}
+                            {ext.previousRate !== ext.newRate && `${DOT}금리 ${ext.previousRate}% → ${ext.newRate}%`}
                           </li>
                         ))}
                       </ul>

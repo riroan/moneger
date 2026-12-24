@@ -14,6 +14,7 @@ import { MdChevronRight } from 'react-icons/md';
 import { useApi } from '@/lib/client/api';
 import { heroSize } from '@/lib/utils/line-fit';
 import { CARD, CardTitle, EmptyState, LoadError, PageSkeleton } from '@/components/common';
+import { DOT } from '@/lib/utils/dot';
 
 const COLOR_INCOME = 'var(--accent-mint)';
 const COLOR_EXPENSE = 'var(--accent-coral)';
@@ -277,7 +278,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
                 value={data.highlights.largestExpense ? formatCurrency(data.highlights.largestExpense.amount) : '-'}
                 sub={
                   data.highlights.largestExpense
-                    ? `${formatShortDate(data.highlights.largestExpense.date)} · ${
+                    ? `${formatShortDate(data.highlights.largestExpense.date)}${DOT}${
                         data.highlights.largestExpense.description ||
                         data.highlights.largestExpense.categoryName ||
                         '내역 없음'
@@ -288,7 +289,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
               <Highlight
                 label="하루 평균 지출"
                 value={formatCurrency(data.highlights.avgDailyExpense)}
-                sub={`${data.highlights.activeDays}일 기록 · ${data.highlights.transactionCount.toLocaleString('ko-KR')}건`}
+                sub={`${data.highlights.activeDays}일 기록${DOT}${data.highlights.transactionCount.toLocaleString('ko-KR')}건`}
               />
             </ul>
           </section>

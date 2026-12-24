@@ -14,6 +14,7 @@ import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { useApi } from '@/lib/client/api';
 import { useGroupTransactions } from '@/hooks/useGroupTransactions';
 import { useMutate } from '@/hooks/useMutate';
+import { DOT } from '@/lib/utils/dot';
 
 const GroupFormSheet = lazyClient(() => import('./GroupFormSheet'));
 
@@ -170,7 +171,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
       {groups.length > 0 && <SummaryHero
         label="그룹에서 쓴 돈"
         value={formatCurrency(totalExpense)}
-        sub={`그룹 ${groups.length}개 · 거래 ${totalTransactions}건`}
+        sub={`그룹 ${groups.length}개${DOT}거래 ${totalTransactions}건`}
         // 수입이 있을 때만 — 대부분의 그룹은 지출뿐이라 '수입 ₩0 · 합계 = 지출'이 같은 말을 세 번 했다
         stats={
           totalIncome > 0

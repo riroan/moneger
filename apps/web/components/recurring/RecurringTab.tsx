@@ -8,7 +8,7 @@ import { RECURRING_EXPENSE_LIMITS } from '@/lib/constants';
 import { useModalStore } from '@/stores';
 import type { TransactionWithCategory } from '@/types';
 import ConfirmModal from '@/components/settings/ConfirmModal';
-import { CARD, CardTitle, DisclosureRow, EmptyState, ListAddButton, LoadError, PageSkeleton, QuietButton, ShareBar, SummaryHero } from '@/components/common';
+import { CARD, CardTitle, DisclosureRow, DotList, EmptyState, ListAddButton, LoadError, PageSkeleton, QuietButton, ShareBar, SummaryHero } from '@/components/common';
 import { formatCurrency } from '@moneger/shared';
 import { useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
@@ -298,11 +298,13 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                     // 이 목록은 전부 지출이라 빨강이 알려 주는 게 없다 — 색은 '지남·오늘·곧'에만
                     value={formatCurrency(expense.amount)}
                     meta={
-                      <>
-                        <span className={`whitespace-nowrap ${status.tone}`}>{status.text}</span>
-                        <span className="whitespace-nowrap"> · 매월 {expense.dayOfMonth}일</span>
-                        {expense.category && <span> · {expense.category.name}</span>}
-                      </>
+                      <DotList
+                        items={[
+                          <span key="status" className={status.tone}>{status.text}</span>,
+                          `매월 ${expense.dayOfMonth}일`,
+                          expense.category?.name,
+                        ]}
+                      />
                     }
                     isMuted={!expense.isActive}
                     expanded={expandedId === expense.id}

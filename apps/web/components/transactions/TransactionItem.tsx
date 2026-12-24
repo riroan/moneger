@@ -7,6 +7,7 @@ import { MdSavings } from 'react-icons/md';
 import type { TransactionWithCategory } from '@/types';
 import { needsOwnLine } from '@/lib/utils/line-fit';
 import { pressable } from '@/lib/utils/pressable';
+import { DOT } from '@/lib/utils/dot';
 
 interface TransactionItemProps {
   transaction: TransactionWithCategory;
@@ -79,7 +80,7 @@ function TransactionItem({ transaction: tx, onClick, timeOnly = false }: Transac
             <span className="shrink-0 tabular-nums">{when}</span>
             {labels.length > 0 && (
               <span className={`min-w-0 text-right [overflow-wrap:anywhere] ${isStacked && when ? "max-[359px]:before:mr-1 max-[359px]:before:content-['·']" : ''}`}>
-                {labels.join(' · ')}
+                {labels.join(DOT)}
               </span>
             )}
           </div>

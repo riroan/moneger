@@ -15,6 +15,7 @@ import TransactionItem from '@/components/transactions/TransactionItem';
 import { MdChevronLeft } from 'react-icons/md';
 import { lazyClient, usePreload } from '@/lib/client/lazy-client';
 import type { TransactionWithCategory } from '@/types';
+import { DOT } from '@/lib/utils/dot';
 
 const GroupFormSheet = lazyClient(() => import('@/components/groups/GroupFormSheet'));
 
@@ -101,7 +102,7 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
           value={formatCurrency(group.totalExpense)}
           sub={
             <span className="[overflow-wrap:anywhere]">
-              거래 {group.transactionCount}건{group.description ? ` · ${group.description}` : ''}
+              거래 {group.transactionCount}건{group.description ? `${DOT}${group.description}` : ''}
             </span>
           }
           stats={

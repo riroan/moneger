@@ -26,6 +26,7 @@ import { assetReportUrl, currentMonthKey } from '@/lib/client/asset-report-url';
 import { brokerName } from '@/lib/utils/broker-name';
 import { dailyBudget } from '@/lib/utils/daily-budget';
 import { errorText } from '@/lib/client/error-text';
+import { DOT } from '@/lib/utils/dot';
 
 interface AssetsPageProps {
   userId: string;
@@ -816,7 +817,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
       key: 'netFlow',
       label: '순현금흐름',
       value: formatSignedCurrency(netOperatingFlow),
-      sub: `수입 ${money(current.monthlyIncomeKrw)} · 소비 ${money(current.monthlyExpenseKrw)}`,
+      sub: `수입 ${money(current.monthlyIncomeKrw)}${DOT}소비 ${money(current.monthlyExpenseKrw)}`,
       tone: positiveGoodClass(netOperatingFlow),
     },
     {
@@ -1190,16 +1191,16 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                           <span className="shrink-0 font-semibold tabular-nums">{goal.progressPercent}%</span>
                         </div>
                         <p className="mt-0.5 text-xs text-text-muted tabular-nums sm:text-sm">
-                          {goal.isPrimary && <span className="font-medium text-accent-yellow">대표 · </span>}
+                          {goal.isPrimary && <span className="font-medium text-accent-yellow">대표{DOT}</span>}
                           <span className="whitespace-nowrap">{targetMonthLabel(goal.targetYear, goal.targetMonth)} 목표</span>
-                          {' · '}
+                          {DOT}
                           <span className="whitespace-nowrap">{money(goal.currentAmount)}</span> / <span className="whitespace-nowrap">{money(goal.targetAmount)}</span>
                         </p>
                         <div className="mt-2 h-2 overflow-hidden rounded-full bg-bg-secondary">
                           <div className="h-full rounded-full bg-accent-blue" style={{ width: `${Math.min(goal.progressPercent, 100)}%` }} />
                         </div>
                         <p className="mt-1.5 flex flex-wrap justify-between gap-x-3 text-xs text-text-muted tabular-nums">
-                          <span>{money(remaining)} 남음{monthsLeft != null && ` · 지금 속도로 ${monthsLeft}개월`}</span>
+                          <span>{money(remaining)} 남음{monthsLeft != null && `${DOT}지금 속도로 ${monthsLeft}개월`}</span>
                           <span className="whitespace-nowrap">이번 달 {formatSignedCurrency(goal.monthlyDepositKrw)}</span>
                         </p>
                       </li>
@@ -1269,7 +1270,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                   <>
                     월초보다{' '}
                     <span className={`whitespace-nowrap font-medium ${signedAmountClass(investmentBalanceDelta)}`}>{formatSignedCurrency(investmentBalanceDelta)}</span>
-                    {' · '}
+                    {DOT}
                     <span className="whitespace-nowrap">계좌 현금 포함</span>
                   </>
                 )}
@@ -1288,7 +1289,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
             <div className="mt-5 border-t border-[var(--border)] pt-4">
               <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3">
                 <h3 className="text-sm font-semibold text-text-primary sm:text-base">보유 종목</h3>
-                {holdingsDate && <span className="text-xs text-text-muted">{holdingsDate} 기준 · 평가금액순</span>}
+                {holdingsDate && <span className="text-xs text-text-muted">{holdingsDate} 기준{DOT}평가금액순</span>}
               </div>
               {visibleInvestmentPositions.length === 0 ? (
                 <div className="py-6 text-center text-sm text-text-muted">
@@ -1453,7 +1454,7 @@ function ReportHero({
             <span className="whitespace-nowrap">
               지난달보다 <span className={`font-medium ${deltaClass}`}>{delta}</span>
             </span>
-            {' · '}
+            {DOT}
           </>
         )}
         <span className="whitespace-nowrap">{sub}</span>

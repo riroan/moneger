@@ -9,6 +9,7 @@ import SettingsRow from './SettingsRow';
 import { MdChevronLeft } from 'react-icons/md';
 import { MdChevronRight } from 'react-icons/md';
 import { CARD, CardTitle, ListSkeleton, MonthPanel } from '@/components/common';
+import { DOT } from '@/lib/utils/dot';
 
 interface BudgetTabProps {
   categories: Category[];
@@ -193,7 +194,7 @@ export default function BudgetTab({
                         budget == null
                           ? isUnset ? undefined : '기본 예산'
                           : category.defaultBudget
-                            ? `이 달만 · 기본 ${won(category.defaultBudget)}`
+                            ? `이 달만${DOT}기본 ${won(category.defaultBudget)}`
                             : '이 달만'
                       }
                       value={isUnset ? '미설정' : won(amount)}

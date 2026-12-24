@@ -18,10 +18,11 @@ import {
   type CashOverview,
 } from './types';
 import { ACCOUNT_LIMITS } from '@/lib/constants';
-import { CARD, CardTitle, DisclosureRow, EmptyState, ListAddButton, LoadError, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
+import { CARD, CardTitle, DisclosureRow, DotList, EmptyState, ListAddButton, LoadError, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
+import { DOT } from '@/lib/utils/dot';
 
 type SheetState =
   | { type: 'form'; account: Account | null; presetLiving?: boolean }
@@ -117,12 +118,14 @@ export default function AccountsTab() {
         title={account.name}
         value={formatCurrency(account.balance)}
         meta={
-          <>
-            {account.isLiving ? '생활' : KIND_LABELS[account.kind]}
-            {account.institution ? ` · ${account.institution}` : ''}
-            <span className="whitespace-nowrap"> · {confirmedLabel(account.confirmedAt)}</span>
-            {account.linkedGoals.length > 0 && ` · 목표 ${account.linkedGoals.map((g) => g.name).join(', ')}`}
-          </>
+          <DotList
+            items={[
+              account.isLiving ? '생활' : KIND_LABELS[account.kind],
+              account.institution,
+              confirmedLabel(account.confirmedAt),
+              account.linkedGoals.length > 0 && `목표 ${account.linkedGoals.map((g) => g.name).join(', ')}`,
+            ]}
+          />
         }
         expanded={expanded}
         onToggle={() => toggle(account.id)}
@@ -226,8 +229,8 @@ export default function AccountsTab() {
                             ? `잔액 맞춤 (보정 ${formatSignedCurrency(e.adjustment)})`
                             : '잔액 확인'
                           : e.type === 'deposit'
-                            ? `저축하기 · ${e.goalName}`
-                            : `${e.direction === 'in' ? '←' : '→'} ${e.counterpart}${e.note ? ` · ${e.note}` : ''}`}
+                            ? `저축하기${DOT}${e.goalName}`
+                            : `${e.direction === 'in' ? '←' : '→'} ${e.counterpart}${e.note ? `${DOT}${e.note}` : ''}`}
                       </span>
                       <span className="flex shrink-0 items-center gap-1">
                       {/* 잔액 확인은 그때의 잔액, 이체·저축하기는 증감 — 잔액은 '잔액' 머리말로 구분 */}
@@ -268,7 +271,7 @@ export default function AccountsTab() {
 
   return (
     <div className="animate-[fadeIn_0.2s_ease-out]">
-      {accounts.length > 0 && <SummaryHero label="계좌 잔액 합계" value={formatCurrency(total)} sub={`계좌 ${accounts.length}개 · 자산 현황에 포함됩니다`}>
+      {accounts.length > 0 && <SummaryHero label="계좌 잔액 합계" value={formatCurrency(total)} sub={`계좌 ${accounts.length}개${DOT}자산 현황에 포함됩니다`}>
         {/* 생활 계좌는 아래 목록 첫 줄에 있다. 여기엔 할 일이 있을 때만(등록·맞추기) */}
         {living && (livingStale || (cash && cash.cashMonthEnd !== living.balance)) && (
           <div className="mt-3 border-t border-[var(--border)] pt-3">

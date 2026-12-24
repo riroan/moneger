@@ -16,6 +16,7 @@ import { brokerName } from '@/lib/utils/broker-name';
 import { itemColor } from '@/lib/utils/item-color';
 import { CARD, EmptyState, CardTitle, DetailRows, LoadError, PageSkeleton, Segmented, ShareBar, SummaryHero, type HeroStat, SwitchRow, saveLabel } from '@/components/common';
 import { errorText } from '@/lib/client/error-text';
+import { DOT } from '@/lib/utils/dot';
 
 interface InvestmentsTabProps {
   userId: string;
@@ -499,8 +500,8 @@ function PortfolioHeader({
         value={formatCurrency(Number(data?.totalEquityKrw ?? 0))}
         sub={
           <>
-            {summary.hasConnections ? `${formatDateTime(summary.latest)} 기준 · ${summary.positions}개 종목` : '연결한 증권사가 없습니다'}
-            {summary.errorCount > 0 && <span className="text-accent-coral"> · 연결 오류 {summary.errorCount}곳</span>}
+            {summary.hasConnections ? `${formatDateTime(summary.latest)} 기준${DOT}${summary.positions}개 종목` : '연결한 증권사가 없습니다'}
+            {summary.errorCount > 0 && <>{DOT}<span className="text-accent-coral">연결 오류 {summary.errorCount}곳</span></>}
           </>
         }
         stats={stats}
@@ -587,7 +588,7 @@ function BrokerSelector({
               </span>
               <span className="mt-0.5 flex flex-wrap items-baseline justify-between gap-x-3 text-xs text-text-muted">
                 <span>
-                  {connection.accounts.length}개 계좌 · {positions}개 종목
+                  {connection.accounts.length}개 계좌{DOT}{positions}개 종목
                 </span>
                 {connPnl != null && (
                   <span className={`ml-auto whitespace-nowrap tabular-nums ${pnlClass(connPnl)}`}>
@@ -648,8 +649,8 @@ function ConnectionCard({
       </CardTitle>
       <p className="text-2xl font-bold tabular-nums text-text-primary">{formatCurrency(connectionTotal(connection))}</p>
       <p className="mt-0.5 text-xs text-text-muted sm:text-sm">
-        {connection.accounts.length}개 계좌 · {connectionPositions(connection)}개 종목
-        {connection.status === 'DISABLED' && ' · 사용 안 함'}
+        {connection.accounts.length}개 계좌{DOT}{connectionPositions(connection)}개 종목
+        {connection.status === 'DISABLED' && `${DOT}사용 안 함`}
       </p>
 
       {connection.status === 'ERROR' && (
