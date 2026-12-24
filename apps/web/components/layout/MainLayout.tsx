@@ -9,6 +9,7 @@ import { useTransactionHandlers } from '@/hooks/useTransactionHandlers';
 import { usePlan } from '@/hooks';
 import { LockedFeature, PageSkeleton } from '@/components/common';
 import { loadApi, peekApi } from '@/lib/client/api';
+import { takeDraft } from '@/lib/client/draft';
 import { assetReportUrl, currentMonthKey } from '@/lib/client/asset-report-url';
 import { prefetchTransactions } from '@/hooks/useTransactions';
 import type { Feature } from '@/lib/entitlements';
@@ -101,6 +102,14 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
     if (!isTransactionModalOpen && !isEditModalOpen) return;
     fetchCategories(userId);
   }, [userId, categories.length, isCategoriesLoading, isTransactionModalOpen, isEditModalOpen, fetchCategories]);
+
+  // 적던 시트를 둔 채 앱이 꺼졌으면(은행 앱을 보고 온 사이) 이어 적게 한다
+  useEffect(() => {
+    const draft = userId ? takeDraft(userId) : null;
+    if (!draft) return;
+    useModalStore.getState().openTransactionModalWith({ draft });
+    showToast('적던 내용을 불러왔습니다', 'info');
+  }, [userId, showToast]);
 
   const mountTransactionModal = useOpenedOnce(isTransactionModalOpen);
   const mountEditModal = useOpenedOnce(isEditModalOpen);

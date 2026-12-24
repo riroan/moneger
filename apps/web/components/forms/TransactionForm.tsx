@@ -1,7 +1,9 @@
 'use client';
 
+import { useEffect, useEffectEvent } from 'react';
 import { useTransactionForm, kstDateInputValue, type TransactionFormData } from '@/hooks/useTransactionForm';
 import { usePlan } from '@/hooks/usePlan';
+import { clearDraft, saveDraft } from '@/lib/client/draft';
 import AmountInput from './AmountInput';
 import CategoryDropdown from './CategoryDropdown';
 import GroupDropdown from './GroupDropdown';
@@ -45,6 +47,25 @@ export default function TransactionForm({
     mode,
     preset,
   });
+
+  // 앱이 가려진 동안에만 적던 것을 기기에 둔다 — 그 사이 앱이 꺼지면 다음에 열 때 되살린다(MainLayout)
+  const { type, amount, description, selectedCategory, selectedGroup, date } = formState;
+  const hasInput = mode === 'add' && !isSubmitting && (amount !== '' || description.trim() !== '');
+  const keepDraft = useEffectEvent(() => {
+    if (document.visibilityState === 'visible' || !hasInput) return clearDraft();
+    // 컴퓨터에서는 탭을 옮길 때마다 가려진다 — 새로 연 탭에 적던 시트가 뜨지 않게
+    if (!window.matchMedia?.('(hover: none)').matches) return;
+    saveDraft(userId, { type, amount, description, categoryId: selectedCategory, groupId: selectedGroup, date });
+  });
+  useEffect(() => {
+    if (mode !== 'add') return;
+    const onVisibility = () => keepDraft();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      clearDraft();
+    };
+  }, [mode]);
 
   const { features } = usePlan(userId);
 

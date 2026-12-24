@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { refreshCachedApi, refreshMountedApi } from '@/lib/client/api';
 import { QUICK_PICKS_URL } from '@/lib/client/quick-picks-url';
+import type { TransactionDraft } from '@/lib/client/draft';
 import type { TransactionWithCategory } from '@/types';
 
 /** 추가 시트를 열 때 미리 정해 둔 값 */
@@ -9,6 +10,8 @@ export interface TransactionPreset {
   date?: string;
   /** 보고 있던 그룹 */
   groupId?: string;
+  /** 앱이 닫혀 끊긴 내용. 있으면 이것으로 채운다 */
+  draft?: TransactionDraft;
 }
 
 interface ModalState {

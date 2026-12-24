@@ -120,7 +120,7 @@ export function ToastContainer() {
   return (
     // KRDS 토스트: 화면 중앙 하단. 모바일은 하단 탭 바(56px) 위로 올린다.
     // 모달(z-200) 위에 떠야 모달 안에서 난 오류도 보인다.
-    <div className="fixed bottom-[calc(env(safe-area-inset-bottom)+4.25rem)] left-1/2 z-[300] flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 flex-col gap-2 lg:bottom-8">
+    <div className="toasts fixed bottom-[calc(env(safe-area-inset-bottom)+4.25rem)] left-1/2 z-[300] flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 flex-col gap-2 lg:bottom-8">
       {toasts.map((toast) => (
         <ToastItem
           key={toast.id}

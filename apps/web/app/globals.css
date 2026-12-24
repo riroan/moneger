@@ -440,6 +440,13 @@ input[type="number"]:focus::-webkit-outer-spin-button {
   scroll-padding-bottom: 6rem;
 }
 
+/* 알림은 하단 탭 바 위에 뜬다. 시트가 열려 있으면 더 높은 저장 줄 위로 — '추가' 버튼 윗부분을 덮었다 */
+@media (max-width: 639px) {
+  body:has(.sheet-footer) .toasts {
+    bottom: calc(env(safe-area-inset-bottom) + 5.5rem);
+  }
+}
+
 /* 시트·모달의 취소/저장 줄. 내용이 길어 스크롤돼도 늘 바닥에 보인다(KRDS 모달: 푸터는 항상 보이게).
    음수 여백으로 시트 안쪽 여백(홈 바 포함)까지 덮어, 아래로 지나가는 내용이 비치지 않게 한다.
    --sheet-pad는 시트의 안쪽 여백과 같아야 한다(좁은 화면 p-5, sm 이상 p-6). */

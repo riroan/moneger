@@ -51,27 +51,28 @@ interface UseTransactionFormOptions {
 export function useTransactionForm(options: UseTransactionFormOptions = {}) {
   const { initialTransaction, mode = 'add', preset } = options;
   const isEdit = mode === 'edit' && !!initialTransaction;
+  const draft = preset?.draft;
   const initialDate = toDateInputValue(
     isEdit ? new Date(initialTransaction.date) : new Date()
   );
 
   // Form state (lazy-initialized from initialTransaction in edit mode)
   const [type, setType] = useState<'INCOME' | 'EXPENSE'>(() =>
-    isEdit ? initialTransaction.type : 'EXPENSE'
+    isEdit ? initialTransaction.type : draft?.type ?? 'EXPENSE'
   );
   const [amount, setAmount] = useState(() =>
-    isEdit ? initialTransaction.amount.toLocaleString('ko-KR') : ''
+    isEdit ? initialTransaction.amount.toLocaleString('ko-KR') : draft?.amount ?? ''
   );
   const [description, setDescription] = useState(() =>
-    isEdit ? initialTransaction.description || '' : ''
+    isEdit ? initialTransaction.description || '' : draft?.description ?? ''
   );
   const [selectedCategory, setSelectedCategory] = useState(() =>
-    isEdit ? initialTransaction.categoryId || '' : ''
+    isEdit ? initialTransaction.categoryId || '' : draft?.categoryId ?? ''
   );
   const [selectedGroup, setSelectedGroup] = useState(() =>
-    isEdit ? initialTransaction.groupId || '' : preset?.groupId ?? ''
+    isEdit ? initialTransaction.groupId || '' : draft?.groupId ?? preset?.groupId ?? ''
   );
-  const [date, setDate] = useState(preset?.date ?? initialDate);
+  const [date, setDate] = useState(draft?.date ?? preset?.date ?? initialDate);
 
   // Error state
   const [amountError, setAmountError] = useState('');

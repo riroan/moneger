@@ -249,6 +249,13 @@ export default function PrivacyPage() {
                 <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">탈퇴 시 또는 브라우저 데이터 삭제 시</td>
               </tr>
               <tr>
+                <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">로컬 스토리지: 적다 만 내역 (금액, 내용, 카테고리, 그룹, 날짜)</td>
+                <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">
+                  적는 도중 앱이 꺼졌을 때 이어 적기
+                </td>
+                <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">앱으로 돌아왔을 때 또는 다음에 열 때</td>
+              </tr>
+              <tr>
                 <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">로컬 스토리지: 테마</td>
                 <td className="p-3 border border-[var(--border)] bg-bg-card [word-break:keep-all]">
                   다크/라이트 모드 설정
