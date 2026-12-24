@@ -20,6 +20,8 @@ interface HomeHeroProps {
   reserveBudget?: boolean;
   /** 이번 달 예산. 0이면 예산 줄을 내지 않는다 */
   budget: number;
+  /** 남은 예산의 하루 몫. 지난달을 볼 때는 없다 */
+  dailyBudget?: number | null;
   onBalanceClick?: () => void;
   onIncomeClick?: () => void;
   onExpenseClick?: () => void;
@@ -32,7 +34,7 @@ interface HomeHeroProps {
  * 넓은 화면은 왼쪽에 잔액·예산, 오른쪽에 세 줄.
  */
 function HomeHero(props: HomeHeroProps) {
-  const { isLoading = false, reserveBudget = true, balance, lastMonthBalance, budget, totalExpense } = props;
+  const { isLoading = false, reserveBudget = true, balance, lastMonthBalance, budget, totalExpense, dailyBudget = null } = props;
   const diff = balance - lastMonthBalance;
   const balanceText = formatCurrency(balance);
   const usedPercent = budget > 0 ? Math.round((totalExpense / budget) * 100) : 0;
@@ -78,16 +80,25 @@ function HomeHero(props: HomeHeroProps) {
       )}
       {!isLoading && budget > 0 && (
         <div className="mt-4">
-          <div className="h-2 w-full overflow-hidden rounded-full bg-bg-secondary">
+          <div role="img" aria-label={`예산 ${usedPercent}% 사용`} className="h-2 w-full overflow-hidden rounded-full bg-bg-secondary">
             <div
               className={`h-full rounded-full transition-all duration-300 ${budgetTone}`}
               style={{ width: `${Math.min(usedPercent, 100)}%` }}
             />
           </div>
           <p className="mt-1.5 flex flex-wrap justify-between gap-x-3 text-xs text-text-muted tabular-nums">
-            <span>예산 {usedPercent}% 사용</span>
             <span className={remaining < 0 ? 'text-accent-coral' : ''}>
-              {remaining >= 0 ? `${formatCurrency(remaining)} 남음` : `${formatCurrency(-remaining)} 초과`}
+              예산 {remaining >= 0 ? `${formatCurrency(remaining)} 남음` : `${formatCurrency(-remaining)} 초과`}
+            </span>
+            {/* 얼마나 썼는지는 막대가 말한다. 오늘 쓸 수 있는 돈이 매일 보는 숫자다 */}
+            <span>
+              {dailyBudget !== null && dailyBudget > 0 && dailyBudget < remaining ? (
+                <>
+                  하루 <span className="font-medium text-text-primary">{formatCurrency(dailyBudget)}</span>
+                </>
+              ) : (
+                `${usedPercent}% 사용`
+              )}
             </span>
           </p>
         </div>

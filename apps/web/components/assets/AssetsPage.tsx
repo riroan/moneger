@@ -24,6 +24,7 @@ import { useApi } from '@/lib/client/api';
 import { bootFetch } from '@/lib/client/boot';
 import { assetReportUrl, currentMonthKey } from '@/lib/client/asset-report-url';
 import { brokerName } from '@/lib/utils/broker-name';
+import { dailyBudget } from '@/lib/utils/daily-budget';
 import { errorText } from '@/lib/client/error-text';
 
 interface AssetsPageProps {
@@ -690,12 +691,13 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
   } = investmentDerived;
   const totalDaysInSelectedMonth = daysInMonth(current.month);
   const elapsedDays = elapsedDaysInMonth(current.month);
-  const remainingDays = Math.max(totalDaysInSelectedMonth - elapsedDays, 0);
   const expenseBudgetRemaining =
     data.report.expenseBudgetKrw > 0 ? data.report.expenseBudgetKrw - current.monthlyExpenseKrw : null;
   const averageDailyExpense = elapsedDays > 0 ? current.monthlyExpenseKrw / elapsedDays : 0;
   const remainingDailyBudget =
-    expenseBudgetRemaining != null && remainingDays > 0 ? expenseBudgetRemaining / remainingDays : null;
+    expenseBudgetRemaining == null
+      ? null
+      : dailyBudget(expenseBudgetRemaining, Number(current.month.slice(0, 4)), Number(current.month.slice(5, 7)));
   const expenseTrendRows = data.report.dailyExpenses.slice(0, Math.max(1, elapsedDays));
   const latestExpensePace = expenseTrendRows[expenseTrendRows.length - 1]?.budgetPaceKrw ?? null;
   const expensePaceDelta = latestExpensePace == null ? null : current.monthlyExpenseKrw - latestExpensePace;
@@ -1020,7 +1022,8 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                 sub: item.description,
                 value: formatSignedCurrency(item.value),
                 tone: signedAmountClass(item.value),
-                bar: Math.round((Math.abs(item.value) / maxDriverAmount) * 100),
+                // 0이 아니면 아주 작아도 자국은 남긴다 — 빈 막대는 '없음'으로 읽힌다
+                bar: item.value === 0 ? 0 : Math.max(1, Math.round((Math.abs(item.value) / maxDriverAmount) * 100)),
               }))}
             />
           )}
@@ -1063,7 +1066,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                   value: expenseBudgetRemaining == null ? UNKNOWN : money(Math.abs(expenseBudgetRemaining)),
                   tone: expenseBudgetRemaining != null && expenseBudgetRemaining < 0 ? 'text-accent-coral' : undefined,
                 },
-                { label: '하루 쓸 수 있는 돈', value: remainingDailyBudget == null ? UNKNOWN : money(Math.max(remainingDailyBudget, 0)) },
+                { label: '하루 쓸 수 있는 돈', value: remainingDailyBudget == null ? UNKNOWN : money(remainingDailyBudget) },
                 {
                   label: '가장 많이 쓴 곳',
                   value: topExpenseCategory

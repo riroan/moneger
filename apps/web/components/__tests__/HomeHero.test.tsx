@@ -19,9 +19,20 @@ describe('HomeHero (홈 요약)', () => {
     render(<HomeHero {...base} />);
     expect(screen.getByText('₩1,450,000')).toBeInTheDocument();
     expect(screen.getByText(formatSignedCurrency(445_300))).toBeInTheDocument();
-    expect(screen.getByText('예산 37% 사용')).toBeInTheDocument();
-    expect(screen.getByText('₩1,575,300 남음')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: '예산 37% 사용' })).toBeInTheDocument();
+    expect(screen.getByText('예산 ₩1,575,300 남음')).toBeInTheDocument();
+    expect(screen.getByText('37% 사용')).toBeInTheDocument();
     expect(screen.getByText(formatSignedCurrency(-924_700))).toBeInTheDocument();
+  });
+
+  it('이번 달이면 남은 예산의 하루 몫, 하루 남았거나 다 썼으면 쓴 비율', () => {
+    const { rerender } = render(<HomeHero {...base} dailyBudget={196_912} />);
+    expect(screen.getByText('₩196,912')).toBeInTheDocument();
+    expect(screen.queryByText('37% 사용')).not.toBeInTheDocument();
+    rerender(<HomeHero {...base} dailyBudget={1_575_300} />);
+    expect(screen.getByText('37% 사용')).toBeInTheDocument();
+    rerender(<HomeHero {...base} totalExpense={2_600_000} dailyBudget={0} />);
+    expect(screen.getByText('104% 사용')).toBeInTheDocument();
   });
 
   it('예산을 안 정했으면 예산 줄이 없다', () => {
@@ -31,7 +42,7 @@ describe('HomeHero (홈 요약)', () => {
 
   it('예산을 넘으면 초과 금액', () => {
     render(<HomeHero {...base} totalExpense={2_600_000} />);
-    expect(screen.getByText('₩100,000 초과')).toBeInTheDocument();
+    expect(screen.getByText('예산 ₩100,000 초과')).toBeInTheDocument();
   });
 
   it('수입·지출·저축의 금액과 건수', () => {

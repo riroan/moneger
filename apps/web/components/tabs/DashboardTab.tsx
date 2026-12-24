@@ -7,6 +7,7 @@ import { useFilterHandlers } from '@/hooks/useFilterHandlers';
 import { usePlan } from '@/hooks';
 import { useApi } from '@/lib/client/api';
 import { readHomeLayout, writeHomeLayout } from '@/lib/client/homeLayout';
+import { dailyBudget } from '@/lib/utils/daily-budget';
 import { CARD, CardTitle, ListSkeleton, LoadError, MoreLink } from '@/components/common';
 import HomeHero from '@/components/dashboard/HomeHero';
 import TodaySummaryCard from '@/components/dashboard/TodaySummaryCard';
@@ -154,6 +155,7 @@ export default function DashboardTab({
         totalSavings={summary?.savings?.totalAmount || 0}
         savingsCount={summary?.savings?.count || 0}
         budget={summary?.budget?.amount || 0}
+        dailyBudget={dailyBudget((summary?.budget?.amount || 0) - totalExpense, year, month)}
         onBalanceClick={handleBalanceClick}
         onIncomeClick={handleIncomeClick}
         onExpenseClick={handleExpenseClick}
