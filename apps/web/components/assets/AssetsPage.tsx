@@ -6,7 +6,7 @@ import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { pnlClass } from '@/lib/utils/pnl';
 import { percentText } from '@/lib/utils/percent';
 import { heroSize, subHeroSize } from '@/lib/utils/line-fit';
-import { CARD, CardTitle, DetailRows, EmptyState, Segmented, ShareBar, StatRows } from '@/components/common';
+import { CARD, Skeleton, CardTitle, DetailRows, EmptyState, Segmented, ShareBar, StatRows } from '@/components/common';
 import { ExpenseCumulativeChart, InvestmentBalanceChart } from '@/components/charts';
 import {
   MdAutoAwesome,
@@ -965,7 +965,15 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           </p>
         )}
 
-        {aiError ? (
+        {aiLoading ? (
+          // 글이 들어올 자리. 비워 두면 카드가 줄었다 늘어 아래 화면이 튄다
+          <div className="mt-4 space-y-3 pb-1" role="status">
+            <span className="sr-only">AI 한 줄 평을 생성하고 있습니다</span>
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-2/3" />
+          </div>
+        ) : aiError ? (
           <p role="alert" className="mt-3 text-sm font-medium text-accent-coral">{aiError}</p>
         ) : hasAiSummary ? (
           <p className="mt-3 text-sm leading-6 text-text-secondary">{aiSummary?.text}</p>
