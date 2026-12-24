@@ -50,13 +50,10 @@ export default function BudgetTab({
     return budgetDate.getFullYear() === oldestTransactionDate.year && budgetDate.getMonth() === oldestMonth;
   };
 
-  const isBudgetNextMonthDisabled = () => {
-    const nextMonth = new Date(budgetDate);
-    nextMonth.setMonth(budgetDate.getMonth() + 1);
-    const now = new Date();
-    return nextMonth.getFullYear() > now.getFullYear() ||
-      (nextMonth.getFullYear() === now.getFullYear() && nextMonth.getMonth() > now.getMonth());
-  };
+  // 다음 달 예산은 이번 달이 끝나기 전에 정한다. 그보다 먼 달은 기본 예산으로 충분하다
+  const now = new Date();
+  const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  const isBudgetNextMonthDisabled = () => budgetDate >= nextMonth;
 
   const handleBudgetPreviousMonth = () => {
     if (!isBudgetPreviousMonthDisabled()) {
@@ -144,6 +141,7 @@ export default function BudgetTab({
             <MonthPanel
               selected={budgetDate}
               oldest={oldestTransactionDate}
+              latest={{ year: nextMonth.getFullYear(), month: nextMonth.getMonth() + 1 }}
               onSelect={handleBudgetMonthSelect}
               className="left-1/2 -translate-x-1/2 sm:left-auto sm:right-0 sm:translate-x-0"
             />

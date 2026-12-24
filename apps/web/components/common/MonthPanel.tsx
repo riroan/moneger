@@ -8,7 +8,7 @@ interface MonthPanelProps {
   selected: Date | null;
   /** 고를 수 있는 가장 이른 달(1~12월). 없으면 제한하지 않는다 */
   oldest?: { year: number; month: number } | null;
-  /** 앞날로 적어 둔 기록이 있어 이번 달 뒤도 고를 수 있으면 그 마지막 달(1~12월) */
+  /** 이번 달 뒤도 고를 수 있으면(앞날로 적어 둔 기록, 다음 달 예산) 그 마지막 달(1~12월) */
   latest?: { year: number; month: number } | null;
   /** month는 0~11 */
   onSelect: (year: number, month: number) => void;
@@ -21,7 +21,7 @@ interface MonthPanelProps {
 const YEAR_BTN =
   '-my-1.5 flex h-11 w-11 items-center justify-center text-2xl text-text-secondary transition-colors hover:text-text-primary cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed';
 
-/** 연도를 넘기며 열두 달 중 하나를 고르는 상자. 열 때마다 새로 그려 고른 해에서 시작한다. 이번 달 뒤는 기록이 있을 때만 고를 수 있다 */
+/** 연도를 넘기며 열두 달 중 하나를 고르는 상자. 열 때마다 새로 그려 고른 해에서 시작한다. 이번 달 뒤는 `latest`까지만 고를 수 있다 */
 export default function MonthPanel({ selected, oldest, latest, onSelect, onClear, className = '' }: MonthPanelProps) {
   const now = new Date();
   const [year, setYear] = useState((selected ?? now).getFullYear());
