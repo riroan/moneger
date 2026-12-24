@@ -34,7 +34,7 @@ function ActionButton({ action, className }: { action: Action; className: string
 export default function EmptyState({ title, children, action, secondary }: EmptyStateProps) {
   return (
     <div className={`text-center ${title ? 'py-8 sm:py-12' : 'pt-4 pb-2'}`}>
-      {title && <h2 className="mb-2 text-lg font-semibold text-text-primary break-keep">{title}</h2>}
+      {title && <h2 className="mb-2 text-base sm:text-lg font-semibold text-text-primary break-keep">{title}</h2>}
       <p className="mx-auto max-w-[320px] text-sm leading-relaxed text-text-muted break-keep [overflow-wrap:anywhere]">{children}</p>
       {action && (
         <div className="mt-5 flex flex-col items-center gap-1">

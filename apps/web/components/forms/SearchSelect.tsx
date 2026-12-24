@@ -225,14 +225,14 @@ export default function SearchSelect({
             }}
             onFocus={open}
             onKeyDown={onKeyDown}
-            className="h-[52px] min-w-0 flex-1 bg-transparent text-base text-text-primary outline-none placeholder:text-text-muted"
+            className="h-12 min-w-0 flex-1 bg-transparent text-base text-text-primary outline-none placeholder:text-text-muted"
           />
           {selected && onClear && !isOpen && (
             <button
               type="button"
               aria-label={`${noun} 선택 해제`}
               onClick={onClear}
-              className="-mr-2 flex h-[52px] w-11 shrink-0 cursor-pointer items-center justify-center text-text-muted transition-colors hover:text-text-secondary"
+              className="-mr-2 flex h-12 w-11 shrink-0 cursor-pointer items-center justify-center text-text-muted transition-colors hover:text-text-secondary"
             >
               <MdClose className="text-base" />
             </button>
@@ -243,7 +243,7 @@ export default function SearchSelect({
             aria-label={`${noun} 목록 ${isOpen ? '닫기' : '열기'}`}
             aria-expanded={isOpen}
             onClick={() => (isOpen ? close() : open())}
-            className="flex h-[52px] w-12 shrink-0 cursor-pointer items-center justify-center text-text-secondary transition-colors hover:text-text-primary"
+            className="flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center text-text-secondary transition-colors hover:text-text-primary"
           >
             <MdKeyboardArrowDown className={`text-xl transition-transform ${isOpen ? 'rotate-180' : ''}`} />
           </button>

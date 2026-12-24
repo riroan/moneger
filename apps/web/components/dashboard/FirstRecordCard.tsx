@@ -11,7 +11,7 @@ interface FirstRecordCardProps {
 export default function FirstRecordCard({ onAdd, canUseAccounts }: FirstRecordCardProps) {
   return (
     <section className={`${CARD} animate-[fadeIn_0.2s_ease-out]`}>
-      <h2 className="text-lg font-semibold text-text-primary">첫 내역을 기록해보세요</h2>
+      <h2 className="text-base sm:text-lg font-semibold text-text-primary">첫 내역을 기록해보세요</h2>
       <p className="mt-1.5 text-sm leading-relaxed text-text-secondary break-keep">
         오늘 쓴 돈 하나만 적어도 남은 돈과 카테고리별 지출을 바로 보여줍니다
       </p>
