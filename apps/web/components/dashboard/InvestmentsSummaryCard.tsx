@@ -63,7 +63,7 @@ export default function InvestmentsSummaryCard({ userId }: Props) {
   if (!hasConnections) {
     return (
       <div className={`${CARD} animate-[fadeIn_0.2s_ease-out]`}>
-        <CardTitle className="mb-1" action={<MoreLink label="증권사 연결하기" onClick={open}>연결</MoreLink>}>증권 자산</CardTitle>
+        <CardTitle className="mb-1" action={<MoreLink label="증권사 연결" onClick={open}>연결</MoreLink>}>증권 자산</CardTitle>
         <p className="text-sm text-text-muted">토스증권·한국투자증권 잔고를 자동으로 가져옵니다</p>
       </div>
     );

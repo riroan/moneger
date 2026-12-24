@@ -85,8 +85,10 @@ export default function Header({
   // 하단 탭으로 바로 오는 화면은 뒤로 갈 곳이 없다
   const isRootTab = isHome || pathname === '/transactions' || pathname === '/assets';
   const goBack = () => {
+    // 이 앱 안에 앞 화면이 있는지. 모르는 브라우저에서는 기록 수로 어림한다 — 새 탭의 빈 페이지도 하나로 센다
+    const canGoBack = (window as { navigation?: { canGoBack: boolean } }).navigation?.canGoBack ?? window.history.length > 1;
     if (pathname?.startsWith('/groups/')) router.push('/groups');
-    else if (window.history.length > 1) {
+    else if (canGoBack) {
       const from = window.location.href;
       router.back();
       // 주소로 바로 들어와 앞 화면이 없으면 제자리다 — 그때는 홈으로
