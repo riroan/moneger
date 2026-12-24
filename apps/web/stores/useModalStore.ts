@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { refreshCachedApi, refreshMountedApi } from '@/lib/client/api';
-import { QUICK_PICKS_URL } from '@/lib/client/quick-picks-url';
+import { DESCRIPTIONS_URL, QUICK_PICKS_URL } from '@/lib/client/quick-picks-url';
 import type { TransactionDraft } from '@/lib/client/draft';
 import type { TransactionWithCategory } from '@/types';
 
@@ -91,6 +91,7 @@ export const useModalStore = create<ModalStore>((set) => ({
   notifyTransactionChange: () => {
     refreshMountedApi();
     refreshCachedApi(QUICK_PICKS_URL);
+    refreshCachedApi(DESCRIPTIONS_URL);
     set((state) => ({ transactionVersion: state.transactionVersion + 1 }));
   },
 }));

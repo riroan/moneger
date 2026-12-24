@@ -87,3 +87,36 @@ export async function getQuickPicks(
     .sort((a, b) => b.count - a.count || b.lastUsedAt.localeCompare(a.lastUsedAt))
     .slice(0, limit);
 }
+
+/** 내용은 금액보다 덜 바뀌고 카테고리마다 나뉘어, 최근 기록보다 길게 본다 */
+const DESCRIPTION_WINDOW_DAYS = 90;
+const DESCRIPTIONS_PER_CATEGORY = 8;
+
+/** 카테고리마다 자주 적은 내용(자주 쓴 순 → 최근 순). 금액은 다르고 내용만 같은 기록에서 자판을 열지 않게 한다 */
+export async function getUsualDescriptions(userId: string, now: Date = new Date()): Promise<Record<string, string[]>> {
+  const rows = await prisma.transaction.groupBy({
+    by: ['categoryId', 'description'],
+    where: {
+      userId,
+      deletedAt: null,
+      date: { gte: new Date(now.getTime() - DESCRIPTION_WINDOW_DAYS * 24 * 60 * 60 * 1000) },
+      savingsGoalId: null,
+      recurringExpenseId: null,
+      categoryId: { not: null },
+      description: { not: null },
+    },
+    _count: { _all: true },
+    _max: { date: true },
+  });
+
+  rows.sort((a, b) => b._count._all - a._count._all || Number(b._max.date) - Number(a._max.date));
+
+  const byCategory: Record<string, string[]> = {};
+  for (const { categoryId, description } of rows) {
+    const text = description?.trim();
+    if (!categoryId || !text) continue;
+    const list = (byCategory[categoryId] ??= []);
+    if (list.length < DESCRIPTIONS_PER_CATEGORY && !list.includes(text)) list.push(text);
+  }
+  return byCategory;
+}

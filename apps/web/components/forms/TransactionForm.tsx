@@ -6,12 +6,13 @@ import { usePlan } from '@/hooks/usePlan';
 import { clearDraft, saveDraft } from '@/lib/client/draft';
 import AmountInput from './AmountInput';
 import CategoryDropdown from './CategoryDropdown';
+import DescriptionInput from './DescriptionInput';
 import GroupDropdown from './GroupDropdown';
 import QuickPicks from './QuickPicks';
 import type { QuickPick } from '@/lib/services/quick-pick.service';
 import type { TransactionPreset } from '@/stores/useModalStore';
 import type { Category, TransactionWithCategory } from '@/types';
-import { DANGER_BTN, DateField, INPUT, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Segmented } from '@/components/common';
+import { DANGER_BTN, DateField, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Segmented } from '@/components/common';
 
 const TYPES = [
   { value: 'EXPENSE', label: '지출', tone: 'bg-accent-coral/15 text-accent-coral' },
@@ -157,22 +158,7 @@ export default function TransactionForm({
         error={errors.categoryError}
       />
 
-      {/* Description Input */}
-      <div>
-        <label htmlFor="transaction-form-2" className="block text-sm text-text-secondary font-medium mb-2">
-          내용 <span className="font-normal text-text-muted">(선택)</span>
-        </label>
-        <input id="transaction-form-2"
-          type="text"
-          autoComplete="off"
-          placeholder="예: 점심 식사, 월급 등"
-          enterKeyHint="done"
-          maxLength={100}
-          value={formState.description}
-          onChange={(e) => setters.setDescription(e.target.value)}
-          className={INPUT}
-        />
-      </div>
+      <DescriptionInput value={formState.description} onChange={setters.setDescription} categoryId={formState.selectedCategory} />
 
       {!preset?.date && dateField}
 

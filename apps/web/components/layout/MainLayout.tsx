@@ -18,7 +18,7 @@ import Footer from '@/components/layout/Footer';
 import BottomNav from './BottomNav';
 import ConnectionNotice from './ConnectionNotice';
 import PullToRefresh from './PullToRefresh';
-import { QUICK_PICKS_URL } from '@/lib/client/quick-picks-url';
+import { DESCRIPTIONS_URL, QUICK_PICKS_URL } from '@/lib/client/quick-picks-url';
 import { preloadCharts } from '@/components/charts/load';
 import { syncDialogGuard } from '@/lib/client/dialog-layers';
 import { onSignedOut } from '@/lib/client/signed-out';
@@ -126,7 +126,7 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
       void EditSavingsTransactionModal.preload().catch(() => {});
       void DeleteConfirmModal.preload().catch(() => {});
       // 시트 안 내용도 — 열린 뒤에 채워지면 누르려던 칸이 밀린다
-      if (!peekApi(QUICK_PICKS_URL)) void loadApi(QUICK_PICKS_URL);
+      for (const url of [QUICK_PICKS_URL, DESCRIPTIONS_URL]) if (!peekApi(url)) void loadApi(url);
       if (hasGroups && !peekApi('/api/groups')) void loadApi('/api/groups');
       // 홈은 bootstrap이 카테고리를 채운다
       const store = useCategoryStore.getState();

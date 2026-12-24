@@ -1,9 +1,9 @@
 import { prisma } from '@/lib/prisma';
-import { getQuickPicks } from '../quick-pick.service';
+import { getQuickPicks, getUsualDescriptions } from '../quick-pick.service';
 
 jest.mock('@/lib/prisma', () => ({
   prisma: {
-    transaction: { findMany: jest.fn() },
+    transaction: { findMany: jest.fn(), groupBy: jest.fn() },
   },
 }));
 
@@ -112,5 +112,50 @@ describe('quick-pick.service', () => {
       category: { deletedAt: null },
     });
     expect(where.date.gte.toISOString()).toBe('2026-11-16T03:00:00.000Z');
+  });
+});
+
+describe('카테고리마다 자주 적은 내용', () => {
+  const now = new Date('2026-12-16T03:00:00Z');
+  const row = (categoryId: string, description: string | null, count: number, day = '01') => ({
+    categoryId,
+    description,
+    _count: { _all: count },
+    _max: { date: new Date(`2026-12-${day}T03:00:00Z`) },
+  });
+
+  it('카테고리로 나눠 자주 쓴 순, 횟수가 같으면 최근 순', async () => {
+    (prisma.transaction.groupBy as jest.Mock).mockResolvedValueOnce([
+      row('c-ride', '택시', 2, '03'),
+      row('c-food', '커피', 1),
+      row('c-ride', '지하철', 9),
+      row('c-ride', '버스', 2, '10'),
+    ]);
+
+    expect(await getUsualDescriptions('user-1', now)).toEqual({ 'c-ride': ['지하철', '버스', '택시'], 'c-food': ['커피'] });
+  });
+
+  it('빈 내용은 빼고, 앞뒤 빈칸만 다른 것은 하나로, 여덟 개까지', async () => {
+    (prisma.transaction.groupBy as jest.Mock).mockResolvedValueOnce([
+      row('c', '  ', 50),
+      row('c', '커피', 40),
+      row('c', '커피 ', 39),
+      ...Array.from({ length: 12 }, (_, i) => row('c', `내용${i}`, 30 - i)),
+    ]);
+
+    const { c } = await getUsualDescriptions('user-1', now);
+    expect(c).toHaveLength(8);
+    expect(c.slice(0, 2)).toEqual(['커피', '내용0']);
+  });
+
+  it('자동으로 생긴 기록(저축 납입·고정비)은 세지 않는다', async () => {
+    (prisma.transaction.groupBy as jest.Mock).mockResolvedValueOnce([]);
+    await getUsualDescriptions('user-1', now);
+    expect((prisma.transaction.groupBy as jest.Mock).mock.calls.at(-1)[0].where).toMatchObject({
+      userId: 'user-1',
+      deletedAt: null,
+      savingsGoalId: null,
+      recurringExpenseId: null,
+    });
   });
 });
