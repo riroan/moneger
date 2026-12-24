@@ -4,6 +4,8 @@ import {
   sanitize,
   templateSummary,
 } from '../ai-summary';
+import { formatSignedCurrency } from '@moneger/shared';
+import { aiSections } from '@/lib/utils/ai-sections';
 import type { MonthlyAssetReport } from '../monthly-asset.service';
 
 function makeReport(overrides: Partial<MonthlyAssetReport['current']> = {}): MonthlyAssetReport {
@@ -93,16 +95,16 @@ describe('ai-summary service', () => {
     const messages = buildMessages(facts);
 
     expect(facts.monthLabel).toBe('2026년 6월');
-    expect(facts.totalAssetText).toBe('12,000,000원');
+    expect(facts.totalAssetText).toBe('₩12,000,000');
     expect(facts.allocationText).toContain('투자 41.7%');
     expect(facts.allocationChangeText).toContain('현금 -6.8%p');
-    expect(facts.monthlyFlowText).toContain('수입 4,000,000원');
-    expect(facts.netCashFlowText).toContain('수입-소비 +2,200,000원');
-    expect(facts.expenseBudgetText).toContain('82% 사용');
+    expect(facts.monthlyFlowText).toContain('수입 ₩4,000,000');
+    expect(facts.netCashFlowText).toContain(`저축 전 ${formatSignedCurrency(2200000)}`);
+    expect(facts.expenseBudgetText).toContain('82%를 썼고');
     expect(facts.savingsRateChangeText).toContain('+4.4%p');
-    expect(facts.changeDriversText).toContain('기타/보정 -2,700,000원');
+    expect(facts.changeDriversText).toContain(`기타 변동 ${formatSignedCurrency(-2700000)}`);
     expect(facts.insightCandidates[0]).toMatch(/\[(핵심|중요)\]/);
-    expect(facts.insightCandidates.join(' ')).toContain('총자산 변화에서 가장 큰 항목');
+    expect(facts.insightCandidates.join(' ')).toContain('총자산을 가장 크게 바꾼 것은');
     expect(messages[0].content).toContain('새로운 숫자를 만들지 마라');
     expect(messages[0].content).toContain('모든 계산은 애플리케이션에서 완료된 값');
     expect(messages[0].content).toContain('비율이나 증감률을 새로 계산하지 말고');
@@ -110,7 +112,7 @@ describe('ai-summary service', () => {
     expect(messages[1].content).toContain('총자산 변화 기여');
     expect(messages[1].content).toContain('해석 후보');
     expect(messages[1].content).toContain('1. 한 줄 요약');
-    expect(messages[1].content).toContain('6. 다음 달에 확인하면 좋을 사항');
+    expect(messages[1].content).toContain('6. 다음 달에 볼 것');
     expect(messages[1].content).not.toContain('삼성전자');
     expect(messages[1].content).not.toContain('여행 목표');
   });
@@ -127,7 +129,7 @@ describe('ai-summary service', () => {
 
     const messages = buildMessages(buildAiFacts(report));
 
-    expect(messages[1].content).toContain('전월 대비: 데이터 없음');
+    expect(messages[1].content).toContain('앞 달과 비교: 데이터 없음');
     expect(messages[1].content).toContain('저축률: 데이터 없음');
     expect(messages[1].content).toContain('비상금 여력: 데이터 없음');
   });
@@ -135,10 +137,14 @@ describe('ai-summary service', () => {
   it('creates a deterministic structured template report', () => {
     const summary = templateSummary(buildAiFacts(makeReport()));
 
-    expect(summary).toContain('2026년 6월 총자산은 12,000,000원');
+    expect(summary).toContain('2026년 6월 총자산은 ₩12,000,000');
     expect(summary).toContain('1. 한 줄 요약');
-    expect(summary).toContain('6. 다음 달에 확인하면 좋을 사항');
+    expect(summary).toContain('6. 다음 달에 볼 것');
     expect(sanitize(summary).ok).toBe(true);
+    // 화면이 제목과 본문으로 나눠 그릴 수 있어야 한다
+    expect(aiSections(summary)).toHaveLength(6);
+    // 화면과 같은 말
+    expect(summary).not.toMatch(/소비|전월|현금흐름/);
   });
 
   it('rejects unsafe or low-quality model output', () => {

@@ -28,6 +28,7 @@ import { brokerName } from '@/lib/utils/broker-name';
 import { dailyBudget } from '@/lib/utils/daily-budget';
 import { errorText } from '@/lib/client/error-text';
 import { DOT } from '@/lib/utils/dot';
+import AiSummaryText from './AiSummaryText';
 
 interface AssetsPageProps {
   userId: string;
@@ -994,7 +995,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
         ) : aiError ? (
           <p role="alert" className="mt-3 text-sm font-medium text-accent-coral">{aiError}</p>
         ) : hasAiSummary ? (
-          <p className="mt-3 text-sm leading-6 text-text-secondary">{aiSummary?.text}</p>
+          <AiSummaryText text={aiSummary?.text ?? ''} />
         ) : !isPlanLoading && !canUseAiSummary ? (
           <p className="mt-3 text-sm text-text-muted">현재 요금제에서는 사용할 수 없습니다</p>
         ) : null}

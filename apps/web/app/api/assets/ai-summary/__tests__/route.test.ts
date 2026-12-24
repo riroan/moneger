@@ -263,7 +263,7 @@ describe('POST /api/assets/ai-summary', () => {
 
     expect(response.status).toBe(200);
     expect(data.data.source).toBe('template');
-    expect(data.data.text).toContain('2026년 6월 총자산은 12,000,000원');
+    expect(data.data.text).toContain('2026년 6월 총자산은 ₩12,000,000');
   });
 
   it('falls back to template when OpenAI output is prescriptive', async () => {

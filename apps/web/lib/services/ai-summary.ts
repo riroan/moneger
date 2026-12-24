@@ -1,5 +1,7 @@
+import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import type { MonthlyAssetReport } from './monthly-asset.service';
 import { formatMonthKey, kstMonthKey } from '@/lib/utils/asset-month';
+import { comparedTo, moreOrLess } from '@/lib/utils/percent';
 
 export type AiSummarySource = 'ai' | 'template';
 
@@ -28,19 +30,20 @@ export interface AiFactsDTO {
   inProgressText: string | null;
 }
 
+/** 글의 여섯 항목. 화면(AiSummaryText)은 첫 항목만 펼쳐 보이고 나머지는 접어 둔다 */
+const SECTIONS = ['한 줄 요약', '핵심 변화', '지출', '잘한 점', '살펴볼 점', '다음 달에 볼 것'];
+
 export interface AiMessage {
   role: 'system' | 'user';
   content: string;
 }
 
 function krw(value: number): string {
-  const rounded = Math.round(Number.isFinite(value) ? value : 0);
-  return `${rounded.toLocaleString('ko-KR')}원`;
+  return formatCurrency(Math.round(Number.isFinite(value) ? value : 0));
 }
 
 function signedKrw(value: number): string {
-  if (value === 0) return krw(0);
-  return `${value > 0 ? '+' : '-'}${krw(Math.abs(value))}`;
+  return value === 0 ? krw(0) : formatSignedCurrency(Math.round(value));
 }
 
 function ratio(value: number): string {
@@ -58,6 +61,12 @@ function percentagePoint(value: number): string {
 function monthLabel(month: string): string {
   const [year, rawMonth] = month.split('-');
   return `${year}년 ${Number(rawMonth)}월`;
+}
+
+/** 앞 달과 견주는 말: '5월보다'. 지난 달의 글을 나중에 읽어도 어느 달과 견줬는지 알 수 있게 */
+function thanPreviousMonth(month: string): string {
+  const rawMonth = Number(month.split('-')[1]);
+  return `${rawMonth === 1 ? 12 : rawMonth - 1}월보다`;
 }
 
 function currentMonthText(now: Date): string {
@@ -79,6 +88,7 @@ function previousSnapshot(report: MonthlyAssetReport): MonthlyAssetReport['snaps
 export function buildAiFacts(report: MonthlyAssetReport, now = new Date()): AiFactsDTO {
   const current = report.current;
   const previous = previousSnapshot(report);
+  const than = thanPreviousMonth(current.month);
   const netOperatingFlow = current.monthlyIncomeKrw - current.monthlyExpenseKrw;
   const afterSavingsCashFlow = netOperatingFlow - current.monthlySavingsKrw;
   const investmentChange = report.report.investment.monthlyChangeKrw ?? current.investmentChangeKrw ?? 0;
@@ -107,10 +117,10 @@ export function buildAiFacts(report: MonthlyAssetReport, now = new Date()): AiFa
     current.totalMomDelta == null
       ? []
       : [
-          { label: '수입-소비', value: netOperatingFlow },
+          { label: '수입-지출', value: netOperatingFlow },
           { label: '저축', value: current.monthlySavingsKrw },
           { label: '투자 변동', value: investmentChange },
-          { label: '기타/보정', value: otherAdjustment ?? 0 },
+          { label: '기타 변동', value: otherAdjustment ?? 0 },
         ];
   const strongestDriver = driverItems.sort((a, b) => Math.abs(b.value) - Math.abs(a.value))[0] ?? null;
   const previousSavingsRate =
@@ -127,49 +137,47 @@ export function buildAiFacts(report: MonthlyAssetReport, now = new Date()): AiFa
   if (current.totalMomDelta != null && current.totalMomPercent != null) {
     insightCandidates.push({
       priority: current.totalMomDelta < 0 ? 86 : 78,
-      text: `총자산은 전월 대비 ${signedKrw(current.totalMomDelta)}(${signedRatio(current.totalMomPercent)}) ${
-        current.totalMomDelta >= 0 ? '증가' : '감소'
-      }했습니다`,
+      text: `총자산이 ${than} ${krw(Math.abs(current.totalMomDelta))} ${current.totalMomDelta >= 0 ? '늘었습니다' : '줄었습니다'}`,
     });
   }
   if (strongestDriver != null) {
     insightCandidates.push({
       priority: 82,
-      text: `총자산 변화에서 가장 큰 항목은 ${strongestDriver.label} ${signedKrw(strongestDriver.value)}입니다`,
+      text: `총자산을 가장 크게 바꾼 것은 ${strongestDriver.label} ${signedKrw(strongestDriver.value)}입니다`,
     });
   }
   if (afterSavingsCashFlow < 0) {
     insightCandidates.push({
       priority: 94,
-      text: `저축 후 현금흐름이 ${signedKrw(afterSavingsCashFlow)}로 현금 여유를 낮췄습니다`,
+      text: `저축하고 남은 돈이 ${signedKrw(afterSavingsCashFlow)}로 모자랐습니다`,
     });
   } else if (afterSavingsCashFlow > 0) {
     insightCandidates.push({
       priority: 67,
-      text: `저축 후에도 현금흐름이 ${signedKrw(afterSavingsCashFlow)}로 남았습니다`,
+      text: `저축하고도 ${krw(afterSavingsCashFlow)}이 남았습니다`,
     });
   }
   if (report.report.expenseBudgetUsedPercent != null && expenseBudgetRemaining != null) {
     if (report.report.expenseBudgetUsedPercent > 100) {
       insightCandidates.push({
         priority: 96,
-        text: `소비가 예산을 ${krw(Math.abs(expenseBudgetRemaining))} 초과했습니다`,
+        text: `예산을 ${krw(Math.abs(expenseBudgetRemaining))} 넘겼습니다`,
       });
     } else if (report.report.expenseBudgetUsedPercent >= 90) {
       insightCandidates.push({
         priority: 88,
-        text: `소비 예산을 ${report.report.expenseBudgetUsedPercent}% 사용해 여유가 ${krw(expenseBudgetRemaining)} 남았습니다`,
+        text: `예산의 ${report.report.expenseBudgetUsedPercent}%를 써서 ${krw(expenseBudgetRemaining)}이 남았습니다`,
       });
     } else {
       insightCandidates.push({
         priority: 58,
-        text: `소비 예산 사용률은 ${report.report.expenseBudgetUsedPercent}%입니다`,
+        text: `예산의 ${report.report.expenseBudgetUsedPercent}%를 썼습니다`,
       });
     }
   }
   if (report.report.savingsRate != null) {
     const savingsRateSignal =
-      savingsRateChange == null ? '' : `, 전월 대비 ${percentagePoint(savingsRateChange)}`;
+      savingsRateChange == null ? '' : `, ${than} ${percentagePoint(savingsRateChange)}`;
     insightCandidates.push({
       priority: report.report.savingsRate < 15 ? 85 : report.report.savingsRate >= 30 ? 74 : 62,
       text: `저축률은 ${ratio(report.report.savingsRate)}${savingsRateSignal}입니다`,
@@ -178,19 +186,19 @@ export function buildAiFacts(report: MonthlyAssetReport, now = new Date()): AiFa
   if (report.report.emergencyMonths != null) {
     insightCandidates.push({
       priority: report.report.emergencyMonths < 3 ? 90 : report.report.emergencyMonths < 6 ? 76 : 52,
-      text: `비상금 여력은 최근 소비 기준 ${report.report.emergencyMonths.toFixed(1)}개월입니다`,
+      text: `지금 현금으로 최근처럼 쓰면 ${report.report.emergencyMonths.toFixed(1)}개월 지낼 수 있습니다`,
     });
   }
   if (allocationChanges.length > 0) {
     insightCandidates.push({
       priority: 64,
-      text: `구성비 변화는 ${allocationChanges.map((item) => `${item.label} ${percentagePoint(item.delta)}`).join(', ')}가 두드러집니다`,
+      text: `자산 비중은 ${allocationChanges.map((item) => `${item.label} ${percentagePoint(item.delta)}`).join(', ')} 달라졌습니다`,
     });
   }
   if (report.report.investment.monthlyChangeKrw != null && report.report.investment.monthlyChangeKrw !== 0) {
     insightCandidates.push({
       priority: 61,
-      text: `투자 자산의 월간 변화는 ${signedKrw(report.report.investment.monthlyChangeKrw)}입니다`,
+      text: `투자 자산은 한 달 동안 ${signedKrw(report.report.investment.monthlyChangeKrw)} 움직였습니다`,
     });
   }
   const topInsights = insightCandidates
@@ -217,18 +225,18 @@ export function buildAiFacts(report: MonthlyAssetReport, now = new Date()): AiFa
         ? null
         : allocationChanges.map((item) => `${item.label} ${percentagePoint(item.delta)}`).join(', '),
     dominantAllocationText: dominant ? `${dominant.label} ${ratio(dominant.ratio)}` : null,
-    monthlyFlowText: `수입 ${krw(current.monthlyIncomeKrw)}, 소비 ${krw(current.monthlyExpenseKrw)}, 저축 ${krw(current.monthlySavingsKrw)}`,
-    netCashFlowText: `수입-소비 ${signedKrw(netOperatingFlow)}, 저축 후 현금흐름 ${signedKrw(afterSavingsCashFlow)}`,
+    monthlyFlowText: `수입 ${krw(current.monthlyIncomeKrw)}, 지출 ${krw(current.monthlyExpenseKrw)}, 저축 ${krw(current.monthlySavingsKrw)}`,
+    netCashFlowText: `저축 전 ${signedKrw(netOperatingFlow)}, 저축 후 ${signedKrw(afterSavingsCashFlow)}`,
     expenseBudgetText:
       expenseBudgetRemaining == null
         ? null
-        : `소비 예산 ${krw(report.report.expenseBudgetKrw)} 중 ${report.report.expenseBudgetUsedPercent}% 사용, ${
-            expenseBudgetRemaining >= 0 ? `${krw(expenseBudgetRemaining)} 남음` : `${krw(Math.abs(expenseBudgetRemaining))} 초과`
+        : `예산 ${krw(report.report.expenseBudgetKrw)} 중 ${report.report.expenseBudgetUsedPercent}%를 썼고 ${
+            expenseBudgetRemaining >= 0 ? `${krw(expenseBudgetRemaining)}이 남았습니다` : `${krw(Math.abs(expenseBudgetRemaining))}을 넘겼습니다`
           }`,
     expenseMomText:
-      report.report.expenseMomPercent == null ? null : `소비 전월 대비 ${signedRatio(report.report.expenseMomPercent)}`,
+      report.report.expenseMomPercent == null ? null : `지출은 ${comparedTo(than.slice(0, -2), report.report.expenseMomPercent)} ${moreOrLess(report.report.expenseMomPercent)}`,
     savingsRateText: report.report.savingsRate == null ? null : ratio(report.report.savingsRate),
-    savingsRateChangeText: savingsRateChange == null ? null : `전월 대비 ${percentagePoint(savingsRateChange)}`,
+    savingsRateChangeText: savingsRateChange == null ? null : `${than} ${percentagePoint(savingsRateChange)}`,
     emergencyMonthsText:
       report.report.emergencyMonths == null ? null : `${report.report.emergencyMonths.toFixed(1)}개월`,
     investmentPnlText:
@@ -242,11 +250,11 @@ export function buildAiFacts(report: MonthlyAssetReport, now = new Date()): AiFa
     strongestSignalText:
       strongestDriver == null
         ? null
-        : `총자산 변화 기여에서 ${strongestDriver.label}(${signedKrw(strongestDriver.value)})가 가장 큰 항목입니다`,
+        : `총자산을 가장 크게 바꾼 것은 ${strongestDriver.label} ${signedKrw(strongestDriver.value)}입니다`,
     insightCandidates: topInsights,
     dataQualityText: qualityFlags.join(', '),
     inProgressText:
-      current.month === currentMonthText(now) ? '이번 달은 아직 진행 중인 월입니다.' : null,
+      current.month === currentMonthText(now) ? '이 달은 아직 끝나지 않아 오늘까지의 숫자다' : null,
   };
 }
 
@@ -254,13 +262,13 @@ export function buildMessages(facts: AiFactsDTO): AiMessage[] {
   const factLines = [
     `대상 월: ${facts.monthLabel}`,
     `총자산: ${facts.totalAssetText}`,
-    facts.totalMomText ? `전월 대비: ${facts.totalMomText}` : '전월 대비: 데이터 없음',
+    facts.totalMomText ? `앞 달과 비교: ${facts.totalMomText}` : '앞 달과 비교: 데이터 없음',
     `자산 배분: ${facts.allocationText}`,
     facts.allocationChangeText ? `구성비 변화: ${facts.allocationChangeText}` : '구성비 변화: 데이터 없음',
     `월간 흐름: ${facts.monthlyFlowText}`,
-    `현금흐름: ${facts.netCashFlowText}`,
-    facts.expenseBudgetText ? `소비 예산: ${facts.expenseBudgetText}` : '소비 예산: 데이터 없음',
-    facts.expenseMomText ? facts.expenseMomText : '소비 전월 대비: 데이터 없음',
+    `남은 돈: ${facts.netCashFlowText}`,
+    facts.expenseBudgetText ? `예산: ${facts.expenseBudgetText}` : '예산: 데이터 없음',
+    facts.expenseMomText ? facts.expenseMomText : '지출을 앞 달과 비교: 데이터 없음',
     facts.savingsRateText ? `저축률: ${facts.savingsRateText}` : '저축률: 데이터 없음',
     facts.savingsRateChangeText ? `저축률 변화: ${facts.savingsRateChangeText}` : '저축률 변화: 데이터 없음',
     facts.emergencyMonthsText ? `비상금 여력: ${facts.emergencyMonthsText}` : '비상금 여력: 데이터 없음',
@@ -289,6 +297,7 @@ export function buildMessages(facts: AiFactsDTO): AiMessage[] {
           '항상 친절하지만 과장하지 않는다.',
           '모든 계산은 애플리케이션에서 완료된 값이라고 가정하세요.',
           '아래 이미 계산된 사실만 사용하고, 새로운 숫자를 만들지 마라.',
+          '화면과 같은 말을 쓴다: 소비가 아니라 지출, 전월이 아니라 "5월보다"처럼 달 이름, 현금흐름이 아니라 남은 돈.',
           '비율이나 증감률을 새로 계산하지 말고 제공된 데이터를 기반으로 해석만 수행하세요.',
           '데이터에 없는 내용은 추측하지 말고, 필요하면 변화의 원인을 가능성으로 표현하라.',
           '매수, 매도, 갈아타기, 비중 조정 등 투자 행동을 지시하지 마라.',
@@ -297,16 +306,11 @@ export function buildMessages(facts: AiFactsDTO): AiMessage[] {
     {
       role: 'user',
       content: [
-        '위 데이터를 분석하여 사용자가 이해하기 쉬운 월간 자산 리포트를 작성해 주세요.',
+        '아래 데이터를 분석하여 사용자가 이해하기 쉬운 월간 자산 리포트를 작성해주세요.',
         '데이터 없음 항목은 강조하지 마세요.',
         '',
-        '응답 형식',
-        '1. 한 줄 요약',
-        '2. 이번 달 핵심 변화',
-        '3. 소비 패턴 분석',
-        '4. 긍정적인 점',
-        '5. 주의할 점',
-        '6. 다음 달에 확인하면 좋을 사항',
+        '응답 형식 — 제목은 아래 그대로 한 줄에 쓰고, 다음 줄에 한두 문장으로 짧게. 제목을 문장에서 되풀이하지 않는다.',
+        ...SECTIONS.map((title, i) => `${i + 1}. ${title}`),
         '',
         '데이터',
         factLines.map((line) => `- ${line}`).join('\n'),
@@ -315,62 +319,41 @@ export function buildMessages(facts: AiFactsDTO): AiMessage[] {
   ];
 }
 
+const sections = (bodies: string[]) => SECTIONS.map((title, i) => `${i + 1}. ${title}\n${bodies[i]}`).join('\n\n');
+
 export function templateSummary(facts: AiFactsDTO): string {
   if (facts.totalAssetIsZero) {
-    return [
-      '1. 한 줄 요약',
-      `${facts.monthLabel}은 집계된 자산이 없어 해석할 데이터가 제한적입니다.`,
-      '',
-      '2. 이번 달 핵심 변화',
-      '총자산과 전월 대비 변화 모두 충분한 데이터가 없습니다.',
-      '',
-      '3. 소비 패턴 분석',
-      '수입·소비·저축 데이터가 더 쌓이면 소비 흐름을 확인할 수 있습니다.',
-      '',
-      '4. 긍정적인 점',
-      '현재는 평가할 수 있는 지표가 제한적입니다.',
-      '',
-      '5. 주의할 점',
-      '데이터가 적어 특정 변화 원인을 단정하기 어렵습니다.',
-      '',
-      '6. 다음 달에 확인하면 좋을 사항',
-      '총자산, 소비, 저축률, 현금흐름이 안정적으로 기록되는지 확인하면 좋습니다.',
-    ].join('\n');
+    return sections([
+      `${facts.monthLabel}에는 등록된 자산이 없어 아직 할 말이 적습니다.`,
+      '견줄 자산 기록이 없습니다.',
+      '수입과 지출을 적으면 흐름을 보여줍니다.',
+      '기록이 쌓이면 보여줍니다.',
+      '기록이 적어 아직 짚을 것이 없습니다.',
+      '총자산, 지출, 저축률',
+    ]);
   }
 
-  const changeText = facts.totalMomText ? `전월 대비 ${facts.totalMomText} 변동했습니다` : '전월 비교 데이터는 아직 없습니다';
-  const primaryInsight = facts.insightCandidates[0]?.replace(/^\[[^\]]+\]\s*/, '') ?? null;
-  const secondaryInsight = facts.insightCandidates[1]?.replace(/^\[[^\]]+\]\s*/, '') ?? null;
+  const [first, second] = facts.insightCandidates.map((candidate) => candidate.replace(/^\[[^\]]+\]\s*/, ''));
+  const noComparison = '앞 달과 견줄 기록은 아직 없습니다';
   const positive = facts.savingsRateText
-    ? `저축률은 ${facts.savingsRateText}${facts.savingsRateChangeText ? `이고 ${facts.savingsRateChangeText}` : ''}입니다.`
+    ? `수입의 ${facts.savingsRateText}를 저축했습니다${facts.savingsRateChangeText ? ` (${facts.savingsRateChangeText})` : ''}.`
     : facts.emergencyMonthsText
-      ? `비상금 여력은 ${facts.emergencyMonthsText}로 집계됐습니다.`
-      : '긍정적인 신호는 추가 데이터가 쌓이면 더 명확하게 볼 수 있습니다.';
-  const caution =
-    facts.insightCandidates
-      .map((candidate) => candidate.replace(/^\[[^\]]+\]\s*/, ''))
-      .find((candidate) => /(초과|감소|낮췄|여력|음수|주의)/.test(candidate)) ??
-    '현재 데이터만으로는 특정 위험 요인을 단정하기 어렵습니다.';
+      ? `지금 현금으로 ${facts.emergencyMonthsText} 지낼 수 있습니다.`
+      : '기록이 더 쌓이면 보여줍니다.';
+  // '보조'로 매긴 것은 걱정할 숫자가 아니다(비상금 8개월 등)
+  const caution = facts.insightCandidates
+    .find((candidate) => !candidate.startsWith('[보조]') && /(넘겼|줄었|모자랐|지낼 수)/.test(candidate))
+    ?.replace(/^\[[^\]]+\]\s*/, '');
+  const spending = [facts.expenseBudgetText, facts.expenseMomText].filter(Boolean).map((text) => `${text}.`).join(' ');
 
-  return [
-    '1. 한 줄 요약',
-    `${facts.monthLabel} 총자산은 ${facts.totalAssetText}이며, ${primaryInsight ?? changeText}.`,
-    '',
-    '2. 이번 달 핵심 변화',
-    `${secondaryInsight ?? facts.strongestSignalText ?? changeText}.`,
-    '',
-    '3. 소비 패턴 분석',
-    `${facts.expenseBudgetText ?? '소비 예산 데이터는 없습니다.'}${facts.expenseMomText ? ` ${facts.expenseMomText}.` : ''}`,
-    '',
-    '4. 긍정적인 점',
+  return sections([
+    `${facts.monthLabel} 총자산은 ${facts.totalAssetText}입니다. ${first ?? noComparison}.`,
+    `${second ?? facts.strongestSignalText ?? noComparison}.`,
+    spending || '정해 둔 예산이 없습니다.',
     positive,
-    '',
-    '5. 주의할 점',
-    `${caution} 변화 원인은 현재 데이터만으로 단정하지 않는 편이 좋습니다.`,
-    '',
-    '6. 다음 달에 확인하면 좋을 사항',
-    '소비 예산 사용률, 저축 후 현금흐름, 자산 구성비 변화가 이어지는지 확인하면 좋습니다.',
-  ].join('\n');
+    caution ? `${caution}.` : '눈에 띄게 나빠진 숫자는 없습니다.',
+    '예산 사용률, 저축하고 남은 돈, 자산 비중이 어떻게 달라지는지 확인해보세요.',
+  ]);
 }
 
 const PRESCRIPTIVE_PATTERN =
