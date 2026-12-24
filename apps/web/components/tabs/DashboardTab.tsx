@@ -71,7 +71,7 @@ export default function DashboardTab({
   const isLoadingTodaySummary = useTransactionStore((state) => state.isLoadingTodaySummary);
 
   // 잔액 맞추기 보정은 기준점을 옮긴 것이라 이 달의 증감에 넣지 않는다(첫 등록 때 수천만 원씩 튄다)
-  const { balance = 0, carryOverBalance = 0, balanceAdjustment = 0 } = summary?.summary ?? {};
+  const { balance = 0 } = summary?.summary ?? {};
 
   const { handleCategoryClick, handleIncomeClick, handleExpenseClick, handleBalanceClick } = useFilterHandlers();
 
@@ -150,7 +150,7 @@ export default function DashboardTab({
         isLoading={isLoadingSummary}
         reserveBudget={layout.hasBudget}
         balance={balance}
-        monthChange={balance - carryOverBalance - balanceAdjustment}
+        monthChange={totalIncome - totalExpense - (summary?.savings?.totalAmount || 0)}
         monthName={monthName}
         totalIncome={totalIncome}
         incomeCount={summary?.transactionCount?.income || 0}

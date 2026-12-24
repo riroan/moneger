@@ -19,7 +19,9 @@ const LoanExtendModal = lazyClient(() => import('./LoanExtendModal'));
 const DUE_SOON_DAYS = 30;
 
 /** 이름 아래 한 마디. 급한 것만 색 */
-function maturityStatus(days: number): { text: string; tone: string } {
+function maturityStatus({ balance, maturityDate }: Loan): { text: string; tone: string } {
+  if (balance === 0) return { text: '다 갚음', tone: '' };
+  const days = daysUntilMaturity(maturityDate);
   if (days < 0) return { text: `만기 ${-days}일 경과`, tone: 'font-medium text-accent-coral' };
   if (days === 0) return { text: '오늘 만기', tone: 'font-medium text-accent-coral' };
   return { text: formatRemaining(days), tone: days <= DUE_SOON_DAYS ? 'font-medium text-accent-coral' : '' };
@@ -56,7 +58,7 @@ export default function LoansTab() {
   if (isLoading) return <PageSkeleton heroRows={1} rows={3} />;
   if (!data) return <LoadError message={loadError ?? ''} onRetry={fetchData} />;
 
-  const nearest = loans[0] ?? null; // 서버가 만기 임박순으로 내려준다
+  const nearest = loans.find((loan) => loan.balance > 0) ?? null; // 서버가 만기 임박순으로 내려준다
 
   return (
     <div className="animate-[fadeIn_0.2s_ease-out]">
@@ -69,7 +71,7 @@ export default function LoansTab() {
             ? [
                 {
                   label: '가까운 만기',
-                  value: maturityStatus(daysUntilMaturity(nearest.maturityDate)).text,
+                  value: maturityStatus(nearest).text,
                   sub: <span className="whitespace-nowrap">{nearest.name.length <= 6 ? nearest.name : dateText(nearest.maturityDate)}</span>,
                 },
               ]
@@ -92,7 +94,7 @@ export default function LoansTab() {
         ) : (
           <ul className="flat-list">
             {loans.map((loan) => {
-              const due = maturityStatus(daysUntilMaturity(loan.maturityDate));
+              const due = maturityStatus(loan);
               return (
                 <DisclosureRow
                   key={loan.id}

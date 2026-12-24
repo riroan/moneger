@@ -24,9 +24,10 @@ export function filledPercent(part: number, whole: number): number {
   return part > whole ? Math.max(rounded, 101) : 100;
 }
 
-/** 전체에서 차지하는 몫. 조금이라도 있으면 '0%'라고 하지 않는다 */
+/** 전체에서 차지하는 몫. 조금이라도 있으면 '0%'라고 하지 않고, 다른 것이 섞여 있으면 '100%'라고 하지 않는다 */
 export function shareText(ratio: number): string {
-  return ratio > 0 && ratio < 1 ? '1% 미만' : percentText(ratio);
+  if (ratio > 0 && ratio < 1) return '1% 미만';
+  return percentText(ratio < 100 ? Math.min(ratio, 99) : ratio);
 }
 
 /** 견준 크기를 말로: '17% 적음'. +/-와 빨강·초록만으로는 좋은지 나쁜지 읽어 내야 한다 */

@@ -30,6 +30,6 @@ describe('저축 목표 추가', () => {
     expect(screen.getByText(/이번 달에/)).toHaveTextContent('₩500,000');
 
     fireEvent.click(screen.getByRole('button', { name: '추가' }));
-    expect(onSave).toHaveBeenCalledWith({ name: '노트북', icon: 'home', targetAmount: 500000, currentAmount: 0, targetYear: 2026, targetMonth: 12 });
+    expect(onSave).toHaveBeenCalledWith({ name: '노트북', icon: 'home', targetAmount: 500000, currentAmount: 0, targetYear: 2026, targetMonth: 12, accountId: null });
   });
 });

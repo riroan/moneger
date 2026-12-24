@@ -39,7 +39,7 @@ describe('filledPercent', () => {
 });
 
 describe('shareText', () => {
-  it.each([[0, '0%'], [0.3, '1% 미만'], [61.2, '61%'], [100, '100%']])('%d', (ratio, text) => {
+  it.each([[0, '0%'], [0.3, '1% 미만'], [61.2, '61%'], [99.6, '99%'], [100, '100%']])('%d', (ratio, text) => {
     expect(shareText(ratio)).toBe(text);
   });
 });

@@ -113,6 +113,8 @@ export default function TransferSheet({ accounts, defaultToId, onClose, onSaved 
   const pickFrom = (id: string) => (id === toId ? swap() : setFromId(id));
   const pickTo = (id: string) => (id === fromId ? swap() : setToId(id));
   const moved = fromId === toId ? 0 : Number(amount) || 0;
+  // 생활비에서 목표가 걸린 적금으로 보내는 것은 보통 저축이다. 이체로 적으면 목표와 저축률이 그대로라 따로 알린다
+  const linkedGoals = accounts.find((a) => a.id === fromId)?.isLiving ? accounts.find((a) => a.id === toId)?.linkedGoals ?? [] : [];
   const isToday = date === kstDateInputValue(0);
   // 오늘이면 지금 시각(맞추기 기준점보다 뒤로), 다른 날이면 그날 KST 정오
   const dateTime = `${date}T12:00:00+09:00`;
@@ -150,6 +152,11 @@ export default function TransferSheet({ accounts, defaultToId, onClose, onSaved 
 
       <div className="mb-5">
         <AccountSelect id="transfer-to" label="받는 계좌" accounts={accounts} value={toId} onChange={pickTo} delta={moved} at={movedAt} />
+        {linkedGoals.length > 0 && (
+          <p className="mt-2 text-xs leading-5 text-text-secondary">
+            목표 {linkedGoals.map((goal) => `'${goal.name}'`).join(', ')}에 모으는 돈이면 저축 화면에서 &apos;저축하기&apos;로 적어주세요
+          </p>
+        )}
       </div>
 
       <div className="mb-5">
@@ -179,7 +186,7 @@ export default function TransferSheet({ accounts, defaultToId, onClose, onSaved 
           value={note}
           onChange={(e) => setNote(e.target.value)}
           maxLength={100}
-          placeholder="예: 12월 적금 납입"
+          placeholder="예: 비상금 옮기기"
           className={INPUT}
         />
       </div>

@@ -19,6 +19,9 @@ export function useFilterHandlers() {
         filterCategories,
         sortOrder: 'recent',
         searchKeyword: '',
+        // 앞서 걸어 둔 조건이 남으면 홈에서 누른 숫자와 목록이 어긋난다
+        amountRange: null,
+        recurringFilter: 'all',
         dateRange: {
           startYear: year,
           startMonth: month,

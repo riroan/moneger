@@ -102,7 +102,7 @@ describe('ai-summary service', () => {
     expect(facts.netCashFlowText).toContain(`저축 전 ${formatSignedCurrency(2200000)}`);
     expect(facts.expenseBudgetText).toContain('82%를 썼고');
     expect(facts.savingsRateChangeText).toContain('+4.4%p');
-    expect(facts.changeDriversText).toContain(`기타 변동 ${formatSignedCurrency(-2700000)}`);
+    expect(facts.changeDriversText).toContain(`기타 변동 ${formatSignedCurrency(-1500000)}`);
     expect(facts.insightCandidates[0]).toMatch(/\[(핵심|중요)\]/);
     expect(facts.insightCandidates.join(' ')).toContain('총자산을 가장 크게 바꾼 것은');
     expect(messages[0].content).toContain('새로운 숫자를 만들지 마라');

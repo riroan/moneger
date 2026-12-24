@@ -172,6 +172,7 @@ interface AssetReport {
     expenseMomPercent: number | null;
     savingsRate: number | null;
     accountAdjustmentKrw?: number;
+    newGoalKrw?: number;
     emergencyMonths: number | null;
     dailyExpenses: DailyExpense[];
     expenseCategories?: ExpenseCategoryReport[];
@@ -627,11 +628,12 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
   const netOperatingFlow = current.monthlyIncomeKrw - current.monthlyExpenseKrw;
   const afterSavingsCashFlow = netOperatingFlow - current.monthlySavingsKrw;
   const accountAdjustment = data.report.accountAdjustmentKrw ?? 0;
+  const newGoal = data.report.newGoalKrw ?? 0;
   // 저축은 현금 → 저축으로 자리를 옮긴 돈이라 총자산을 바꾸지 않는다. 원인에 넣으면 같은 금액이 '기타'에서 빠져 나온다.
   const otherAdjustment =
     current.totalMomDelta == null
       ? null
-      : current.totalMomDelta - (netOperatingFlow + investmentChange + accountAdjustment);
+      : current.totalMomDelta - (netOperatingFlow + investmentChange + accountAdjustment + newGoal);
   // 이름만으로 아는 것(수입·소비)에는 설명을 붙이지 않는다
   const changeDrivers: { key: string; label: string; description?: string; value: number }[] =
     current.totalMomDelta == null
@@ -663,6 +665,12 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                 },
               ]
             : []),
+          {
+            key: 'goal',
+            label: '새 저축 목표',
+            description: '목표를 만들 때 이미 모여 있던 돈',
+            value: newGoal,
+          },
           {
             key: 'other',
             label: '기타',

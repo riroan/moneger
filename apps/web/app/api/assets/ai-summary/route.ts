@@ -110,7 +110,7 @@ export const POST = authenticatedHandler('generate asset AI summary', async (req
   const waitSec = consume('AI_SUMMARY', userId);
   if (waitSec > 0) return tooManyRequests(waitSec, 'AI 한 줄 평 생성');
 
-  const report = await getMonthlyAssetReport(userId, monthKey, REPORT_RANGE_MONTHS, { detail: 'summary' });
+  const report = await getMonthlyAssetReport(userId, monthKey, REPORT_RANGE_MONTHS);
   const facts = buildAiFacts(report);
   const messages = buildMessages(facts);
   let text = templateSummary(facts);

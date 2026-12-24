@@ -131,8 +131,10 @@ export interface MonthlyAssetReport {
     expenseBudgetUsedPercent: number | null;
     expenseMomPercent: number | null;
     savingsRate: number | null;
-    /** 이 달 계좌 잔액 맞추기·새 계좌 등록으로 바뀐 자산 (상세 리포트에서만) */
+    /** 이 달 계좌 잔액 맞추기·새 계좌 등록으로 바뀐 자산 */
     accountAdjustmentKrw?: number;
+    /** 이 달에 만든 저축 목표에 처음부터 모여 있던 돈 */
+    newGoalKrw?: number;
     emergencyMonths: number | null;
     dailyExpenses: MonthlyDailyExpense[];
     recentExpenses: MonthlyRecentExpense[];
@@ -183,10 +185,6 @@ export interface MonthlyAssetReport {
   };
 }
 
-interface MonthlyAssetReportOptions {
-  detail?: 'full' | 'summary';
-}
-
 type InvestmentDailyBalanceAccumulator = {
   date: string;
   broker: string;
@@ -231,6 +229,8 @@ function kstDateKey(date: Date): string {
 // monthEnd 이후의 저축 이체를 되돌려 역산한다:
 //   savings(M) = currentAmount − Σ(savingsGoalId 있는 거래 중 date > M월 말일)
 // 이번 달은 monthEnd가 미래라 뺄 거래가 없어 자동으로 currentAmount 그대로다.
+// 목표를 만들기 전 달은 그때까지의 저축 이체만 센다. 만들 때 적은 '현재 저축액'까지 거슬러 세면 가계부를 쓰기 전 달에도
+// 그 돈이 있던 것이 되고(계좌는 등록한 날부터 센다), 그 무렵 저장해 둔 월말 기록과도 어긋난다.
 //
 // 한계: 거래로 남지 않은 변동은 되돌릴 수 없다. currentAmount를 사후에 수동 편집했다면
 // 그 편집분이 과거 달에도 소급 반영되어 역산이 어긋난다(거래 이력이 진실의 원천일 때만 정확).
@@ -238,7 +238,7 @@ async function getSavingsBalancesAt(userId: string, monthEnd: Date): Promise<{ g
   const [goals, laterDeposits] = await Promise.all([
     prisma.savingsGoal.findMany({
       where: { userId, deletedAt: null },
-      select: { id: true, currentAmount: true },
+      select: { id: true, currentAmount: true, createdAt: true },
     }),
     // rawCashFlow와 같은 기준(type 무관, savingsGoalId 있는 거래 전부)이라 잔차 항등식이 유지된다.
     prisma.transaction.groupBy({
@@ -249,7 +249,21 @@ async function getSavingsBalancesAt(userId: string, monthEnd: Date): Promise<{ g
   ]);
 
   const laterByGoal = new Map(laterDeposits.map((row) => [row.savingsGoalId, row._sum.amount ?? 0]));
-  return goals.map((goal) => ({ goalId: goal.id, balance: goal.currentAmount - (laterByGoal.get(goal.id) ?? 0) }));
+  const unborn = new Set(goals.filter((goal) => goal.createdAt > monthEnd).map((goal) => goal.id));
+  const deposits = unborn.size > 0 ? await depositsByGoal(userId, { lte: monthEnd }) : new Map<string, number>();
+  return goals.map((goal) => ({
+    goalId: goal.id,
+    balance: unborn.has(goal.id) ? deposits.get(goal.id) ?? 0 : goal.currentAmount - (laterByGoal.get(goal.id) ?? 0),
+  }));
+}
+
+async function depositsByGoal(userId: string, date?: { lte: Date }): Promise<Map<string | null, number>> {
+  const rows = await prisma.transaction.groupBy({
+    by: ['savingsGoalId'],
+    where: { userId, deletedAt: null, savingsGoalId: { not: null }, ...(date && { date }) },
+    _sum: { amount: true },
+  });
+  return new Map(rows.map((row) => [row.savingsGoalId, row._sum.amount ?? 0]));
 }
 
 // 연결된 저축 목표별 증권 평가액 집계.
@@ -796,29 +810,18 @@ function lastTwo(snapshots: MonthlyAssetSnapshotData[]) {
 export async function getMonthlyAssetReport(
   userId: string,
   endMonthKey: Date,
-  range = DEFAULT_RANGE,
-  options: MonthlyAssetReportOptions = {}
+  range = DEFAULT_RANGE
 ): Promise<MonthlyAssetReport> {
   const safeRange = Math.min(Math.max(range, 1), MAX_RANGE);
   const monthKeys = buildMonthWindow(endMonthKey, safeRange);
   // 상세는 앞뒤 달 숫자가 마지막에만 필요하다 — 스냅샷을 다 만들 때까지 기다리지 않고 나란히 읽는다
   const endYm = ymFromMonthKey(endMonthKey);
-  let snapshots: MonthlyAssetSnapshotData[];
-  let detail: MonthlyAssetReport['report'];
-  if (options.detail === 'summary') {
-    const snapshotsPromise = loadSnapshots(userId, monthKeys);
-    [snapshots, detail] = await Promise.all([
-      snapshotsPromise,
-      getCurrentMonthReportSummary(userId, endMonthKey, snapshotsPromise),
-    ]);
-  } else {
-    const endInvestment = getInvestmentAt(userId, kstMonthEndUTC(endYm.year, endYm.month));
-    const snapshotsPromise = loadSnapshots(userId, monthKeys, endInvestment);
-    [snapshots, detail] = await Promise.all([
-      snapshotsPromise,
-      getCurrentMonthReportDetail(userId, endMonthKey, snapshotsPromise, endInvestment),
-    ]);
-  }
+  const endInvestment = getInvestmentAt(userId, kstMonthEndUTC(endYm.year, endYm.month));
+  const snapshotsPromise = loadSnapshots(userId, monthKeys, endInvestment);
+  const [snapshots, detail] = await Promise.all([
+    snapshotsPromise,
+    getCurrentMonthReportDetail(userId, endMonthKey, snapshotsPromise, endInvestment),
+  ]);
   const { current, previous } = lastTwo(snapshots);
 
   return {
@@ -831,69 +834,6 @@ export async function getMonthlyAssetReport(
       totalMomPercent: previous ? percentDelta(current.totalAssetKrw, previous.totalAssetKrw) : null,
     },
     report: detail,
-  };
-}
-
-async function getCurrentMonthReportSummary(
-  userId: string,
-  monthKey: Date,
-  snapshotsPromise: Promise<MonthlyAssetSnapshotData[]>
-): Promise<MonthlyAssetReport['report']> {
-  const { year, month } = ymFromMonthKey(monthKey);
-  const { startDate, endDate } = getMonthRangeKST(year, month);
-
-  const [snapshots, categories, budgets, userBudgetSetting, averageExpense, previousByToday] = await Promise.all([
-    snapshotsPromise,
-    prisma.category.findMany({
-      where: { userId, deletedAt: null, type: 'EXPENSE' },
-      select: { id: true, defaultBudget: true },
-    }),
-    prisma.budget.findMany({
-      where: {
-        userId,
-        deletedAt: null,
-        month: {
-          gte: startDate,
-          lt: new Date(endDate.getTime() + 1),
-        },
-      },
-      select: { categoryId: true, amount: true },
-    }),
-    prisma.user.findUnique({
-      where: { id: userId },
-      select: { defaultExpenseBudget: true },
-    }),
-    getRecentAverageMonthlyExpense(userId, monthKey, 3),
-    getPreviousExpenseByToday(userId, monthKey),
-  ]);
-  const { current, previous } = lastTwo(snapshots);
-  const previousExpense = previousByToday ?? previous?.monthlyExpenseKrw ?? 0;
-
-  const totalBudget = calculateEffectiveMonthlyBudget(categories, budgets, userBudgetSetting?.defaultExpenseBudget);
-
-  return {
-    expenseBudgetKrw: roundWon(totalBudget),
-    expenseBudgetUsedPercent: totalBudget > 0 ? filledPercent(current.monthlyExpenseKrw, totalBudget) : null,
-    expenseMomPercent: previous ? percentDelta(current.monthlyExpenseKrw, previousExpense) : null,
-    savingsRate: current.monthlyIncomeKrw > 0 ? Number(((current.monthlySavingsKrw / current.monthlyIncomeKrw) * 100).toFixed(1)) : null,
-    emergencyMonths: averageExpense > 0 ? Number((current.cashKrw / averageExpense).toFixed(1)) : null,
-    dailyExpenses: [],
-    recentExpenses: [],
-    expenseCategories: [],
-    topExpenseCategories: [],
-    primarySavingsGoal: null,
-    savingsGoals: [],
-    investment: {
-      totalKrw: current.investmentKrw,
-      monthlyChangeKrw: current.investmentChangeKrw,
-      unrealizedPnlKrw: current.investmentPnlKrw,
-      snapshotDate: null,
-      snapshotDateCount: 0,
-      accounts: [],
-      dailyBalances: [],
-      topPosition: null,
-      positions: [],
-    },
   };
 }
 
@@ -993,6 +933,8 @@ async function getCurrentMonthReportDetail(
         targetYear: true,
         targetMonth: true,
         isPrimary: true,
+        createdAt: true,
+        accountId: true,
         brokerageAccounts: { select: { id: true } },
       },
     }),
@@ -1046,6 +988,10 @@ async function getCurrentMonthReportDetail(
       pnlKrw,
     };
   });
+  // 계좌·증권에 연결한 목표는 그쪽 잔액으로 세므로 뺀다
+  const newGoals = savingsGoals.filter((goal) => goal.createdAt >= startDate && goal.createdAt <= endDate && !goal.accountId && !goalValuations.has(goal.id));
+  const allDeposits = newGoals.length > 0 ? await depositsByGoal(userId) : new Map<string, number>();
+  const newGoalKrw = roundWon(newGoals.reduce((sum, goal) => sum + goal.currentAmount - (allDeposits.get(goal.id) ?? 0), 0));
   const primaryGoal = savingsGoalReports.find((goal) => goal.isPrimary) ?? savingsGoalReports[0] ?? null;
 
   const expenseCategories = expenseRows
@@ -1082,6 +1028,7 @@ async function getCurrentMonthReportDetail(
     expenseBudgetUsedPercent: totalBudget > 0 ? filledPercent(current.monthlyExpenseKrw, totalBudget) : null,
     expenseMomPercent: previous ? percentDelta(current.monthlyExpenseKrw, previousExpense) : null,
     accountAdjustmentKrw,
+    newGoalKrw,
     savingsRate: current.monthlyIncomeKrw > 0 ? Number(((current.monthlySavingsKrw / current.monthlyIncomeKrw) * 100).toFixed(1)) : null,
     emergencyMonths: averageExpense > 0 ? Number((current.cashKrw / averageExpense).toFixed(1)) : null,
     dailyExpenses,

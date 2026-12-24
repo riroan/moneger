@@ -42,7 +42,7 @@ export interface TransactionTotals {
 const NO_TRANSACTIONS: TransactionWithCategory[] = [];
 const PAGE_SIZE = 20;
 /** 저장 뒤 새로 받을 때 한 번에 되살리는 최대 건수 */
-const MAX_REFRESH = 200;
+const MAX_REFRESH = 1000;
 
 interface TransactionPage {
   data: TransactionWithCategory[];

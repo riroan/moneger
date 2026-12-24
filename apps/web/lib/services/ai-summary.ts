@@ -50,9 +50,6 @@ function ratio(value: number): string {
   return `${value.toFixed(1)}%`;
 }
 
-function signedRatio(value: number): string {
-  return `${value > 0 ? '+' : ''}${ratio(value)}`;
-}
 
 function percentagePoint(value: number): string {
   return `${value > 0 ? '+' : ''}${value.toFixed(1)}%p`;
@@ -92,10 +89,12 @@ export function buildAiFacts(report: MonthlyAssetReport, now = new Date()): AiFa
   const netOperatingFlow = current.monthlyIncomeKrw - current.monthlyExpenseKrw;
   const afterSavingsCashFlow = netOperatingFlow - current.monthlySavingsKrw;
   const investmentChange = report.report.investment.monthlyChangeKrw ?? current.investmentChangeKrw ?? 0;
+  const registered = (report.report.accountAdjustmentKrw ?? 0) + (report.report.newGoalKrw ?? 0);
+  // 자산 화면의 '변화 원인'과 같은 기준. 저축은 자리를 옮긴 돈이라 총자산을 바꾸지 않는다
   const otherAdjustment =
     current.totalMomDelta == null
       ? null
-      : current.totalMomDelta - (netOperatingFlow + current.monthlySavingsKrw + investmentChange);
+      : current.totalMomDelta - (netOperatingFlow + investmentChange + registered);
   const allocationItems = [
     { label: '현금', ratio: current.cashRatio, previousRatio: previous?.cashRatio, value: current.cashKrw },
     { label: '투자', ratio: current.investmentRatio, previousRatio: previous?.investmentRatio, value: current.investmentKrw },
@@ -118,10 +117,10 @@ export function buildAiFacts(report: MonthlyAssetReport, now = new Date()): AiFa
       ? []
       : [
           { label: '수입-지출', value: netOperatingFlow },
-          { label: '저축', value: current.monthlySavingsKrw },
           { label: '투자 변동', value: investmentChange },
+          { label: '잔액 맞춤·새 등록', value: registered },
           { label: '기타 변동', value: otherAdjustment ?? 0 },
-        ];
+        ].filter((item) => item.value !== 0);
   const strongestDriver = driverItems.sort((a, b) => Math.abs(b.value) - Math.abs(a.value))[0] ?? null;
   const previousSavingsRate =
     previous && previous.monthlyIncomeKrw > 0 ? (previous.monthlySavingsKrw / previous.monthlyIncomeKrw) * 100 : null;

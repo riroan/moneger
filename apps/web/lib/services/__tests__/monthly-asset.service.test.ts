@@ -181,6 +181,26 @@ describe('getMonthlyAssetReport', () => {
     expect(report.current.savingsKrw).toBe(33000); // 이번 달은 currentAmount 그대로
   });
 
+  it('목표를 만들기 전 달에는 처음 적은 저축액을 세지 않고, 만든 달의 변화로 따로 낸다', async () => {
+    const endMonthKey = kstMonthKey(new Date());
+    (prisma.monthlyAssetSnapshot.findMany as jest.Mock).mockResolvedValue([]);
+    (prisma.savingsGoal.findMany as jest.Mock).mockResolvedValue([
+      { id: 'g1', name: '새 목표', currentAmount: 33000, targetAmount: 100000, targetYear: 2030, targetMonth: 1, isPrimary: true, createdAt: new Date(), accountId: null, brokerageAccounts: [] },
+    ]);
+    // 이번 달에 8,000을 저축했다: 지난달 말 이후 합계에도, 전체 합계에도 잡힌다
+    (prisma.transaction.groupBy as jest.Mock).mockImplementation(async ({ where }) => {
+      if (where.savingsGoalId?.not !== null) return [];
+      if (where.date?.gt?.getTime() > Date.now() || where.date?.lte?.getTime() < Date.now()) return [];
+      return [{ savingsGoalId: 'g1', _sum: { amount: 8000 } }];
+    });
+
+    const report = await getMonthlyAssetReport('user-1', endMonthKey, 2);
+
+    expect(report.snapshots[0].savingsKrw).toBe(0);
+    expect(report.current.savingsKrw).toBe(33000);
+    expect(report.report.newGoalKrw).toBe(25000);
+  });
+
   it('소비 예산 페이스는 예정 고정비를 해당 결제일에 반영한다', async () => {
     const endMonthKey = new Date(Date.UTC(2026, 5, 1));
     (prisma.monthlyAssetSnapshot.findMany as jest.Mock).mockResolvedValue([]);

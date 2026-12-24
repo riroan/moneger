@@ -195,6 +195,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
     currentAmount: number;
     targetYear: number;
     targetMonth: number;
+    accountId: string | null;
   }) => {
     const saved = await mutate('/api/savings', 'POST', goalData, '목표를 추가하지 못했습니다');
     if (saved) {

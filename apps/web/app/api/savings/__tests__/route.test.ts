@@ -17,6 +17,7 @@ jest.mock('@/lib/prisma', () => ({
       count: jest.fn().mockResolvedValue(0),
       create: jest.fn(),
     },
+    account: { findFirst: jest.fn() },
     transaction: {
       groupBy: jest.fn(),
       findMany: jest.fn(),
@@ -266,5 +267,33 @@ describe('POST /api/savings', () => {
 
     expect(response.status).toBe(500);
     expect(data.error).toBe('Failed to create savings goal');
+  });
+});
+
+describe('POST /api/savings 계좌 연결', () => {
+  const post = (accountId: unknown) =>
+    POST(new NextRequest('http://localhost/api/savings', {
+      method: 'POST',
+      body: JSON.stringify({ name: '여행', icon: 'flight', targetAmount: 1000000, targetYear: 2030, targetMonth: 1, accountId }),
+    }));
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    __setMockSessionUserId('user-1');
+    (prisma.savingsGoal.create as jest.Mock).mockResolvedValue({ id: 'g1' });
+  });
+
+  it('내 보관 계좌면 이어서 만든다', async () => {
+    (prisma.account.findFirst as jest.Mock).mockResolvedValue({ id: 'a1', isLiving: false });
+    expect((await post('a1')).status).toBe(201);
+    expect((prisma.savingsGoal.create as jest.Mock).mock.calls[0][0].data.accountId).toBe('a1');
+  });
+
+  it('남의 계좌나 생활 계좌면 만들지 않는다', async () => {
+    (prisma.account.findFirst as jest.Mock).mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 'a2', isLiving: true });
+    expect((await post('other')).status).toBe(404);
+    expect((await post('a2')).status).toBe(400);
+    expect((await post({ not: null })).status).toBe(400);
+    expect(prisma.savingsGoal.create).not.toHaveBeenCalled();
   });
 });

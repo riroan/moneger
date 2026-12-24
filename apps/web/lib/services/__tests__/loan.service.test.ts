@@ -1,10 +1,10 @@
 import { prisma } from '@/lib/prisma';
-import { extendLoan, getLoanBalanceAt, parseDateOnly } from '../loan.service';
+import { extendLoan, getLoanBalanceAt, parseDateOnly, updateLoan } from '../loan.service';
 
 jest.mock('@/lib/prisma', () => ({
   prisma: {
     loan: { findFirst: jest.fn(), update: jest.fn(), aggregate: jest.fn() },
-    loanExtension: { create: jest.fn() },
+    loanExtension: { create: jest.fn(), updateMany: jest.fn() },
     $transaction: jest.fn(),
   },
 }));
@@ -14,6 +14,7 @@ const existing = {
   userId: 'user-1',
   balance: 100_000_000,
   interestRate: 3.5,
+  startDate: new Date('2025-01-31T00:00:00.000Z'),
   maturityDate: new Date('2027-01-31T00:00:00.000Z'),
 };
 
@@ -64,6 +65,29 @@ describe('extendLoan', () => {
   it('없는 대출이면 not found', async () => {
     (prisma.loan.findFirst as jest.Mock).mockResolvedValue(null);
     await expect(extendLoan('x', 'user-1', { newMaturityDate: '2030-01-01' })).rejects.toThrow('not found');
+  });
+});
+
+describe('updateLoan', () => {
+  it('잘못 적은 만기를 앞당겨 고치고, 그 만기로 남은 연장 이력도 바로잡는다', async () => {
+    await updateLoan('loan-1', 'user-1', { maturityDate: '2026-06-30' });
+    const next = new Date('2026-06-30T00:00:00.000Z');
+    expect((prisma.loan.update as jest.Mock).mock.calls[0][0].data).toEqual({ maturityDate: next });
+    expect(prisma.loanExtension.updateMany).toHaveBeenCalledWith({
+      where: { loanId: 'loan-1', newMaturityDate: existing.maturityDate },
+      data: { newMaturityDate: next },
+    });
+  });
+
+  it('다 갚은 대출은 잔액 0으로 고칠 수 있다', async () => {
+    await updateLoan('loan-1', 'user-1', { balance: 0 });
+    expect((prisma.loan.update as jest.Mock).mock.calls[0][0].data).toEqual({ balance: 0 });
+  });
+
+  it('만기가 시작일보다 늦지 않으면 거부한다', async () => {
+    await expect(updateLoan('loan-1', 'user-1', { maturityDate: '2025-01-31' })).rejects.toThrow('after startDate');
+    await expect(updateLoan('loan-1', 'user-1', { startDate: '2027-02-01' })).rejects.toThrow('after startDate');
+    expect(prisma.loan.update).not.toHaveBeenCalled();
   });
 });
 

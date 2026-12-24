@@ -559,12 +559,15 @@ export async function getAccountHistory(userId: string, accountId: string, limit
 }
 
 /** 저축 목표를 보관 계좌에 연결(또는 accountId=null로 해제) */
+/** 저축 목표를 연결할 수 있는 계좌인지 */
+export async function assertGoalAccount(userId: string, accountId: string) {
+  const account = await ownedAccount(userId, accountId);
+  if (account.isLiving) throw new AccountError('생활 계좌에는 연결할 수 없습니다 — 예금·적금 같은 보관 계좌를 골라주세요');
+}
+
 export async function linkGoalToAccount(userId: string, goalId: string, accountId: string | null) {
   const goal = await prisma.savingsGoal.findFirst({ where: { id: goalId, userId, deletedAt: null } });
   if (!goal) throw new AccountError('저축 목표를 찾을 수 없습니다');
-  if (accountId !== null) {
-    const account = await ownedAccount(userId, accountId);
-    if (account.isLiving) throw new AccountError('생활 계좌에는 연결할 수 없습니다 — 예금·적금 같은 보관 계좌를 골라주세요');
-  }
+  if (accountId !== null) await assertGoalAccount(userId, accountId);
   return prisma.savingsGoal.update({ where: { id: goal.id }, data: { accountId } });
 }

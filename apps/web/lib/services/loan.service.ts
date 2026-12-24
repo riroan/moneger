@@ -77,16 +77,16 @@ export async function createLoan(userId: string, data: LoanInput) {
   });
 }
 
-// 이름·잔액·금리·메모 수정. 만기 변경은 연장(extendLoan)으로만 한다 — 이력이 남아야 하므로.
+// 잘못 적은 것을 고친다. 만기를 미룬 것은 연장(extendLoan)으로 — 여기서 바꾼 만기는 이력에 남지 않는다.
 export async function updateLoan(
   id: string,
   userId: string,
-  data: { name?: string; balance?: number; interestRate?: number; note?: string | null }
+  data: { name?: string; balance?: number; interestRate?: number; note?: string | null; startDate?: string; maturityDate?: string }
 ) {
   const existing = await prisma.loan.findFirst({ where: { id, userId, deletedAt: null } });
   if (!existing) throw new Error('not found');
 
-  const updates: { name?: string; balance?: number; interestRate?: number; note?: string | null } = {};
+  const updates: { name?: string; balance?: number; interestRate?: number; note?: string | null; startDate?: Date; maturityDate?: Date } = {};
   if (data.name !== undefined) {
     const name = data.name.trim();
     if (!name) throw new Error('name is required');
@@ -108,7 +108,20 @@ export async function updateLoan(
     updates.note = data.note?.trim() || null;
   }
 
-  return prisma.loan.update({ where: { id }, data: updates });
+  if (data.startDate !== undefined) updates.startDate = parseDateOnly(data.startDate, 'startDate');
+  if (data.maturityDate !== undefined) updates.maturityDate = parseDateOnly(data.maturityDate, 'maturityDate');
+  const maturityDate = updates.maturityDate ?? existing.maturityDate;
+  if (maturityDate <= (updates.startDate ?? existing.startDate)) throw new Error('maturityDate must be after startDate');
+
+  const [loan] = await prisma.$transaction([
+    prisma.loan.update({ where: { id }, data: updates }),
+    // 연장하며 잘못 적은 만기였다면 이력도 같이 바로잡는다
+    prisma.loanExtension.updateMany({
+      where: { loanId: id, newMaturityDate: existing.maturityDate },
+      data: { newMaturityDate: maturityDate },
+    }),
+  ]);
+  return loan;
 }
 
 export async function deleteLoan(id: string, userId: string): Promise<boolean> {
