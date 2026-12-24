@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { YearFlowChart } from '@/components/charts';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { comparedTo, moreOrLess, shareText } from '@/lib/utils/percent';
-import { useAppStore, useModalStore } from '@/stores';
+import { useModalStore } from '@/stores';
 import { getGoalIcon } from '@/components/savings/constants';
 import type { YearReviewCategory, YearReviewResult } from '@/lib/services/year-review.service';
 import { useApi } from '@/lib/client/api';

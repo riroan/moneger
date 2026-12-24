@@ -4,11 +4,11 @@ import Image from 'next/image';
 import Link from 'next/link';
 import type { IconType } from 'react-icons';
 import { FaMoneyBillWave, FaCreditCard, FaChartLine } from 'react-icons/fa';
-import { MdAccountBalanceWallet, MdArrowForward, MdDarkMode, MdLightMode, MdLock } from 'react-icons/md';
+import { MdAccountBalanceWallet, MdArrowForward, MdLock } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import Meter from '@/components/common/Meter';
 import ShareBar from '@/components/common/ShareBar';
-import { useTheme } from '@/contexts/ThemeContext';
+import ThemeButton from '@/components/layout/ThemeButton';
 import { CARD_FRAME } from '@/components/common';
 
 // 색·글꼴·테마는 앱과 같은 토큰을 쓴다. 전에는 외부 글꼴(Outfit)과 전용 색을 따로 받아,
@@ -46,8 +46,8 @@ function AppPreview() {
         <p className="mt-1 whitespace-nowrap text-[min(2.25rem,10vw)] font-bold leading-tight tracking-tight tabular-nums">{formatCurrency(1_660_000)}</p>
         <Meter value={43} tone="bg-accent-mint" className="mt-4" />
         <p className="mt-1.5 flex justify-between text-xs tabular-nums text-text-muted">
-          <span>예산 43% 사용</span>
-          <span>{formatCurrency(860_000)} 남음</span>
+          <span>예산 {formatCurrency(860_000)} 남음</span>
+          <span>하루 <span className="font-medium text-text-primary">{formatCurrency(43_000)}</span></span>
         </p>
         <ul className="mt-3 divide-y divide-[var(--border)] border-t border-[var(--border)]">
           {SAMPLE_ROWS.map((row) => (
@@ -71,7 +71,6 @@ function AppPreview() {
 }
 
 export default function LandingPage() {
-  const { toggleTheme } = useTheme();
 
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-bg-primary text-text-primary">
@@ -84,16 +83,7 @@ export default function LandingPage() {
           <span className="text-lg font-bold tracking-tight max-[359px]:sr-only">MONEGER</span>
         </div>
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label="테마 전환"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-[12px] text-xl text-text-secondary hover:bg-bg-card cursor-pointer"
-          >
-            {/* 테마는 첫 스크립트가 정하므로 아이콘도 CSS로 고른다 — 서버 HTML과 어긋나지 않게 */}
-            <MdLightMode className="[[data-theme=light]_&]:hidden" />
-            <MdDarkMode className="hidden [[data-theme=light]_&]:block" />
-          </button>
+          <ThemeButton />
           <Link
             href="/login"
             className="inline-flex min-h-11 items-center rounded-[12px] border border-[var(--border)] bg-bg-card px-4 text-sm font-semibold hover:bg-bg-card-hover"

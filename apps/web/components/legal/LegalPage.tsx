@@ -3,9 +3,8 @@
 import { useEffect, type ReactNode } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { MdDarkMode, MdLightMode } from 'react-icons/md';
 import { useAuthStore } from '@/stores';
-import { useTheme } from '@/contexts/ThemeContext';
+import ThemeButton from '@/components/layout/ThemeButton';
 import Footer from '@/components/layout/Footer';
 import { CARD } from '@/components/common';
 
@@ -19,7 +18,6 @@ interface LegalPageProps {
 /** 이용약관·개인정보 처리방침의 틀. 색은 토큰만 쓴다 — 전에는 흰 상자가 박혀 있어 다크에서 표를 읽을 수 없었다 */
 export default function LegalPage({ title, effectiveDate, intro, children }: LegalPageProps) {
   const { userId, fetchSession } = useAuthStore();
-  const { theme, toggleTheme } = useTheme();
 
   useEffect(() => {
     fetchSession();
@@ -39,16 +37,7 @@ export default function LegalPage({ title, effectiveDate, intro, children }: Leg
           </Link>
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              role="switch"
-              aria-checked={theme === 'dark'}
-              aria-label="다크 모드"
-              onClick={toggleTheme}
-              className="flex h-11 w-11 items-center justify-center rounded-[12px] border border-[var(--border)] bg-bg-card text-xl text-text-secondary transition-colors hover:bg-bg-card-hover cursor-pointer"
-            >
-              {theme === 'dark' ? <MdDarkMode aria-hidden /> : <MdLightMode aria-hidden />}
-            </button>
+            <ThemeButton />
             <Link
               href={userId ? '/' : '/login'}
               className="inline-flex min-h-11 items-center whitespace-nowrap rounded-[12px] bg-gradient-to-br from-accent-mint to-accent-blue px-4 text-sm font-semibold text-bg-primary"
