@@ -11,7 +11,7 @@ import { MonthPanel, PlanBadge } from '@/components/common';
 import ProfileMenu from './ProfileMenu';
 import TransactionsMonth from './TransactionsMonth';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
-import { PAGES_WITH_OWN_H1, desktopNav, isInDesktopNav, pageTitle } from './nav';
+import { PAGES_WITH_OWN_H1, desktopNav, isInDesktopNav, isRootTab, pageTitle } from './nav';
 import type { Feature } from '@/lib/entitlements';
 
 interface HeaderProps {
@@ -83,8 +83,6 @@ export default function Header({
 
   const title = pageTitle(pathname);
   const isHome = pathname === '/';
-  // 하단 탭으로 바로 오는 화면은 뒤로 갈 곳이 없다
-  const isRootTab = isHome || pathname === '/transactions' || pathname === '/assets';
   const goBack = () => {
     // 이 앱 안에 앞 화면이 있는지. 모르는 브라우저에서는 기록 수로 어림한다 — 새 탭의 빈 페이지도 하나로 센다
     const canGoBack = (window as { navigation?: { canGoBack: boolean } }).navigation?.canGoBack ?? window.history.length > 1;
@@ -107,7 +105,7 @@ export default function Header({
       {/* 위쪽 메뉴가 없는 폭(폰·태블릿): 로고 대신 '지금 어느 화면인지'와 뒤로 가기. 홈만 로고를 둔다 */}
       {title && (
         <div className={`flex min-w-0 items-center gap-1 ${isHome ? 'sr-only' : 'lg:hidden'}`}>
-          {!isRootTab && (
+          {!isRootTab(pathname, features) && (
             <button
               type="button"
               onClick={goBack}

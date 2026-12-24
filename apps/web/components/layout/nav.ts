@@ -77,6 +77,13 @@ export function desktopNav(pathname: string | null, features: Feature[] = []) {
   }));
 }
 
+/** 하단 탭의 넷째 칸. 자산을 못 쓰는 요금제는 분석 — 아직 모를 때는 '자산'으로 두어 탭이 바뀌어 보이지 않게 */
+export const fourthTab = (features?: Feature[]) => (!features || features.includes('ASSETS') ? '/assets' : '/analytics');
+
+/** 하단 탭으로 바로 오는 화면은 뒤로 갈 곳이 없다 */
+export const isRootTab = (pathname: string | null, features?: Feature[]) =>
+  pathname === '/' || pathname === '/transactions' || pathname === fourthTab(features);
+
 /** 위 메뉴에 그 화면 이름이 그대로 있는가(계좌·대출처럼 '자산'에 불만 켜지는 화면은 아니다) */
 export const isInDesktopNav = (pathname: string | null) => DESKTOP_NAV.some((item) => item.href === pathname);
 

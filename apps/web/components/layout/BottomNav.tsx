@@ -7,6 +7,7 @@ import { MdAccountBalanceWallet, MdBarChart, MdHome, MdMenu, MdReceiptLong } fro
 import type { Plan } from '@prisma/client';
 import type { Feature } from '@/lib/entitlements';
 import MenuSheet from './MenuSheet';
+import { fourthTab } from './nav';
 
 interface BottomNavProps {
   /** undefined는 아직 모름(부팅 중) */
@@ -29,12 +30,10 @@ export default function BottomNav({ features, plan, userName, userEmail, onAdd, 
   const pathname = usePathname() ?? '';
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-  // 모를 때는 '자산'으로 두어 탭이 바뀌어 보이지 않게
-  const hasAssets = !features || features.includes('ASSETS');
   const tabs = [
     { href: '/', label: '홈', icon: MdHome, active: pathname === '/' },
     { href: '/transactions', label: '내역', icon: MdReceiptLong, active: pathname === '/transactions' },
-    hasAssets
+    fourthTab(features) === '/assets'
       ? { href: '/assets', label: '자산', icon: MdAccountBalanceWallet, active: pathname.startsWith('/assets') }
       : { href: '/analytics', label: '분석', icon: MdBarChart, active: pathname.startsWith('/analytics') },
   ];

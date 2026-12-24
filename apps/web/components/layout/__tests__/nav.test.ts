@@ -1,4 +1,4 @@
-import { desktopNav } from '../nav';
+import { desktopNav, isRootTab } from '../nav';
 
 describe('desktopNav', () => {
   it('권한이 있는 화면만 보인다', () => {
@@ -12,5 +12,14 @@ describe('desktopNav', () => {
     expect(active('/assets/year')).toEqual(['자산']);
     expect(active('/loans')).toEqual(['자산']);
     expect(active('/wishlist')).toEqual([]);
+  });
+});
+
+describe('isRootTab', () => {
+  it('넷째 탭은 요금제에 따라 자산이나 분석이다', () => {
+    expect(isRootTab('/assets', ['ASSETS', 'ANALYTICS'])).toBe(true);
+    expect(isRootTab('/analytics', ['ASSETS', 'ANALYTICS'])).toBe(false);
+    expect(isRootTab('/analytics', ['ANALYTICS'])).toBe(true);
+    expect(isRootTab('/assets', ['ANALYTICS'])).toBe(false);
   });
 });
