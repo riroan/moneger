@@ -116,6 +116,11 @@ export default function TransactionForm({
     <GroupDropdown userId={userId} selectedId={formState.selectedGroup} onSelect={setters.setGroup} />
   );
 
+  // 기본 카테고리 '저축'은 지출이라 홈의 저축과 저축 목표에 잡히지 않는다. 저축 기능이 없는 요금제에는 이 카테고리뿐이라 알리지 않는다
+  const looksLikeSaving =
+    mode === 'add' && type === 'EXPENSE' && features.includes('SAVINGS') &&
+    categories.some((category) => category.id === selectedCategory && category.name === '저축');
+
   return (
     <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
       {preset?.groupId && groupField}
@@ -157,6 +162,11 @@ export default function TransactionForm({
         type={formState.type}
         error={errors.categoryError}
       />
+      {looksLikeSaving && (
+        <p className="-mt-3 text-xs leading-5 text-text-secondary">
+          지출로 셉니다. 저축 목표에 모으는 돈이면 저축 화면에서 &apos;저축하기&apos;로 적어주세요
+        </p>
+      )}
 
       <DescriptionInput value={formState.description} onChange={setters.setDescription} categoryId={formState.selectedCategory} />
 
