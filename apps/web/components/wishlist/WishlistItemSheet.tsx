@@ -49,12 +49,27 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
     onClick: () => openTransactionModalWith({ description: item.name, amount: item.amount }),
   };
 
+  // 두 단추가 나란히 있어 잘못 누르기 쉽다
+  const undo = {
+    label: '되돌리기',
+    onClick: async () => {
+      try {
+        const res = await fetch(`/api/wishlist/${item.id}/resolve`, { method: 'DELETE' });
+        if (!res.ok) throw new Error((await res.json()).error);
+        onDone();
+        showToast('위시리스트에 다시 담았습니다', 'success');
+      } catch (error) {
+        showToast(errorText(error, '되돌리지 못했습니다'), 'error');
+      }
+    },
+  };
+
   const resolve = (as: 'BOUGHT' | 'SKIPPED') =>
     send(`/api/wishlist/${item.id}/resolve`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ as }),
-    }, as === 'BOUGHT' ? '구매 완료로 정리했습니다' : '사지 않기로 정리했습니다', as === 'BOUGHT' ? record : undefined);
+    }, as === 'BOUGHT' ? '구매 완료로 정리했습니다' : '사지 않기로 정리했습니다', as === 'BOUGHT' ? record : undo);
 
   const remove = async () => {
     await send(`/api/wishlist/${item.id}`, { method: 'DELETE' }, '위시리스트에서 삭제했습니다');
@@ -93,7 +108,7 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
       {item.note && <p className="mt-2 text-sm text-text-secondary [overflow-wrap:anywhere]">{item.note}</p>}
       {/* 위시리스트는 원장에 쓰지 않는다 — 이 문구가 빠지면 지출을 두 번 적거나 아예 안 적는다. */}
       <p className="mt-2 text-xs text-text-muted [word-break:keep-all]">
-        목록만 정리합니다. 구매 완료를 누르면 뜨는 알림에서 &lsquo;지출로 기록&rsquo;을 눌러야 잔액에 반영됩니다.
+        구매 완료를 누른 뒤 &lsquo;지출로 기록&rsquo;까지 해야 잔액에서 빠집니다
       </p>
       <div className="mt-4 flex gap-2">
         <QuietButton onClick={() => onEdit(item)} disabled={isBusy}>수정</QuietButton>

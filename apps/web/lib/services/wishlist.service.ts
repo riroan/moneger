@@ -141,3 +141,15 @@ export async function resolveWishlistItem(
 
   return prisma.wishlistItem.findFirst({ where: { id, userId } });
 }
+
+/** 잘못 누른 '구매 안 함'·'구매 완료'를 되돌릴 수 있는 시간. 지나면 기록은 바뀌지 않는다 */
+const REOPEN_WINDOW_MS = 10 * 60 * 1000;
+
+/** 방금 닫은 항목을 다시 연다. 담은 날과 고민할 날수는 그대로다 */
+export async function reopenWishlistItem(id: string, userId: string): Promise<boolean> {
+  const { count } = await prisma.wishlistItem.updateMany({
+    where: { id, userId, deletedAt: null, resolvedAt: { gte: new Date(Date.now() - REOPEN_WINDOW_MS) } },
+    data: { resolvedAs: null, resolvedAt: null },
+  });
+  return count > 0;
+}

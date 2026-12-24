@@ -7,6 +7,7 @@ import {
   updateWishlistItem,
   deleteWishlistItem,
   resolveWishlistItem,
+  reopenWishlistItem,
 } from '../wishlist.service';
 
 // Prisma mock. transaction·dailyBalance의 쓰기 메서드를 일부러 넣어둔다 —
@@ -75,6 +76,17 @@ describe('wishlist.service', () => {
     updatedAt: new Date('2026-09-21T01:00:00.000Z'),
     deletedAt: null,
   };
+
+  it('방금 닫은 본인 항목만 다시 연다', async () => {
+    (mockPrisma.wishlistItem.updateMany as jest.Mock).mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 });
+
+    expect(await reopenWishlistItem('wish-1', 'user-1')).toBe(true);
+    const { where, data } = (mockPrisma.wishlistItem.updateMany as jest.Mock).mock.calls[0][0];
+    expect(where).toMatchObject({ id: 'wish-1', userId: 'user-1', deletedAt: null });
+    expect(Date.now() - where.resolvedAt.gte.getTime()).toBeLessThan(10 * 60 * 1000 + 1000);
+    expect(data).toEqual({ resolvedAs: null, resolvedAt: null });
+    expect(await reopenWishlistItem('wish-1', 'user-1')).toBe(false);
+  });
 
   describe('resolveWishlistItem', () => {
     it('열린 항목을 닫으면 조건부 updateMany 한 번으로 상태만 바꾼다', async () => {
