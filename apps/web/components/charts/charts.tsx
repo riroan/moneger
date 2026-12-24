@@ -368,7 +368,7 @@ export function AssetTrendChart({ snapshots }: { snapshots: AssetTrendSnapshot[]
     <div className="h-full" role="img" aria-label={ariaLabel}>
       <ResponsiveContainer width="100%" height="100%">
         {/* sign: 마이너스 현금은 0 아래에, 나머지는 0 위에 쌓는다 — 그냥 쌓으면 위 칸들이 0 아래로 끌려와 겹친다 */}
-        <ComposedChart stackOffset="sign" data={chartData} margin={{ top: 12, right: 10, left: 0, bottom: 0 }}>
+        <ComposedChart stackOffset="sign" data={chartData} margin={{ top: 12, right: 16, left: 0, bottom: 0 }}>
           <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
           <XAxis dataKey="label" ticks={evenLabels(chartData, isMobile ? 6 : 12)} interval={0} tick={{ fill: 'var(--text-muted)', fontSize: 12 }} axisLine={false} tickLine={false} tickMargin={8} />
           <YAxis ticks={ticks} domain={[ticks[0], ticks[ticks.length - 1]]} interval={0} tickFormatter={axisMoney} tick={{ fill: 'var(--text-muted)', fontSize: 12 }} axisLine={false} tickLine={false} width={56} />
@@ -414,7 +414,7 @@ export function ExpenseCumulativeChart({ data, hasBudget }: { data: DailyExpense
   return (
     <div className="h-full" role="img" aria-label={ariaLabel}>
       <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={chartData} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
+        <ComposedChart data={chartData} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
           <defs>
             <linearGradient id="expenseCumulativeGradient" x1="0" x2="0" y1="0" y2="1">
               <stop offset="0%" stopColor={COLORS.expense} stopOpacity={0.34} />
@@ -504,7 +504,7 @@ export function InvestmentBalanceChart({ data }: { data: { date: string; totalEq
   return (
     <div className="h-full" role="img" aria-label={ariaLabel}>
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={chartData} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
+        <AreaChart data={chartData} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
           <defs>
             <linearGradient id="investmentBalanceGradient" x1="0" x2="0" y1="0" y2="1">
               <stop offset="0%" stopColor={COLORS.investment} stopOpacity={0.38} />
