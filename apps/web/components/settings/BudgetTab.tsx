@@ -6,8 +6,7 @@ import { useOutsideClick } from '@/hooks';
 import type { Category, Budget } from '@/types';
 import { getIconComponent } from './constants';
 import SettingsRow from './SettingsRow';
-import { MdChevronLeft } from 'react-icons/md';
-import { MdChevronRight } from 'react-icons/md';
+import { MdChevronLeft, MdChevronRight, MdExpandMore } from 'react-icons/md';
 import { CARD, CardTitle, ListSkeleton, MonthPanel } from '@/components/common';
 import { DOT } from '@/lib/utils/dot';
 
@@ -116,7 +115,7 @@ export default function BudgetTab({
         <div className="mb-3 sm:flex sm:items-center sm:justify-between sm:gap-4">
         <CardTitle className="mb-3 sm:mb-0">월별 예산</CardTitle>
 
-        <div ref={budgetDatePickerRef} className="relative flex select-none items-center justify-center gap-2 rounded-xl border border-[var(--border)] px-3 py-2">
+        <div ref={budgetDatePickerRef} className="relative flex select-none items-center justify-center gap-2 rounded-xl border border-[var(--border)] px-3">
           <button aria-label="이전 달"
             onClick={handleBudgetPreviousMonth}
             disabled={isBudgetPreviousMonthDisabled()}
@@ -128,9 +127,10 @@ export default function BudgetTab({
             type="button"
             onClick={() => setIsBudgetDatePickerOpen(!isBudgetDatePickerOpen)}
             aria-expanded={isBudgetDatePickerOpen}
-            className="min-w-[96px] text-center text-sm font-semibold tabular-nums cursor-pointer sm:min-w-[120px] sm:text-base"
+            className="inline-flex min-h-11 min-w-[96px] items-center justify-center gap-0.5 whitespace-nowrap text-sm font-semibold tabular-nums cursor-pointer sm:min-w-[120px] sm:text-base"
           >
             {formatYearMonth(budgetDate)}
+            <MdExpandMore aria-hidden className="text-lg text-text-muted" />
           </button>
           <button aria-label="다음 달"
             onClick={handleBudgetNextMonth}
