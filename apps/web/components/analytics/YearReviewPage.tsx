@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { YearFlowChart } from '@/components/charts';
 import { MdBarChart } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
-import { comparedTo, moreOrLess, percentText, shareText } from '@/lib/utils/percent';
+import { comparedTo, moreOrLess, shareText } from '@/lib/utils/percent';
 import { useAppStore, useModalStore } from '@/stores';
 import { getGoalIcon } from '@/components/savings/constants';
 import type { YearReviewCategory, YearReviewResult } from '@/lib/services/year-review.service';
@@ -213,7 +213,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
               </p>
               {data.savingsRate !== null && data.totals.savings > 0 && (
                 <p className="mt-1 text-sm text-text-muted">
-                  수입의 <span className="font-medium text-text-primary">{percentText(data.savingsRate, { digits: 1 })}</span>를 저축했습니다
+                  수입의 <span className="font-medium text-text-primary">{shareText(data.savingsRate)}</span> 저축
                 </p>
               )}
             </div>

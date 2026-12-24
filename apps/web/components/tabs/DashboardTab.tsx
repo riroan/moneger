@@ -15,6 +15,7 @@ import TodaySummaryCard from '@/components/dashboard/TodaySummaryCard';
 import FirstRecordCard from '@/components/dashboard/FirstRecordCard';
 import CommittedSpendingCard from '@/components/dashboard/CommittedSpendingCard';
 import RecurringAlertBanner from '@/components/dashboard/RecurringAlertBanner';
+import YearReviewNotice from '@/components/dashboard/YearReviewNotice';
 import SavingsCard from '@/components/dashboard/SavingsCard';
 import GroupsCard from '@/components/dashboard/GroupsCard';
 import InvestmentsSummaryCard from '@/components/dashboard/InvestmentsSummaryCard';
@@ -167,6 +168,7 @@ export default function DashboardTab({
 
       {/* 곧 나갈 고정비는 지금 이야기다 — 지난 달을 돌아볼 때는 내지 않는다 */}
       {isThisMonth && features.includes('RECURRING') && <RecurringAlertBanner />}
+      {isThisMonth && features.includes('ANALYTICS') && <YearReviewNotice />}
 
       <div className="grid grid-cols-1 lg:grid-cols-[270px_1fr_310px] xl:grid-cols-[330px_1fr_380px] gap-4">
         {/* 왼쪽: 요약 카드 */}

@@ -10,9 +10,11 @@ export interface HomeLayout {
   alertHeight: number;
   /** 카테고리 차트와 달력 중 마지막에 고른 것 */
   chartView: 'category' | 'calendar';
+  /** 지난해 기록이 있는가 */
+  hasLastYear: boolean;
 }
 
-const FIRST_VISIT: HomeLayout = { hasBudget: true, alertHeight: 0, chartView: 'category' };
+const FIRST_VISIT: HomeLayout = { hasBudget: true, alertHeight: 0, chartView: 'category', hasLastYear: false };
 
 export function readHomeLayout(): HomeLayout {
   try {
