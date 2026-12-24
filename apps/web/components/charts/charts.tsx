@@ -5,6 +5,7 @@
  * 화면마다 따로 import하면 번들러가 recharts(압축 110KB)를 화면 수만큼 복제해, 자산 → 분석으로 옮길 때마다 새로 받았다.
  * 화면에서는 여기 말고 '@/components/charts'(지연 로딩)를 import한다.
  */
+import { axisTicks } from '@/lib/utils/axis-ticks';
 import {
   Area,
   AreaChart,
@@ -340,6 +341,11 @@ export function AssetTrendChart({ snapshots }: { snapshots: AssetTrendSnapshot[]
     총자산: snapshot.totalAssetKrw,
   }));
 
+  // 0 위로 쌓이는 합과 아래로 쌓이는 합
+  const parts = snapshots.map((s) => [s.cashKrw, s.investmentKrw, s.savingsKrw, s.otherKrw]);
+  const stack = (sign: 1 | -1) => parts.map((values) => values.reduce((sum, v) => (v * sign > 0 ? sum + v : sum), 0));
+  const ticks = axisTicks(Math.min(...stack(-1)), Math.max(...stack(1)));
+
   const first = snapshots[0];
   const last = snapshots[snapshots.length - 1];
   const ariaLabel =
@@ -352,7 +358,7 @@ export function AssetTrendChart({ snapshots }: { snapshots: AssetTrendSnapshot[]
         <ComposedChart stackOffset="sign" data={chartData} margin={{ top: 12, right: 10, left: 0, bottom: 0 }}>
           <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
           <XAxis dataKey="label" tick={{ fill: 'var(--text-muted)', fontSize: 12 }} axisLine={false} tickLine={false} tickMargin={8} />
-          <YAxis tickFormatter={axisMoney} tick={{ fill: 'var(--text-muted)', fontSize: 12 }} axisLine={false} tickLine={false} width={56} />
+          <YAxis ticks={ticks} domain={[ticks[0], ticks[ticks.length - 1]]} interval={0} tickFormatter={axisMoney} tick={{ fill: 'var(--text-muted)', fontSize: 12 }} axisLine={false} tickLine={false} width={56} />
           <Tooltip
             contentStyle={tooltipStyle}
             formatter={(value, name) => [money(Number(value ?? 0)), String(name)]}

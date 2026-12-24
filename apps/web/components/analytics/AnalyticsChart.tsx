@@ -65,6 +65,12 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
   const expenseMonths = months.filter((m) => m.expense > 0).length;
   const totalNet = months.reduce((sum, m) => sum + m.net, 0);
   const dowTotal = dowPattern.reduce((sum, d) => sum + d.amount, 0);
+  const recorded = months.filter((m) => m.income > 0 || m.expense > 0 || m.savingsDeposit > 0);
+  const shortMonths = recorded.filter((m) => m.net < 0).length;
+  // 가장 많이 쓴 카테고리(목록은 많이 쓴 순)의 몫. 요일도 카테고리도 하나뿐이면 견줄 것이 없어 말하지 않는다
+  const spentOn = (key: string) => categoryTrends.data.reduce((sum, row) => sum + (Number(row[key]) || 0), 0);
+  const trendTotal = [...categoryTrends.categories.map((c) => c.id), 'others'].reduce((sum, key) => sum + spentOn(key), 0);
+  const topCategoryShare = trendTotal > 0 ? (spentOn(categoryTrends.categories[0]?.id) / trendTotal) * 100 : 0;
   const peakDay = dowPattern.reduce((max, d) => (d.amount > max.amount ? d : max), dowPattern[0]);
 
   return (
@@ -120,7 +126,19 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
       {/* ① 수입 / 지출 / 저축 */}
       {hasRecords && (
       <div className={CARD}>
-        <CardTitle className="mb-4">월별 수입 / 지출 / 저축</CardTitle>
+        <CardTitle
+          className="mb-4"
+          sub={
+            recorded.length >= 2 &&
+            (shortMonths === 0 ? (
+              <>기록한 {recorded.length}개월 모두 돈이 남았습니다</>
+            ) : (
+              <>기록한 {recorded.length}개월 중 <strong className="font-medium text-text-primary">{shortMonths}개월</strong>은 남은 돈이 마이너스였습니다</>
+            ))
+          }
+        >
+          월별 수입 / 지출 / 저축
+        </CardTitle>
         <div className="h-[200px] sm:h-[260px]">
           <MonthlyFlowChart data={barData} monthlyTarget={monthlyTarget} isMobile={isMobile} />
         </div>
@@ -140,10 +158,12 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
       {/* ② 요일별 지출 — 쓴 돈이 없으면 눈금만 있는 그래프가 된다 */}
       {peakDay.amount > 0 && (
       <div className={CARD}>
-        <CardTitle className="mb-1">요일별 지출</CardTitle>
-        <p className="mb-4 text-sm text-text-muted">
-          지출의 {percentText((peakDay.amount / dowTotal) * 100)}를 <span className="font-medium text-text-primary">{peakDay.day}요일</span>에 썼습니다
-        </p>
+        <CardTitle
+          className="mb-4"
+          sub={dowPattern.filter((d) => d.amount > 0).length > 1 && <>지출의 {percentText((peakDay.amount / dowTotal) * 100)}를 <strong className="font-medium text-text-primary">{peakDay.day}요일</strong>에 썼습니다</>}
+        >
+          요일별 지출
+        </CardTitle>
         <div className="h-[160px] sm:h-[220px]">
           <WeekdayChart data={dowPattern} />
         </div>
@@ -153,7 +173,12 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
       {/* ③ 카테고리별 월간 지출 추이 */}
       {categoryTrends.categories.length > 0 && (
         <div className={CARD}>
-          <CardTitle className="mb-4">카테고리별 지출 추이</CardTitle>
+          <CardTitle
+            className="mb-4"
+            sub={topCategoryShare > 0 && topCategoryShare < 100 && <>지출의 {percentText(topCategoryShare)}를 <strong className="font-medium text-text-primary">{categoryTrends.categories[0].name}</strong>에 썼습니다</>}
+          >
+            카테고리별 지출 추이
+          </CardTitle>
           <div className="h-[180px] sm:h-[220px]">
             <CategoryTrendsChart trends={categoryTrends} isMobile={isMobile} />
           </div>

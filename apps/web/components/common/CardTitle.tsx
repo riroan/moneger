@@ -4,7 +4,7 @@ interface CardTitleProps {
   children: ReactNode;
   /** 제목 옆 작은 숫자(개수·한도) */
   count?: ReactNode;
-  /** 제목 아래 한 줄 설명. 제목만으로 알 수 있으면 쓰지 않는다 */
+  /** 제목 아래 한 줄 — 그래프라면 결론을 먼저. 제목만으로 알 수 있으면 쓰지 않는다 */
   sub?: ReactNode;
   /** 오른쪽 끝(추가·전체보기 버튼) */
   action?: ReactNode;
@@ -24,7 +24,7 @@ export default function CardTitle({ children, count, sub, action, as: Tag = 'h2'
           {children}
           {count !== undefined && <span className="ml-1.5 text-sm font-normal text-text-muted tabular-nums">{count}</span>}
         </Tag>
-        {sub && <p className="mt-0.5 text-xs text-text-muted sm:text-sm">{sub}</p>}
+        {sub && <p className="mt-0.5 text-sm text-text-muted tabular-nums">{sub}</p>}
       </div>
       {action && <div className="flex min-h-6 shrink-0 items-center gap-3 sm:min-h-7">{action}</div>}
     </div>
