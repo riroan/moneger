@@ -18,19 +18,18 @@ export default function DetailRows({ rows }: { rows: DetailRow[] }) {
   return (
     <dl className="divide-y divide-[var(--border)]">
       {rows.map((row) => (
-        <div key={row.key} className="py-3 first:pt-0 last:pb-0">
-          <div className="flex items-baseline justify-between gap-3">
-            <dt className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-text-secondary">
-              {row.label}
-              {row.mark}
-            </dt>
-            <dd className={`whitespace-nowrap text-base font-semibold tabular-nums ${row.tone ?? 'text-text-primary'}`}>{row.value}</dd>
-          </div>
-          {row.sub && <p className="mt-0.5 text-xs text-text-muted tabular-nums [overflow-wrap:anywhere]">{row.sub}</p>}
+        // dl > div 바로 아래에는 dt·dd만 둘 수 있다 — 한 겹 더 감싸면 화면 읽기에서 이름과 값의 짝이 풀린다
+        <div key={row.key} className="flex flex-wrap items-baseline gap-x-3 py-3 first:pt-0 last:pb-0">
+          <dt className="flex min-w-0 flex-1 items-center gap-1.5 text-sm font-medium text-text-secondary">
+            {row.label}
+            {row.mark}
+          </dt>
+          <dd className={`whitespace-nowrap text-base font-semibold tabular-nums ${row.tone ?? 'text-text-primary'}`}>{row.value}</dd>
+          {row.sub && <dd className="mt-0.5 w-full text-xs text-text-muted tabular-nums [overflow-wrap:anywhere]">{row.sub}</dd>}
           {row.bar !== undefined && (
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-bg-secondary" aria-hidden>
-              <div className={`h-full rounded-full bg-current ${row.tone ?? 'text-accent-blue'}`} style={{ width: `${row.bar}%` }} />
-            </div>
+            <dd className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-bg-secondary" aria-hidden>
+              <span className={`block h-full rounded-full bg-current ${row.tone ?? 'text-accent-blue'}`} style={{ width: `${row.bar}%` }} />
+            </dd>
           )}
         </div>
       ))}
