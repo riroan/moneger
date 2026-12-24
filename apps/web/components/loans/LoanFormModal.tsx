@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { DateField, CurrencyInput, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sheet } from '@/components/common';
+import { DateField, CurrencyInput, FieldError, INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sheet } from '@/components/common';
 import { dateOnly, dateText, termShortcuts } from '@/lib/utils/loan';
 import type { Loan } from './types';
 import { errorText } from '@/lib/client/error-text';
@@ -22,16 +22,24 @@ export default function LoanFormModal({ loan, onClose, onSaved }: LoanFormModalP
   const [note, setNote] = useState(loan?.note ?? '');
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<'name' | 'balance' | 'rate' | 'startDate' | 'maturityDate', string>>>({});
+  const clear = (field: keyof typeof fieldErrors) => setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
 
   const handleSave = async () => {
     const parsedBalance = parseInt(balance || '0', 10);
     const parsedRate = parseFloat(rate);
-    if (!name.trim()) return setError('이름을 입력해주세요');
-    if (!(parsedBalance > 0)) return setError('잔액을 입력해주세요');
-    if (!Number.isFinite(parsedRate) || parsedRate < 0) return setError('금리를 입력해주세요');
-    if (parsedRate > 100) return setError('금리는 0~100% 사이로 입력해주세요');
-    if (!loan && (!startDate || !maturityDate)) return setError('시작일과 만기일을 입력해주세요');
-    if (!loan && maturityDate <= startDate) return setError('만기일은 시작일보다 늦어야 합니다');
+    const errors: typeof fieldErrors = {};
+    if (!name.trim()) errors.name = '이름을 입력해주세요';
+    if (!(parsedBalance > 0)) errors.balance = '잔액을 입력해주세요';
+    if (!Number.isFinite(parsedRate) || parsedRate < 0) errors.rate = '금리를 입력해주세요';
+    else if (parsedRate > 100) errors.rate = '금리는 0~100% 사이로 입력해주세요';
+    if (!loan) {
+      if (!startDate) errors.startDate = '시작일을 입력해주세요';
+      if (!maturityDate) errors.maturityDate = '만기일을 입력해주세요';
+      else if (startDate && maturityDate <= startDate) errors.maturityDate = '만기일은 시작일보다 늦어야 합니다';
+    }
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) return;
 
     setIsSaving(true);
     setError('');
@@ -93,17 +101,30 @@ export default function LoanFormModal({ loan, onClose, onSaved }: LoanFormModalP
           autoComplete="off"
           enterKeyHint="done"
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => {
+            setName(e.target.value);
+            clear('name');
+          }}
           maxLength={30}
           placeholder="예: 전세대출"
-          className={INPUT}
+          className={fieldErrors.name ? INPUT_ERROR : INPUT}
           autoFocus={!loan}
         />
+        {fieldErrors.name && <FieldError>{fieldErrors.name}</FieldError>}
       </div>
 
       <div className="mb-5">
         <label htmlFor="loan-form-modal-2" className={LABEL}>대출 잔액</label>
-        <CurrencyInput id="loan-form-modal-2" value={balance} onChange={setBalance} />
+        <CurrencyInput
+          id="loan-form-modal-2"
+          value={balance}
+          onChange={(value) => {
+            setBalance(value);
+            clear('balance');
+          }}
+          hasError={!!fieldErrors.balance}
+        />
+        {fieldErrors.balance && <FieldError>{fieldErrors.balance}</FieldError>}
       </div>
 
       <div className="mb-5">
@@ -115,10 +136,14 @@ export default function LoanFormModal({ loan, onClose, onSaved }: LoanFormModalP
           step="0.01"
           min="0"
           value={rate}
-          onChange={(e) => setRate(e.target.value)}
+          onChange={(e) => {
+            setRate(e.target.value);
+            clear('rate');
+          }}
           placeholder="예: 3.5"
-          className={INPUT}
+          className={fieldErrors.rate ? INPUT_ERROR : INPUT}
         />
+        {fieldErrors.rate && <FieldError>{fieldErrors.rate}</FieldError>}
       </div>
 
       {loan ? (
@@ -128,12 +153,25 @@ export default function LoanFormModal({ loan, onClose, onSaved }: LoanFormModalP
       ) : (
         // 날짜 입력은 폭이 좁으면 값과 달력 아이콘이 겹친다 — 모바일은 한 줄에 하나
         <div className="grid grid-cols-1 gap-3 mb-5 sm:grid-cols-2">
-          <DateField id="loan-form-modal-4" label="시작일" value={startDate} onChange={setStartDate} />
+          <DateField
+            id="loan-form-modal-4"
+            label="시작일"
+            value={startDate}
+            onChange={(value) => {
+              setStartDate(value);
+              clear('startDate');
+            }}
+            error={fieldErrors.startDate}
+          />
           <DateField
             id="loan-form-modal-5"
             label="만기일"
             value={maturityDate}
-            onChange={setMaturityDate}
+            onChange={(value) => {
+              setMaturityDate(value);
+              clear('maturityDate');
+            }}
+            error={fieldErrors.maturityDate}
             shortcuts={termShortcuts(startDate)}
           />
         </div>

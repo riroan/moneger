@@ -7,7 +7,7 @@ const EMPTY = {
   totalIncome: 0,
   totalExpense: 0,
   balance: 0,
-  lastMonthBalance: 0,
+  monthChange: 0,
   incomeCount: 0,
   expenseCount: 0,
   totalSavings: 0,

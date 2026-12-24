@@ -61,10 +61,10 @@ export function useTransactionForm(options: UseTransactionFormOptions = {}) {
     isEdit ? initialTransaction.type : draft?.type ?? 'EXPENSE'
   );
   const [amount, setAmount] = useState(() =>
-    isEdit ? initialTransaction.amount.toLocaleString('ko-KR') : draft?.amount ?? ''
+    isEdit ? initialTransaction.amount.toLocaleString('ko-KR') : draft?.amount ?? preset?.amount?.toLocaleString('ko-KR') ?? ''
   );
   const [description, setDescription] = useState(() =>
-    isEdit ? initialTransaction.description || '' : draft?.description ?? ''
+    isEdit ? initialTransaction.description || '' : draft?.description ?? preset?.description ?? ''
   );
   const [selectedCategory, setSelectedCategory] = useState(() =>
     isEdit ? initialTransaction.categoryId || '' : draft?.categoryId ?? ''

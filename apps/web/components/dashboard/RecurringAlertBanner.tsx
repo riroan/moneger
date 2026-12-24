@@ -1,6 +1,7 @@
 'use client';
 
 import { memo, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { formatCurrency } from '@moneger/shared';
 import { MdClose } from 'react-icons/md';
 import { useAuthStore } from '@/stores';
@@ -67,7 +68,7 @@ function RecurringAlertBanner() {
       className="mb-4 rounded-[16px] border border-[var(--border)] bg-bg-card py-3 pl-4 pr-3 sm:pl-5 sm:pr-4 animate-[fadeIn_0.2s_ease-out] sm:rounded-[20px]"
     >
       <div className="flex items-center gap-2">
-        <div className="min-w-0 flex-1 space-y-1">
+        <Link href="/recurring" className="min-w-0 flex-1 space-y-1 active:opacity-70 tap-target">
           {displayed.map((alert) => {
             const dueDate = new Date(alert.nextDueDate);
             const today = new Date();
@@ -90,7 +91,7 @@ function RecurringAlertBanner() {
             );
           })}
           {remaining > 0 && <p className="mt-0.5 text-xs text-text-muted">외 {remaining}건</p>}
-        </div>
+        </Link>
         <button
           onClick={dismiss}
           className="tap-target text-text-muted hover:text-text-secondary transition-colors shrink-0 p-1 cursor-pointer"

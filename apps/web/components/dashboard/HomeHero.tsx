@@ -8,10 +8,10 @@ import { heroSize } from '@/lib/utils/line-fit';
 
 interface HomeHeroProps {
   balance: number;
-  lastMonthBalance: number;
-  /** 보고 있는 달과 앞 달을 부르는 말 — '이번 달'·'지난달', 지난 달을 볼 때는 '11월'·'10월' */
+  /** 그 달에 잔액이 얼마나 달라졌나 = 수입-지출-저축. 잔액 맞추기로 바뀐 몫은 뺀다 */
+  monthChange: number;
+  /** 보고 있는 달을 부르는 말 — '이번 달', 지난 달을 볼 때는 '11월' */
   monthName?: string;
-  prevMonthName?: string;
   totalIncome: number;
   incomeCount: number;
   totalExpense: number;
@@ -37,8 +37,7 @@ interface HomeHeroProps {
  * 넓은 화면은 왼쪽에 잔액·예산, 오른쪽에 세 줄.
  */
 function HomeHero(props: HomeHeroProps) {
-  const { isLoading = false, reserveBudget = true, balance, lastMonthBalance, budget, totalExpense, dailyBudget = null, monthName = '이번 달', prevMonthName = '지난달' } = props;
-  const diff = balance - lastMonthBalance;
+  const { isLoading = false, reserveBudget = true, balance, monthChange, budget, totalExpense, dailyBudget = null, monthName = '이번 달' } = props;
   const balanceText = formatCurrency(balance);
   const usedPercent = budget > 0 ? Math.round((totalExpense / budget) * 100) : 0;
   const remaining = budget - totalExpense;
@@ -63,15 +62,11 @@ function HomeHero(props: HomeHeroProps) {
           {isLoading ? <Skeleton className="h-[37px] w-48" /> : balanceText}
         </span>
         <span className="mt-1 block text-sm text-text-muted">
-          {!isLoading && diff === 0 ? `${prevMonthName}과 같습니다` : (
-            <>
-              {prevMonthName}보다{' '}
-              {isLoading ? <Skeleton className="inline-block h-3.5 w-16 align-middle" /> : (
-                <span className={`whitespace-nowrap font-medium tabular-nums ${diff > 0 ? 'text-accent-mint' : 'text-accent-coral'}`}>
-                  {formatSignedCurrency(diff)}
-                </span>
-              )}
-            </>
+          {/* '지난달보다'라고 하면 첫 달에도 견주고, 잔액을 맞춘 달에는 실제 지난달 잔액과 어긋난다.
+              색은 아래 세 줄에 있다 — 저축을 많이 한 달이 빨갛게 보일 까닭이 없다 */}
+          {monthName}{' '}
+          {isLoading ? <Skeleton className="inline-block h-3.5 w-16 align-middle" /> : monthChange === 0 ? '변화 없음' : (
+            <span className="whitespace-nowrap font-medium tabular-nums text-text-secondary">{formatSignedCurrency(monthChange)}</span>
           )}
         </span>
       </button>

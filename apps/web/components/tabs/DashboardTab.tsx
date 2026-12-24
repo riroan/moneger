@@ -69,9 +69,8 @@ export default function DashboardTab({
   const isLoadingTransactions = useTransactionStore((state) => state.isLoadingTransactions);
   const isLoadingTodaySummary = useTransactionStore((state) => state.isLoadingTodaySummary);
 
-  // 전월 마지막 날 잔액 (carryOverBalance)
-  // 잔액 맞추기 보정은 기준점을 옮긴 것이라 '지난달 대비' 증감에 넣지 않는다(첫 등록 때 수천만 원씩 튄다)
-  const lastMonthBalance = (summary?.summary?.carryOverBalance || 0) + (summary?.summary?.balanceAdjustment || 0);
+  // 잔액 맞추기 보정은 기준점을 옮긴 것이라 이 달의 증감에 넣지 않는다(첫 등록 때 수천만 원씩 튄다)
+  const { balance = 0, carryOverBalance = 0, balanceAdjustment = 0 } = summary?.summary ?? {};
 
   const { handleCategoryClick, handleIncomeClick, handleExpenseClick, handleBalanceClick } = useFilterHandlers();
 
@@ -149,10 +148,9 @@ export default function DashboardTab({
       <HomeHero
         isLoading={isLoadingSummary}
         reserveBudget={layout.hasBudget}
-        balance={summary?.summary?.balance || 0}
-        lastMonthBalance={lastMonthBalance}
+        balance={balance}
+        monthChange={balance - carryOverBalance - balanceAdjustment}
         monthName={monthName}
-        prevMonthName={prevMonthName}
         totalIncome={totalIncome}
         incomeCount={summary?.transactionCount?.income || 0}
         totalExpense={totalExpense}

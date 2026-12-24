@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { CurrencyInput } from '@/components/common';
+import { CurrencyInput, FieldError } from '@/components/common';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
-import Sheet, { INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel } from '@/components/common/Sheet';
+import Sheet, { INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel } from '@/components/common/Sheet';
 import { KIND_LABELS, KIND_ORDER, type Account, type AccountKind } from './types';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { errorText } from '@/lib/client/error-text';
@@ -32,10 +32,15 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
   const [isSaving, setIsSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState('');
+  const [nameError, setNameError] = useState('');
+  const [balanceError, setBalanceError] = useState('');
 
   const save = async () => {
-    if (!name.trim()) return setError('계좌 이름을 입력해주세요');
-    if (!isEdit && balance === '') return setError('지금 잔액을 입력해주세요');
+    const hasName = !!name.trim();
+    const hasBalance = isEdit || balance !== '';
+    if (!hasName) setNameError('계좌 이름을 입력해주세요');
+    if (!hasBalance) setBalanceError('지금 잔액을 입력해주세요');
+    if (!hasName || !hasBalance) return;
     setIsSaving(true);
     setError('');
     try {
@@ -133,12 +138,16 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
             autoComplete="off"
             enterKeyHint="done"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value);
+              setNameError('');
+            }}
             maxLength={30}
             placeholder={isLiving ? '예: 월급통장' : '예: 청년도약계좌'}
             autoFocus={!isEdit && hasLiving}
-            className={INPUT}
+            className={nameError ? INPUT_ERROR : INPUT}
           />
+          {nameError && <FieldError>{nameError}</FieldError>}
         </div>
 
         <div className="mb-5">
@@ -186,7 +195,17 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
         {!isEdit && (
           <div>
             <label htmlFor="account-form-balance" className={LABEL}>지금 잔액</label>
-            <CurrencyInput id="account-form-balance" value={balance} onChange={setBalance} placeholder="은행 앱의 금액" />
+            <CurrencyInput
+              id="account-form-balance"
+              value={balance}
+              onChange={(value) => {
+                setBalance(value);
+                setBalanceError('');
+              }}
+              hasError={!!balanceError}
+              placeholder="은행 앱의 금액"
+            />
+            {balanceError && <FieldError>{balanceError}</FieldError>}
             {isLiving && recordedNow !== null && balance !== '' && (
               // 첫 맞추기 — 저장하면 홈 잔액이 이 금액으로 바뀌므로 차이를 미리 보여 준다
               <div className="mt-3 rounded-[12px] bg-bg-secondary p-3 text-xs" aria-live="polite">

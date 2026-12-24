@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { dateOnly, dateText, termShortcuts } from '@/lib/utils/loan';
-import { DateField, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, Sheet } from '@/components/common';
+import { DateField, FieldError, INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, Sheet } from '@/components/common';
 import type { Loan } from './types';
 import { DOT } from '@/lib/utils/dot';
 import { errorText } from '@/lib/client/error-text';
@@ -19,12 +19,18 @@ export default function LoanExtendModal({ loan, onClose, onSaved }: LoanExtendMo
   const [rate, setRate] = useState(String(loan.interestRate));
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
+  const [dateError, setDateError] = useState('');
+  const [rateError, setRateError] = useState('');
 
   const handleSave = async () => {
     const parsedRate = parseFloat(rate);
-    if (!maturityDate) return setError('새 만기일을 입력해주세요');
-    if (maturityDate <= current) return setError('새 만기일은 현재 만기보다 늦어야 합니다');
-    if (!Number.isFinite(parsedRate) || parsedRate < 0) return setError('금리를 입력해주세요');
+    const nextDateError = !maturityDate
+      ? '새 만기일을 입력해주세요'
+      : maturityDate <= current ? '새 만기일은 현재 만기보다 늦어야 합니다' : '';
+    const nextRateError = !Number.isFinite(parsedRate) || parsedRate < 0 ? '금리를 입력해주세요' : '';
+    setDateError(nextDateError);
+    setRateError(nextRateError);
+    if (nextDateError || nextRateError) return;
 
     setIsSaving(true);
     setError('');
@@ -80,7 +86,11 @@ export default function LoanExtendModal({ loan, onClose, onSaved }: LoanExtendMo
           label="새 만기일"
           value={maturityDate}
           min={current}
-          onChange={setMaturityDate}
+          onChange={(value) => {
+            setMaturityDate(value);
+            setDateError('');
+          }}
+          error={dateError}
           shortcuts={termShortcuts(current)}
         />
       </div>
@@ -96,9 +106,13 @@ export default function LoanExtendModal({ loan, onClose, onSaved }: LoanExtendMo
           step="0.01"
           min="0"
           value={rate}
-          onChange={(e) => setRate(e.target.value)}
-          className={INPUT}
+          onChange={(e) => {
+            setRate(e.target.value);
+            setRateError('');
+          }}
+          className={rateError ? INPUT_ERROR : INPUT}
         />
+        {rateError && <FieldError>{rateError}</FieldError>}
       </div>
     </Sheet>
   );

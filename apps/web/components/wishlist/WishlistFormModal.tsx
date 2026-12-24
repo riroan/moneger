@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CurrencyInput, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, Sheet } from '@/components/common';
+import { CurrencyInput, FieldError, INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, Sheet } from '@/components/common';
 import { WISHLIST_LIMITS } from '@/lib/constants';
 import type { WishlistItem } from './types';
 import { errorText } from '@/lib/client/error-text';
@@ -19,17 +19,15 @@ export default function WishlistFormModal({ item, onClose, onSaved }: WishlistFo
   const [note, setNote] = useState(item?.note ?? '');
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
+  const [nameError, setNameError] = useState('');
+  const [amountError, setAmountError] = useState('');
 
   const handleSave = async () => {
     const parsedAmount = parseInt(amount || '0', 10);
-    if (!name.trim()) {
-      setError('이름을 입력해주세요');
-      return;
-    }
-    if (parsedAmount <= 0) {
-      setError('금액을 입력해주세요');
-      return;
-    }
+    const hasName = !!name.trim();
+    if (!hasName) setNameError('이름을 입력해주세요');
+    if (parsedAmount <= 0) setAmountError('금액을 입력해주세요');
+    if (!hasName || parsedAmount <= 0) return;
 
     setIsSaving(true);
     setError('');
@@ -85,17 +83,22 @@ export default function WishlistFormModal({ item, onClose, onSaved }: WishlistFo
           autoComplete="off"
           enterKeyHint="done"
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => {
+            setName(e.target.value);
+            setNameError('');
+          }}
           maxLength={WISHLIST_LIMITS.NAME_MAX}
           placeholder="예: 무선 헤드폰"
-          className={INPUT}
+          className={nameError ? INPUT_ERROR : INPUT}
           autoFocus={!item}
         />
+        {nameError && <FieldError>{nameError}</FieldError>}
       </div>
 
       <div className="mb-5">
         <label htmlFor="wishlist-form-modal-2" className={LABEL}>예상 금액</label>
-        <CurrencyInput id="wishlist-form-modal-2" value={amount} onChange={setAmount} />
+        <CurrencyInput id="wishlist-form-modal-2" value={amount} onChange={(value) => { setAmount(value); setAmountError(''); }} hasError={!!amountError} />
+        {amountError && <FieldError>{amountError}</FieldError>}
       </div>
 
       <div>

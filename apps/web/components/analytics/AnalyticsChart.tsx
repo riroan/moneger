@@ -61,11 +61,15 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
   // 기록이 없는데 '상승 중'·'흑자'라고 하지 않는다
   const recorded = months.filter(isRecorded);
   const hasRecords = recorded.length > 0;
-  // 저축률의 흐름은 저축률끼리 견준다: 마지막 달과 그 앞 달들의 평균. 수입이 있는 달이 하나면 흐름이 없다
-  const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / (values.length || 1);
-  const savingsRates = months.filter((m) => m.income > 0).map((m) => (m.savingsDeposit / m.income) * 100);
-  const avgSavingsRate = mean(savingsRates);
-  const savingsRateDelta = savingsRates.length >= 2 ? savingsRates[savingsRates.length - 1] - mean(savingsRates.slice(0, -1)) : 0;
+  // 저축률은 '모은 돈 합 ÷ 번 돈 합'. 달마다 낸 비율을 평균하면 이자 몇 원만 들어온 달이 월급날과 같은 무게가 되고,
+  // 연말 결산의 저축률과도 어긋났다. 흐름은 마지막 달과 그 앞 달들을 견준다(수입이 있는 달이 하나면 흐름이 없다)
+  const rateOf = (list: typeof months) => {
+    const income = list.reduce((sum, m) => sum + m.income, 0);
+    return income > 0 ? (list.reduce((sum, m) => sum + m.savingsDeposit, 0) / income) * 100 : null;
+  };
+  const savingsRate = rateOf(months);
+  const earnedMonths = months.filter((m) => m.income > 0);
+  const savingsRateDelta = earnedMonths.length >= 2 ? (rateOf(earnedMonths.slice(-1)) ?? 0) - (rateOf(earnedMonths.slice(0, -1)) ?? 0) : 0;
   const expenseMonths = months.filter((m) => m.expense > 0).length;
   const totalNet = months.reduce((sum, m) => sum + m.net, 0);
   const dowTotal = dowPattern.reduce((sum, d) => sum + d.amount, 0);
@@ -106,10 +110,10 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
               ? [{ label: '가장 많이 쓴 달', value: `${peakMonth.month}월`, sub: formatCurrency(peakMonth.expense) }]
               : []),
             // 수입이 없으면 저축률을 낼 수 없다
-            ...(savingsRates.length > 0
+            ...(savingsRate !== null
               ? [{
-                  label: '평균 저축률',
-                  value: percentText(avgSavingsRate),
+                  label: '저축률',
+                  value: percentText(savingsRate),
                   sub: savingsRateDelta >= 1 ? '상승 중' : savingsRateDelta <= -1 ? '하락 중' : undefined,
                 }]
               : []),

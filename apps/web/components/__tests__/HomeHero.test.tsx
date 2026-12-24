@@ -4,7 +4,7 @@ import HomeHero from '../dashboard/HomeHero';
 
 const base = {
   balance: 1_450_000,
-  lastMonthBalance: 1_004_700,
+  monthChange: 445_300,
   totalIncome: 4_520_000,
   incomeCount: 1,
   totalExpense: 924_700,
@@ -15,7 +15,7 @@ const base = {
 };
 
 describe('HomeHero (홈 요약)', () => {
-  it('잔액·지난달 차이·예산 진행을 보여준다', () => {
+  it('잔액·이번 달 변화·예산 진행을 보여준다', () => {
     render(<HomeHero {...base} />);
     expect(screen.getByText('₩1,450,000')).toBeInTheDocument();
     expect(screen.getByText(formatSignedCurrency(445_300))).toBeInTheDocument();
@@ -54,14 +54,15 @@ describe('HomeHero (홈 요약)', () => {
     expect(screen.getByText('3건')).toBeInTheDocument();
   });
 
-  it('잔액이 음수이고 지난달보다 줄었을 때', () => {
-    render(<HomeHero {...base} balance={-300_000} lastMonthBalance={200_000} />);
+  it('잔액이 음수이고 이번 달에 줄었을 때', () => {
+    render(<HomeHero {...base} balance={-300_000} monthChange={-500_000} />);
     expect(screen.getByText(formatCurrency(-300_000))).toBeInTheDocument();
     expect(screen.getByText(formatSignedCurrency(-500_000))).toBeInTheDocument();
   });
 
   it('기록이 없어도 0건으로 그린다', () => {
-    render(<HomeHero {...base} balance={0} lastMonthBalance={0} totalIncome={0} incomeCount={0} totalExpense={0} expenseCount={0} budget={0} />);
+    render(<HomeHero {...base} balance={0} monthChange={0} totalIncome={0} incomeCount={0} totalExpense={0} expenseCount={0} budget={0} />);
+    expect(screen.getByText('이번 달 변화 없음')).toBeInTheDocument();
     expect(screen.getAllByText('0건')).toHaveLength(3);
   });
 

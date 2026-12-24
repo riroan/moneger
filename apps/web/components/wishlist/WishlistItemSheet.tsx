@@ -7,6 +7,7 @@ import type { WishlistItem } from './types';
 import { errorText } from '@/lib/client/error-text';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { useToast } from '@/contexts/ToastContext';
+import { useModalStore } from '@/stores';
 
 interface WishlistItemSheetProps {
   item: WishlistItem;
@@ -21,14 +22,15 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
   const [error, setError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const { showToast } = useToast();
+  const openTransactionModalWith = useModalStore((state) => state.openTransactionModalWith);
 
-  const send = async (url: string, init: RequestInit, done: string) => {
+  const send = async (url: string, init: RequestInit, done: string, action?: { label: string; onClick: () => void }) => {
     setIsBusy(true);
     setError('');
     try {
       const res = await fetch(url, init);
       if (res.ok) {
-        showToast(done, 'success');
+        showToast(done, 'success', { action });
         onDone();
         return;
       }
@@ -41,12 +43,18 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
     }
   };
 
+  // 산 값과 이름을 이미 안다 — 내역에 처음부터 다시 치게 하지 않는다
+  const record = {
+    label: '지출로 기록',
+    onClick: () => openTransactionModalWith({ description: item.name, amount: item.amount }),
+  };
+
   const resolve = (as: 'BOUGHT' | 'SKIPPED') =>
     send(`/api/wishlist/${item.id}/resolve`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ as }),
-    }, as === 'BOUGHT' ? '구매 완료로 정리했습니다' : '사지 않기로 정리했습니다');
+    }, as === 'BOUGHT' ? '구매 완료로 정리했습니다' : '사지 않기로 정리했습니다', as === 'BOUGHT' ? record : undefined);
 
   const remove = async () => {
     await send(`/api/wishlist/${item.id}`, { method: 'DELETE' }, '위시리스트에서 삭제했습니다');
@@ -85,7 +93,7 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
       {item.note && <p className="mt-2 text-sm text-text-secondary [overflow-wrap:anywhere]">{item.note}</p>}
       {/* 위시리스트는 원장에 쓰지 않는다 — 이 문구가 빠지면 지출을 두 번 적거나 아예 안 적는다. */}
       <p className="mt-2 text-xs text-text-muted [word-break:keep-all]">
-        목록만 정리합니다. 실제 지출은 거래로 따로 기록해야 잔액에 반영됩니다.
+        목록만 정리합니다. 구매 완료를 누르면 뜨는 알림에서 &lsquo;지출로 기록&rsquo;을 눌러야 잔액에 반영됩니다.
       </p>
       <div className="mt-4 flex gap-2">
         <QuietButton onClick={() => onEdit(item)} disabled={isBusy}>수정</QuietButton>

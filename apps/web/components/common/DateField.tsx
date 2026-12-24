@@ -1,4 +1,5 @@
-import { INPUT } from './Sheet';
+import FieldError from './FieldError';
+import { INPUT, INPUT_ERROR } from './Sheet';
 
 interface DateFieldProps {
   id: string;
@@ -9,10 +10,11 @@ interface DateFieldProps {
   /** 달력을 열지 않고 고르는 버튼. 자주 쓰는 두세 개만 */
   shortcuts?: { label: string; value: string }[];
   min?: string;
+  error?: string;
 }
 
 /** 날짜 칸과, 이름 옆의 바로 고르기 버튼(오늘·어제, 1년 뒤…) */
-export default function DateField({ id, label, value, onChange, shortcuts = [], min }: DateFieldProps) {
+export default function DateField({ id, label, value, onChange, shortcuts = [], min, error }: DateFieldProps) {
   return (
     <div>
       <div className="mb-2 flex min-h-7 items-center justify-between gap-2">
@@ -40,7 +42,8 @@ export default function DateField({ id, label, value, onChange, shortcuts = [], 
           })}
         </div>
       </div>
-      <input id={id} type="date" value={value} min={min} onChange={(e) => onChange(e.target.value)} className={INPUT} />
+      <input id={id} type="date" value={value} min={min} onChange={(e) => onChange(e.target.value)} className={error ? INPUT_ERROR : INPUT} />
+      {error && <FieldError>{error}</FieldError>}
     </div>
   );
 }

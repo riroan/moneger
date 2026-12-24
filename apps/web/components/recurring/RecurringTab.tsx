@@ -78,6 +78,7 @@ interface RecurringSummary {
   totalMonthly: number;
   activeCount: number;
   processedThisMonth: number;
+  remainingCount: number;
   categoryBreakdown: { name: string; color: string | null; amount: number; percentage: number }[];
 }
 
@@ -164,6 +165,10 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
   const itemTotal = activeExpenses.reduce((sum, e) => sum + e.amount, 0);
   const totalMonthly = summary?.totalMonthly || 0;
   const activeCount = summary?.activeCount || 0;
+  // 이번 달 몫만 센다. 다음 달에 처음 나갈 것까지 세면 하나도 안 나갔는데 '모두 나갔습니다'가 됐다
+  const dueCount = (summary?.processedThisMonth ?? 0) + (summary?.remainingCount ?? 0);
+  const isAllPaid = activeCount > 0 && dueCount > 0 && summary?.remainingCount === 0;
+  const firstDue = activeExpenses.map((e) => e.nextDueDate).sort()[0];
   const processedThisMonth = summary?.processedThisMonth || 0;
   const remainingTotal = summary?.remainingTotal || 0;
 
@@ -260,14 +265,16 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
       {!isEmpty && <SummaryHero
         label="이번 달 남은 고정비"
         value={activeCount === 0 ? '-' : formatCurrency(remainingTotal)}
-        valueTone={activeCount > 0 && remainingTotal === 0 ? 'text-accent-mint' : 'text-text-primary'}
-        progress={activeCount > 0 ? (processedThisMonth / activeCount) * 100 : undefined}
+        valueTone={isAllPaid ? 'text-accent-mint' : 'text-text-primary'}
+        progress={activeCount > 0 && dueCount > 0 ? (processedThisMonth / dueCount) * 100 : undefined}
         sub={
           activeCount === 0
             ? '모두 일시정지했습니다'
-            : remainingTotal === 0
+            : isAllPaid
               ? '이번 달 고정비가 모두 나갔습니다'
-              : `${activeCount}건 중 ${processedThisMonth}건 나갔습니다`
+              : dueCount === 0
+                ? firstDue ? `다음 지출은 ${nextDueLabel(firstDue)}입니다` : '이번 달에 나갈 것이 없습니다'
+                : `${dueCount}건 중 ${processedThisMonth}건 나갔습니다`
         }
         stats={activeCount > 0 ? [{ label: '매월 나가는 돈', value: formatCurrency(totalMonthly) }] : []}
       />}
@@ -332,7 +339,6 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                 label: e.description,
                 ratio: itemTotal > 0 ? (e.amount / itemTotal) * 100 : 0,
                 color: itemColor(i),
-                value: formatCurrency(e.amount),
               }))}
             />
           </section>

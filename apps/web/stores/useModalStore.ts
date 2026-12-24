@@ -10,6 +10,9 @@ export interface TransactionPreset {
   date?: string;
   /** 보고 있던 그룹 */
   groupId?: string;
+  /** 산 물건의 이름과 값(위시리스트의 '지출로 기록') */
+  description?: string;
+  amount?: number;
   /** 앱이 닫혀 끊긴 내용. 있으면 이것으로 채운다 */
   draft?: TransactionDraft;
 }

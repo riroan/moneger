@@ -139,7 +139,6 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
   const hasCondition =
     filterType !== 'ALL' || filterCategories.length > 0 || amountRange !== null || dateRange !== null || recurringFilter !== 'all';
   const hasFilter = searchKeyword !== '' || hasCondition;
-  const isOnlySearch = searchKeyword.trim() !== '' && !hasCondition;
   const monthText = (year: number, month: number) => `${year}.${month + 1}`;
   // 지운 카테고리는 목록에 없다 — 걸러 낸 내역에 붙어 있는 이름을 쓴다
   const categoryLabel = (id: string) =>
@@ -176,15 +175,32 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
   ];
   // 필터 패널 안의 체크·입력 상태까지 비우도록 새로 마운트한다
   const [filterResetKey, setFilterResetKey] = useState(0);
-  const resetFilters = () => {
+  /** 검색어는 두고 나머지 조건만 푼다 */
+  const resetConditions = () => {
     setFilterType('ALL');
     setFilterCategories([]);
-    setSearchKeyword('');
     setDateRange(null);
     setAmountRange(null);
     setRecurringFilter('all');
     setFilterResetKey((k) => k + 1);
   };
+  const resetFilters = () => {
+    resetConditions();
+    setSearchKeyword('');
+  };
+
+  // 아무것도 안 나왔을 때: 왜 없는지와 다음에 누를 것. 달을 고른 채 찾다가 없으면 검색어까지 지우지 않고 넓혀 찾는다
+  const keyword = searchKeyword.trim();
+  const isOnlyDate = dateRange !== null && filterType === 'ALL' && filterCategories.length === 0 && amountRange === null && recurringFilter === 'all';
+  const empty = keyword && !hasCondition
+    ? { message: `'${keyword}'에 맞는 내역이 없습니다`, action: { label: '검색어 지우기', onClick: () => setSearchKeyword('') } }
+    : keyword && isOnlyDate
+      ? { message: `고른 기간에는 '${keyword}'에 맞는 내역이 없습니다`, action: { label: '전체 기간에서 찾기', onClick: resetConditions } }
+      : keyword
+        ? { message: `'${keyword}'에 맞고 다른 조건에도 맞는 내역이 없습니다`, action: { label: '검색어만으로 찾기', onClick: resetConditions } }
+        : hasFilter
+          ? { message: '조건에 맞는 내역이 없습니다', action: { label: '필터 초기화', onClick: resetFilters } }
+          : { message: '수입과 지출을 적으면 날짜별로 모아 보여줍니다', action: { label: '내역 추가', onClick: openTransactionModal } };
 
   // 기록이 하나도 없으면 거를 것도 더할 것도 없다 — ₩0 합계와 필터 대신 시작하는 방법 하나
   // (검색어를 지우는 순간의 빈 목록과 헷갈리지 않게 '가장 오래된 기록'이 없는지로 가린다)
@@ -284,8 +300,8 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
           transactions={allTransactions}
           isLoading={isLoadingAllTransactions}
           hasMore={hasMoreTransactions}
-          emptyMessage={isOnlySearch ? `'${searchKeyword.trim()}'에 맞는 내역이 없습니다` : hasFilter ? '조건에 맞는 내역이 없습니다' : '수입과 지출을 적으면 날짜별로 모아 보여줍니다'}
-          emptyAction={isOnlySearch ? { label: '검색어 지우기', onClick: () => setSearchKeyword('') } : hasFilter ? { label: '필터 초기화', onClick: resetFilters } : { label: '내역 추가', onClick: openTransactionModal }}
+          emptyMessage={empty.message}
+          emptyAction={empty.action}
           onTransactionClick={onTransactionClick}
           // 날짜순일 때만 날짜별로 묶는다(금액순이면 날짜가 섞여 머리글이 의미 없음)
           showDateHeaders={sortOrder === 'recent' || sortOrder === 'oldest'}

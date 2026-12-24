@@ -352,6 +352,8 @@ export async function getRecurringSummary(userId: string) {
     totalMonthly,
     activeCount: allActiveExpenses.length,
     processedThisMonth: processedCount,
+    /** 이번 달에 아직 나갈 건수. 다음 달에 처음 나갈 것은 세지 않는다 */
+    remainingCount: remainingExpenses.length,
     categoryBreakdown,
   };
 }
