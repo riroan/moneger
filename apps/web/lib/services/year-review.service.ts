@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import { getMonthRangeKST, getKSTDateParts } from '@/lib/date-utils';
+import { getDayRangeKST, getKSTDateParts, getMonthRangeKST, getSameDayInKST } from '@/lib/date-utils';
 
 export interface YearReviewMonth {
   month: number;
@@ -85,7 +85,7 @@ function rankCategories(
  * 연말 결산: KST 기준 한 해(올해면 이번 달까지)의 수입·지출·저축을 거래 원장에서 직접 집계한다.
  *
  * 수입/지출/저축 구분은 소비 분석(getAnalytics)과 같다 — 저축 목표에 연결된 거래는 지출이 아니라 저축.
- * 작년 비교는 같은 월 범위(1월–endMonth)끼리 한다. 12월 초에 작년 12월 전체와 비교하면 항상 덜 쓴 것처럼 보인다.
+ * 작년 비교는 같은 기간(올해면 작년 같은 날까지)끼리 한다. 12월 초에 작년 12월 전체와 비교하면 항상 덜 쓴 것처럼 보인다.
  */
 export async function getYearReview(userId: string, year: number, now: Date = new Date()): Promise<YearReviewResult> {
   const today = getKSTDateParts(now);
@@ -95,7 +95,9 @@ export async function getYearReview(userId: string, year: number, now: Date = ne
   const { startDate } = getMonthRangeKST(year, 1);
   const { endDate } = getMonthRangeKST(year, endMonth);
   const { startDate: prevStart } = getMonthRangeKST(year - 1, 1);
-  const { endDate: prevEnd } = getMonthRangeKST(year - 1, endMonth);
+  const { endDate: prevEnd } = isCurrentYear
+    ? getDayRangeKST(year - 1, endMonth, getSameDayInKST(year - 1, endMonth, now))
+    : getMonthRangeKST(year - 1, endMonth);
 
   const prevWhere = { userId, deletedAt: null, date: { gte: prevStart, lte: prevEnd } };
 

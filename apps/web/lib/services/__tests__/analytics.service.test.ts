@@ -33,6 +33,31 @@ describe('analytics.service', () => {
         where.type === 'EXPENSE' ? expenses : incomeAndSavings
       );
 
+    it('이번 달 지출은 지난 달들이 같은 날까지 쓴 돈의 평균과 견준다', async () => {
+      const spent = (amount: number, date: string) => ({ id: date, amount, description: '', date: new Date(date), categoryId: null, category: null });
+      byQuery(
+        [
+          spent(50000, '2024-03-10T00:00:00Z'),
+          // 2월: 15일까지 100000, 그 뒤 900000
+          spent(100000, '2024-02-15T10:00:00Z'),
+          spent(900000, '2024-02-20T00:00:00Z'),
+          // 1월: KST로는 16일이라 빠진다
+          spent(700000, '2024-01-15T15:30:00Z'),
+        ],
+        []
+      );
+      (prisma.savingsGoal.findFirst as jest.Mock).mockResolvedValueOnce(null);
+      const result = await getAnalytics('user-1', 6);
+      // 지출이 있는 지난 달은 1월·2월 두 달
+      expect(result.averages.expenseByToday).toBe(50000);
+    });
+
+    it('지난 달 기록이 없으면 견줄 평균도 없다', async () => {
+      byQuery([], []);
+      (prisma.savingsGoal.findFirst as jest.Mock).mockResolvedValueOnce(null);
+      expect((await getAnalytics('user-1', 6)).averages.expenseByToday).toBeNull();
+    });
+
     it('월별 분석/카테고리 추이/요일 패턴에서 저축 거래를 일반 지출과 분리해야 함', async () => {
       byQuery(
         [

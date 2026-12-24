@@ -170,6 +170,41 @@ describe('summary.service', () => {
       expect(cat2?.changePercent).toBeUndefined();
     });
 
+    describe('진행 중인 달', () => {
+      beforeEach(() => jest.useFakeTimers({ now: new Date('2024-01-03T03:00:00Z') }));
+      afterEach(() => jest.useRealTimers());
+
+      it('지난달 전체가 아니라 같은 날까지와 견준다', async () => {
+        setupDefaultMocks();
+        // 지난달 1~3일에 쓴 돈
+        (prisma.transaction.groupBy as jest.Mock).mockResolvedValueOnce([{ categoryId: 'cat-1', _sum: { amount: 250000 } }]);
+        const result = await getTransactionSummary(userId, year, month);
+
+        expect(result.compareDay).toBe(3);
+        const { date } = (prisma.transaction.groupBy as jest.Mock).mock.calls[3][0].where;
+        expect(date.gte.toISOString()).toBe('2023-11-30T15:00:00.000Z');
+        expect(date.lte.toISOString()).toBe('2023-12-03T14:59:59.999Z');
+        // 이번 달 500000, 지난달 이맘때 250000 → +100%. 지난달에 쓴 적은 있으므로 prevTotal은 남는다
+        expect(result.categories[0]).toMatchObject({ prevTotal: 400000, changePercent: 100 });
+      });
+
+      it('지난달엔 썼지만 이맘때는 아직이면 견주지 않는다', async () => {
+        setupDefaultMocks();
+        (prisma.transaction.groupBy as jest.Mock).mockResolvedValueOnce([]);
+        const result = await getTransactionSummary(userId, year, month);
+        expect(result.categories[0].prevTotal).toBe(400000);
+        expect(result.categories[0].changePercent).toBeUndefined();
+      });
+
+      it('말일이면 한 달 전체끼리', async () => {
+        jest.setSystemTime(new Date('2024-01-31T03:00:00Z'));
+        setupDefaultMocks();
+        const result = await getTransactionSummary(userId, year, month);
+        expect(result.compareDay).toBeNull();
+        expect(result.categories[0].changePercent).toBe(25);
+      });
+    });
+
     it('카테고리에 월별 예산이 없으면 기본 예산을 사용해야 함', async () => {
       setupDefaultMocks();
       // cat-2에는 월별 예산이 없음

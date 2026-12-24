@@ -94,6 +94,8 @@ export interface TransactionSummary {
   };
   budget?: { amount: number; used: number; remaining: number; usagePercent: number };
   categories: CategorySummary[];
+  /** 카테고리를 지난달 1일부터 며칠까지와 견줬는지. 한 달 전체끼리면 null */
+  compareDay?: number | null;
   transactionCount: {
     income: number;
     expense: number;

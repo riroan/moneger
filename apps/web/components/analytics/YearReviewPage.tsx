@@ -38,12 +38,15 @@ function YoY({
   prev,
   goodWhenUp,
   compact = false,
+  versus = '작년',
 }: {
   current: number;
   prev: number | null;
   goodWhenUp: boolean;
   /** 카테고리 행처럼 좁은 자리: '작년 대비' 접두어를 뺀다 */
   compact?: boolean;
+  /** 견준 기간. 올해는 아직 지나지 않은 날이 있어 '작년 이맘때' */
+  versus?: string;
 }) {
   if (prev === null) return null;
   const pct = changePercent(current, prev);
@@ -51,13 +54,13 @@ function YoY({
     return current > 0 ? <span className="text-xs text-accent-blue">작년 기록 없음</span> : null;
   }
   if (Math.abs(pct) < 1) {
-    return <span className="whitespace-nowrap text-xs text-text-muted">{compact ? '비슷' : '작년과 비슷'}</span>;
+    return <span className="whitespace-nowrap text-xs text-text-muted">{compact ? '비슷' : `${versus}${versus === '작년' ? '과' : '와'} 비슷`}</span>;
   }
   const up = pct > 0;
   const good = up === goodWhenUp;
   return (
     <span className={`whitespace-nowrap text-xs tabular-nums ${good ? 'text-accent-mint' : 'text-accent-coral'}`}>
-      {compact ? '' : '작년 대비 '}
+      {compact ? '' : `${versus} 대비 `}
       {percentText(pct, { signed: true })}
     </span>
   );
@@ -146,6 +149,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
 
   const isEmpty = data !== null && data.highlights.transactionCount === 0;
   const period = data && data.isCurrentYear ? `1–${data.endMonth}월` : '1–12월';
+  const versus = data?.isCurrentYear ? '작년 이맘때' : '작년';
 
   // 아직 오지 않은 달은 null로 두어 선을 잇지 않는다. 0으로 그리면 "안 썼다"로 읽힌다.
   const chartData = data
@@ -232,7 +236,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
                   </dt>
                   <dd className="ml-auto text-right">
                     <span className={`block whitespace-nowrap text-base font-semibold tabular-nums sm:text-lg ${row.now === 0 ? 'text-text-muted' : row.tone}`}>{row.value}</span>
-                    <YoY current={row.now} prev={row.prev ?? null} goodWhenUp={row.up} />
+                    <YoY current={row.now} prev={row.prev ?? null} goodWhenUp={row.up} versus={versus} />
                   </dd>
                 </div>
               ))}
@@ -298,7 +302,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
             {/* ④ 지출 카테고리 */}
             <section className={CARD}>
               {/* 행의 증감은 숫자만 보이므로 기준을 여기서 밝힌다 */}
-              <CardTitle className="" action={data.prevTotals && <span className="text-xs text-text-muted">작년 대비</span>}>어디에 썼나</CardTitle>
+              <CardTitle className="" action={data.prevTotals && <span className="text-xs text-text-muted">{versus} 대비</span>}>어디에 썼나</CardTitle>
               {data.expenseCategories.length === 0 ? (
                 <p className="py-6 text-center text-sm text-text-muted">지출 기록이 없습니다</p>
               ) : (

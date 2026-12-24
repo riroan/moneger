@@ -124,7 +124,7 @@ describe('year-review.service', () => {
     expect(highlights.lowestExpenseMonth).toBeNull();
   });
 
-  it('올해는 이번 달까지만 집계하고 작년도 같은 월 범위로 비교한다', async () => {
+  it('올해는 이번 달까지만 집계하고 작년도 같은 날까지와 비교한다', async () => {
     const july = new Date('2026-07-10T03:00:00Z');
     (prisma.transaction.findMany as jest.Mock).mockResolvedValueOnce([
       tx({ amount: 60000, type: 'EXPENSE', date: new Date('2026-02-01T03:00:00Z'), categoryId: 'c-food', category: food }),
@@ -140,7 +140,7 @@ describe('year-review.service', () => {
     expect(findArgs.where.date.lte.toISOString()).toBe('2026-07-31T14:59:59.999Z');
     const prevArgs = (prisma.transaction.aggregate as jest.Mock).mock.calls[0][0];
     expect(prevArgs.where.date.gte.toISOString()).toBe('2024-12-31T15:00:00.000Z');
-    expect(prevArgs.where.date.lte.toISOString()).toBe('2025-07-31T14:59:59.999Z');
+    expect(prevArgs.where.date.lte.toISOString()).toBe('2025-07-10T14:59:59.999Z');
 
     expect(result.prevTotals).toEqual({ income: 1000, expense: 40000, savings: 0, net: -39000 });
     expect(result.expenseCategories[0]).toMatchObject({ amount: 60000, prevAmount: 40000 });

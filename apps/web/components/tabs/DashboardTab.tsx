@@ -224,6 +224,7 @@ export default function DashboardTab({
               categories={categoryList}
               totalExpense={totalExpense}
               isLoading={isLoadingSummary}
+              compareDay={summary?.compareDay}
               onCategoryClick={handleCategoryClick}
             />
           ) : (

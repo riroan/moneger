@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import { getKSTDateParts, getMonthRangeKST } from '@/lib/date-utils';
+import { getDayRangeKST, getDaysInMonth, getKSTDateParts, getMonthRangeKST, getSameDayInKST } from '@/lib/date-utils';
 import { UNCATEGORIZED_ID } from '@/lib/constants';
 import { CATEGORY_WITH_BUDGET_SELECT } from '@/lib/prisma-selects';
 import { calculateEffectiveMonthlyBudget } from './budget-calculation';
@@ -29,6 +29,8 @@ async function fetchMonthlyAggregations(
   currentMonth: number,
   prevMonthStart: Date,
   prevMonthEnd: Date,
+  /** 진행 중인 달이면 지난달의 같은 날 끝. 아니면 null */
+  prevSameDayEnd: Date | null,
 ) {
   const whereClause = { userId, deletedAt: null, date: { gte: startDate, lte: endDate } };
 
@@ -36,7 +38,7 @@ async function fetchMonthlyAggregations(
     incomeAgg, expenseAgg, categoryStats, transactionCounts,
     activeSavingsData, monthlySavingsAgg,
     previousIncomeAgg, previousExpenseAgg, previousSavingsAgg,
-    prevCategoryStats,
+    prevCategoryStats, prevSameDayStats,
   ] = await Promise.all([
     prisma.transaction.aggregate({
       where: { ...whereClause, type: 'INCOME' },
@@ -107,6 +109,18 @@ async function fetchMonthlyAggregations(
       },
       _sum: { amount: true },
     }),
+    prevSameDayEnd &&
+      prisma.transaction.groupBy({
+        by: ['categoryId'],
+        where: {
+          userId,
+          deletedAt: null,
+          type: 'EXPENSE',
+          savingsGoalId: null,
+          date: { gte: prevMonthStart, lte: prevSameDayEnd },
+        },
+        _sum: { amount: true },
+      }),
   ]);
 
   return {
@@ -114,6 +128,8 @@ async function fetchMonthlyAggregations(
     activeSavingsData, monthlySavingsAgg,
     previousIncomeAgg, previousExpenseAgg, previousSavingsAgg,
     prevCategoryStats,
+    // 견줄 값. 지난 달을 볼 때는 한 달 전체끼리
+    prevCompareStats: prevSameDayStats ?? prevCategoryStats,
   };
 }
 
@@ -126,9 +142,11 @@ async function buildCategoryStats(
   endDate: Date,
   categoryStats: { categoryId: string | null; _sum: { amount: number | null }; _count: number }[],
   prevCategoryStats: { categoryId: string | null; _sum: { amount: number | null } }[],
+  prevCompareStats: { categoryId: string | null; _sum: { amount: number | null } }[],
 ): Promise<CategorySummary[]> {
   const categoryIds = categoryStats.map((s) => s.categoryId).filter((id) => id !== null);
   const prevMap = new Map(prevCategoryStats.map((p) => [p.categoryId, p._sum.amount ?? 0]));
+  const compareMap = new Map(prevCompareStats.map((p) => [p.categoryId, p._sum.amount ?? 0]));
 
   const [categories, allBudgets] = await Promise.all([
     categoryIds.length > 0
@@ -168,8 +186,9 @@ async function buildCategoryStats(
       const spent = stat._sum.amount || 0;
 
       const prevTotal = prevMap.has(stat.categoryId) ? prevMap.get(stat.categoryId)! : undefined;
-      const changePercent = prevTotal !== undefined && prevTotal > 0
-        ? Math.round(((spent - prevTotal) / prevTotal) * 100)
+      const compareTotal = compareMap.get(stat.categoryId) ?? 0;
+      const changePercent = compareTotal > 0
+        ? Math.round(((spent - compareTotal) / compareTotal) * 100)
         : undefined;
 
       return {
@@ -204,8 +223,13 @@ export async function getTransactionSummary(userId: string, year: number, month:
   const prevMonth = month === 1 ? 12 : month - 1;
   const { startDate: prevMonthStart, endDate: prevMonthEnd } = getMonthRangeKST(prevYear, prevMonth);
 
+  const isCurrentMonth = year === currentYear && month === currentMonth;
+  const sameDay = isCurrentMonth ? getSameDayInKST(prevYear, prevMonth, now) : null;
+  const compareDay = sameDay && sameDay < getDaysInMonth(prevYear, prevMonth) ? sameDay : null;
+  const prevSameDayEnd = compareDay ? getDayRangeKST(prevYear, prevMonth, compareDay).endDate : null;
+
   // 서로 기다릴 이유가 없는 조회는 한꺼번에 — 홈을 열고 내역을 저장할 때마다 부르는 곳이라 왕복 한 번이 그대로 보인다
-  const aggPromise = fetchMonthlyAggregations(userId, startDate, endDate, currentYear, currentMonth, prevMonthStart, prevMonthEnd);
+  const aggPromise = fetchMonthlyAggregations(userId, startDate, endDate, currentYear, currentMonth, prevMonthStart, prevMonthEnd, prevSameDayEnd);
   const [
     agg,
     categoryList,
@@ -218,7 +242,7 @@ export async function getTransactionSummary(userId: string, year: number, month:
   ] = await Promise.all([
     aggPromise,
     // 카테고리 통계 + 예산 조합 (이 달에 쓴 카테고리를 알아야 한다)
-    aggPromise.then((rows) => buildCategoryStats(userId, startDate, endDate, rows.categoryStats, rows.prevCategoryStats)),
+    aggPromise.then((rows) => buildCategoryStats(userId, startDate, endDate, rows.categoryStats, rows.prevCategoryStats, rows.prevCompareStats)),
     // 생활 계좌 잔액을 맞춘 적이 있으면 그 기준점만큼 옮긴다(월초 이월분·월말 잔액 각각 그 시점 기준)
     getLivingOffsetAt(userId, new Date(startDate.getTime() - 1)),
     getLivingOffsetAt(userId, endDate),
@@ -292,6 +316,8 @@ export async function getTransactionSummary(userId: string, year: number, month:
       usagePercent: budgetUsagePercent,
     },
     categories: categoryList,
+    /** 카테고리를 지난달 1일부터 며칠까지와 견줬는지. 한 달 전체끼리면 null */
+    compareDay,
     transactionCount: {
       income: incomeCount,
       expense: expenseCount,

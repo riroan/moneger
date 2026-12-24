@@ -50,10 +50,8 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
 
   // 요약 카드
   const currentMonth = months[months.length - 1];
-  const expenseDiff =
-    averages.expense > 0
-      ? Math.round(((currentMonth.expense - averages.expense) / averages.expense) * 100)
-      : 0;
+  const usual = averages.expenseByToday;
+  const expenseDiff = usual ? Math.round(((currentMonth.expense - usual) / usual) * 100) : 0;
   const peakMonth = months.reduce((max, m) => (m.expense > max.expense ? m : max), months[0]);
   // 기록이 없는데 '상승 중'·'흑자'라고 하지 않는다
   const hasRecords = months.some((m) => m.income > 0 || m.expense > 0 || m.savingsDeposit > 0);
@@ -79,14 +77,16 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
         label="이번 달 지출"
         value={formatCurrency(currentMonth.expense)}
         sub={
-          expenseMonths < 2 ? (
+          expenseMonths === 0 ? (
+            '지출 기록 없음'
+          ) : usual === null ? (
             // 견줄 달이 없는데 '평균과 같습니다'라고 하지 않는다
-            expenseMonths === 0 ? '지출 기록 없음' : '두 달 이상 쌓이면 평균과 견줘 보여줍니다'
-          ) : expenseDiff === 0 ? (
-            '평균과 같습니다'
+            '두 달 이상 쌓이면 평균과 견줘 보여줍니다'
+          ) : usual === 0 ? undefined : expenseDiff === 0 ? (
+            '이맘때 평균과 같습니다'
           ) : (
             <>
-              {selectedMonths}개월 평균보다{' '}
+              이맘때 평균보다{' '}
               <span className={expenseDiff > 0 ? 'text-accent-coral' : 'text-accent-mint'}>
                 {percentText(Math.abs(expenseDiff))} {expenseDiff > 0 ? '많습니다' : '적습니다'}
               </span>

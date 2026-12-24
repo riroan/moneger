@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import { getKSTDateParts, getMonthRangeKST, toKST } from '@/lib/date-utils';
+import { getKSTDateParts, getMonthRangeKST, getSameDayInKST, toKST } from '@/lib/date-utils';
 
 /** 카테고리 없이 만든 고정비 등. 상위 카테고리 선으로 그리지 않고 '기타'에 더한다 */
 const UNCATEGORIZED = 'uncategorized';
@@ -24,6 +24,8 @@ export interface AnalyticsResult {
   averages: {
     income: number;
     expense: number;
+    /** 지난 달들이 이맘때까지 쓴 돈의 평균. 지난 달 기록이 없으면 null */
+    expenseByToday: number | null;
   };
   monthlyTarget: number | null;
   categoryTrends: {
@@ -127,6 +129,15 @@ export async function getAnalytics(userId: string, months: number): Promise<Anal
   const avgIncome = Math.round(nonEmptyMonths.reduce((sum, r) => sum + r.income, 0) / count);
   const avgExpense = Math.round(nonEmptyMonths.reduce((sum, r) => sum + r.expense, 0) / count);
 
+  // 이번 달은 아직 덜 쓴 게 당연하다 — 지난 달들도 같은 날까지만 더해 견준다
+  const pastMonths = monthList.slice(0, -1).filter((_, i) => monthlyResults[i].expense > 0);
+  const sameDayOf = new Map(pastMonths.map(({ year, month }) => [`${year}-${month}`, getSameDayInKST(year, month, now)]));
+  const spentByToday = allExpenses.reduce((sum, tx) => {
+    const { year, month, day } = getKSTDateParts(tx.date);
+    return day <= (sameDayOf.get(`${year}-${month}`) ?? 0) ? sum + tx.amount : sum;
+  }, 0);
+  const expenseByToday = pastMonths.length > 0 ? Math.round(spentByToday / pastMonths.length) : null;
+
   // 월 필요 납입액
   let monthlyTarget: number | null = null;
   if (primaryGoal) {
@@ -192,7 +203,7 @@ export async function getAnalytics(userId: string, months: number): Promise<Anal
 
   return {
     months: monthlyResults,
-    averages: { income: avgIncome, expense: avgExpense },
+    averages: { income: avgIncome, expense: avgExpense, expenseByToday },
     monthlyTarget,
     categoryTrends: { categories: orderedCategories, data: categoryTrendData },
     dowPattern,

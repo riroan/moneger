@@ -24,12 +24,18 @@ interface CategoryChartProps {
   categories: CategoryData[];
   totalExpense: number;
   isLoading: boolean;
+  /** 이번 달은 지난달 1일부터 이 날까지와 견준다. 지난 달을 볼 때는 null(한 달 전체끼리) */
+  compareDay?: number | null;
   onCategoryClick: (categoryId: string) => void;
 }
 
 const DEFAULT_COLOR = '#6B7280';
 /** 모바일에서 처음 보여 주는 카테고리 수 */
 const MOBILE_LIMIT = 5;
+
+/** 지난달과 비슷하면(3% 미만) 말하지 않는다 */
+const isCompared = (c: CategoryData): c is CategoryData & { changePercent: number } =>
+  c.changePercent !== undefined && Math.abs(c.changePercent) >= 3;
 
 /** 고리 안쪽은 108px뿐이다. 1,000만부터 한 단계 작게, 100억부터는 '억'으로 — 고리를 덮지 않는다 */
 function CenterAmount({ amount }: { amount: number }) {
@@ -44,6 +50,7 @@ function CategoryChart({
   categories,
   totalExpense,
   isLoading,
+  compareDay,
   onCategoryClick,
 }: CategoryChartProps) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
@@ -146,10 +153,9 @@ function CategoryChart({
                   </span>
                   <span className="mt-0.5 flex items-baseline justify-between gap-3 text-xs text-text-muted sm:text-sm">
                     <span>{category.count}건</span>
-                    {/* 지난달과 견준 값. 비슷하면(3% 미만) 말하지 않는다 */}
                     {category.prevTotal === undefined ? (
                       <span className="whitespace-nowrap">지난달엔 없음</span>
-                    ) : category.changePercent !== undefined && Math.abs(category.changePercent) >= 3 ? (
+                    ) : isCompared(category) ? (
                       <span className="whitespace-nowrap tabular-nums">
                         지난달보다{' '}
                         <span className={`font-medium ${category.changePercent > 0 ? 'text-accent-coral' : 'text-accent-mint'}`}>
@@ -193,6 +199,9 @@ function CategoryChart({
         >
           {showAll ? '접기' : `${categories.length - MOBILE_LIMIT}개 더 보기`}
         </button>
+      )}
+      {compareDay && categories.some(isCompared) && (
+        <p className="mt-3 text-xs text-text-muted">지난달 {compareDay === 1 ? '1일' : `1–${compareDay}일`}에 쓴 돈과 견줬습니다</p>
       )}
     </>
   );

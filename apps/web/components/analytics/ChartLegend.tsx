@@ -1,6 +1,6 @@
 export default function ChartLegend({ items }: { items: { label: string; color: string; type: 'rect' | 'line' | 'dashed' | 'area' }[] }) {
   return (
-    <div className="flex items-center justify-center flex-wrap gap-4 mt-3 text-xs text-text-muted">
+    <div className="flex items-center justify-center flex-wrap gap-x-3 gap-y-1.5 mt-3 text-xs text-text-muted">
       {items.map(({ label, color, type }) => (
         <span key={label} className="flex min-w-0 items-center gap-1">
           {type === 'rect' || type === 'area' ? (

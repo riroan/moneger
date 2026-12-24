@@ -15,7 +15,7 @@ export {
   getKSTDay,
 } from '@moneger/shared';
 
-import { KST_OFFSET_MS, toKST } from '@moneger/shared';
+import { getKSTDateParts, KST_OFFSET_MS, toKST } from '@moneger/shared';
 
 const KST_OFFSET_HOURS = 9;
 
@@ -48,6 +48,16 @@ export function getMonthRangeKST(year: number, month: number): { startDate: Date
  */
 export function getDaysInMonth(year: number, month: number): number {
   return new Date(year, month, 0).getDate();
+}
+
+/**
+ * 진행 중인 달을 지난 달과 견줄 때 지난 달의 끝: 같은 날까지. 오늘이 말일이면 그 달 전체.
+ * 한 달 전체와 견주면 월초에는 늘 '95% 적음'이 된다
+ */
+export function getSameDayInKST(year: number, month: number, now: Date = new Date()): number {
+  const today = getKSTDateParts(now);
+  const lastDay = getDaysInMonth(year, month);
+  return today.day === getDaysInMonth(today.year, today.month) ? lastDay : Math.min(today.day, lastDay);
 }
 
 /**
