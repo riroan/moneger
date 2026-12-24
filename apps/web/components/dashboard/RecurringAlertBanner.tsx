@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useEffect, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { formatCurrency } from '@moneger/shared';
 import { MdClose } from 'react-icons/md';
 import { useAuthStore } from '@/stores';
@@ -35,16 +35,16 @@ function RecurringAlertBanner() {
   const [dismissed, setDismissed] = useState(readDismissed);
   const isShown = alerts.length > 0 && dismissed !== signature;
 
-  // 첫 로딩에 비워 둘 자리(지난번 줄 수)
-  const [reservedLines] = useState(() => readHomeLayout().alertLines);
-  const lines = isShown ? Math.min(alerts.length, 3) : 0;
+  // 첫 로딩에 비워 둘 자리(지난번 높이 — 이름이 길면 두 줄이 되고, 글자 크기 설정도 따라간다)
+  const [reservedHeight] = useState(() => readHomeLayout().alertHeight);
+  const boxRef = useRef<HTMLDivElement>(null);
   const isKnown = data !== undefined;
   useEffect(() => {
-    if (isKnown) writeHomeLayout({ alertLines: lines });
-  }, [isKnown, lines]);
+    if (isKnown) writeHomeLayout({ alertHeight: boxRef.current?.offsetHeight ?? 0 });
+  }, [isKnown, isShown, signature]);
 
-  if (isLoading && reservedLines > 0) {
-    return <Skeleton className="mb-4 rounded-[16px] sm:rounded-[20px]" style={{ height: 26 + 20 * reservedLines + (reservedLines === 1 ? 4 : 0) }} />;
+  if (isLoading && reservedHeight > 0) {
+    return <Skeleton className="mb-4 rounded-[16px] sm:rounded-[20px]" style={{ height: reservedHeight }} />;
   }
   if (!isShown) return null;
 
@@ -62,12 +62,12 @@ function RecurringAlertBanner() {
 
   return (
     <div
-      role="alert"
-      aria-live="polite"
+      ref={boxRef}
+      role="status"
       className="mb-4 rounded-[16px] border border-[var(--border)] bg-bg-card py-3 pl-4 pr-3 sm:pl-5 sm:pr-4 animate-[fadeIn_0.2s_ease-out] sm:rounded-[20px]"
     >
       <div className="flex items-center gap-2">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 space-y-1">
           {displayed.map((alert) => {
             const dueDate = new Date(alert.nextDueDate);
             const today = new Date();
@@ -76,12 +76,15 @@ function RecurringAlertBanner() {
             const todayOnly = new Date(today.getFullYear(), today.getMonth(), today.getDate());
             const diffDays = Math.round((dueDateOnly.getTime() - todayOnly.getTime()) / (1000 * 60 * 60 * 24));
             return (
-              <p key={alert.id} className="flex items-baseline gap-2 text-sm">
-                {/* 고정비 목록과 같은 색: 오늘은 코랄, 다가오는 날은 노랑 */}
-                <span className={`shrink-0 whitespace-nowrap font-medium ${diffDays <= 0 ? 'text-accent-coral' : 'text-accent-yellow'}`}>
-                  {diffDays <= 0 ? '오늘' : `${diffDays}일 후`}
+              // 이름이 길면 금액이 아래 줄로 — 이름을 좁은 칸에 세 줄로 꺾지 않는다
+              <p key={alert.id} className="flex flex-wrap items-baseline justify-between gap-x-2 text-sm">
+                <span className="min-w-0 text-text-primary [overflow-wrap:anywhere]">
+                  {/* 고정비 목록과 같은 색: 오늘은 코랄, 다가오는 날은 노랑 */}
+                  <span className={`mr-2 whitespace-nowrap font-medium ${diffDays <= 0 ? 'text-accent-coral' : 'text-accent-yellow'}`}>
+                    {diffDays <= 0 ? '오늘' : `${diffDays}일 후`}
+                  </span>
+                  {alert.description}
                 </span>
-                <span className="min-w-0 text-text-primary [overflow-wrap:anywhere]">{alert.description}</span>
                 <span className="ml-auto whitespace-nowrap font-medium tabular-nums text-text-primary">{formatCurrency(alert.amount)}</span>
               </p>
             );
