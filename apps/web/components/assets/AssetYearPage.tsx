@@ -8,7 +8,7 @@ import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { percentText } from '@/lib/utils/percent';
 import { useApi } from '@/lib/client/api';
 import { heroSize } from '@/lib/utils/line-fit';
-import { CARD, EmptyState, LoadError, PageSkeleton, StatRows } from '@/components/common';
+import { CARD, CardTitle, EmptyState, LoadError, PageSkeleton, StatRows } from '@/components/common';
 
 interface YearSnapshot {
   month: string;
@@ -17,9 +17,6 @@ interface YearSnapshot {
   monthlyExpenseKrw: number;
   monthlySavingsKrw: number;
 }
-
-const COLOR_GAIN = 'var(--accent-mint)';
-const COLOR_LOSS = 'var(--accent-coral)';
 
 function shortMoney(value: number): string {
   const abs = Math.abs(value);
@@ -44,6 +41,16 @@ function monthNumber(month: string): number {
 /** 해당 연도에서 조회할 마지막 월. 올해면 이번 달, 지난 연도면 12월. */
 function lastMonthOfYear(year: number, now: Date): number {
   return year === now.getFullYear() ? now.getMonth() + 1 : 12;
+}
+
+/** 막대를 읽기 전에 결론부터. 늘어난 달과 줄어든 달을 하나씩 */
+function changeSentence(points: { label: string; delta: number }[]): string {
+  const up = points.reduce((a, b) => (b.delta > a.delta ? b : a));
+  const down = points.reduce((a, b) => (b.delta < a.delta ? b : a));
+  if (up.delta > 0 && down.delta < 0) return `${up.label}에 가장 많이 늘고, ${down.label}에 가장 많이 줄었습니다`;
+  if (up.delta > 0) return `${up.label}에 가장 많이 늘었습니다`;
+  if (down.delta < 0) return `${down.label}에 가장 많이 줄었습니다`;
+  return '달라진 달이 없습니다';
 }
 
 export default function AssetYearPage({ userId }: { userId: string }) {
@@ -173,7 +180,7 @@ export default function AssetYearPage({ userId }: { userId: string }) {
                   stats.delta > 0 ? 'text-accent-mint' : stats.delta < 0 ? 'text-accent-coral' : 'text-text-primary'
                 }`}
               >
-                {stats.delta > 0 ? '↗ ' : stats.delta < 0 ? '↘ ' : ''}{percentText(Math.abs(stats.percent), { digits: 1 })}
+                {percentText(stats.percent, { digits: 1, signed: true })}
               </p>
             )}
 
@@ -194,31 +201,20 @@ export default function AssetYearPage({ userId }: { userId: string }) {
 
           {stats.hasComparison && (
           <section className={CARD}>
-            <h2 className="text-base font-semibold text-text-primary sm:text-lg">월별 자산 증감</h2>
-            <div className="mt-4 h-[240px] min-w-0 sm:h-[300px]">
+            <CardTitle className="mb-4" sub={changeSentence(deltaChart)}>월별 자산 증감</CardTitle>
+            <div className="h-[240px] min-w-0 sm:h-[300px]">
               <AssetDeltaChart data={deltaChart} />
-            </div>
-            <div className="mt-3 flex items-center justify-center gap-4 text-xs text-text-muted">
-              <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: COLOR_GAIN }} />
-                증가
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: COLOR_LOSS }} />
-                감소
-              </span>
             </div>
           </section>
           )}
 
           <section className={CARD}>
-            <h2 className="text-base font-semibold text-text-primary sm:text-lg">연간 현금흐름</h2>
+            <CardTitle className="mb-1 sm:mb-4">연간 현금흐름</CardTitle>
             <StatRows
-              className="mt-1 sm:mt-4"
               items={[
-                { label: '수입 합계', value: formatCurrency(stats.income), tone: 'text-accent-mint' },
-                { label: '지출 합계', value: formatCurrency(stats.expense), tone: 'text-accent-coral' },
-                { label: '저축 합계', value: formatCurrency(stats.savings), tone: 'text-accent-blue' },
+                { label: '총 수입', value: formatSignedCurrency(stats.income), tone: 'text-accent-mint' },
+                { label: '총 지출', value: formatSignedCurrency(-stats.expense), tone: 'text-accent-coral' },
+                { label: '저축', value: formatCurrency(stats.savings), tone: 'text-accent-blue' },
                 {
                   label: '수입 − 지출',
                   value: formatSignedCurrency(stats.income - stats.expense),
@@ -229,7 +225,7 @@ export default function AssetYearPage({ userId }: { userId: string }) {
           </section>
 
           <section className={CARD}>
-            <h2 className="mb-4 text-base font-semibold text-text-primary sm:text-lg">월별 자산</h2>
+            <CardTitle>월별 자산</CardTitle>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>

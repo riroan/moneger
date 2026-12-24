@@ -51,15 +51,14 @@ function YoY({
     return current > 0 ? <span className="text-xs text-accent-blue">작년 기록 없음</span> : null;
   }
   if (Math.abs(pct) < 1) {
-    return <span className="whitespace-nowrap text-xs text-text-muted">{compact ? '비슷 →' : '작년과 비슷 →'}</span>;
+    return <span className="whitespace-nowrap text-xs text-text-muted">{compact ? '비슷' : '작년과 비슷'}</span>;
   }
   const up = pct > 0;
   const good = up === goodWhenUp;
   return (
     <span className={`whitespace-nowrap text-xs tabular-nums ${good ? 'text-accent-mint' : 'text-accent-coral'}`}>
       {compact ? '' : '작년 대비 '}
-      {up ? '+' : '-'}
-      {percentText(Math.abs(pct))} {up ? '↗' : '↘'}
+      {percentText(pct, { signed: true })}
     </span>
   );
 }

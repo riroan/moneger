@@ -1,27 +1,21 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { subHeroSize } from '@/lib/utils/line-fit';
-import { CARD, EmptyState, StatRows } from '@/components/common';
+import { CARD, CardTitle, EmptyState, LoadError, PageSkeleton, RowText, Skeleton, SummaryHero } from '@/components/common';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
-import { MdExpandMore, MdInfoOutline, MdRefresh } from 'react-icons/md';
-import { formatCurrency, formatSignedCurrency, shortMoney } from '@moneger/shared';
-import { pnlClass, signedPercent } from '@/lib/utils/pnl';
+import { MdExpandMore } from 'react-icons/md';
+import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
+import { signedPercent } from '@/lib/utils/pnl';
 import type { AssetCompareResult } from '@/lib/services/asset-compare.service';
 import { errorText } from '@/lib/client/error-text';
 import { leaveDialogGuard } from '@/lib/client/dialog-layers';
 
-const ICON_BTN =
-  'inline-flex h-11 min-w-11 items-center justify-center rounded-xl border border-[var(--border)] bg-bg-card px-3 text-text-secondary transition-colors hover:bg-bg-card-hover hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer';
 // h-11(44px)은 최소 터치 타겟이라 더 줄이지 않는다.
 const TRIGGER =
-  'flex h-11 cursor-pointer items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-bg-card px-3 text-sm font-semibold text-text-primary transition-colors hover:bg-bg-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70';
+  'flex h-11 w-full cursor-pointer items-center justify-between gap-0.5 rounded-xl border border-[var(--border)] bg-bg-card px-2 text-sm min-[360px]:gap-2 min-[360px]:px-3 font-semibold text-text-primary transition-colors hover:bg-bg-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70';
 const OPTION =
   'w-full cursor-pointer whitespace-nowrap border-b border-[var(--border)] px-3 py-2.5 text-left text-sm text-text-primary transition-colors last:border-b-0 hover:bg-bg-card-hover disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent';
-// shrink-0을 쓰지 않는다 — 좁은 항목 열(모바일 90px)에서 뱃지가 안 줄면 표가 가로로 넘친다.
-const NEUTRAL_BADGE =
-  'rounded-lg border border-[var(--border)] bg-bg-secondary px-2 py-0.5 text-xs font-medium text-text-muted';
 
 const FETCH_FAILED = '비교 데이터를 불러오지 못했습니다';
 
@@ -72,8 +66,7 @@ function MonthDropdown({
   useEscapeKey(open, () => setOpen(false));
 
   return (
-    // 폭은 내용에 맞춘다. flex-1로 늘리면 "2026년 6월" 한 줄에 화면 절반을 쓴다.
-    <div ref={ref} className="relative">
+    <div ref={ref} className="relative min-w-0">
       <button
         type="button"
         aria-label={`${label}: ${fullMonthLabel(value)}`}
@@ -118,187 +111,72 @@ function MonthDropdown({
   );
 }
 
-interface CompareTableRow {
+interface CompareRow {
   key: string;
   name: string;
-  /** null = 그 달 기록 없음(잔액 섹션 한정). 흐름 섹션은 안 오갔으면 0이다. */
+  /** null = 그 달 기록 없음(잔액 묶음 한정). 흐름 묶음은 안 오갔으면 0이다. */
   fromKrw: number | null;
   toKrw: number | null;
   deltaKrw: number;
-  badges?: string[];
+  deleted?: boolean;
 }
+
+/** 자산·수입·저축은 늘면 mint, 지출은 줄면 mint. 평가손익이 아니라 증권의 빨강·파랑은 쓰지 않는다 */
+function deltaTone(delta: number, goodWhenUp = true): string {
+  if (delta === 0) return 'text-text-muted';
+  return delta > 0 === goodWhenUp ? 'text-accent-mint' : 'text-accent-coral';
+}
+
+const deltaText = (delta: number) => (delta === 0 ? '그대로' : formatSignedCurrency(delta));
+
+const amountOrNone = (krw: number | null) => (krw === null ? '기록 없음' : formatCurrency(krw));
+
+/** 앞 달 → 뒤 달. 같으면 한 번만 */
+const rangeText = (from: number | null, to: number | null) => (from === to ? amountOrNone(to) : `${amountOrNone(from)} → ${amountOrNone(to)}`);
 
 /**
- * 좁은 화면에서만 축약 표기(`2,475만`). 정확 금액은 11자라 4열이 390px 폰에 안 들어가고,
- * 표가 가로로 스크롤되면 두 달을 나란히 못 봐서 비교 자체가 안 된다.
- * sm 이상은 정확 금액 그대로.
+ * 두 달을 견주는 묶음 하나: 줄마다 이름과 차액, 그 아래 '앞 달 → 뒤 달'.
+ * 전에는 네 칸짜리 표가 여섯 번 되풀이돼 좁은 화면에서 금액을 '421만'으로 줄여야 했다.
  */
-function Amount({ krw }: { krw: number | null }) {
-  if (krw == null) return <span className="text-text-muted">기록 없음</span>;
-  return (
-    <>
-      <span className="sm:hidden">{shortMoney(krw)}</span>
-      <span className="hidden sm:inline">{formatCurrency(krw)}</span>
-    </>
-  );
-}
-
-/** 차액은 부호가 방향을 지므로 축약해도 +를 붙인다(shortMoney는 음수 −만 붙인다). */
-function SignedAmount({ krw }: { krw: number }) {
-  return (
-    <>
-      <span className="sm:hidden">{`${krw > 0 ? '+' : ''}${shortMoney(krw)}`}</span>
-      <span className="hidden sm:inline">{formatSignedCurrency(krw)}</span>
-    </>
-  );
-}
-
-/**
- * 항목 | A월 | B월 | 차액 표. 버킷 요약과 항목별 그룹이 같이 쓴다.
- *
- * table-fixed: 내용에 따라 열폭이 정해지면 표마다 열이 어긋나 세로로 훑을 수 없다.
- * 네 열을 균등하게 고정해 페이지의 모든 표가 같은 격자 위에 놓인다.
- *
- * 모바일은 min-w 없이 화면폭을 4등분하고 금액을 축약해 가로 스크롤을 없앤다.
- * sm 이상에서만 min-w-[440px] — 정확 금액이 줄바꿈되지 않을 최소폭이다.
- */
-function CompareTable({
-  rows,
-  fromMonth,
-  toMonth,
-  itemHeader = '항목',
-  showTotals = true,
-}: {
-  rows: CompareTableRow[];
-  fromMonth: string;
-  toMonth: string;
-  itemHeader?: string;
-  showTotals?: boolean;
-}) {
-  // 잔액 섹션의 null은 "그 달 없던 항목"이라 합계에 0으로 들어간다(차액 계산과 같은 규칙).
-  const sum = (pick: (row: CompareTableRow) => number | null) =>
-    rows.reduce((total, row) => total + (pick(row) ?? 0), 0);
-  const fromTotal = sum((row) => row.fromKrw);
-  const toTotal = sum((row) => row.toKrw);
-  const deltaTotal = sum((row) => row.deltaKrw);
+function CompareGroup({ title, rows, goodWhenUp, showTotal = true }: { title: string; rows: CompareRow[]; goodWhenUp?: boolean; showTotal?: boolean }) {
+  if (rows.length === 0) return null;
+  // null은 "그 달 없던 항목"이라 합계에 0으로 들어간다(차액 계산과 같은 규칙)
+  const sum = (pick: (row: CompareRow) => number | null) => rows.reduce((total, row) => total + (pick(row) ?? 0), 0);
+  const delta = sum((row) => row.deltaKrw);
+  const hasTotal = showTotal && rows.length > 1;
 
   return (
-    <div className="mt-4 overflow-x-auto">
-      <table className="w-full table-fixed border-collapse text-xs sm:min-w-[440px] sm:text-sm">
-        <thead>
-          <tr className="border-b border-[var(--border)] text-xs font-medium text-text-muted">
-            <th scope="col" className="py-2 pr-2 text-left sm:pr-3">
-              {itemHeader}
-            </th>
-            <th scope="col" className="px-1.5 py-2 text-right tabular-nums sm:px-2">
-              {fromMonth}
-            </th>
-            <th scope="col" className="px-1.5 py-2 text-right tabular-nums sm:px-2">
-              {toMonth}
-            </th>
-            <th scope="col" className="py-2 pl-1.5 text-right sm:pl-2">
-              차액
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.key} className="border-b border-[var(--border)] last:border-b-0">
-              <th scope="row" className="py-2.5 pr-2 text-left text-xs font-bold text-text-primary sm:pr-3 sm:text-sm">
-                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                  {/* 계좌명이 '15701059472' 같은 공백 없는 숫자열이면 줄바꿈이 안 돼 열을 넘는다. */}
-                  <span className="min-w-0 break-words">{row.name}</span>
-                  {/* 뱃지는 중립 회색. 파랑은 "신규"로, 코랄/블루는 손익으로 오독된다. */}
-                  {row.badges?.map((badge) => (
-                    <span key={badge} className={NEUTRAL_BADGE}>
-                      {badge}
-                    </span>
-                  ))}
-                </span>
-              </th>
-              <td className="px-1.5 py-2.5 text-right tabular-nums text-text-secondary sm:px-2">
-                <Amount krw={row.fromKrw} />
-              </td>
-              <td className="px-1.5 py-2.5 text-right tabular-nums text-text-secondary sm:px-2">
-                <Amount krw={row.toKrw} />
-              </td>
-              <td
-                className={`whitespace-nowrap py-2.5 pl-2 text-right font-bold tabular-nums ${pnlClass(row.deltaKrw)}`}
-              >
-                <SignedAmount krw={row.deltaKrw} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-        {showTotals && (
-          <tfoot>
-            <tr className="border-t-2 border-[var(--border)] text-sm font-bold">
-              <th scope="row" className="py-2.5 pr-2 text-left text-text-secondary sm:pr-3">
-                합계
-              </th>
-              <td className="px-1.5 py-2.5 text-right tabular-nums text-text-primary sm:px-2">
-                <Amount krw={fromTotal} />
-              </td>
-              <td className="px-1.5 py-2.5 text-right tabular-nums text-text-primary sm:px-2">
-                <Amount krw={toTotal} />
-              </td>
-              <td className={`whitespace-nowrap py-2.5 pl-1.5 text-right tabular-nums sm:pl-2 ${pnlClass(deltaTotal)}`}>
-                <SignedAmount krw={deltaTotal} />
-              </td>
-            </tr>
-          </tfoot>
-        )}
-      </table>
-    </div>
-  );
-}
-
-/**
- * 표 한 덩이. 카드가 아니라 카드 안의 그룹이다 — 다섯 개를 각자 카드로 두면 같은 표가
- * 다섯 번 반복되며 페이지가 카드 무덤이 된다.
- */
-function CompareGroup({
-  title,
-  hint,
-  emptyText,
-  rows,
-  fromMonth,
-  toMonth,
-  separated,
-}: {
-  title: string;
-  hint?: string;
-  emptyText: string;
-  rows: CompareTableRow[];
-  fromMonth: string;
-  toMonth: string;
-  separated: boolean;
-}) {
-  return (
-    <div className={separated ? 'mt-6 border-t border-[var(--border)] pt-6' : ''}>
-      {/* 차액 합계는 표 하단 합계 행이 진다. 제목 옆에 또 적으면 같은 숫자가 두 번 보인다. */}
-      <h3 className="text-sm font-bold text-text-primary sm:text-base">{title}</h3>
-
-      {hint && (
-        <div className="mt-3 flex gap-2 rounded-xl border border-[var(--border)] bg-bg-secondary px-3 py-2.5 text-xs leading-5 text-text-muted">
-          <MdInfoOutline className="mt-0.5 shrink-0 text-sm" aria-hidden />
-          <span>{hint}</span>
-        </div>
+    <section className={`${CARD} mb-4 break-inside-avoid`}>
+      <CardTitle
+        className={hasTotal ? 'mb-0.5' : undefined}
+        action={
+          hasTotal && (
+            <span className={`whitespace-nowrap text-base font-semibold tabular-nums sm:text-lg ${deltaTone(delta, goodWhenUp)}`}>
+              {deltaText(delta)}
+            </span>
+          )
+        }
+      >
+        {title}
+      </CardTitle>
+      {hasTotal && (
+        <p className="mb-3 border-b border-[var(--border)] pb-3 text-xs tabular-nums text-text-muted sm:text-sm">
+          합계 {rangeText(sum((row) => row.fromKrw), sum((row) => row.toKrw))}
+        </p>
       )}
-
-      {rows.length === 0 ? (
-        <p className="mt-4 text-sm text-text-muted">{emptyText}</p>
-      ) : (
-        <CompareTable rows={rows} fromMonth={fromMonth} toMonth={toMonth} />
-      )}
-    </div>
-  );
-}
-
-/** 잔액 섹션(투자·기타)의 중립 뱃지. 취득·처분 정보가 없어 "신규/처분"으로 단정하지 않는다. */
-function balanceBadges(row: { deleted: boolean; oneSidedOnly: boolean }): string[] {
-  return [row.oneSidedOnly && '한쪽 달만 기록됨', row.deleted && '삭제됨'].filter(
-    (badge): badge is string => typeof badge === 'string'
+      <ul className="flat-list">
+        {rows.map((row) => (
+          <li key={row.key} className="flat-row">
+            <RowText
+              title={row.name}
+              value={deltaText(row.deltaKrw)}
+              valueTone={deltaTone(row.deltaKrw, goodWhenUp)}
+              meta={`${rangeText(row.fromKrw, row.toKrw)}${row.deleted ? ' · 삭제됨' : ''}`}
+            />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -397,7 +275,7 @@ export default function AssetComparePage({ userId }: { userId: string }) {
   };
 
   // 화면 간 이동은 헤더 메뉴가 이미 담당한다(/assets, /assets/compare, /analytics).
-  // 픽커는 제목과 같은 줄에 둔다. 좁으면 wrap되는데 ml-auto라 그때도 오른쪽에 붙는다.
+  // 픽커는 제목과 같은 줄에, 휴대폰에서는 한 줄을 다 쓴다.
   const headerRow = (right?: ReactNode) => (
     // 오른쪽에 둘 것이 없으면 모바일에선 줄 자체를 없앤다(빈 줄이 여백만 차지했다)
     <div className={`${right ? 'flex' : 'hidden lg:flex'} flex-wrap items-center justify-between gap-3`}>
@@ -407,7 +285,7 @@ export default function AssetComparePage({ userId }: { userId: string }) {
   );
 
   const picker = from && to && (
-    <div className="ml-auto flex items-center gap-2">
+    <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-1 min-[360px]:gap-2 sm:ml-auto sm:w-auto">
       <MonthDropdown
         label="비교 시작 월"
         value={from}
@@ -432,13 +310,7 @@ export default function AssetComparePage({ userId }: { userId: string }) {
     return (
       <div className="space-y-4 animate-[fadeIn_0.2s_ease-out]">
         {headerRow()}
-        <section className={CARD}>
-          <div className="text-base font-semibold text-text-primary">비교할 수 있는 달을 불러오지 못했습니다</div>
-          <button className={`${ICON_BTN} mt-4 gap-2`} onClick={() => setReloadKey((key) => key + 1)}>
-            <MdRefresh className="text-lg" aria-hidden />
-            다시 불러오기
-          </button>
-        </section>
+        <LoadError message="비교할 수 있는 달을 불러오지 못했습니다" onRetry={() => setReloadKey((key) => key + 1)} />
       </div>
     );
   }
@@ -446,18 +318,8 @@ export default function AssetComparePage({ userId }: { userId: string }) {
   if (!months) {
     return (
       <div className="space-y-4 animate-[fadeIn_0.2s_ease-out]">
-        {headerRow(
-          <div className="ml-auto flex items-center gap-2">
-            <div className="h-11 w-32 animate-pulse rounded-xl bg-bg-secondary" />
-            <span className="text-text-muted" aria-hidden>
-              →
-            </span>
-            <div className="h-11 w-32 animate-pulse rounded-xl bg-bg-secondary" />
-          </div>
-        )}
-        <div className={`${CARD} h-[170px] animate-pulse`} />
-        <div className={`${CARD} h-[280px] animate-pulse`} />
-        <div className={`${CARD} h-[400px] animate-pulse`} />
+        {headerRow(<Skeleton className="h-11 w-full rounded-xl sm:w-72" />)}
+        <PageSkeleton />
       </div>
     );
   }
@@ -475,170 +337,56 @@ export default function AssetComparePage({ userId }: { userId: string }) {
     );
   }
 
-  const bucketTiles: CompareTableRow[] = data
-    ? [
-        { key: 'cash', name: '현금', ...data.buckets.cash },
-        { key: 'investment', name: '투자', ...data.buckets.investment },
-        { key: 'savings', name: '저축', ...data.buckets.savings },
-        { key: 'other', name: '기타', ...data.buckets.other },
-      ]
-    : [];
-
-  const balanceHint = (source: { deleted: boolean; oneSidedOnly: boolean }[]) =>
-    [
-      source.some((row) => row.oneSidedOnly) &&
-        '한쪽 달에만 기록이 있는 항목은 신규 취득이나 처분으로 단정할 수 없어 그대로 표시합니다.',
-      source.some((row) => row.deleted) && '삭제된 항목도 그달엔 보유했던 자산이라 포함합니다.',
-    ]
-      .filter(Boolean)
-      .join(' ') || undefined;
-
-  // 수입·지출·저축은 그 달 한 달치 흐름, 투자·기타는 월말 잔액이다. 열 의미가 다르지만
-  // 제목만으로 구분한다(보조설명 없이 가기로 결정).
-  const compareGroups = data
-    ? [
-        {
-          key: 'income',
-          title: '수입',
-          emptyText: '두 달 모두 카테고리가 지정된 수입이 없습니다',
-          rows: data.flows.income as CompareTableRow[],
-        },
-        {
-          key: 'expense',
-          title: '지출',
-          emptyText: '두 달 모두 카테고리가 지정된 지출이 없습니다',
-          rows: data.flows.expense as CompareTableRow[],
-        },
-        {
-          key: 'savings',
-          title: '저축',
-          emptyText: '두 달 모두 저축 이체가 없습니다',
-          rows: data.flows.savings as CompareTableRow[],
-        },
-        {
-          key: 'investment',
-          title: '투자',
-          hint: balanceHint(data.rankings.investmentAccounts),
-          emptyText: '두 달 모두 기록된 투자 계좌가 없습니다',
-          rows: data.rankings.investmentAccounts.map((row) => ({ ...row, badges: balanceBadges(row) })),
-        },
-        {
-          key: 'other',
-          title: '기타 자산',
-          hint: balanceHint(data.rankings.otherItems),
-          emptyText: '두 달 모두 기록된 기타 자산 항목이 없습니다',
-          rows: data.rankings.otherItems.map((row) => ({ ...row, badges: balanceBadges(row) })),
-        },
-      ]
-    : [];
-
   return (
     <div className="space-y-4 animate-[fadeIn_0.2s_ease-out]">
       {headerRow(picker)}
 
-      {error ? (
+      {error?.code ? (
         <section className={CARD}>
-          {error.code ? (
-            <>
-              <div className="text-base font-semibold text-text-primary">
-                {error.missingMonths?.length
-                  ? `${error.missingMonths.map(fullMonthLabel).join(', ')}은 저장된 월간 기록이 없습니다`
-                  : '이 두 달은 비교할 수 없습니다'}
-              </div>
-              <p className="mt-2 text-sm leading-6 text-text-muted">
-                월말 스냅샷이 있는 서로 다른 두 달만 비교할 수 있습니다. 오래된 링크로 들어오셨다면 아래로 다시 시작하세요.
-              </p>
-              <button className={`${ICON_BTN} mt-4 text-sm`} onClick={showRecentRange}>
-                최근 두 달로 보기
-              </button>
-            </>
-          ) : (
-            <>
-              <div className="text-base font-semibold text-text-primary">{FETCH_FAILED}</div>
-              <button className={`${ICON_BTN} mt-4 gap-2`} onClick={() => setReloadKey((key) => key + 1)}>
-                <MdRefresh className="text-lg" aria-hidden />
-                다시 불러오기
-              </button>
-            </>
-          )}
+          <EmptyState
+            title={error.missingMonths?.length ? `${error.missingMonths.map(fullMonthLabel).join(', ')} 기록이 없습니다` : '이 두 달은 비교할 수 없습니다'}
+            action={{ label: '최근 두 달로 보기', onClick: showRecentRange }}
+          >
+            매달 말일에 저장된 기록이 있는 서로 다른 두 달만 비교할 수 있습니다
+          </EmptyState>
         </section>
+      ) : error ? (
+        <LoadError message={FETCH_FAILED} onRetry={() => setReloadKey((key) => key + 1)} />
       ) : !data ? (
-        <>
-          <div className={`${CARD} h-[170px] animate-pulse`} />
-          <div className={`${CARD} h-[280px] animate-pulse`} />
-          <div className={`${CARD} h-[400px] animate-pulse`} />
-        </>
+        <PageSkeleton />
       ) : (
         // 재조회 중에도 스켈레톤으로 되돌아가지 않는다. 필터를 바꿀 때마다 화면이 무너지면 비교 자체가 불가능하다.
-        <div className={`space-y-4 transition-opacity ${loading ? 'opacity-60' : ''}`} aria-busy={loading}>
-          {/* DESIGN.md 요약 카드 골격: 히어로 숫자 → 서브라인 → 구분선 → 라벨/값 행.
-              앱의 대시보드 카드 4종이 같은 뼈대를 쓴다. */}
-          <section className={CARD}>
-            <h2 className="text-sm text-text-secondary">총자산 차액</h2>
+        <div className={`-mb-4 transition-opacity ${loading ? 'opacity-60' : ''}`} aria-busy={loading}>
+          <SummaryHero
+            label={`${monthGap(data.from.month, data.to.month)}개월 사이 총자산`}
+            value={deltaText(data.totalDeltaKrw)}
+            valueTone={deltaTone(data.totalDeltaKrw)}
+            // 시작 총자산이 0이면 변화율이 무한대다. 숫자 대신 아예 뺀다.
+            sub={data.from.totalAssetKrw !== 0 ? signedPercent(data.totalDeltaKrw / data.from.totalAssetKrw) : undefined}
+            stats={[
+              { label: fullMonthLabel(data.from.month), value: formatCurrency(data.from.totalAssetKrw) },
+              { label: fullMonthLabel(data.to.month), value: formatCurrency(data.to.totalAssetKrw) },
+            ]}
+          />
 
-            <p
-              className={`mt-1 whitespace-nowrap ${subHeroSize(formatSignedCurrency(data.totalDeltaKrw))} font-bold leading-tight tracking-tight tabular-nums ${pnlClass(
-                data.totalDeltaKrw
-              )}`}
-            >
-              <span aria-hidden>
-                {formatSignedCurrency(data.totalDeltaKrw)}
-              </span>
-              <span className="sr-only">
-                {fullMonthLabel(data.from.month)} 대비 {fullMonthLabel(data.to.month)} 총자산
-                {data.totalDeltaKrw >= 0 ? ' 증가 ' : ' 감소 '}
-                {formatCurrency(Math.abs(data.totalDeltaKrw))}
-              </span>
-            </p>
-
-            <p className="mt-1 text-sm text-text-muted">
-              {/* 시작 총자산이 0이면 변화율이 무한대다. 숫자 대신 아예 뺀다. */}
-              {data.from.totalAssetKrw !== 0 && (
-                <span className={`font-medium tabular-nums ${pnlClass(data.totalDeltaKrw)}`}>
-                  {signedPercent(data.totalDeltaKrw / data.from.totalAssetKrw)}
-                </span>
-              )}
-              {data.from.totalAssetKrw !== 0 && ' · '}
-              {monthGap(data.from.month, data.to.month)}개월 간격
-            </p>
-
-            <StatRows
-              className="mt-4 border-t border-[var(--border)] pt-1 sm:pt-4"
-              items={[
-                { label: fullMonthLabel(data.from.month), value: formatCurrency(data.from.totalAssetKrw) },
-                { label: fullMonthLabel(data.to.month), value: formatCurrency(data.to.totalAssetKrw) },
-              ]}
+          {/* 수입·지출·저축은 그 달 한 달치 흐름, 투자·기타는 월말 잔액이다 */}
+          <div className="lg:columns-2 lg:gap-4">
+            <CompareGroup
+              title="자산 종류"
+              showTotal={false}
+              rows={[
+                { key: 'cash', name: '현금', ...data.buckets.cash },
+                { key: 'investment', name: '투자', ...data.buckets.investment },
+                { key: 'savings', name: '저축', ...data.buckets.savings },
+                { key: 'other', name: '기타', ...data.buckets.other },
+              ].filter((row) => row.fromKrw !== 0 || row.toKrw !== 0)}
             />
-          </section>
-
-          <section className={CARD}>
-            {/* 합계는 맨 위 총자산 차액과 같은 값이라 여기 또 적지 않는다. */}
-            <h2 className="text-base font-semibold text-text-primary sm:text-lg">종류별 비교</h2>
-            {/* 합계 = 총자산이라 맨 위 3분할과 같은 숫자다. 여기선 뺀다. */}
-            <CompareTable
-              rows={bucketTiles}
-              itemHeader="종류"
-              showTotals={false}
-              fromMonth={data.from.month}
-              toMonth={data.to.month}
-            />
-          </section>
-
-          <section className={CARD}>
-            <h2 className="text-base font-semibold text-text-primary sm:text-lg">항목별 비교</h2>
-
-            <div className="mt-5">
-              {compareGroups.map(({ key, ...group }, index) => (
-                <CompareGroup
-                  key={key}
-                  {...group}
-                  separated={index > 0}
-                  fromMonth={data.from.month}
-                  toMonth={data.to.month}
-                />
-              ))}
-            </div>
-          </section>
+            <CompareGroup title="수입" rows={data.flows.income} />
+            <CompareGroup title="지출" rows={data.flows.expense} goodWhenUp={false} />
+            <CompareGroup title="저축" rows={data.flows.savings} />
+            <CompareGroup title="투자 계좌" rows={data.rankings.investmentAccounts} />
+            <CompareGroup title="기타 자산" rows={data.rankings.otherItems} />
+          </div>
         </div>
       )}
     </div>
