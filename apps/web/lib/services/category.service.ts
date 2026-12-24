@@ -20,6 +20,7 @@ interface UpdateCategoryInput {
 }
 
 // icon은 components/settings/constants.ts의 ICON_MAP ID (이모지를 넣으면 화면에서 '$'로 보인다)
+// 색은 그래프에서 서로 구별되어야 한다 — 식비와 대출이자가 둘 다 빨강이었다
 const DEFAULT_EXPENSE_CATEGORIES = [
   { name: '식비', icon: 'restaurant', color: '#EF4444' },
   { name: '교통비', icon: 'car', color: '#F59E0B' },
@@ -28,7 +29,7 @@ const DEFAULT_EXPENSE_CATEGORIES = [
   { name: '의료', icon: 'hospital', color: '#14B8A6' },
   { name: '주거비', icon: 'home', color: '#6366F1' },
   { name: '통신비', icon: 'phone', color: '#3B82F6' },
-  { name: '대출이자', icon: 'card', color: '#DC2626' },
+  { name: '대출이자', icon: 'card', color: '#84CC16' },
   { name: '저축', icon: 'bank', color: '#FBBF24' },
   { name: '기타지출', icon: 'payment', color: '#64748B' },
 ] as const;

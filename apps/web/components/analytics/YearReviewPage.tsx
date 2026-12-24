@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { YearFlowChart } from '@/components/charts';
 import { MdBarChart } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
-import { percentText } from '@/lib/utils/percent';
+import { comparedTo, moreOrLess, percentText } from '@/lib/utils/percent';
 import { useAppStore, useModalStore } from '@/stores';
 import { getGoalIcon } from '@/components/savings/constants';
 import type { YearReviewCategory, YearReviewResult } from '@/lib/services/year-review.service';
@@ -32,7 +32,7 @@ function changePercent(current: number, prev: number): number | null {
 
 /**
  * 작년 대비 증감. goodWhenUp: 수입·저축은 늘면 좋고 지출은 줄면 좋다.
- * 색은 좋고 나쁨을, 화살표는 방향을 말한다 — 색만으로 읽히지 않게 둘을 같이 쓴다.
+ * 색은 좋고 나쁨을, 말('많음·적음')은 방향을 — 색만으로 읽히지 않게 둘을 같이 쓴다.
  */
 function YoY({
   current,
@@ -44,7 +44,7 @@ function YoY({
   current: number;
   prev: number | null;
   goodWhenUp: boolean;
-  /** 카테고리 행처럼 좁은 자리: '작년 대비' 접두어를 뺀다 */
+  /** 카테고리 행처럼 좁은 자리: '작년보다'를 뺀다 */
   compact?: boolean;
   /** 견준 기간. 올해는 아직 지나지 않은 날이 있어 '작년 이맘때' */
   versus?: string;
@@ -52,17 +52,14 @@ function YoY({
   if (prev === null) return null;
   const pct = changePercent(current, prev);
   if (pct === null) {
-    return current > 0 ? <span className="text-xs text-accent-blue">작년 기록 없음</span> : null;
+    return current > 0 ? <span className="whitespace-nowrap text-xs text-text-muted">작년엔 없음</span> : null;
   }
-  if (Math.abs(pct) < 1) {
-    return <span className="whitespace-nowrap text-xs text-text-muted">{compact ? '비슷' : `${versus}${versus === '작년' ? '과' : '와'} 비슷`}</span>;
-  }
-  const up = pct > 0;
-  const good = up === goodWhenUp;
+  const words = moreOrLess(pct);
+  const tone = words === '비슷' ? '' : (pct > 0) === goodWhenUp ? 'text-accent-mint' : 'text-accent-coral';
   return (
-    <span className={`whitespace-nowrap text-xs tabular-nums ${good ? 'text-accent-mint' : 'text-accent-coral'}`}>
-      {compact ? '' : `${versus} 대비 `}
-      {percentText(pct, { signed: true })}
+    <span className="whitespace-nowrap text-xs tabular-nums text-text-muted">
+      {compact ? '' : `${comparedTo(versus, pct)} `}
+      <span className={tone}>{words}</span>
     </span>
   );
 }
@@ -87,12 +84,8 @@ function CategoryRow({ category, showYoY }: { category: YearReviewCategory; show
           <div className="h-full rounded-full" style={{ width: `${Math.max(category.share, 1)}%`, backgroundColor: color }} />
         </div>
         {showYoY && category.prevAmount !== null && (
-          <span className="w-16 shrink-0 text-right">
-            {category.prevAmount === 0 ? (
-              <span className="text-xs text-accent-blue">신규</span>
-            ) : (
-              <YoY current={category.amount} prev={category.prevAmount} goodWhenUp={false} compact />
-            )}
+          <span className="min-w-16 shrink-0 text-right">
+            <YoY current={category.amount} prev={category.prevAmount} goodWhenUp={false} compact />
           </span>
         )}
       </div>
@@ -303,7 +296,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
             {/* ④ 지출 카테고리 */}
             <section className={CARD}>
               {/* 행의 증감은 숫자만 보이므로 기준을 여기서 밝힌다 */}
-              <CardTitle className="" action={data.prevTotals && <span className="text-xs text-text-muted">{versus} 대비</span>}>어디에 썼나</CardTitle>
+              <CardTitle className="" action={data.prevTotals && <span className="text-xs text-text-muted">{versus}보다</span>}>어디에 썼나</CardTitle>
               {data.expenseCategories.length === 0 ? (
                 <p className="py-6 text-center text-sm text-text-muted">지출 기록이 없습니다</p>
               ) : (

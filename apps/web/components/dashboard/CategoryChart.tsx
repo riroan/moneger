@@ -3,6 +3,7 @@
 import { useState, memo, useMemo } from 'react';
 import { formatNumber } from '@/utils/formatters';
 import { CurrencyDisplay } from '@/components/transactions/TransactionItem';
+import { comparedTo, moreOrLess } from '@/lib/utils/percent';
 import { needsOwnLine } from '@/lib/utils/line-fit';
 import { getIconComponent } from '@/components/settings/constants';
 import { Donut, ListSkeleton, QuietButton, Skeleton } from '@/components/common';
@@ -158,9 +159,9 @@ function CategoryChart({
                       <span className="whitespace-nowrap">{prevMonthName}엔 없음</span>
                     ) : isCompared(category) ? (
                       <span className="whitespace-nowrap tabular-nums">
-                        {prevMonthName}보다{' '}
+                        {comparedTo(prevMonthName, category.changePercent)}{' '}
                         <span className={`font-medium ${category.changePercent > 0 ? 'text-accent-coral' : 'text-accent-mint'}`}>
-                          {category.changePercent > 999 ? '훨씬' : `${Math.abs(category.changePercent)}%`} {category.changePercent > 0 ? '많음' : '적음'}
+                          {moreOrLess(category.changePercent)}
                         </span>
                       </span>
                     ) : null}

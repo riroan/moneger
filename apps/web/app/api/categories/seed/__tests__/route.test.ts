@@ -35,7 +35,7 @@ describe('POST /api/categories/seed', () => {
       { id: '5', name: '의료', type: 'EXPENSE', icon: '🏥', color: '#14B8A6' },
       { id: '6', name: '주거비', type: 'EXPENSE', icon: '🏠', color: '#6366F1' },
       { id: '7', name: '통신비', type: 'EXPENSE', icon: '📱', color: '#3B82F6' },
-      { id: '8', name: '대출이자', type: 'EXPENSE', icon: '💳', color: '#DC2626' },
+      { id: '8', name: '대출이자', type: 'EXPENSE', icon: '💳', color: '#84CC16' },
       { id: '9', name: '저축', type: 'EXPENSE', icon: '🏦', color: '#FBBF24' },
       { id: '10', name: '기타지출', type: 'EXPENSE', icon: '💸', color: '#64748B' },
       { id: '11', name: '급여', type: 'INCOME', icon: '💰', color: '#10B981' },

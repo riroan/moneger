@@ -4,7 +4,7 @@ import { startTransition, useCallback, useEffect, useMemo, useOptimistic, useSta
 import Link from 'next/link';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { pnlClass } from '@/lib/utils/pnl';
-import { percentText } from '@/lib/utils/percent';
+import { comparedTo, moreOrLess, percentText } from '@/lib/utils/percent';
 import { monthWords } from '@/lib/utils/month-words';
 import { heroSize, subHeroSize } from '@/lib/utils/line-fit';
 import { CARD, Skeleton, CardTitle, DetailRows, DotList, EmptyState, Segmented, ShareBar, StatRows } from '@/components/common';
@@ -1039,13 +1039,16 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
             />
           )}
 
-          <Link
-            href="/assets/compare"
-            className="mt-4 inline-flex h-11 items-center gap-1.5 rounded-lg text-sm text-accent-blue transition-colors hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70"
-          >
-            두 달을 직접 비교하기
-            <MdCompareArrows className="text-lg" aria-hidden />
-          </Link>
+          {/* 월 비교는 월말에 저장해 둔 달만 고른다. 저장한 달이 없으면 눌러도 '기록이 부족합니다'뿐이다 */}
+          {data.snapshots.some((snapshot) => snapshot.sourceStatus !== 'computed') && (
+            <Link
+              href="/assets/compare"
+              className="mt-4 inline-flex h-11 items-center gap-1.5 rounded-lg text-sm text-accent-blue transition-colors hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70"
+            >
+              두 달을 직접 비교하기
+              <MdCompareArrows className="text-lg" aria-hidden />
+            </Link>
+          )}
       </section>
 
       <section className="space-y-4">
@@ -1061,9 +1064,9 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
               label={`${monthName} 소비`}
               value={money(current.monthlyExpenseKrw)}
               // 아직 한 푼도 안 쓴 날에 '-100%'라고 하지 않는다
-              delta={current.monthlyExpenseKrw > 0 ? percent(data.report.expenseMomPercent, 0) : UNKNOWN}
+              delta={current.monthlyExpenseKrw > 0 ? data.report.expenseMomPercent : null}
               deltaClass={expenseChangeClass(data.report.expenseMomPercent)}
-              versus={isOngoing ? '지난달 이맘때보다' : `${prevMonthName}보다`}
+              versus={isOngoing ? '지난달 이맘때' : prevMonthName}
               sub={`일평균 ${money(averageDailyExpense)}`}
             />
             <StatRows
@@ -1172,9 +1175,9 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
             <ReportHero
               label={`${monthName} 저축`}
               value={money(current.monthlySavingsKrw)}
-              delta={percent(savingsAmountMomPercent, 0)}
+              delta={savingsAmountMomPercent}
               deltaClass={positiveGoodClass(savingsAmountMomPercent)}
-              versus={`${prevMonthName}보다`}
+              versus={prevMonthName}
               sub={data.report.savingsRate == null ? `${monthName} 수입 기록이 없습니다` : `저축률 ${ratioText(data.report.savingsRate, 0)}`}
             />
             <StatRows
@@ -1242,9 +1245,9 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
               label={`${monthName} 투자 변동`}
               value={formatSignedCurrency(investmentChange)}
               valueClass={signedAmountClass(investmentChange)}
-              delta={percent(investmentBalanceMomPercent, 0)}
+              delta={investmentBalanceMomPercent}
               deltaClass={signedAmountClass(investmentBalanceMomPercent)}
-              versus={`${prevMonthName}보다`}
+              versus={prevMonthName}
               sub={`현금 비중 ${ratioText(investmentCashRatio, 1)}`}
             />
             {data.report.investment.snapshotDateCount > 1 && (
@@ -1455,8 +1458,10 @@ function ReportHero({
   label: string;
   value: string;
   valueClass?: string;
-  delta: string;
+  /** 견준 달에서 몇 % 달라졌나. 견줄 것이 없으면 null */
+  delta: number | null | undefined;
   deltaClass: string;
+  /** 견준 달의 이름 */
   versus: string;
   sub: string;
 }) {
@@ -1467,9 +1472,9 @@ function ReportHero({
       <div className="mt-1 text-sm text-text-muted tabular-nums">
         <DotList
           items={[
-            delta !== UNKNOWN && (
+            delta != null && Number.isFinite(delta) && (
               <>
-                {versus} <span className={`font-medium ${deltaClass}`}>{delta}</span>
+                {comparedTo(versus, delta)} <span className={`font-medium ${moreOrLess(delta) === '비슷' ? '' : deltaClass}`}>{moreOrLess(delta)}</span>
               </>
             ),
             sub,
