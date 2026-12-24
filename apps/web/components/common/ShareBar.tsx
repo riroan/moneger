@@ -30,7 +30,7 @@ export default function ShareBar({ items }: { items: Share[] }) {
               <span className="min-w-0">
                 <span className="[overflow-wrap:anywhere]">{item.label}</span>{' '}
                 <span className={hasNotes ? 'max-[359px]:mt-0.5 max-[359px]:block' : undefined}>
-                  <span className="whitespace-nowrap font-semibold text-text-primary">{item.ratioText ?? `${item.ratio.toFixed(0)}%`}</span>
+                  <span className="whitespace-nowrap font-semibold text-text-primary">{item.ratioText ?? (item.ratio > 0 && item.ratio < 1 ? '1% 미만' : `${item.ratio.toFixed(0)}%`)}</span>
                   {item.note && <span className="ml-1.5 whitespace-nowrap text-xs text-text-muted">{item.note}</span>}
                 </span>
               </span>

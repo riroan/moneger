@@ -187,6 +187,7 @@ function formatDateTime(value: string | null): string {
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
+    hourCycle: 'h23',
   });
 }
 function formatCashBalance(cash: Account['cashBalances'][number]): string {
@@ -496,12 +497,12 @@ function PortfolioHeader({
   return (
     <div className="-mb-4">
       <SummaryHero
-        label="증권 자산"
+        label="총 평가금액"
         value={formatCurrency(Number(data?.totalEquityKrw ?? 0))}
         sub={
           <>
             {summary.hasConnections ? `${formatDateTime(summary.latest)} 기준${DOT}${summary.positions}개 종목` : '연결한 증권사가 없습니다'}
-            {summary.errorCount > 0 && <>{DOT}<span className="text-accent-coral">연결 오류 {summary.errorCount}곳</span></>}
+            {summary.errorCount > 0 && <span className="block text-accent-coral">연결 오류 {summary.errorCount}곳</span>}
           </>
         }
         stats={stats}
@@ -936,10 +937,8 @@ function PositionCard({ position, displayCurrency }: { position: Position; displ
         </div>
       </div>
       <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 text-xs">
-        <div className="whitespace-nowrap tabular-nums text-text-muted">
-          {position.name && position.name !== position.symbol ? `${position.symbol} · ` : ''}
-          {position.quantity}주
-        </div>
+        {/* 종목코드는 넓은 화면의 표에만 — 휴대폰에서는 손익을 다음 줄로 밀어냈다 */}
+        <div className="whitespace-nowrap tabular-nums text-text-muted">{position.quantity}주</div>
         <div className={`ml-auto shrink-0 whitespace-nowrap text-right tabular-nums font-medium ${pnlClass(pnl)}`}>
           {position.unrealizedPnl == null ? '-' : `${formatPnlValue(pnl, displayCurrency)}${pnlRate ? ` (${pnlRate})` : ''}`}
         </div>
@@ -1028,7 +1027,6 @@ function Breakdown({ title, rows }: { title: string; rows: Array<{ label: string
               key: row.label,
               label: row.label,
               ratio,
-              ratioText: ratio < 0.1 && ratio > 0 ? '<0.1%' : `${ratio.toFixed(1)}%`,
               color: itemColor(idx),
               value: formatCurrency(row.value),
             };
