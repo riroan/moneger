@@ -142,6 +142,8 @@ export default function CategoryFormModal({
         <input id="category-form-modal-1"
           maxLength={20}
           type="text"
+          autoComplete="off"
+          enterKeyHint="done"
           value={categoryName}
           onChange={(e) => {
             setCategoryName(e.target.value);

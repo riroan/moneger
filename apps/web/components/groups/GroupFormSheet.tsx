@@ -74,6 +74,8 @@ export default function GroupFormSheet({ group, onClose, onSave }: GroupFormShee
           <input
             id="group-form-name"
             type="text"
+            autoComplete="off"
+            enterKeyHint="done"
             value={name}
             onChange={(e) => {
               setName(e.target.value);
@@ -94,6 +96,8 @@ export default function GroupFormSheet({ group, onClose, onSave }: GroupFormShee
           <input
             id="group-form-description"
             type="text"
+            autoComplete="off"
+            enterKeyHint="done"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="예: 2026년 4월 3박4일"

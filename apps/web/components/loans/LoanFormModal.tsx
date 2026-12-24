@@ -90,6 +90,8 @@ export default function LoanFormModal({ loan, onClose, onSaved }: LoanFormModalP
         <label htmlFor="loan-form-modal-1" className={LABEL}>이름</label>
         <input id="loan-form-modal-1"
           type="text"
+          autoComplete="off"
+          enterKeyHint="done"
           value={name}
           onChange={(e) => setName(e.target.value)}
           maxLength={30}
@@ -108,6 +110,7 @@ export default function LoanFormModal({ loan, onClose, onSaved }: LoanFormModalP
         <label htmlFor="loan-form-modal-3" className={LABEL}>연 금리 (%)</label>
         <input id="loan-form-modal-3"
           type="number"
+          autoComplete="off"
           inputMode="decimal"
           step="0.01"
           min="0"
@@ -140,6 +143,8 @@ export default function LoanFormModal({ loan, onClose, onSaved }: LoanFormModalP
         <label htmlFor="loan-form-modal-6" className={LABEL}>메모 <span className="font-normal text-text-muted">(선택)</span></label>
         <input id="loan-form-modal-6"
           type="text"
+          autoComplete="off"
+          enterKeyHint="done"
           value={note}
           onChange={(e) => setNote(e.target.value)}
           maxLength={100}

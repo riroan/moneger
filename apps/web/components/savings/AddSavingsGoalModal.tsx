@@ -120,6 +120,8 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
         </label>
         <input id="add-savings-goal-modal-1"
           type="text"
+          autoComplete="off"
+          enterKeyHint="done"
           value={name}
           onChange={(e) => {
             setName(e.target.value);

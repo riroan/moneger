@@ -43,6 +43,7 @@ export default function TransactionsToolbar({
           <MdSearch aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xl text-text-muted" />
           <input
             type="search"
+            autoComplete="off"
             value={searchKeyword}
             onChange={(e) => onSearch(e.target.value)}
             // 치는 대로 찾는다 — '검색'을 누르면 자판만 내려 결과를 보인다

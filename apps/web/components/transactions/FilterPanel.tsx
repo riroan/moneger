@@ -251,6 +251,7 @@ export default function FilterPanel({
           <label htmlFor="filter-panel-1" className="block text-sm text-text-muted mb-2">검색</label>
           <input id="filter-panel-1"
             type="text"
+            autoComplete="off"
             value={searchKeyword}
             onChange={(e) => setSearchKeyword(e.target.value)}
             placeholder="내용·카테고리·금액"
@@ -411,6 +412,7 @@ export default function FilterPanel({
                     <span className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted text-sm">₩</span>
                     <input id="filter-panel-2"
                       type="text"
+                      autoComplete="off"
                       inputMode="numeric"
                       value={minAmountInput}
                       onChange={(e) => handleAmountInputChange('min', e.target.value)}
@@ -425,6 +427,7 @@ export default function FilterPanel({
                     <span className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted text-sm">₩</span>
                     <input id="filter-panel-3"
                       type="text"
+                      autoComplete="off"
                       inputMode="numeric"
                       value={maxAmountInput}
                       onChange={(e) => handleAmountInputChange('max', e.target.value)}

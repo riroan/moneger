@@ -82,6 +82,8 @@ export default function WishlistFormModal({ item, onClose, onSaved }: WishlistFo
         <label htmlFor="wishlist-form-modal-1" className={LABEL}>이름</label>
         <input id="wishlist-form-modal-1"
           type="text"
+          autoComplete="off"
+          enterKeyHint="done"
           value={name}
           onChange={(e) => setName(e.target.value)}
           maxLength={WISHLIST_LIMITS.NAME_MAX}
@@ -100,6 +102,8 @@ export default function WishlistFormModal({ item, onClose, onSaved }: WishlistFo
         <label htmlFor="wishlist-form-modal-3" className={LABEL}>메모 <span className="font-normal text-text-muted">(선택)</span></label>
         <input id="wishlist-form-modal-3"
           type="text"
+          autoComplete="off"
+          enterKeyHint="done"
           value={note}
           onChange={(e) => setNote(e.target.value)}
           maxLength={WISHLIST_LIMITS.NOTE_MAX}

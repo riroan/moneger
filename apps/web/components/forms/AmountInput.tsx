@@ -43,6 +43,7 @@ export default function AmountInput({
         <span className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted text-base">₩</span>
         <input id="amount-input-1"
           type="text"
+          autoComplete="off"
           inputMode="numeric"
           placeholder={placeholder}
           value={won.value}

@@ -8,6 +8,7 @@ import { usePlan } from '@/hooks';
 import { CARD_FRAME, CardTitle, DisclosureRow, PlanBadge } from '@/components/common';
 import { errorText } from '@/lib/client/error-text';
 import { PASSWORD_HINT, passwordProblem } from '@/lib/password-rule';
+import InstallGuide from './InstallGuide';
 import NameSheet from './NameSheet';
 
 interface AccountTabProps {
@@ -233,6 +234,8 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
           </li>
         </ul>
       </section>
+
+      <InstallGuide />
 
       <section className={`${CARD_FRAME} px-4 sm:px-5 py-2`}>
         <button

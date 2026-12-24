@@ -91,6 +91,7 @@ export default function LoanExtendModal({ loan, onClose, onSaved }: LoanExtendMo
         </label>
         <input id="loan-extend-modal-2"
           type="number"
+          autoComplete="off"
           inputMode="decimal"
           step="0.01"
           min="0"

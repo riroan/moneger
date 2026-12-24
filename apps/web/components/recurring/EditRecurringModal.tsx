@@ -182,6 +182,8 @@ export default function EditRecurringModal({ isOpen, expense, onClose, onSave, o
         </label>
         <input id="edit-recurring-modal-1"
           type="text"
+          autoComplete="off"
+          enterKeyHint="done"
           value={description}
           onChange={(e) => {
             setDescription(e.target.value);

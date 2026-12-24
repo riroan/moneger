@@ -43,7 +43,7 @@ export default function SettingsRow({ title, sub, value, isUnset = false, icon: 
           {value}
         </span>
       )}
-      <MdChevronRight aria-hidden className="-ml-1 shrink-0 text-xl text-text-muted" />
+      <MdChevronRight aria-hidden className="-mx-1 shrink-0 text-xl text-text-muted" />
     </button>
   );
 }

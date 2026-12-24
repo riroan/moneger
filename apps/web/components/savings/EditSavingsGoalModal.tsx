@@ -196,6 +196,8 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
         </label>
         <input id="edit-savings-goal-modal-1"
           type="text"
+          autoComplete="off"
+          enterKeyHint="done"
           value={name}
           onChange={(e) => {
             setName(e.target.value);

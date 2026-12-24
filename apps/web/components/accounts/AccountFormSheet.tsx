@@ -130,6 +130,8 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
           <input
             id="account-form-name"
             type="text"
+            autoComplete="off"
+            enterKeyHint="done"
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={30}
@@ -144,6 +146,8 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
           <input
             id="account-form-institution"
             type="text"
+            autoComplete="off"
+            enterKeyHint="done"
             value={institution}
             onChange={(e) => setInstitution(e.target.value)}
             maxLength={30}

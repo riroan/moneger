@@ -73,6 +73,12 @@ export default function Sheet({
         aria-label={title}
         className="bg-bg-card border border-[var(--border)] sheet rounded-t-[24px] sm:rounded-[24px] border-b-0 sm:border-b w-full max-w-md max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto overflow-x-hidden animate-[slideUp_0.25s_ease-out] sm:animate-[fadeInUp_0.3s_ease-out] px-5 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 sm:m-5"
         onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => {
+          // 폼이 아닌 시트에서 키보드의 '완료'는 아무 일도 하지 않아 키보드가 그대로 화면을 가렸다
+          const field = e.target as HTMLInputElement;
+          if (e.key !== 'Enter' || onSubmit || e.nativeEvent.isComposing || field.getAttribute('enterkeyhint') !== 'done') return;
+          if (window.matchMedia?.('(hover: none)').matches) field.blur();
+        }}
       >
         <div className="flex items-center justify-between gap-3 max-sm:sticky max-sm:-top-5 max-sm:z-10 max-sm:-mx-5 max-sm:-mt-2 max-sm:mb-2 max-sm:px-5 max-sm:py-2 max-sm:bg-bg-card sm:mb-5">
           <div className="min-w-0">

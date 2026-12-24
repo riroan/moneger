@@ -161,6 +161,7 @@ export default function TransactionForm({
         </label>
         <input id="transaction-form-2"
           type="text"
+          autoComplete="off"
           placeholder="예: 점심 식사, 월급 등"
           enterKeyHint="done"
           maxLength={100}

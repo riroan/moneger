@@ -124,6 +124,8 @@ export default function AddRecurringModal({ isOpen, onClose, onSave }: AddRecurr
         </label>
         <input id="add-recurring-modal-1"
           type="text"
+          autoComplete="off"
+          enterKeyHint="done"
           value={description}
           onChange={(e) => {
             setDescription(e.target.value);

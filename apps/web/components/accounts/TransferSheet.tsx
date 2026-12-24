@@ -176,6 +176,8 @@ export default function TransferSheet({ accounts, defaultToId, onClose, onSaved 
         <input
           id="transfer-note"
           type="text"
+          autoComplete="off"
+          enterKeyHint="done"
           value={note}
           onChange={(e) => setNote(e.target.value)}
           maxLength={100}

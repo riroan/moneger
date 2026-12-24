@@ -45,6 +45,7 @@ export default function CurrencyInput({
       <input
         id={id}
         type="text"
+        autoComplete="off"
         inputMode="numeric"
         value={won.value}
         onChange={handleChange}

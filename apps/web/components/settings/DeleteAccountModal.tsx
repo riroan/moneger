@@ -107,6 +107,7 @@ export default function DeleteAccountModal({ isOpen, userId, onClose }: DeleteAc
           </label>
           <input id="delete-account-modal-1"
             type="password"
+            autoComplete="current-password"
             value={deletePassword}
             onChange={(e) => {
               setDeletePassword(e.target.value);
