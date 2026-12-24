@@ -5,7 +5,8 @@ import type { Feature } from '@/lib/entitlements';
  * 0.4~0.7초를 그냥 기다렸다. 화면은 평소처럼 부르고, 같은 주소가 이미 떠나 있으면 그 답을 받아 간다(bootFetch).
  *
  * 주소는 화면이 쓰는 것과 글자까지 같아야 한다. 다르면 두 번 부르게 되므로 개발 중에는 콘솔로 알린다.
- * {y} 해, {m} 달(1~12), {mm} 두 자리 달, {uid} 사용자
+ * {y} 해, {m} 달(1~12), {mm} 두 자리 달,
+ * {ry}·{rm} 연 단위 화면이 처음 여는 해와 그 마지막 달(1월에는 지난해 12월 — hooks/useShownYear.ts), {uid} 사용자
  */
 type BootRequest = string | [url: string, feature: Feature];
 
@@ -29,12 +30,12 @@ const BOOT_REQUESTS: Record<string, BootRequest[]> = {
     [REPORT('6'), 'ASSETS'],
     ['/api/assets/ai-summary?month={y}-{mm}', 'AI_SUMMARY'],
   ],
-  '/assets/year': [[REPORT('{m}'), 'ASSETS']],
+  '/assets/year': [['/api/assets/monthly-report?month={ry}-{rmm}&range={rm}', 'ASSETS']],
   '/analytics': [
     ['/api/analytics?months=6', 'ANALYTICS'],
     [REPORT('6'), 'ASSETS'],
   ],
-  '/analytics/year': [['/api/analytics/year?year={y}', 'ANALYTICS']],
+  '/analytics/year': [['/api/analytics/year?year={ry}', 'ANALYTICS']],
   '/recurring': [
     ['/api/recurring', 'RECURRING'],
     ['/api/recurring/summary', 'RECURRING'],
@@ -57,11 +58,11 @@ const BOOT_REQUESTS: Record<string, BootRequest[]> = {
 
 /** 첫 스크립트에 이어 붙이는 조각. `s`는 로그인 표시(SessionHint), 주소에 ?가 있으면 거른 화면이라 부르지 않는다 */
 export const BOOT_FETCH_SCRIPT =
-  `var n=new Date,y=n.getFullYear(),m=n.getMonth()+1,f=s.features||[],b=window.__boot={},p=location.pathname,` +
+  `var n=new Date,y=n.getFullYear(),m=n.getMonth()+1,k=m==1?12:m,f=s.features||[],b=window.__boot={},p=location.pathname,` +
   `q=${JSON.stringify(BOOT_REQUESTS)}[p]||(p.indexOf('/groups/')==0&&[]);` +
   `q&&${JSON.stringify(EVERY_PAGE)}.concat(location.search?[]:q).forEach(function(r){` +
   `if(typeof r!='string'){if(f.indexOf(r[1])<0)return;r=r[0]}` +
-  `r=r.replace('{y}',y).replace('{mm}',('0'+m).slice(-2)).replace('{m}',m).replace('{uid}',s.userId);` +
+  `r=r.replace('{y}',y).replace('{ry}',m==1?y-1:y).replace('{rmm}',('0'+k).slice(-2)).replace('{rm}',k).replace('{mm}',('0'+m).slice(-2)).replace('{m}',m).replace('{uid}',s.userId);` +
   `b[r]=fetch(r).catch(function(){})})`;
 
 declare global {

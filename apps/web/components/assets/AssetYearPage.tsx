@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import Link from 'next/link';
 import { AssetDeltaChart } from '@/components/charts';
 import { MdCalendarViewMonth, MdChevronLeft, MdChevronRight } from 'react-icons/md';
@@ -8,6 +8,7 @@ import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { percentText } from '@/lib/utils/percent';
 import { useApi } from '@/lib/client/api';
 import { heroSize } from '@/lib/utils/line-fit';
+import { useShownYear } from '@/hooks/useShownYear';
 import { CARD, CardTitle, EmptyState, LoadError, PageSkeleton, StatRows } from '@/components/common';
 
 interface YearSnapshot {
@@ -54,14 +55,15 @@ function changeSentence(points: { label: string; delta: number }[]): string {
 }
 
 export default function AssetYearPage({ userId }: { userId: string }) {
-  const thisYear = new Date().getFullYear();
-  const [year, setYear] = useState(thisYear);
+  const { year, thisYear, setYear, skipIfEmpty } = useShownYear();
   const range = lastMonthOfYear(year, new Date());
   const { data, isLoading, error, refetch } = useApi<{ snapshots: YearSnapshot[] }>(
     userId ? `/api/assets/monthly-report?month=${year}-${String(range).padStart(2, '0')}&range=${range}` : null,
     { keepPrevious: true }
   );
   const snapshots = useMemo(() => data?.snapshots ?? [], [data]);
+
+  skipIfEmpty(snapshots.length > 0 && snapshots[0].month.startsWith(String(year)) && snapshots.every((s) => s.totalAssetKrw === 0));
 
   const stats = useMemo(() => {
     if (snapshots.length === 0) return null;
@@ -126,7 +128,7 @@ export default function AssetYearPage({ userId }: { userId: string }) {
             <span className="sr-only sm:hidden">월간 보기</span>
           </Link>
           <div className="flex flex-1 items-center justify-between rounded-xl border border-[var(--border)] bg-bg-card px-1 sm:flex-none">
-            <button className={NAV_BTN} aria-label="이전 해" onClick={() => setYear((y) => y - 1)}>
+            <button className={NAV_BTN} aria-label="이전 해" onClick={() => setYear(year - 1)}>
               <MdChevronLeft aria-hidden className="text-2xl" />
             </button>
             <span className="min-w-[64px] text-center text-sm font-semibold text-text-secondary sm:min-w-[80px] sm:text-base">
@@ -136,7 +138,7 @@ export default function AssetYearPage({ userId }: { userId: string }) {
               className={NAV_BTN}
               aria-label="다음 해"
               disabled={year >= thisYear}
-              onClick={() => setYear((y) => y + 1)}
+              onClick={() => setYear(year + 1)}
             >
               <MdChevronRight aria-hidden className="text-2xl" />
             </button>
@@ -163,7 +165,7 @@ export default function AssetYearPage({ userId }: { userId: string }) {
             {!stats.hasComparison && (
               <>
                 <p className={`mt-1 whitespace-nowrap font-bold leading-tight tracking-tight tabular-nums text-text-primary ${heroSize(formatCurrency(stats.latest.totalAssetKrw))}`}>{formatCurrency(stats.latest.totalAssetKrw)}</p>
-                <p className="mt-1 text-sm text-text-muted">다음 달부터 얼마나 늘고 줄었는지 보여줍니다</p>
+                {year === thisYear && <p className="mt-1 text-sm text-text-muted">다음 달부터 얼마나 늘고 줄었는지 보여줍니다</p>}
               </>
             )}
             {stats.hasComparison && (<>
@@ -212,13 +214,13 @@ export default function AssetYearPage({ userId }: { userId: string }) {
             <CardTitle className="mb-1 sm:mb-4">연간 현금흐름</CardTitle>
             <StatRows
               items={[
-                { label: '총 수입', value: formatSignedCurrency(stats.income), tone: 'text-accent-mint' },
-                { label: '총 지출', value: formatSignedCurrency(-stats.expense), tone: 'text-accent-coral' },
-                { label: '저축', value: formatCurrency(stats.savings), tone: 'text-accent-blue' },
+                { label: '총 수입', value: formatSignedCurrency(stats.income), tone: stats.income === 0 ? 'text-text-muted' : 'text-accent-mint' },
+                { label: '총 지출', value: formatSignedCurrency(-stats.expense), tone: stats.expense === 0 ? 'text-text-muted' : 'text-accent-coral' },
+                { label: '저축', value: formatCurrency(stats.savings), tone: stats.savings === 0 ? 'text-text-muted' : 'text-accent-blue' },
                 {
                   label: '수입 − 지출',
                   value: formatSignedCurrency(stats.income - stats.expense),
-                  tone: stats.income - stats.expense >= 0 ? 'text-accent-mint' : 'text-accent-coral',
+                  tone: stats.income === stats.expense ? 'text-text-muted' : stats.income > stats.expense ? 'text-accent-mint' : 'text-accent-coral',
                 },
               ]}
             />

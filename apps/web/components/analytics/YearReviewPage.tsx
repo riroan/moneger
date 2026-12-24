@@ -13,6 +13,7 @@ import { MdChevronLeft } from 'react-icons/md';
 import { MdChevronRight } from 'react-icons/md';
 import { useApi } from '@/lib/client/api';
 import { heroSize } from '@/lib/utils/line-fit';
+import { useShownYear } from '@/hooks/useShownYear';
 import { CARD, CardTitle, EmptyState, LoadError, PageSkeleton } from '@/components/common';
 import { DOT } from '@/lib/utils/dot';
 
@@ -142,17 +143,12 @@ function formatShortDate(iso: string): string {
 
 export default function YearReviewPage({ userId }: { userId: string }) {
   const isMobile = useAppStore((state) => state.isMobile);
-  const thisYear = new Date().getFullYear();
+  const { year, thisYear, setYear, skipIfEmpty } = useShownYear();
   const openTransactionModal = useModalStore((state) => state.openTransactionModal);
-  // 1월에는 막 끝난 지난해부터. 새해 첫 주에 열면 '기록이 없습니다'만 나왔다
-  const [picked, setYear] = useState<number | null>(null);
-  const [skipLastYear, setSkipLastYear] = useState(new Date().getMonth() > 0);
-  const year = picked ?? (skipLastYear ? thisYear : thisYear - 1);
   const { data = null, isLoading, isStale, error, refetch } = useApi<YearReviewResult>(userId ? `/api/analytics/year?year=${year}` : null, { keepPrevious: true });
 
   const isEmpty = data !== null && data.highlights.transactionCount === 0;
-  // 지난해 기록이 없는 사람은 올해로
-  if (isEmpty && picked === null && !skipLastYear && data.year === thisYear - 1) setSkipLastYear(true);
+  skipIfEmpty(isEmpty && data.year === year);
   const period = data && data.isCurrentYear ? `1–${data.endMonth}월` : '1–12월';
   const versus = data?.isCurrentYear ? '작년 이맘때' : '작년';
 
