@@ -112,7 +112,7 @@ export default function AddRecurringModal({ isOpen, onClose, onSave }: AddRecurr
             disabled={isSaving}
             className={PRIMARY_BTN}
           >
-            {isSaving ? '저장 중...' : '추가'}
+            {isSaving ? '저장 중…' : '추가'}
           </button>
         </>
       }

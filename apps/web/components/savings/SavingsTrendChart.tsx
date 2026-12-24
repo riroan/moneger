@@ -51,7 +51,7 @@ export default function SavingsTrendChart({ userId }: SavingsTrendChartProps) {
       <p className="py-2 text-sm text-text-muted">
         {Number(data[0].month.split('-')[1])}월 저축 <span className="font-semibold text-text-primary tabular-nums">₩{formatNumber(data[0].amount)}</span>
         <br />
-        다음 달부터 추세를 보여줍니다.
+        다음 달부터 추세를 보여줍니다
       </p>
     );
   }

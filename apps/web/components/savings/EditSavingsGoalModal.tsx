@@ -189,7 +189,7 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
             disabled={isSaving}
             className={PRIMARY_BTN}
           >
-            {isSaving ? '저장 중...' : '저장'}
+            {isSaving ? '저장 중…' : '저장'}
           </button>
         </>
       }

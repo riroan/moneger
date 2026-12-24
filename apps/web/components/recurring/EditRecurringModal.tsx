@@ -159,7 +159,7 @@ export default function EditRecurringModal({ isOpen, expense, onClose, onSave, o
             disabled={isSaving || isDeleting}
             className={PRIMARY_BTN}
           >
-            {isSaving ? '저장 중...' : '저장'}
+            {isSaving ? '저장 중…' : '저장'}
           </button>
         </>
       }

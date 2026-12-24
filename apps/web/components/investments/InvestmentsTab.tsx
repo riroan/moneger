@@ -1081,7 +1081,7 @@ function AddConnectionForm({
     return (
       <section className={CARD}>
         <h2 className="text-base font-semibold text-text-primary">연결 가능한 증권사가 없습니다</h2>
-        <div className="mt-2 text-sm text-text-muted">한국투자증권과 토스증권이 이미 연결되어 있습니다.</div>
+        <div className="mt-2 text-sm text-text-muted">한국투자증권과 토스증권이 이미 연결되어 있습니다</div>
       </section>
     );
   }

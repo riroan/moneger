@@ -61,7 +61,7 @@ export default function ConfirmModal({
             disabled={isLoading}
             className={`flex-1 rounded-[12px] font-medium hover:shadow-lg transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed p-3.5 ${confirmButtonClass}`}
           >
-            {isLoading ? '처리 중...' : confirmText}
+            {isLoading ? '처리 중…' : confirmText}
           </button>
         </div>
       </div>

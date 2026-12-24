@@ -68,7 +68,7 @@ export default function LoanExtendModal({ loan, onClose, onSaved }: LoanExtendMo
             disabled={isSaving}
             className={PRIMARY_BTN}
           >
-            {isSaving ? '연장 중...' : '연장'}
+            {isSaving ? '연장 중…' : '연장'}
           </button>
         </>
       }

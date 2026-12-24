@@ -19,3 +19,6 @@ export function heroSize(text: string): string {
   if (text.length >= 13) return 'text-3xl';
   return text.length === 12 ? 'text-4xl max-[359px]:text-3xl' : 'text-4xl';
 }
+
+/** 보조 화면(비교·리포트·연간)의 요약 금액. heroSize보다 한 단계 작다 */
+export const subHeroSize = (text: string): string => (text.length >= 15 ? 'text-2xl' : 'text-3xl');

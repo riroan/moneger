@@ -135,7 +135,7 @@ export default function DeleteAccountModal({ isOpen, userId, onClose }: DeleteAc
             disabled={isDeletingAccount || (hasPassword && !deletePassword)}
             className="flex-1 bg-accent-coral text-bg-primary rounded-[12px] font-medium hover:shadow-lg transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed p-3.5"
           >
-            {isDeletingAccount ? '삭제 중...' : '계정 삭제'}
+            {isDeletingAccount ? '삭제 중…' : '계정 삭제'}
           </button>
         </div>
       </div>

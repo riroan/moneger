@@ -73,7 +73,7 @@ export default function WishlistFormModal({ item, onClose, onSaved }: WishlistFo
             disabled={isSaving}
             className={PRIMARY_BTN}
           >
-            {isSaving ? '저장 중...' : item ? '저장' : '담기'}
+            {isSaving ? '저장 중…' : item ? '저장' : '담기'}
           </button>
         </>
       }

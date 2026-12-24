@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { subHeroSize } from '@/lib/utils/line-fit';
 import { CARD, EmptyState, StatRows } from '@/components/common';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
@@ -576,7 +577,7 @@ export default function AssetComparePage({ userId }: { userId: string }) {
             <h2 className="text-sm text-text-secondary">총자산 차액</h2>
 
             <p
-              className={`mt-1 text-3xl font-bold leading-tight tracking-tight tabular-nums ${pnlClass(
+              className={`mt-1 whitespace-nowrap ${subHeroSize(formatSignedCurrency(data.totalDeltaKrw))} font-bold leading-tight tracking-tight tabular-nums ${pnlClass(
                 data.totalDeltaKrw
               )}`}
             >

@@ -132,7 +132,7 @@ export default function TransferSheet({ accounts, defaultToId, onClose, onSaved 
             취소
           </button>
           <button type="button" onClick={save} disabled={isSaving} className={PRIMARY_BTN}>
-            {isSaving ? '저장 중...' : '이체 기록'}
+            {isSaving ? '저장 중…' : '이체 기록'}
           </button>
         </>
       }

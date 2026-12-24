@@ -106,7 +106,7 @@ export default function BudgetEditModal({
             disabled={isSaving || isDeleting}
             className={PRIMARY_BTN}
           >
-            {isSaving ? '저장 중...' : '저장'}
+            {isSaving ? '저장 중…' : '저장'}
           </button>
         </>
       }
@@ -128,7 +128,7 @@ export default function BudgetEditModal({
         )}
         {hasOverride && onDelete && (
           <QuietButton onClick={handleDelete} disabled={isSaving || isDeleting}>
-            {isDeleting ? '지우는 중...' : isDefaultTotalBudget ? '기본값 지우기' : '이 달 설정 지우기'}
+            {isDeleting ? '지우는 중…' : isDefaultTotalBudget ? '기본값 지우기' : '이 달 설정 지우기'}
           </QuietButton>
         )}
       </div>

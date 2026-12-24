@@ -198,10 +198,10 @@ export default function AccountsTab() {
                     ))}
                   </select>
                 ) : (
-                  account.linkedGoals.length === 0 && <p className="text-xs text-text-muted">연결할 저축 목표가 없습니다.</p>
+                  account.linkedGoals.length === 0 && <p className="text-xs text-text-muted">연결할 저축 목표가 없습니다</p>
                 )}
                 <p className="text-xs text-text-muted mt-2 leading-relaxed">
-                  연결하면 저축하기가 생활 계좌에서 이 계좌로 옮긴 돈이 되고, 자산에서는 목표 금액 대신 계좌 잔액으로 한 번만 셉니다.
+                  연결하면 저축하기가 생활 계좌에서 이 계좌로 옮긴 돈이 되고, 자산에서는 목표 금액 대신 계좌 잔액으로 한 번만 셉니다
                 </p>
               </div>
             )}
@@ -209,9 +209,9 @@ export default function AccountsTab() {
             <div className="mt-4">
               <p className="text-xs font-medium text-text-secondary mb-2">최근 기록</p>
               {!entries ? (
-                <p className="text-xs text-text-muted">불러오는 중...</p>
+                <p className="text-xs text-text-muted">불러오는 중…</p>
               ) : entries.length === 0 ? (
-                <p className="text-xs text-text-muted">기록이 없습니다.</p>
+                <p className="text-xs text-text-muted">기록이 없습니다</p>
               ) : (
                 <ul className="flex flex-col gap-1">
                   {entries.slice(0, 8).map((e) => (

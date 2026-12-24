@@ -86,7 +86,7 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
               취소
             </button>
             <button type="button" onClick={save} disabled={isSaving} className={PRIMARY_BTN}>
-              {isSaving ? '저장 중...' : '저장'}
+              {isSaving ? '저장 중…' : '저장'}
             </button>
           </>
         }

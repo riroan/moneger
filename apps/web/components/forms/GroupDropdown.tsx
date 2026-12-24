@@ -43,7 +43,7 @@ export default function GroupDropdown({ userId, selectedId, onSelect }: GroupDro
         <p className="block text-sm text-text-secondary font-medium mb-2">{LABEL}</p>
         <div className="w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] py-3.5 px-4">
           <span className="text-sm text-text-muted">
-            {isLoading ? '불러오는 중...' : <>메뉴의 &lsquo;그룹&rsquo;에서 먼저 만들어주세요</>}
+            {isLoading ? '불러오는 중…' : <>메뉴의 &lsquo;그룹&rsquo;에서 먼저 만들어주세요</>}
           </span>
         </div>
       </div>

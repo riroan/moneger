@@ -88,7 +88,7 @@ export default function DepositModal({ isOpen, goal, onClose, onDeposit }: Depos
             disabled={isDepositing || !amount || parseInt(amount, 10) <= 0}
             className={PRIMARY_BTN}
           >
-            {isDepositing ? '저축 중...' : '저축하기'}
+            {isDepositing ? '저축 중…' : '저축하기'}
           </button>
         </>
       }

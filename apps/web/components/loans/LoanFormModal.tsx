@@ -81,7 +81,7 @@ export default function LoanFormModal({ loan, onClose, onSaved }: LoanFormModalP
             disabled={isSaving}
             className={PRIMARY_BTN}
           >
-            {isSaving ? '저장 중...' : '저장'}
+            {isSaving ? '저장 중…' : '저장'}
           </button>
         </>
       }

@@ -129,7 +129,7 @@ export default function CategoryFormModal({
             disabled={isSubmitting || !categoryName}
             className={PRIMARY_BTN}
           >
-            {isSubmitting ? (mode === 'add' ? '추가 중...' : '저장 중...') : (mode === 'add' ? '추가' : '저장')}
+            {isSubmitting ? (mode === 'add' ? '추가 중…' : '저장 중…') : (mode === 'add' ? '추가' : '저장')}
           </button>
         </>
       }

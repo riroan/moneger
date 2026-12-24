@@ -141,7 +141,7 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
                   disabled={isLoadingMore}
                   className="min-h-11 text-sm text-text-secondary hover:text-text-primary transition-colors cursor-pointer disabled:opacity-50"
                 >
-                  {isLoadingMore ? '불러오는 중...' : `더 보기 (${transactions.length}/${group.transactionCount})`}
+                  {isLoadingMore ? '불러오는 중…' : `더 보기 (${transactions.length}/${group.transactionCount})`}
                 </button>
               )}
             </div>

@@ -201,7 +201,7 @@ export default function TransactionForm({
           disabled={isSubmitting || !!errors.amountError || !formState.amount}
           className={PRIMARY_BTN}
         >
-          {isSubmitting ? (mode === 'add' ? '추가 중...' : '저장 중...') : (mode === 'add' ? '추가' : '저장')}
+          {isSubmitting ? (mode === 'add' ? '추가 중…' : '저장 중…') : (mode === 'add' ? '추가' : '저장')}
         </button>
       </div>
     </form>

@@ -61,7 +61,7 @@ export default function GroupFormSheet({ group, onClose, onSave }: GroupFormShee
             취소
           </button>
           <button type="button" onClick={handleSubmit} disabled={!name.trim() || isSaving} className={PRIMARY_BTN}>
-            {isSaving ? '저장 중...' : group ? '저장' : '만들기'}
+            {isSaving ? '저장 중…' : group ? '저장' : '만들기'}
           </button>
         </>
       }

@@ -4,7 +4,7 @@ import { startTransition, useCallback, useEffect, useMemo, useOptimistic, useSta
 import Link from 'next/link';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { percentText } from '@/lib/utils/percent';
-import { heroSize } from '@/lib/utils/line-fit';
+import { heroSize, subHeroSize } from '@/lib/utils/line-fit';
 import { CARD, CardTitle, DetailRows, EmptyState, Segmented, ShareBar, StatRows } from '@/components/common';
 import { ExpenseCumulativeChart, InvestmentBalanceChart } from '@/components/charts';
 import {
@@ -665,7 +665,8 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
             description: '위 항목으로 설명되지 않는 차이',
             value: otherAdjustment ?? 0,
           },
-        ];
+          // ₩0짜리 줄은 원인이 아니다
+        ].filter((item) => item.value !== 0);
   const maxDriverAmount = Math.max(1, ...changeDrivers.map((item) => Math.abs(item.value)));
   const strongestDriver = changeDrivers.reduce<(typeof changeDrivers)[number] | null>((strongest, item) => {
     if (!strongest || Math.abs(item.value) > Math.abs(strongest.value)) return item;
@@ -748,6 +749,8 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
         : investmentCashRatio <= 10
           ? 'warn'
           : 'bad';
+  // 증권 계좌가 없는 사람에게 투자 ₩0 줄을 보여주지 않는다
+  const hasInvestment = current.investmentKrw !== 0 || (previousSnapshot?.investmentKrw ?? 0) !== 0 || totalInvestmentCashKrw !== 0;
   const monthChecks = [
     {
       key: 'emergency',
@@ -775,13 +778,15 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
             : `${money(Math.abs(expenseBudgetRemaining))} 초과`,
       tone: expenseBudgetTone,
     },
-    {
-      key: 'investmentCash',
-      label: '투자 현금',
-      value: ratioText(investmentCashRatio, 1),
-      sub: `계좌 현금 ${money(totalInvestmentCashKrw)}`,
-      tone: investmentCashTone,
-    },
+    ...(hasInvestment
+      ? [{
+          key: 'investmentCash',
+          label: '투자 현금',
+          value: ratioText(investmentCashRatio, 1),
+          sub: `계좌 현금 ${money(totalInvestmentCashKrw)}`,
+          tone: investmentCashTone,
+        }]
+      : []),
   ];
   const monthlyStatusItems = [
     {
@@ -798,13 +803,15 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
       sub: `저축 ${money(current.monthlySavingsKrw)}`,
       tone: positiveGoodClass(afterSavingsCashFlow),
     },
-    {
-      key: 'investmentEffect',
-      label: '투자 변동',
-      value: formatSignedCurrency(investmentChange),
-      sub: `평가손익 ${formatSignedCurrency(current.investmentPnlKrw)}`,
-      tone: signedAmountClass(investmentChange),
-    },
+    ...(hasInvestment
+      ? [{
+          key: 'investmentEffect',
+          label: '투자 변동',
+          value: formatSignedCurrency(investmentChange),
+          sub: `평가손익 ${formatSignedCurrency(current.investmentPnlKrw)}`,
+          tone: signedAmountClass(investmentChange),
+        }]
+      : []),
   ];
   const hasAiSummary = aiSummary?.month === current.month;
   const maxExpenseCategoryAmount = Math.max(1, ...expenseCategories.map((category) => category.amount));
@@ -891,7 +898,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           ) : (<>
           {/* 비율·지난달 대비·금액을 한 줄에. 전에는 '구성비 변화' 카드가 따로 있어 같은 네 항목을 두 번 읽었다 */}
           <ShareBar
-            items={comp.map((item) => {
+            items={comp.filter((item) => item.key !== 'investment' || hasInvestment).map((item) => {
               // 전월도 같은 방식(양수 합계 기준)으로 계산해야 증감이 맞는다
               const prevRatio = previousSnapshot && hasPreviousAssets
                 ? composition(previousSnapshot).find((prev) => prev.key === item.key)?.ratio ?? 0
@@ -981,7 +988,9 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
             sub={
               strongestDriver
                 ? `가장 크게 작용한 요인은 '${strongestDriver.label}'입니다`
-                : '전월 데이터가 쌓이면 수입·소비·투자 변동으로 나눠 보여줍니다'
+                : current.totalMomDelta === null
+                  ? '전월 데이터가 쌓이면 수입·소비·투자 변동으로 나눠 보여줍니다'
+                  : '지난달과 달라진 것이 없습니다'
             }
           >
             자산 변화 원인
@@ -1033,13 +1042,13 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                   tone: projectedBudgetDelta != null && projectedBudgetDelta > 0 ? 'text-accent-coral' : undefined,
                 },
                 {
-                  label: expenseBudgetRemaining != null && expenseBudgetRemaining < 0 ? '예산 초과' : '예산 잔액',
+                  label: expenseBudgetRemaining != null && expenseBudgetRemaining < 0 ? '예산 초과' : '남은 예산',
                   value: expenseBudgetRemaining == null ? '-' : money(Math.abs(expenseBudgetRemaining)),
                   tone: expenseBudgetRemaining != null && expenseBudgetRemaining < 0 ? 'text-accent-coral' : undefined,
                 },
-                { label: '하루 사용 가능', value: remainingDailyBudget == null ? '-' : money(Math.max(remainingDailyBudget, 0)) },
+                { label: '하루 쓸 수 있는 돈', value: remainingDailyBudget == null ? '-' : money(Math.max(remainingDailyBudget, 0)) },
                 {
-                  label: '최대 카테고리',
+                  label: '가장 많이 쓴 곳',
                   value: topExpenseCategory
                     ? `${topExpenseCategory.name} ${topExpenseShare == null ? '-' : `${topExpenseShare.toFixed(0)}%`}`
                     : '-',
@@ -1049,85 +1058,77 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
 
             <div className="lg:grid lg:grid-cols-2 lg:gap-x-10">
             <div className={INSET}>
-              <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <div className="text-sm font-bold text-text-primary">일별 누적 소비</div>
-                  <ul className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-text-muted">
-                    {[
-                      { label: '쓴 돈', line: 'border-solid border-accent-coral' },
-                      ...(data.report.expenseBudgetKrw > 0 ? [{ label: '예산대로라면', line: 'border-dashed border-accent-yellow' }] : []),
-                      { label: '추세', line: 'border-dotted border-accent-blue' },
-                    ].map((item) => (
-                      <li key={item.label} className="flex items-center gap-1.5">
-                        <span aria-hidden className={`w-4 border-t-2 ${item.line}`} />
-                        {item.label}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div>
-                  <div className={`text-xs font-semibold tabular-nums ${positiveGoodClass(expensePaceDelta == null ? null : -expensePaceDelta)}`}>
-                    {expensePaceDelta == null
-                      ? '예산 미설정'
-                      : expensePaceDelta <= 0
-                        ? `예산보다 ${money(Math.abs(expensePaceDelta))} 덜 썼습니다`
-                        : `예산보다 ${money(expensePaceDelta)} 더 썼습니다`}
-                  </div>
-                </div>
-              </div>
+              <h3 className="text-sm font-semibold text-text-primary">일별 누적 소비</h3>
+              {/* 그래프보다 결론 먼저 */}
+              <p className="mb-3 mt-1 text-sm text-text-muted tabular-nums">
+                {expensePaceDelta == null ? (
+                  '예산을 정하면 얼마나 빠르게 쓰는지 견줘 보여줍니다'
+                ) : (
+                  <>
+                    예산보다{' '}
+                    <span className={`whitespace-nowrap font-medium ${positiveGoodClass(-expensePaceDelta)}`}>
+                      {money(Math.abs(expensePaceDelta))} {expensePaceDelta <= 0 ? '덜' : '더'}
+                    </span>{' '}
+                    썼습니다
+                  </>
+                )}
+              </p>
               <div className="h-[220px] min-w-0">
                 <ExpenseCumulativeChart data={expenseTrendRows} hasBudget={data.report.expenseBudgetKrw > 0} />
               </div>
+              <ul className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-text-muted">
+                {[
+                  { label: '쓴 돈', line: 'border-solid border-accent-coral' },
+                  ...(data.report.expenseBudgetKrw > 0 ? [{ label: '예산대로라면', line: 'border-dashed border-accent-yellow' }] : []),
+                  { label: '추세', line: 'border-dotted border-accent-blue' },
+                ].map((item) => (
+                  <li key={item.label} className="flex items-center gap-1.5">
+                    <span aria-hidden className={`w-4 border-t-2 ${item.line}`} />
+                    {item.label}
+                  </li>
+                ))}
+              </ul>
             </div>
 
             <div className={INSET}>
-              <div className="mb-4 flex items-center justify-between gap-3">
-                <div className="text-sm font-bold text-text-primary">카테고리별 지출</div>
-                <div className="text-xs font-semibold text-text-muted">
-                  {hasCategoryBudget ? '예산 대비' : '가장 큰 지출 대비'}
-                </div>
-              </div>
-              <div className="space-y-4">
-                {expenseCategories.length === 0 ? (
-                  <div className="py-8 text-center text-sm text-text-muted">이번 달 소비 데이터가 없습니다</div>
-                ) : (
-                  expenseCategories.map((category) => {
+              <h3 className="mb-3 text-sm font-semibold text-text-primary">카테고리별 지출</h3>
+              {expenseCategories.length === 0 ? (
+                <div className="py-8 text-center text-sm text-text-muted">이번 달 소비 데이터가 없습니다</div>
+              ) : (
+                <ul className="flat-list">
+                  {expenseCategories.map((category) => {
                     // 막대의 기준은 하나만 — 예산 있는 것과 없는 것을 섞으면 예산 없는 쪽이 더 많이 쓴 것처럼 보인다
                     const width = !hasCategoryBudget
                       ? Math.round((category.amount / maxExpenseCategoryAmount) * 100)
                       : category.usedPercent == null
                         ? null
                         : Math.min(category.usedPercent, 100);
-                    const remaining =
-                      category.budgetKrw == null ? null : category.budgetKrw - category.amount;
+                    const remaining = category.budgetKrw == null ? null : category.budgetKrw - category.amount;
                     return (
-                      <div key={category.categoryId}>
+                      <li key={category.categoryId} className="flat-row">
                         {/* 이름이 길면 금액을 다음 줄로 — 한 줄에 버티면 이름이 한 글자씩 세로로 늘어선다 */}
-                        <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-sm font-semibold">
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-sm">
                           <span className="min-w-0 [overflow-wrap:anywhere] text-text-secondary">{category.name}</span>
-                          <span className="ml-auto shrink-0 tabular-nums text-text-muted">
-                            {money(category.amount)}
-                            {hasCategoryBudget && ` · ${category.usedPercent == null ? '예산 없음' : `${category.usedPercent}%`}`}
-                          </span>
+                          <span className="ml-auto shrink-0 font-semibold tabular-nums">{money(category.amount)}</span>
                         </div>
                         {width != null && (
-                          <div className="h-2 overflow-hidden rounded-full bg-bg-secondary">
-                            <div
-                              className="h-full rounded-full"
-                              style={{ width: `${width}%`, backgroundColor: category.color ?? COLORS.expense }}
-                            />
+                          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-bg-secondary">
+                            <div className="h-full rounded-full" style={{ width: `${width}%`, backgroundColor: category.color ?? COLORS.expense }} />
                           </div>
                         )}
                         {remaining != null && (
-                          <div className={`mt-1 text-right text-xs tabular-nums ${remaining < 0 ? 'font-semibold text-accent-coral' : 'text-text-muted'}`}>
-                            {remaining >= 0 ? `${money(remaining)} 남음` : `${money(Math.abs(remaining))} 초과`}
+                          <div className="mt-1 flex justify-between gap-2 text-xs tabular-nums text-text-muted">
+                            <span className="whitespace-nowrap">예산 {category.usedPercent}% 사용</span>
+                            <span className={`whitespace-nowrap ${remaining < 0 ? 'font-semibold text-accent-coral' : ''}`}>
+                              {remaining >= 0 ? `${money(remaining)} 남음` : `${money(-remaining)} 초과`}
+                            </span>
                           </div>
                         )}
-                      </div>
+                      </li>
                     );
-                  })
-                )}
-              </div>
+                  })}
+                </ul>
+              )}
             </div>
             </div>
           </section>
@@ -1146,7 +1147,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
               className={STATS}
               items={[
                 { label: '저축 후 남은 돈', value: money(afterSavingsCashFlow), tone: afterSavingsCashFlow < 0 ? 'text-accent-coral' : undefined },
-                { label: '전체 목표 잔여', value: data.report.savingsGoals.length === 0 ? '-' : money(totalSavingsGoalRemaining) },
+                { label: '목표까지 남은 돈', value: data.report.savingsGoals.length === 0 ? '-' : money(totalSavingsGoalRemaining) },
                 ...(data.report.primarySavingsGoal
                   ? [{ label: '대표 목표까지', value: savingsGoalMonthsLeft == null ? '-' : `지금 속도로 ${savingsGoalMonthsLeft}개월` }]
                   : []),
@@ -1187,12 +1188,21 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                 </ul>
               </div>
             ) : (
-              <p className="mt-5 text-sm text-text-muted">저축 목표가 없습니다</p>
+              <div className={INSET}>
+                <EmptyState action={{ label: '목표 만들기', href: '/savings' }}>모을 금액과 날짜를 정하면 여기서 진행률을 보여줍니다</EmptyState>
+              </div>
             )}
           </section>
         )}
 
-        {selectedReport === 'investment' && (
+        {selectedReport === 'investment' && !hasInvestment && brokerStats.length === 0 && (
+          <section className={CARD}>
+            <EmptyState action={{ label: '증권사 연결', href: '/investments' }}>
+              증권 계좌를 연결하면 평가금액과 손익, 보유 종목을 달마다 모아 보여줍니다
+            </EmptyState>
+          </section>
+        )}
+        {selectedReport === 'investment' && (hasInvestment || brokerStats.length > 0) && (
           <section className={CARD}>
             <ReportHero
               label="이번 달 투자 변동"
@@ -1233,8 +1243,8 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
             <div className={INSET}>
               <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <div className="text-sm font-bold text-text-primary">한달간 투자 잔고</div>
-                  <div className="mt-1 text-xs font-semibold text-text-muted">
+                  <div className="text-sm font-semibold text-text-primary">한달간 투자 잔고</div>
+                  <div className="mt-1 text-xs text-text-muted">
                     {activeInvestmentBroker === 'ALL' ? '전체' : brokerName(activeInvestmentBroker)} · 일별 스냅샷 · 현금 포함
                   </div>
                 </div>
@@ -1260,8 +1270,8 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
 
             <div className="mt-5 border-t border-[var(--border)] pt-4">
               <div className="mb-3 flex items-center justify-between gap-3">
-                <div className="text-sm font-bold text-text-primary">월말 보유 종목</div>
-                <div className="text-xs font-semibold text-text-muted">
+                <div className="text-sm font-semibold text-text-primary">월말 보유 종목</div>
+                <div className="text-xs text-text-muted">
                   {activeInvestmentBroker === 'ALL' ? '전체' : brokerName(activeInvestmentBroker)} · 평가금액순
                 </div>
               </div>
@@ -1430,7 +1440,7 @@ function ReportHero({
   return (
     <div>
       <div className="text-sm text-text-secondary">{label}</div>
-      <div className={`mt-1 whitespace-nowrap text-3xl font-bold leading-tight tracking-tight tabular-nums ${valueClass}`}>{value}</div>
+      <div className={`mt-1 whitespace-nowrap ${subHeroSize(value)} font-bold leading-tight tracking-tight tabular-nums ${valueClass}`}>{value}</div>
       <p className="mt-1 text-sm text-text-muted tabular-nums">
         {delta !== '-' && (
           <>

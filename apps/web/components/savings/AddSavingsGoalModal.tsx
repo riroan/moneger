@@ -130,7 +130,7 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
             disabled={isSaving}
             className={PRIMARY_BTN}
           >
-            {isSaving ? '저장 중...' : '추가'}
+            {isSaving ? '저장 중…' : '추가'}
           </button>
         </>
       }

@@ -61,7 +61,7 @@ export default function BalanceSheet({ account, onClose, onSaved, onAddTransacti
             취소
           </button>
           <button type="button" onClick={save} disabled={isSaving || entered === null} className={PRIMARY_BTN}>
-            {isSaving ? '저장 중...' : account.isLiving && diff !== null && diff !== 0 ? '차액으로 맞추기' : '저장'}
+            {isSaving ? '저장 중…' : account.isLiving && diff !== null && diff !== 0 ? '차액으로 맞추기' : '저장'}
           </button>
         </>
       }
@@ -102,7 +102,7 @@ export default function BalanceSheet({ account, onClose, onSaved, onAddTransacti
               )}
             </div>
           )}
-          <p className="mt-3 text-xs text-text-muted">카드 결제일 직후에 맞추면 가장 정확합니다.</p>
+          <p className="mt-3 text-xs text-text-muted">카드 결제일 직후에 맞추면 가장 정확합니다</p>
         </div>
       )}
 

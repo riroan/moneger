@@ -448,7 +448,7 @@ export default function LoginPage() {
             disabled={isLoading}
             className="w-full bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary font-semibold text-sm rounded-[12px] transition-all hover:shadow-[0_8px_32px_var(--glow-mint)] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer min-h-11 p-2.5 mt-1"
           >
-            {isLoading ? '처리 중...' : isSignup ? '회원가입' : '로그인'}
+            {isLoading ? '처리 중…' : isSignup ? '회원가입' : '로그인'}
           </button>
         </form>
 

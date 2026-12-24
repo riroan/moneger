@@ -7,6 +7,7 @@ import { MdCalendarViewMonth, MdChevronLeft, MdChevronRight } from 'react-icons/
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { percentText } from '@/lib/utils/percent';
 import { useApi } from '@/lib/client/api';
+import { heroSize } from '@/lib/utils/line-fit';
 import { CARD, EmptyState, LoadError, PageSkeleton, StatRows } from '@/components/common';
 
 interface YearSnapshot {
@@ -154,13 +155,13 @@ export default function AssetYearPage({ userId }: { userId: string }) {
             </h2>
             {!stats.hasComparison && (
               <>
-                <p className="mt-1 text-3xl font-bold leading-tight tracking-tight tabular-nums text-text-primary sm:text-4xl">{formatCurrency(stats.latest.totalAssetKrw)}</p>
+                <p className={`mt-1 whitespace-nowrap font-bold leading-tight tracking-tight tabular-nums text-text-primary ${heroSize(formatCurrency(stats.latest.totalAssetKrw))}`}>{formatCurrency(stats.latest.totalAssetKrw)}</p>
                 <p className="mt-1 text-sm text-text-muted">다음 달부터 얼마나 늘고 줄었는지 보여줍니다</p>
               </>
             )}
             {stats.hasComparison && (<>
             <p
-              className={`mt-1 text-3xl font-bold leading-tight tracking-tight tabular-nums sm:text-4xl ${
+              className={`mt-1 whitespace-nowrap font-bold leading-tight tracking-tight tabular-nums ${heroSize(formatSignedCurrency(stats.delta))} ${
                 stats.delta > 0 ? 'text-accent-mint' : stats.delta < 0 ? 'text-accent-coral' : 'text-text-primary'
               }`}
             >
