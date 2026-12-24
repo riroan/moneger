@@ -37,7 +37,7 @@ export default function Segmented<T extends string | number>({ label, options, v
           type="button"
           aria-pressed={picked === option.value}
           onClick={() => pick(option.value)}
-          className={`min-h-11 whitespace-nowrap rounded-[8px] px-1 text-sm sm:px-2 transition-colors cursor-pointer ${
+          className={`min-h-11 whitespace-nowrap rounded-lg px-1 text-sm sm:px-2 transition-colors cursor-pointer ${
             picked === option.value
               ? `font-semibold ${option.tone ?? 'bg-accent-blue/20 text-accent-blue'}`
               : 'font-medium text-text-secondary hover:bg-bg-card-hover'

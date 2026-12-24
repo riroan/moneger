@@ -24,7 +24,7 @@ export default function SettingsRow({ title, sub, value, isUnset = false, icon: 
       {Icon && (
         <span
           aria-hidden
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-base"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] text-base"
           style={{ backgroundColor: `${tint}20`, color: tint }}
         >
           <Icon />

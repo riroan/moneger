@@ -24,7 +24,7 @@ export default function IconPicker({ labelledBy, options, value, onChange, color
             onClick={() => onChange(id)}
             aria-label={label}
             aria-pressed={isPicked}
-            className={`flex h-11 items-center justify-center rounded-[10px] text-text-secondary transition-colors cursor-pointer ${
+            className={`flex h-11 items-center justify-center rounded-lg text-text-secondary transition-colors cursor-pointer ${
               isPicked ? 'bg-accent-blue/15 ring-2 ring-accent-blue' : 'bg-bg-secondary hover:bg-bg-card-hover'
             }`}
           >

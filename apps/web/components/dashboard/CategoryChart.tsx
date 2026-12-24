@@ -5,7 +5,7 @@ import { formatNumber } from '@/utils/formatters';
 import { CurrencyDisplay } from '@/components/transactions/TransactionItem';
 import { needsOwnLine } from '@/lib/utils/line-fit';
 import { getIconComponent } from '@/components/settings/constants';
-import { Donut, ListSkeleton, Skeleton } from '@/components/common';
+import { Donut, ListSkeleton, QuietButton, Skeleton } from '@/components/common';
 
 interface CategoryData {
   id: string;
@@ -192,14 +192,9 @@ function CategoryChart({
         })}
       </ul>
       {categories.length > MOBILE_LIMIT && (
-        <button
-          type="button"
-          onClick={() => setShowAll(!showAll)}
-          aria-expanded={showAll}
-          className="mt-3 min-h-11 w-full rounded-[10px] bg-bg-secondary text-sm font-medium text-text-secondary cursor-pointer sm:hidden"
-        >
+        <QuietButton onClick={() => setShowAll(!showAll)} aria-expanded={showAll} className="mt-3 w-full sm:hidden">
           {showAll ? '접기' : `${categories.length - MOBILE_LIMIT}개 더 보기`}
-        </button>
+        </QuietButton>
       )}
       {compareDay && categories.some(isCompared) && (
         <p className="mt-3 text-xs text-text-muted">지난달 {compareDay === 1 ? '1일' : `1–${compareDay}일`}에 쓴 돈과 견줬습니다</p>

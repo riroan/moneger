@@ -14,7 +14,7 @@ import { MdChevronRight } from 'react-icons/md';
 import { useApi } from '@/lib/client/api';
 import { heroSize } from '@/lib/utils/line-fit';
 import { useShownYear } from '@/hooks/useShownYear';
-import { CARD, CardTitle, EmptyState, LoadError, PageSkeleton } from '@/components/common';
+import { CARD, CardTitle, EmptyState, LoadError, PageSkeleton, QuietButton } from '@/components/common';
 import { DOT } from '@/lib/utils/dot';
 
 const COLOR_INCOME = 'var(--accent-mint)';
@@ -111,12 +111,9 @@ function CategoryList({ categories, showYoY }: { categories: YearReviewCategory[
         ))}
       </ul>
       {categories.length > CATEGORY_PREVIEW && (
-        <button
-          onClick={() => setExpanded((v) => !v)}
-          className="mt-2 w-full text-sm text-text-muted hover:text-text-secondary bg-bg-secondary hover:bg-bg-card-hover rounded-lg transition-colors min-h-11 px-3.5 cursor-pointer"
-        >
+        <QuietButton onClick={() => setExpanded((v) => !v)} aria-expanded={expanded} className="mt-3 w-full">
           {expanded ? '접기' : `${categories.length - CATEGORY_PREVIEW}개 더 보기`}
-        </button>
+        </QuietButton>
       )}
     </>
   );

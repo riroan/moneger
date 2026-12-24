@@ -23,7 +23,7 @@ export function ListSkeleton({ rows = 5 }: { rows?: number }) {
       <div className="divide-y divide-[var(--border)]">
         {Array.from({ length: rows }, (_, i) => (
           <div key={i} className="flex h-[65px] items-center gap-3">
-            <Skeleton className="h-10 w-10 shrink-0 rounded-[10px]" />
+            <Skeleton className="h-10 w-10 shrink-0 rounded-[12px]" />
             <div className="flex-1 space-y-2">
               <Skeleton className={`h-4 ${i % 2 ? 'w-1/2' : 'w-2/3'}`} />
               <Skeleton className="h-3 w-1/4" />
@@ -78,7 +78,7 @@ export function LoadError({ message, onRetry }: { message: string; onRetry: () =
       <button
         type="button"
         onClick={onRetry}
-        className="min-h-11 rounded-[10px] bg-bg-secondary px-5 text-sm font-medium text-text-primary hover:bg-bg-card-hover transition-colors cursor-pointer"
+        className="min-h-11 rounded-lg bg-bg-secondary px-5 text-sm font-medium text-text-primary hover:bg-bg-card-hover transition-colors cursor-pointer"
       >
         다시 시도
       </button>

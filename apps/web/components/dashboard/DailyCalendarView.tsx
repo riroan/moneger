@@ -181,7 +181,7 @@ function DailyCalendarView({
                   onClick={() => setSelectedDay(day)}
                   aria-pressed={isSelected}
                   aria-label={dayLabel(month, dayData, day)}
-                  className={`flex min-h-11 min-w-0 cursor-pointer flex-col items-center gap-0.5 rounded-[10px] py-1 transition-colors sm:min-h-[72px] ${
+                  className={`flex min-h-11 min-w-0 cursor-pointer flex-col items-center gap-0.5 rounded-lg py-1 transition-colors sm:min-h-[72px] ${
                     isSelected ? 'bg-accent-blue/20' : 'hover:bg-bg-card-hover'
                   }`}
                 >

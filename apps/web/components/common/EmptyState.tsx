@@ -14,7 +14,7 @@ interface EmptyStateProps {
 }
 
 const ACTION =
-  'inline-flex min-h-11 items-center justify-center rounded-[10px] bg-accent-blue/15 px-5 text-sm font-medium text-accent-blue transition-colors hover:bg-accent-blue/25 cursor-pointer';
+  'inline-flex min-h-11 items-center justify-center rounded-lg bg-accent-blue/15 px-5 text-sm font-medium text-accent-blue transition-colors hover:bg-accent-blue/25 cursor-pointer';
 const SECONDARY =
   'inline-flex min-h-11 items-center justify-center px-3 text-sm font-medium text-text-secondary transition-colors hover:text-text-primary cursor-pointer';
 

@@ -50,7 +50,7 @@ export default function MonthPanel({ selected, oldest, latest, onSelect, onClear
               onClick={() => onSelect(year, month)}
               disabled={index > last || index < first}
               aria-pressed={isSelected}
-              className={`min-h-11 cursor-pointer rounded-[10px] text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-30 ${
+              className={`min-h-11 cursor-pointer rounded-lg text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-30 ${
                 isSelected ? 'bg-accent-blue/20 font-semibold text-accent-blue' : 'text-text-secondary enabled:hover:bg-bg-card-hover'
               }`}
             >
@@ -63,7 +63,7 @@ export default function MonthPanel({ selected, oldest, latest, onSelect, onClear
         <button
           type="button"
           onClick={onClear}
-          className="mt-2 min-h-11 w-full cursor-pointer rounded-[10px] text-sm font-medium text-text-secondary transition-colors hover:bg-bg-card-hover"
+          className="mt-2 min-h-11 w-full cursor-pointer rounded-lg text-sm font-medium text-text-secondary transition-colors hover:bg-bg-card-hover"
         >
           전체 기간 보기
         </button>

@@ -273,7 +273,7 @@ export default function FilterPanel({
                 key={option.value}
                 aria-pressed={filterType === option.value}
                 onClick={() => setFilterType(option.value as 'ALL' | 'INCOME' | 'EXPENSE' | 'SAVINGS')}
-                className={`rounded-[10px] text-sm font-medium transition-colors cursor-pointer min-h-11 py-2 px-3 ${
+                className={`rounded-lg text-sm font-medium transition-colors cursor-pointer min-h-11 py-2 px-3 ${
                   filterType === option.value
                     ? option.activeClass
                     : 'bg-bg-secondary text-text-secondary hover:text-text-primary'
@@ -309,7 +309,7 @@ export default function FilterPanel({
                             prev.includes(cat.id) ? prev.filter((id: string) => id !== cat.id) : [...prev, cat.id]
                           )
                         }
-                        className={`inline-flex min-h-11 max-w-full cursor-pointer items-center gap-1.5 rounded-[10px] px-3 py-2 text-left text-sm font-medium transition-colors ${
+                        className={`inline-flex min-h-11 max-w-full cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${
                           isSelected ? 'bg-accent-blue/20 text-accent-blue' : 'bg-bg-secondary text-text-secondary hover:text-text-primary'
                         }`}
                       >
@@ -458,7 +458,7 @@ export default function FilterPanel({
                 key={option.value}
                 aria-pressed={recurringFilter === option.value}
                 onClick={() => setRecurringFilter(option.value)}
-                className={`rounded-[10px] text-sm font-medium transition-colors cursor-pointer min-h-11 py-2 px-1 ${
+                className={`rounded-lg text-sm font-medium transition-colors cursor-pointer min-h-11 py-2 px-1 ${
                   recurringFilter === option.value
                     ? 'bg-accent-blue/20 text-accent-blue'
                     : 'bg-bg-secondary text-text-secondary hover:text-text-primary'
@@ -484,7 +484,7 @@ export default function FilterPanel({
                 key={option.value}
                 aria-pressed={sortOrder === option.value}
                 onClick={() => setSortOrder(option.value as 'recent' | 'oldest' | 'expensive' | 'cheapest')}
-                className={`rounded-[10px] text-sm font-medium transition-colors cursor-pointer min-h-11 py-2 px-3 ${
+                className={`rounded-lg text-sm font-medium transition-colors cursor-pointer min-h-11 py-2 px-3 ${
                   sortOrder === option.value
                     ? 'bg-accent-blue/20 text-accent-blue'
                     : 'bg-bg-secondary text-text-secondary hover:text-text-primary'

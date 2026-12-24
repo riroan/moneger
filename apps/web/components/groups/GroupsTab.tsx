@@ -353,14 +353,9 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
                         />
                       ))}
                       {selectedGroup.transactionCount > detailTransactions.length && (
-                        <button
-                          type="button"
-                          onClick={loadMore}
-                          disabled={isLoadingMore}
-                          className="min-h-11 text-sm text-text-secondary hover:text-text-primary transition-colors cursor-pointer disabled:opacity-50"
-                        >
+                        <QuietButton onClick={loadMore} disabled={isLoadingMore} className="mt-3">
                           {isLoadingMore ? '불러오는 중…' : `더 보기 (${detailTransactions.length}/${selectedGroup.transactionCount})`}
-                        </button>
+                        </QuietButton>
                       )}
                     </div>
                   ) : (

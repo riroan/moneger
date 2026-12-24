@@ -94,7 +94,7 @@ const PRIMARY_BTN =
 const MAIN_BTN =
   'inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-[12px] bg-gradient-to-br from-accent-mint to-accent-blue px-4 text-sm font-semibold text-bg-primary transition-all hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer';
 const FIELD =
-  'w-full rounded-lg border border-[var(--border)] bg-bg-secondary px-3 py-2.5 text-base text-text-primary placeholder:text-text-muted outline-none transition-colors focus:border-accent-blue';
+  'w-full rounded-[12px] border border-[var(--border)] bg-bg-secondary px-3 py-2.5 text-base text-text-primary placeholder:text-text-muted outline-none transition-colors focus:border-accent-blue';
 const LABEL = 'block text-sm font-medium text-text-secondary mb-1.5';
 
 /** 전일 종가 대비 현재가 증감(변화율 + 1주 증감액). 데이터 없으면 null. */
@@ -749,7 +749,7 @@ function AccountBlock({
             }}
             placeholder={account.displayName}
             aria-label="계좌 별명"
-            className="min-w-0 flex-1 rounded-lg border border-[var(--border)] bg-bg-card px-2 py-1.5 text-base text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70"
+            className="min-w-0 flex-1 rounded-[12px] border border-[var(--border)] bg-bg-card px-2 py-1.5 text-base text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70"
           />
           <button type="button" className={ACTION_BTN} disabled={saving} onClick={() => void save()}>
             {saveLabel(saving)}

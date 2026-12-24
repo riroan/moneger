@@ -291,7 +291,7 @@ export default function AccountsTab() {
                 <button
                   type="button"
                   onClick={() => setSheet({ type: 'balance', account: living })}
-                  className="mt-2 min-h-11 w-full rounded-[10px] bg-accent-blue/15 text-sm font-medium text-accent-blue cursor-pointer sm:w-auto sm:px-6"
+                  className="mt-2 min-h-11 w-full rounded-lg bg-accent-blue/15 text-sm font-medium text-accent-blue cursor-pointer sm:w-auto sm:px-6"
                 >
                   통장 잔액 맞추기
                 </button>
@@ -307,7 +307,7 @@ export default function AccountsTab() {
             <button
               type="button"
               onClick={() => setSheet({ type: 'form', account: null, presetLiving: true })}
-              className="mt-2 min-h-11 w-full rounded-[10px] bg-accent-blue/15 text-sm font-medium text-accent-blue cursor-pointer sm:w-auto sm:px-6"
+              className="mt-2 min-h-11 w-full rounded-lg bg-accent-blue/15 text-sm font-medium text-accent-blue cursor-pointer sm:w-auto sm:px-6"
             >
               생활 계좌 등록
             </button>

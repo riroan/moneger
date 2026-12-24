@@ -32,4 +32,8 @@ report "세로 스크롤 컨테이너에 overflow-x-hidden 필요 (iOS 가로 �
 report "초점 테두리는 accent-blue로 (accent-mint 금지)" \
   "$(grep -rnE 'focus(-visible)?:[a-z-]*accent-mint' components app --include='*.tsx')"
 
+# DESIGN.md Border radius — 버튼·칩 8px(rounded-lg), 입력칸·주 버튼 12px. 그 사이 값이 섞여 같은 버튼이 화면마다 달랐다
+report "모서리는 rounded-lg(8px) 또는 rounded-[12px] (10px 금지)" \
+  "$(grep -rnE '(^|[^:])rounded-\[(8|10)px\]' components app --include='*.tsx')"
+
 exit $fail

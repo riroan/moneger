@@ -154,7 +154,7 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
                     setCurrentPassword(e.target.value);
                     setPasswordError('');
                   }}
-                  className="w-full bg-bg-secondary border border-[var(--border)] rounded-[10px] text-text-primary text-base focus:outline-none focus:border-accent-blue transition-colors py-2.5 px-3"
+                  className="w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] text-text-primary text-base focus:outline-none focus:border-accent-blue transition-colors py-2.5 px-3"
                   placeholder="현재 비밀번호 입력"
                   autoComplete="current-password"
                 />
@@ -171,7 +171,7 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
                     setNewPassword(e.target.value);
                     setPasswordError('');
                   }}
-                  className="w-full bg-bg-secondary border border-[var(--border)] rounded-[10px] text-text-primary text-base focus:outline-none focus:border-accent-blue transition-colors py-2.5 px-3"
+                  className="w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] text-text-primary text-base focus:outline-none focus:border-accent-blue transition-colors py-2.5 px-3"
                   placeholder="새 비밀번호 입력"
                   autoComplete="new-password"
                   aria-describedby="account-tab-2-hint"
@@ -189,7 +189,7 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
                     setConfirmPassword(e.target.value);
                     setPasswordError('');
                   }}
-                  className="w-full bg-bg-secondary border border-[var(--border)] rounded-[10px] text-text-primary text-base focus:outline-none focus:border-accent-blue transition-colors py-2.5 px-3"
+                  className="w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] text-text-primary text-base focus:outline-none focus:border-accent-blue transition-colors py-2.5 px-3"
                   placeholder="새 비밀번호 다시 입력"
                   autoComplete="new-password"
                 />
@@ -201,7 +201,7 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
                 <button
                   type="submit"
                   disabled={isChangingPassword}
-                  className="w-full sm:w-auto bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary rounded-[10px] font-medium text-sm sm:text-base hover:shadow-lg transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed py-3 px-6"
+                  className="w-full sm:w-auto bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary rounded-[12px] font-medium text-sm sm:text-base hover:shadow-lg transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed py-3 px-6"
                 >
                   {isChangingPassword ? '변경 중…' : hasPassword ? '비밀번호 변경' : '비밀번호 만들기'}
                 </button>
