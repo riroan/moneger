@@ -157,6 +157,23 @@ export default function CategoryFormModal({
         )}
       </div>
 
+      {/* 아이콘보다 자주 고친다 — 맨 아래에 있을 때는 굴려야 보였다 */}
+      {categoryType === 'EXPENSE' && (
+        <div className="mb-5">
+          <label htmlFor="category-form-modal-2" className={LABEL}>
+            매달 예산 <span className="font-normal text-text-muted">(선택)</span>
+          </label>
+          <CurrencyInput id="category-form-modal-2"
+            value={categoryDefaultBudget}
+            onChange={setCategoryDefaultBudget}
+            className="text-base focus:border-accent-blue"
+          />
+          <p className="text-xs text-text-muted mt-1.5">
+            예산 탭에서 한 달만 다르게 정할 수 있습니다
+          </p>
+        </div>
+      )}
+
       {/* Icon Selection */}
       <div className="mb-5">
         <p id="category-form-modal-group-1" className={LABEL}>
@@ -173,29 +190,12 @@ export default function CategoryFormModal({
       </div>
 
       {/* Color Selection */}
-      <div className={categoryType === 'EXPENSE' ? 'mb-5' : 'mb-6'}>
+      <div>
         <p id="category-form-modal-group-2" className={LABEL}>
           색상
         </p>
         <ColorSwatches columns={6} labelledBy="category-form-modal-group-2" options={COLOR_LIST} value={categoryColor} onChange={setCategoryColor} />
       </div>
-
-      {/* Default Budget (Expense only) */}
-      {categoryType === 'EXPENSE' && (
-        <div>
-          <label htmlFor="category-form-modal-2" className={LABEL}>
-            매달 예산 <span className="font-normal text-text-muted">(선택)</span>
-          </label>
-          <CurrencyInput id="category-form-modal-2"
-            value={categoryDefaultBudget}
-            onChange={setCategoryDefaultBudget}
-            className="text-base focus:border-accent-blue"
-          />
-          <p className="text-xs text-text-muted mt-1.5">
-            월별 예산을 정하지 않은 달에 적용합니다
-          </p>
-        </div>
-      )}
     </Sheet>
   );
 }
