@@ -18,7 +18,7 @@ import {
   type CashOverview,
 } from './types';
 import { ACCOUNT_LIMITS } from '@/lib/constants';
-import { CARD, CardAction, CardTitle, DisclosureRow, DotList, EmptyState, History, HistoryRow, ListAddButton, LoadError, PageColumns, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
+import { CARD, CardAction, CardTitle, DisclosureRow, DotList, EmptyState, History, HistoryRow, ListAddButton, LoadError, PageColumns, PageSkeleton, QuietButton, SelectBox, SummaryHero } from '@/components/common';
 import { formatListDay } from '@/utils/formatters';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { useApi } from '@/lib/client/api';
@@ -106,7 +106,9 @@ export default function AccountsTab() {
 
   const renderRow = (account: Account) => {
     const expanded = expandedId === account.id;
-    const entries = history[account.id];
+    const entries = history[account.id]?.slice(0, 8);
+    // 지우기(×)가 있는 이체와 섞이면 없는 줄도 그 자리를 비워 금액 끝을 맞춘다
+    const slot = entries?.some((e) => e.type === 'transfer') ? null : undefined;
     const linkable = goals.filter((g) => g.accountId === null);
     return (
       <DisclosureRow
@@ -136,11 +138,11 @@ export default function AccountsTab() {
 
             {!account.isLiving && (
               <div className="mt-4">
-                <p className="text-xs font-medium text-text-secondary mb-2">이 계좌에 모으는 저축 목표</p>
+                <p className="mb-1 text-xs font-medium text-text-secondary sm:text-sm">이 계좌에 모으는 저축 목표</p>
                 {account.linkedGoals.length > 0 && (
                   <ul className="flex flex-col gap-1.5 mb-2">
                     {account.linkedGoals.map((g) => (
-                      <li key={g.id} className="rounded-lg bg-bg-secondary px-3">
+                      <li key={g.id}>
                         <div className="flex items-center justify-between gap-2 min-h-11">
                           <span className="text-sm [overflow-wrap:anywhere]">{g.name}</span>
                           <button
@@ -161,20 +163,8 @@ export default function AccountsTab() {
                               돈이 실제로 이 계좌에 있다면 연결을 유지해주세요.
                             </p>
                             <div className="mt-2 flex gap-2">
-                              <button
-                                type="button"
-                                onClick={() => linkGoal(g.id, null)}
-                                className="min-h-11 rounded-lg bg-accent-coral/15 px-3.5 text-sm text-accent-coral cursor-pointer"
-                              >
-                                연결 풀기
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setConfirmUnlink(null)}
-                                className="min-h-11 px-3 text-sm text-text-muted cursor-pointer"
-                              >
-                                그대로 두기
-                              </button>
+                              <QuietButton onClick={() => setConfirmUnlink(null)}>그대로 두기</QuietButton>
+                              <QuietButton danger onClick={() => linkGoal(g.id, null)}>연결 풀기</QuietButton>
                             </div>
                           </div>
                         )}
@@ -183,28 +173,23 @@ export default function AccountsTab() {
                   </ul>
                 )}
                 {linkable.length > 0 ? (
-                  <select
-                    aria-label={`${account.name}에 저축 목표 연결`}
+                  <SelectBox
+                    ariaLabel={`${account.name}에 저축 목표 연결`}
                     value=""
-                    onChange={(e) => e.target.value && linkGoal(e.target.value, account.id)}
-                    className="w-full min-h-11 rounded-lg border border-[var(--border)] bg-bg-secondary px-3 text-sm text-text-secondary"
-                  >
-                    <option value="">+ 저축 목표 연결</option>
-                    {linkable.map((g) => (
-                      <option key={g.id} value={g.id}>{g.name}</option>
-                    ))}
-                  </select>
+                    onChange={(goalId) => goalId && linkGoal(goalId, account.id)}
+                    options={[{ value: '', label: '저축 목표 연결' }, ...linkable.map((g) => ({ value: g.id, label: g.name }))]}
+                  />
                 ) : (
                   account.linkedGoals.length === 0 && <p className="text-xs text-text-muted">연결할 저축 목표가 없습니다</p>
                 )}
-                <p className="text-xs text-text-muted mt-2 leading-relaxed">
+                <p className="mt-2 text-xs leading-relaxed text-text-muted sm:text-sm">
                   연결하면 저축하기가 생활 계좌에서 이 계좌로 옮긴 돈이 되고, 자산에서는 목표 금액 대신 계좌 잔액으로 한 번만 셉니다
                 </p>
               </div>
             )}
 
             <History title="최근 기록" empty={!entries ? '불러오는 중…' : entries.length === 0 ? '기록이 없습니다' : undefined}>
-              {entries?.slice(0, 8).map((e) => {
+              {entries?.map((e) => {
                 // 잔액 확인은 그때의 잔액, 이체·저축하기는 증감 — 잔액은 '잔액' 머리말로 구분
                 if (e.type === 'balance') {
                   const adjusted = account.isLiving && !!e.adjustment;
@@ -215,6 +200,7 @@ export default function AccountsTab() {
                       amount={`잔액 ${formatCurrency(e.amount)}`}
                       amountSub={adjusted && `보정 ${formatSignedCurrency(e.adjustment!)}`}
                       amountTone="text-text-muted"
+                      action={slot}
                     >
                       {adjusted ? '잔액 맞춤' : '잔액 확인'}
                     </HistoryRow>
@@ -228,7 +214,7 @@ export default function AccountsTab() {
                     amount={formatSignedCurrency(isIn ? e.amount : -e.amount)}
                     amountTone={isIn ? 'text-accent-mint' : undefined}
                     action={
-                      e.type === 'transfer' && (
+                      e.type === 'transfer' ? (
                         <button
                           type="button"
                           onClick={() => setTransferToDelete(e)}
@@ -237,7 +223,7 @@ export default function AccountsTab() {
                         >
                           <MdClose aria-hidden />
                         </button>
-                      )
+                      ) : slot
                     }
                   >
                     {e.type === 'deposit' ? `저축하기${DOT}${e.goalName}` : `${e.direction === 'in' ? '←' : '→'} ${e.counterpart}${e.note ? `${DOT}${e.note}` : ''}`}
@@ -270,13 +256,9 @@ export default function AccountsTab() {
                         ? `${living.name} 잔액을 아직 맞춘 적 없습니다`
                         : `${living.name} 잔액을 맞춘 지 ${livingDays}일이 지났습니다`}
                     </p>
-                    <button
-                      type="button"
-                      onClick={() => setSheet({ type: 'balance', account: living })}
-                      className="mt-2 min-h-11 w-full rounded-lg bg-accent-blue/15 text-sm font-medium text-accent-blue cursor-pointer"
-                    >
+                    <QuietButton accent className="mt-2 w-full" onClick={() => setSheet({ type: 'balance', account: living })}>
                       통장 잔액 맞추기
-                    </button>
+                    </QuietButton>
                   </>
                 )}
               </div>
@@ -286,13 +268,9 @@ export default function AccountsTab() {
                 <p className="text-sm text-text-muted leading-relaxed">
                   월급 받고 카드값이 빠지는 통장을 등록하면, Moneger 잔액을 실제 통장 잔액에 맞출 수 있습니다
                 </p>
-                <button
-                  type="button"
-                  onClick={() => setSheet({ type: 'form', account: null, presetLiving: true })}
-                  className="mt-2 min-h-11 w-full rounded-lg bg-accent-blue/15 text-sm font-medium text-accent-blue cursor-pointer"
-                >
+                <QuietButton accent className="mt-2 w-full" onClick={() => setSheet({ type: 'form', account: null, presetLiving: true })}>
                   생활 계좌 등록
-                </button>
+                </QuietButton>
               </div>
             )}
           </SummaryHero>

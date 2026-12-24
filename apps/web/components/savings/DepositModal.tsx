@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { formatCurrency } from '@moneger/shared';
-import { CurrencyInput, DateField, LABEL, Meter, PRIMARY_BTN, SECONDARY_BTN, Sheet, FieldError } from '@/components/common';
+import { CurrencyInput, DateField, LABEL, Meter, PRIMARY_BTN, QuietButton, SECONDARY_BTN, Sheet, FieldError } from '@/components/common';
 import QuickAmounts from '@/components/forms/QuickAmounts';
 import { kstDateInputValue } from '@/hooks/useTransactionForm';
 import { filledPercent } from '@/lib/utils/percent';
@@ -118,16 +118,16 @@ export default function DepositModal({ isOpen, goal, onClose, onDeposit }: Depos
       <div className="mb-5">
         <QuickAmounts amounts={QUICK_AMOUNTS} onAdd={handleQuickAmount} />
           {remainingAmount > 0 && (
-            <button
-              type="button"
+            <QuietButton
+              accent
               onClick={() => {
                 setAmount(remainingAmount.toString());
                 setAmountError('');
               }}
-              className="mt-2 w-full min-h-11 cursor-pointer rounded-lg bg-accent-blue/15 px-3 text-sm font-medium tabular-nums text-accent-blue transition-colors hover:bg-accent-blue/25"
+              className="mt-2 w-full tabular-nums max-sm:whitespace-normal"
             >
               남은 {formatCurrency(remainingAmount)} 모두 채우기
-            </button>
+            </QuietButton>
           )}
       </div>
 

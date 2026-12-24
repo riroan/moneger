@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { formatCurrency } from '@moneger/shared';
 import { pnlClass, signedCurrency, signedPercent } from '@/lib/utils/pnl';
 import {
-  FaLock,
   FaPencilAlt,
   FaPlus,
   FaSyncAlt,
@@ -14,13 +13,10 @@ import { useMutate } from '@/hooks/useMutate';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { brokerName, syncFailure } from '@/lib/utils/broker-name';
 import { itemColor } from '@/lib/utils/item-color';
-import { CARD, CardAction, EmptyState, CardTitle, DetailRows, LoadError, PageColumns, PageSkeleton, Segmented, ShareBar, SummaryHero, type HeroStat, SwitchRow, saveLabel } from '@/components/common';
+import { CARD, CardAction, EmptyState, CardTitle, DetailRows, LoadError, PageColumns, PageSkeleton, Segmented, ShareBar, SummaryHero, type HeroStat, RenameSheet } from '@/components/common';
 import { errorText } from '@/lib/client/error-text';
 import { DOT } from '@/lib/utils/dot';
-
-interface InvestmentsTabProps {
-  userId: string;
-}
+import ConnectBrokerSheet, { type Broker } from './ConnectBrokerSheet';
 
 interface Position {
   symbol: string;
@@ -83,17 +79,6 @@ interface Overview {
   };
   connections: Connection[];
 }
-
-type Broker = 'KIS' | 'TOSS';
-
-const ACTION_BTN =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-bg-secondary px-3 py-2 text-xs font-medium text-text-secondary transition-colors hover:bg-bg-card-hover hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer';
-/** 화면에 하나뿐인 주 버튼 */
-const MAIN_BTN =
-  'inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-[12px] bg-gradient-to-br from-accent-mint to-accent-blue px-4 text-sm font-semibold text-bg-primary transition-all hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer';
-const FIELD =
-  'w-full rounded-[12px] border border-[var(--border)] bg-bg-secondary px-3 py-2.5 text-base text-text-primary placeholder:text-text-muted outline-none transition-colors focus:border-accent-blue';
-const LABEL = 'block text-sm font-medium text-text-secondary mb-1.5';
 
 /** 전일 종가 대비 현재가 증감(변화율 + 1주 증감액). 데이터 없으면 null. */
 function priceDayChange(
@@ -205,9 +190,9 @@ function latestAsOf(connections: Connection[]): string | null {
   return latest ? new Date(latest).toISOString() : null;
 }
 
-export default function InvestmentsTab({ userId }: InvestmentsTabProps) {
+export default function InvestmentsTab() {
   const { data = null, isLoading, error: loadError, refetch: fetchOverview } = useApi<Overview>('/api/brokerage/overview');
-  // 별명 저장·동기화하지 못했습니다
+  // 동기화하지 못한 이유
   const [error, setError] = useState<string | null>(null);
   const [syncingId, setSyncingId] = useState<string | null>(null);
   const [syncingAll, setSyncingAll] = useState(false);
@@ -215,28 +200,15 @@ export default function InvestmentsTab({ userId }: InvestmentsTabProps) {
   const [selectedConnectionId, setSelectedConnectionId] = useState<string | null>(null);
   const [displayCurrency, setDisplayCurrency] = useState<'KRW' | 'USD'>('KRW');
 
+  const mutate = useMutate();
+  // 실패는 알림으로 — 화면 안의 오류 줄은 시트에 가린다
   const handleRename = useCallback(
     async (accountId: string, nickname: string) => {
-      setError(null);
-      try {
-        const res = await fetch(`/api/brokerage/accounts/${accountId}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ nickname }),
-        });
-        const json = await res.json().catch(() => ({}));
-        if (!res.ok || !json.success) {
-          setError(errorText(json.error, '별명을 저장하지 못했습니다'));
-          return false;
-        }
-        await fetchOverview();
-        return true;
-      } catch (e) {
-        setError(errorText(e, '별명을 저장하지 못했습니다'));
-        return false;
-      }
+      const saved = await mutate(`/api/brokerage/accounts/${accountId}`, 'PATCH', { nickname }, '별명을 저장하지 못했습니다');
+      if (saved) await fetchOverview();
+      return saved;
     },
-    [fetchOverview]
+    [mutate, fetchOverview]
   );
 
   const handleSync = useCallback(
@@ -259,7 +231,7 @@ export default function InvestmentsTab({ userId }: InvestmentsTabProps) {
         setSyncingId(null);
       }
     },
-    [userId, fetchOverview]
+    [fetchOverview]
   );
 
   const handleSyncAll = useCallback(async () => {
@@ -279,11 +251,10 @@ export default function InvestmentsTab({ userId }: InvestmentsTabProps) {
     } finally {
       setSyncingAll(false);
     }
-  }, [userId, fetchOverview]);
+  }, [fetchOverview]);
 
   const [deleteConnectionId, setDeleteConnectionId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  const mutate = useMutate();
   const handleDelete = async () => {
     if (!deleteConnectionId) return;
     setIsDeleting(true);
@@ -313,11 +284,10 @@ export default function InvestmentsTab({ userId }: InvestmentsTabProps) {
       positions: data?.analysis.positionCount ?? 0,
     };
   }, [data]);
-  const connectedBrokers = useMemo(
-    () => new Set<Broker>((data?.connections ?? []).map((c) => c.broker).filter((b): b is Broker => b === 'KIS' || b === 'TOSS')),
+  const availableBrokers = useMemo(
+    () => (['TOSS', 'KIS'] as const).filter((broker) => !data?.connections.some((c) => c.broker === broker)) as Broker[],
     [data]
   );
-  const canAddBroker = connectedBrokers.size < 2;
   const selectedConnection = useMemo(
     () => {
       const connections = data?.connections ?? [];
@@ -353,20 +323,31 @@ export default function InvestmentsTab({ userId }: InvestmentsTabProps) {
         onConfirm={handleDelete}
         onCancel={() => setDeleteConnectionId(null)}
       />
+      {isAddOpen && (
+        <ConnectBrokerSheet
+          brokers={availableBrokers}
+          onClose={() => setIsAddOpen(false)}
+          // 저장만으로는 잔고가 비어 있다 — 바로 이어서 가져온다
+          onSaved={(connectionId) => {
+            setIsAddOpen(false);
+            void fetchOverview().then(() => {
+              setSelectedConnectionId(connectionId);
+              return handleSync(connectionId);
+            });
+          }}
+        />
+      )}
 
       <PageColumns
         // 연결이 없으면 0만 늘어놓은 요약 대신 무엇을 할 수 있는지부터
-        summary={(summary.hasConnections || isAddOpen) && (
+        summary={summary.hasConnections && (
           <PortfolioHeader
             data={data}
             summary={summary}
-            isAddOpen={isAddOpen}
-            canAddBroker={canAddBroker}
-            syncingAll={syncingAll}
+            // 연결이 하나면 그 연결의 동기화가 곧 전체다
+            syncingAll={syncingAll || (!!syncingId && data.connections.length === 1)}
             onSyncAll={handleSyncAll}
-            onToggleAdd={() => {
-              if (isAddOpen || canAddBroker) setIsAddOpen((v) => !v);
-            }}
+            onAdd={availableBrokers.length > 0 ? () => setIsAddOpen(true) : undefined}
           />
         )}
         aside={summary.hasConnections && (
@@ -380,18 +361,7 @@ export default function InvestmentsTab({ userId }: InvestmentsTabProps) {
           <p role="alert" className={`${CARD} text-sm text-accent-coral`}>{error}</p>
         )}
 
-        {isAddOpen && (
-          <AddConnectionForm
-            userId={userId}
-            connectedBrokers={connectedBrokers}
-            onDone={async () => {
-              setIsAddOpen(false);
-              await fetchOverview();
-            }}
-          />
-        )}
-
-        {!summary.hasConnections && !isAddOpen && <section className={CARD}>
+        {!summary.hasConnections && <section className={CARD}>
             <EmptyState title="증권 계좌를 연결해보세요" action={{ label: '증권사 연결', onClick: () => setIsAddOpen(true) }}>
               {brokerName('KIS')}·{brokerName('TOSS')}의 보유 종목과 평가금액을 자동으로 가져와 총자산에 더합니다. 조회만 하고 주문은 하지 않습니다
             </EmptyState>
@@ -432,11 +402,9 @@ export default function InvestmentsTab({ userId }: InvestmentsTabProps) {
 function PortfolioHeader({
   data,
   summary,
-  isAddOpen,
-  canAddBroker,
   syncingAll,
   onSyncAll,
-  onToggleAdd,
+  onAdd,
 }: {
   data: Overview | null;
   summary: {
@@ -447,11 +415,10 @@ function PortfolioHeader({
     latest: string | null;
     positions: number;
   };
-  isAddOpen: boolean;
-  canAddBroker: boolean;
   syncingAll: boolean;
   onSyncAll: () => void;
-  onToggleAdd: () => void;
+  /** 더 연결할 증권사가 있을 때만 */
+  onAdd?: () => void;
 }) {
   const latest = data?.monthlyReport.at(-1);
   const monthChange = latest?.changeKrw == null ? null : Number(latest.changeKrw);
@@ -492,23 +459,17 @@ function PortfolioHeader({
       value={formatCurrency(Number(data?.totalEquityKrw ?? 0))}
       sub={
         <>
-          {summary.hasConnections ? `${formatDateTime(summary.latest)} 기준${DOT}${summary.positions}개 종목` : '연결한 증권사가 없습니다'}
+          {summary.latest ? `${formatDateTime(summary.latest)} 기준${DOT}${summary.positions}개 종목` : '아직 동기화하지 않았습니다'}
           {summary.errorCount > 0 && <span className="block text-accent-coral">연결 오류{(data?.connections.length ?? 0) > 1 && ` ${summary.errorCount}곳`}</span>}
         </>
       }
       stats={stats}
       action={
         <>
-          {summary.hasConnections && (
-            <CardAction disabled={syncingAll} onClick={onSyncAll} icon={<FaSyncAlt className={`text-xs ${syncingAll ? 'animate-spin' : ''}`} />}>
-              {syncingAll ? '동기화 중…' : '동기화'}
-            </CardAction>
-          )}
-          {(canAddBroker || isAddOpen) && (
-            <CardAction onClick={onToggleAdd} icon={!isAddOpen && <FaPlus className="text-xs" />}>
-              {isAddOpen ? '추가 취소' : '증권사 추가'}
-            </CardAction>
-          )}
+          <CardAction disabled={syncingAll} onClick={onSyncAll} icon={<FaSyncAlt className={`text-xs ${syncingAll ? 'animate-spin' : ''}`} />}>
+            {syncingAll ? '동기화 중…' : '동기화'}
+          </CardAction>
+          {onAdd && <CardAction onClick={onAdd} icon={<FaPlus className="text-xs" />}>증권사 추가</CardAction>}
         </>
       }
     />
@@ -580,9 +541,7 @@ function ConnectionCard({
       )}
 
       {connection.accounts.length === 0 ? (
-        <div className="mt-4 text-sm text-text-muted">
-          동기화 전
-        </div>
+        <p className="mt-4 text-sm text-text-muted">{isSyncing ? '잔고를 가져오는 중…' : '동기화하면 보유 종목과 평가액을 보여줍니다'}</p>
       ) : (
         <div className="mt-4 flex flex-col gap-4">
           {connection.accounts.map((acct) => (
@@ -632,71 +591,37 @@ function AccountBlock({
   onRename: (accountId: string, nickname: string) => Promise<boolean>;
 }) {
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(account.nickname ?? '');
-  const [saving, setSaving] = useState(false);
   // 달러 종목이 없으면 바꿔 볼 것이 없다
   const hasUsd = account.positions.some((p) => p.currency === 'USD');
   const displayCurrency = hasUsd ? chosenCurrency : 'KRW';
   const foreignCash = account.cashBalances.filter((cash) => cash.currency !== 'KRW');
   const dayChange = account.dayChangeKrw == null ? null : Number(account.dayChangeKrw);
 
-  const save = async () => {
-    setSaving(true);
-    const ok = await onRename(account.id, draft);
-    setSaving(false);
-    if (ok) setEditing(false);
-  };
-
   return (
     <div className={isSole ? undefined : 'border-t border-[var(--border)] pt-4'}>
-      {editing ? (
-        <div className="flex flex-wrap items-center gap-2">
-          {/* text-base(16px)는 필수 — iOS Safari는 16px 미만 입력 필드를 탭하면 페이지를 확대한다 */}
-          <input
-            autoFocus
-            value={draft}
-            maxLength={30}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') void save();
-              if (e.key === 'Escape') {
-                setDraft(account.nickname ?? '');
-                setEditing(false);
-              }
-            }}
-            placeholder={account.displayName}
-            aria-label="계좌 별명"
-            className="min-w-0 flex-1 rounded-[12px] border border-[var(--border)] bg-bg-card px-2 py-1.5 text-base text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70"
-          />
-          <button type="button" className={ACTION_BTN} disabled={saving} onClick={() => void save()}>
-            {saveLabel(saving)}
-          </button>
-          <button
-            type="button"
-            className={ACTION_BTN}
-            disabled={saving}
-            onClick={() => {
-              setDraft(account.nickname ?? '');
-              setEditing(false);
-            }}
-          >
-            취소
-          </button>
-        </div>
-      ) : (
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="[overflow-wrap:anywhere] text-sm font-medium text-text-secondary">
-            {account.nickname?.trim() || account.displayName}
-          </span>
-          <button
-            type="button"
-            onClick={() => setEditing(true)}
-            aria-label={`${account.nickname?.trim() || account.displayName} 별명 변경`}
-            className="tap-target shrink-0 cursor-pointer p-1 text-text-muted transition-colors hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70"
-          >
-            <FaPencilAlt className="text-xs" />
-          </button>
-        </div>
+      <div className="flex min-w-0 items-center gap-2">
+        <span className="[overflow-wrap:anywhere] text-sm font-medium text-text-secondary">
+          {account.nickname?.trim() || account.displayName}
+        </span>
+        <button
+          type="button"
+          onClick={() => setEditing(true)}
+          aria-label={`${account.nickname?.trim() || account.displayName} 별명 변경`}
+          className="tap-target shrink-0 cursor-pointer p-1 text-text-muted transition-colors hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70"
+        >
+          <FaPencilAlt className="text-xs" />
+        </button>
+      </div>
+      {editing && (
+        <RenameSheet
+          title="계좌 별명 변경"
+          label="별명"
+          value={account.nickname ?? ''}
+          placeholder={account.displayName}
+          hint="비워 두면 증권사가 준 이름으로 보입니다"
+          onSave={(next) => onRename(account.id, next)}
+          onClose={() => setEditing(false)}
+        />
       )}
       {/* 별명을 붙이면 어느 계좌인지 알 수 없어진다. 계좌번호를 아래에 남긴다. */}
       <div className="mt-0.5 text-xs text-text-muted empty:hidden sm:text-sm">
@@ -954,184 +879,5 @@ function Breakdown({ title, rows }: { title: string; rows: Array<{ label: string
         }))}
       />
     </div>
-  );
-}
-
-function AddConnectionForm({
-  userId,
-  connectedBrokers,
-  onDone,
-}: {
-  userId: string;
-  connectedBrokers: Set<Broker>;
-  onDone: () => void | Promise<void>;
-}) {
-  const availableBrokers = useMemo(
-    () => (['TOSS', 'KIS'] as const).filter((item) => !connectedBrokers.has(item)),
-    [connectedBrokers]
-  );
-  const [broker, setBroker] = useState<Broker>(availableBrokers[0] ?? 'KIS');
-  const [appKey, setAppKey] = useState('');
-  const [appSecret, setAppSecret] = useState('');
-  const [accountNo, setAccountNo] = useState('');
-  const [clientId, setClientId] = useState('');
-  const [clientSecret, setClientSecret] = useState('');
-  const [accountSeq, setAccountSeq] = useState('');
-  const [label, setLabel] = useState('');
-  const [paper, setPaper] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
-
-  useEffect(() => {
-    if (connectedBrokers.has(broker)) {
-      setBroker(availableBrokers[0] ?? 'KIS');
-    }
-  }, [availableBrokers, broker, connectedBrokers]);
-
-  if (availableBrokers.length === 0) {
-    return (
-      <section className={CARD}>
-        <CardTitle className="mb-1">연결할 증권사가 더 없습니다</CardTitle>
-        <div className="text-sm text-text-muted">한국투자증권과 토스증권이 이미 연결되어 있습니다</div>
-      </section>
-    );
-  }
-
-  const credentials =
-    broker === 'KIS'
-      ? { appKey, appSecret, accountNo, paper }
-      : { clientId, clientSecret, accountSeq: accountSeq || undefined };
-  const filled = broker === 'KIS' ? appKey && appSecret && accountNo : clientId && clientSecret;
-
-  const test = async () => {
-    setBusy(true);
-    setMsg(null);
-    try {
-      const res = await fetch('/api/brokerage/connections/test', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ broker, credentials }),
-      });
-      const j = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(errorText(j.error, '연결을 확인하지 못했습니다'));
-      setMsg({ kind: 'ok', text: '연결 성공' });
-    } catch (e) {
-      setMsg({ kind: 'err', text: errorText(e, '연결을 확인하지 못했습니다') });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const save = async () => {
-    setBusy(true);
-    setMsg(null);
-    try {
-      const res = await fetch('/api/brokerage/connections', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ broker, label: label || null, credentials }),
-      });
-      const j = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(errorText(j.error, '저장하지 못했습니다'));
-      await onDone();
-    } catch (e) {
-      setMsg({ kind: 'err', text: errorText(e, '저장하지 못했습니다') });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <section className={CARD}>
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h2 className="text-base font-semibold text-text-primary sm:text-lg">{brokerName(broker)} 연결</h2>
-          <div className="mt-1 inline-flex items-center gap-1.5 text-xs text-text-muted">
-            <FaLock />
-            키는 암호화해 저장합니다
-          </div>
-        </div>
-        {availableBrokers.length > 1 && (
-          <Segmented
-            label="연결할 증권사"
-            options={availableBrokers.map((item) => ({ value: item, label: brokerName(item) }))}
-            value={broker}
-            onChange={(next) => {
-              setBroker(next);
-              setMsg(null);
-            }}
-          />
-        )}
-      </div>
-
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        {broker === 'KIS' ? (
-          <>
-            {/* 사용자가 증권사 발급 화면과 맞춰 볼 수 있게 원래 이름을 괄호로 남긴다 */}
-            <Field label="앱 키 (App Key)" value={appKey} onChange={setAppKey} autoComplete="off" />
-            <Field label="앱 시크릿 (App Secret)" value={appSecret} onChange={setAppSecret} type="password" autoComplete="off" />
-            <Field label="계좌번호" value={accountNo} onChange={setAccountNo} placeholder="12345678-01" autoComplete="off" />
-            <SwitchRow label="모의투자 계좌" checked={paper} onChange={setPaper} />
-          </>
-        ) : (
-          <>
-            <Field label="클라이언트 ID (client_id)" value={clientId} onChange={setClientId} autoComplete="off" />
-            <Field label="클라이언트 시크릿 (client_secret)" value={clientSecret} onChange={setClientSecret} type="password" autoComplete="off" />
-            <Field label="계좌 순번 (accountSeq, 선택)" value={accountSeq} onChange={setAccountSeq} placeholder="비워 두면 전체 계좌" autoComplete="off" />
-          </>
-        )}
-        <Field label="별명" value={label} onChange={setLabel} placeholder="선택" />
-      </div>
-
-      {msg && (
-        <div role="status" className={`mt-3 text-sm ${msg.kind === 'ok' ? 'text-accent-mint' : 'text-accent-coral'}`}>
-          {msg.text}
-        </div>
-      )}
-
-      <div className="mt-5 flex gap-3">
-        <button
-          type="button"
-          className="min-h-12 flex-1 rounded-[12px] bg-bg-secondary px-4 text-sm font-medium text-text-primary transition-colors hover:bg-bg-card-hover disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
-          disabled={busy || !filled}
-          onClick={test}
-        >
-          연결 테스트
-        </button>
-        <button type="button" className={MAIN_BTN} disabled={busy || !filled} onClick={save}>
-          {busy ? '처리 중…' : '저장'}
-        </button>
-      </div>
-    </section>
-  );
-}
-
-function Field({
-  label,
-  value,
-  onChange,
-  type = 'text',
-  placeholder,
-  autoComplete,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  type?: string;
-  placeholder?: string;
-  autoComplete?: string;
-}) {
-  return (
-    <label>
-      <span className={LABEL}>{label}</span>
-      <input
-        className={FIELD}
-        type={type}
-        value={value}
-        placeholder={placeholder}
-        autoComplete={autoComplete}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    </label>
   );
 }

@@ -36,3 +36,4 @@ export { default as BarRow } from './BarRow';
 export { default as CardAction } from './CardAction';
 export { History, HistoryRow } from './History';
 export { default as LoadMore } from './LoadMore';
+export { default as RenameSheet } from './RenameSheet';

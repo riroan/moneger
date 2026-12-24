@@ -291,17 +291,10 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
             </span>
           )}
         </p>
-        <button
-          type="button"
-          onClick={(e) => handleDepositClick(e, goal)}
-          aria-label={`${goal.name} 저축하기`}
-          // 다 모은 목표에서는 더 넣으라고 재촉하지 않는다
-          className={`min-h-11 shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-3.5 text-sm font-medium transition-opacity hover:opacity-80 ${
-            isDone(goal) ? 'bg-bg-secondary text-text-secondary' : 'bg-accent-blue/15 text-accent-blue'
-          }`}
-        >
+        {/* 다 모은 목표에서는 더 넣으라고 재촉하지 않는다 */}
+        <QuietButton accent={!isDone(goal)} className="shrink-0" onClick={(e) => handleDepositClick(e, goal)} aria-label={`${goal.name} 저축하기`}>
           저축하기
-        </button>
+        </QuietButton>
       </div>
     </div>
   );

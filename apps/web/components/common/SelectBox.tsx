@@ -4,6 +4,7 @@ interface SelectBoxProps<T extends string | number> {
   id?: string;
   /** 바깥에 <label htmlFor>가 없을 때 */
   ariaLabel?: string;
+  describedBy?: string;
   options: readonly { value: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
@@ -13,12 +14,13 @@ interface SelectBoxProps<T extends string | number> {
  * 몇 개 중 하나 고르기(연·월·일). 기기의 기본 선택기를 쓴다 — 아이폰에서는 휠로 돌리고, 데스크톱에서는 글쇠로 찾는다.
  * 직접 그린 목록은 화면 아래에서 잘리고 31칸을 손으로 밀어야 했다.
  */
-export default function SelectBox<T extends string | number>({ id, ariaLabel, options, value, onChange }: SelectBoxProps<T>) {
+export default function SelectBox<T extends string | number>({ id, ariaLabel, describedBy, options, value, onChange }: SelectBoxProps<T>) {
   return (
     <div className="relative min-w-0 flex-1">
       <select
         id={id}
         aria-label={ariaLabel}
+        aria-describedby={describedBy}
         value={value}
         onChange={(e) => {
           const picked = options.find((option) => String(option.value) === e.target.value);

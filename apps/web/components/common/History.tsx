@@ -32,7 +32,7 @@ interface HistoryRowProps {
   amountSub?: ReactNode;
   amountTone?: string;
   onClick?: () => void;
-  /** 줄 끝의 버튼(이체 삭제) */
+  /** 줄 끝의 버튼(이체 삭제). 버튼 있는 줄과 섞인 목록에서는 null을 주면 금액 끝이 맞는다 */
   action?: ReactNode;
 }
 
@@ -46,7 +46,7 @@ export function HistoryRow({ date, children, amount, amountSub, amountTone = 'te
         {amount}
         {amountSub && <span className="block text-xs text-text-muted">{amountSub}</span>}
       </span>
-      {action}
+      {action === null ? <span aria-hidden className="w-5 shrink-0" /> : action}
     </>
   );
   const row = `flex w-full items-center gap-2 text-left text-sm tabular-nums ${onClick || action ? 'min-h-11' : 'min-h-9'}`;

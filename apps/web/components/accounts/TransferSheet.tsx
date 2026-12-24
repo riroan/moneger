@@ -1,8 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { MdKeyboardArrowDown } from 'react-icons/md';
-import { CurrencyInput } from '@/components/common';
+import { CurrencyInput, SelectBox } from '@/components/common';
 import { formatCurrency } from '@moneger/shared';
 import { kstDateInputValue } from '@/hooks/useTransactionForm';
 import Sheet, { PRIMARY_BTN, SECONDARY_BTN } from '@/components/common/Sheet';
@@ -40,20 +39,13 @@ function AccountSelect({ id, label, accounts, value, onChange, delta, at }: Acco
   return (
     <div>
       <label htmlFor={id} className={LABEL}>{label}</label>
-      <div className="relative">
-        <select
-          id={id}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          aria-describedby={`${id}-balance`}
-          className={`${INPUT} min-h-11 cursor-pointer appearance-none truncate pr-11`}
-        >
-          {accounts.map((a) => (
-            <option key={a.id} value={a.id}>{a.name}{a.isLiving ? ' (생활)' : ''}</option>
-          ))}
-        </select>
-        <MdKeyboardArrowDown aria-hidden className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-lg text-text-muted" />
-      </div>
+      <SelectBox
+        id={id}
+        describedBy={`${id}-balance`}
+        value={value}
+        onChange={onChange}
+        options={accounts.map((a) => ({ value: a.id, label: `${a.name}${a.isLiving ? ' (생활)' : ''}` }))}
+      />
       {account && (
         <p id={`${id}-balance`} className="mt-1.5 flex flex-wrap justify-end gap-x-1.5 text-xs text-text-muted tabular-nums">
           <span className="whitespace-nowrap">잔액 {formatCurrency(account.balance)}</span>

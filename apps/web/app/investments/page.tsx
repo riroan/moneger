@@ -9,7 +9,7 @@ export default function InvestmentsPage() {
 
   return (
     <MainLayout requiredFeature="BROKERAGE">
-      {userId && <InvestmentsTab userId={userId} />}
+      {userId && <InvestmentsTab />}
     </MainLayout>
   );
 }
