@@ -13,6 +13,8 @@ interface SegmentedProps<T extends string | number> {
 /**
  * 누른 것을 먼저 칠하고, 무거운 내용(차트·긴 목록)은 뒤이어 그린다 — 한꺼번에 그리면 버튼이 눌리지 않은 것처럼 보였다.
  *
+ * 칸은 같은 너비로 나누되 글자보다 좁아지지 않는다 — 똑같이 나누면 큰 글씨에서 '한국투자증권'이 옆 칸을 덮었다.
+ *
  * 둘~넷 중 하나 고르기. 화면마다 칩·그라디언트·테두리로 달랐던 것을 하나로 — 고른 것은 색과 굵기로 함께 보인다.
  */
 export default function Segmented<T extends string | number>({ label, options, value, onChange, className = '' }: SegmentedProps<T>) {
@@ -27,7 +29,7 @@ export default function Segmented<T extends string | number>({ label, options, v
     <div
       role="group"
       aria-label={label}
-      className={`grid auto-cols-fr grid-flow-col gap-1 rounded-[12px] border border-[var(--border)] bg-bg-card p-1 ${className}`}
+      className={`grid auto-cols-[minmax(max-content,1fr)] grid-flow-col gap-1 rounded-[12px] border border-[var(--border)] bg-bg-card p-1 ${className}`}
     >
       {options.map((option) => (
         <button

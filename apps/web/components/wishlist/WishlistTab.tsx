@@ -73,7 +73,7 @@ export default function WishlistTab() {
             : dropHint
               ? `${dropHint.name} 하나만 빼면 ${formatCurrency(projected + dropHint.amount)}`
               : selectedItems.length === 0
-                ? '사고 싶은 것을 체크하면 여기서 바로 빼 봅니다'
+                ? '살 것을 고르면 남을 돈을 보여줍니다'
                 : undefined
         }
         stats={[

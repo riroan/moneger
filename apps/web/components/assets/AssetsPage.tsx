@@ -3,6 +3,7 @@
 import { startTransition, useCallback, useEffect, useMemo, useOptimistic, useState } from 'react';
 import Link from 'next/link';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
+import { pnlClass } from '@/lib/utils/pnl';
 import { percentText } from '@/lib/utils/percent';
 import { heroSize, subHeroSize } from '@/lib/utils/line-fit';
 import { CARD, CardTitle, DetailRows, EmptyState, Segmented, ShareBar, StatRows } from '@/components/common';
@@ -120,7 +121,6 @@ interface InvestmentDerivedData {
   visibleInvestmentWeight: number | null;
   investmentBalanceChartData: InvestmentBalancePoint[];
   firstInvestmentBalance: number | null;
-  lastInvestmentBalance: number | null;
   investmentBalanceDelta: number | null;
 }
 
@@ -254,7 +254,6 @@ const EMPTY_INVESTMENT_DERIVED: InvestmentDerivedData = {
   visibleInvestmentWeight: null,
   investmentBalanceChartData: [],
   firstInvestmentBalance: null,
-  lastInvestmentBalance: null,
   investmentBalanceDelta: null,
 };
 
@@ -268,18 +267,21 @@ function quantity(value: number): string {
   });
 }
 
+/** 낼 수 없는 값. 줄로 늘어놓을 때는 그 줄을 뺀다 */
+const UNKNOWN = '-';
+
 function percent(value: number | null | undefined, digits = 1): string {
-  if (value == null || !Number.isFinite(value)) return '-';
+  if (value == null || !Number.isFinite(value)) return UNKNOWN;
   return percentText(value, { digits, signed: true });
 }
 
 function ratioText(value: number | null | undefined, digits = 0): string {
-  if (value == null || !Number.isFinite(value)) return '-';
+  if (value == null || !Number.isFinite(value)) return UNKNOWN;
   return percentText(value, { digits });
 }
 
 function percentagePoint(value: number | null | undefined, digits = 1): string {
-  if (value == null || !Number.isFinite(value)) return '-';
+  if (value == null || !Number.isFinite(value)) return UNKNOWN;
   return `${percentText(value, { digits, signed: true })}`.replace('%', '%p');
 }
 
@@ -487,7 +489,6 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
       visibleInvestmentWeight,
       investmentBalanceChartData,
       firstInvestmentBalance,
-      lastInvestmentBalance,
       investmentBalanceDelta,
     };
   }, [data?.report.investment, selectedInvestmentBroker]);
@@ -675,6 +676,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
   const {
     brokerStats,
     activeInvestmentBroker,
+    visibleInvestmentAccounts,
     visibleInvestmentPositions,
     visibleInvestmentTotalKrw,
     visibleInvestmentCashKrw,
@@ -683,7 +685,6 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
     investmentCashRatio,
     visibleInvestmentWeight,
     investmentBalanceChartData,
-    lastInvestmentBalance,
     investmentBalanceDelta,
   } = investmentDerived;
   const totalDaysInSelectedMonth = daysInMonth(current.month);
@@ -751,11 +752,30 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           : 'bad';
   // 증권 계좌가 없는 사람에게 투자 ₩0 줄을 보여주지 않는다
   const hasInvestment = current.investmentKrw !== 0 || (previousSnapshot?.investmentKrw ?? 0) !== 0 || totalInvestmentCashKrw !== 0;
+  const lastHoldingDay = visibleInvestmentAccounts.map((account) => account.snapshotDate.slice(0, 10)).sort().at(-1);
+  const holdingsDate = lastHoldingDay ? `${Number(lastHoldingDay.slice(5, 7))}월 ${Number(lastHoldingDay.slice(8, 10))}일` : null;
+  const shares = comp.filter((item) => item.key !== 'investment' || hasInvestment).map((item) => {
+    // 전월도 같은 방식(양수 합계 기준)으로 계산해야 증감이 맞는다
+    const prevRatio = previousSnapshot && hasPreviousAssets
+      ? composition(previousSnapshot).find((prev) => prev.key === item.key)?.ratio ?? 0
+      : null;
+    const delta = prevRatio === null || item.negative ? null : item.ratio - prevRatio;
+    return {
+      key: item.key,
+      label: item.label,
+      ratio: item.ratio,
+      ratioText: item.negative ? '제외' : undefined,
+      color: item.color,
+      value: money(item.value),
+      valueClass: item.negative ? 'text-accent-coral' : undefined,
+      note: delta !== null && Math.abs(delta) >= 0.05 ? percentagePoint(delta) : undefined,
+    };
+  });
   const monthChecks = [
     {
       key: 'emergency',
       label: '비상금',
-      value: data.report.emergencyMonths == null ? '-' : `${data.report.emergencyMonths.toFixed(1)}개월`,
+      value: data.report.emergencyMonths == null ? UNKNOWN : `${Math.max(0, data.report.emergencyMonths).toFixed(1)}개월`,
       sub: '최근 소비 기준 현금 여력',
       tone: emergencyTone,
     },
@@ -763,16 +783,16 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
       key: 'savingsRate',
       label: '저축률',
       value: ratioText(data.report.savingsRate, 0),
-      sub: data.report.savingsRate == null ? '수입 데이터 없음' : `전월 대비 ${percentagePoint(savingsRateDelta)}`,
+      sub: savingsRateDelta == null ? '수입 가운데 저축한 몫' : `지난달보다 ${percentagePoint(savingsRateDelta)}`,
       tone: savingsRateTone,
     },
     {
       key: 'expenseBudget',
       label: '소비 예산',
-      value: data.report.expenseBudgetUsedPercent == null ? '-' : `${data.report.expenseBudgetUsedPercent}% 사용`,
+      value: data.report.expenseBudgetUsedPercent == null ? UNKNOWN : `${data.report.expenseBudgetUsedPercent}% 사용`,
       sub:
         expenseBudgetRemaining == null
-          ? '예산 미설정'
+          ? undefined
           : expenseBudgetRemaining >= 0
             ? `${money(expenseBudgetRemaining)} 남음`
             : `${money(Math.abs(expenseBudgetRemaining))} 초과`,
@@ -787,7 +807,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           tone: investmentCashTone,
         }]
       : []),
-  ];
+  ].filter((item) => item.value !== UNKNOWN);
   const monthlyStatusItems = [
     {
       key: 'netFlow',
@@ -871,7 +891,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                 {current.totalMomPercent != null && <span className="text-text-muted">({percent(current.totalMomPercent)})</span>}
               </>
             ) : (
-              <span className="text-sm text-text-muted">전월 스냅샷 대기 중</span>
+              <span className="text-sm text-text-muted">지난달 기록이 쌓이면 견줘 보여줍니다</span>
             )}
           </div>
           </div>
@@ -898,25 +918,9 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           ) : (<>
           {/* 비율·지난달 대비·금액을 한 줄에. 전에는 '구성비 변화' 카드가 따로 있어 같은 네 항목을 두 번 읽었다 */}
           <ShareBar
-            items={comp.filter((item) => item.key !== 'investment' || hasInvestment).map((item) => {
-              // 전월도 같은 방식(양수 합계 기준)으로 계산해야 증감이 맞는다
-              const prevRatio = previousSnapshot && hasPreviousAssets
-                ? composition(previousSnapshot).find((prev) => prev.key === item.key)?.ratio ?? 0
-                : null;
-              const delta = prevRatio === null || item.negative ? null : item.ratio - prevRatio;
-              return {
-                key: item.key,
-                label: item.label,
-                ratio: item.ratio,
-                ratioText: item.negative ? '제외' : undefined,
-                color: item.color,
-                value: money(item.value),
-                valueClass: item.negative ? 'text-accent-coral' : undefined,
-                note: delta !== null && Math.abs(delta) >= 0.05 ? percentagePoint(delta) : undefined,
-              };
-            })}
+            items={shares}
           />
-          {previousSnapshot && hasPreviousAssets && <p className="mt-3 text-xs text-text-muted">%p는 {monthLabel(previousSnapshot.month)} 대비 비중 변화입니다</p>}
+          {previousSnapshot && shares.some((share) => share.note) && <p className="mt-3 text-xs text-text-muted">%p는 {monthLabel(previousSnapshot.month)}보다 달라진 비중입니다</p>}
           {comp.some((item) => item.negative) && (
             <p className="mt-4 text-xs text-text-muted">
               마이너스인 항목은 비율 계산에서 뺐습니다. 현금은 가계부에 기록한 수입·지출로 계산돼, 앱을 쓰기 전 잔액이 없으면 마이너스가 될 수 있습니다.
@@ -978,7 +982,11 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
 
         <section className={CARD}>
           <CardTitle className="mb-4" count={`${elapsedDays}/${totalDaysInSelectedMonth}일`}>이번 달 체크</CardTitle>
-          <DetailRows rows={monthChecks.map((item) => ({ ...item, tone: undefined, mark: checkMark(item.tone) }))} />
+          {monthChecks.length > 0 ? (
+            <DetailRows rows={monthChecks.map((item) => ({ ...item, tone: undefined, mark: checkMark(item.tone) }))} />
+          ) : (
+            <p className="text-sm text-text-muted">수입과 소비를 기록하면 비상금·저축률·예산을 점검합니다</p>
+          )}
         </section>
       </div>
 
@@ -989,7 +997,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
               strongestDriver
                 ? `가장 크게 작용한 요인은 '${strongestDriver.label}'입니다`
                 : current.totalMomDelta === null
-                  ? '전월 데이터가 쌓이면 수입·소비·투자 변동으로 나눠 보여줍니다'
+                  ? '지난달 기록이 쌓이면 수입·소비·투자 변동으로 나눠 보여줍니다'
                   : '지난달과 달라진 것이 없습니다'
             }
           >
@@ -1038,22 +1046,22 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
               items={[
                 {
                   label: '월말 예상',
-                  value: projectedMonthlyExpense > 0 ? money(projectedMonthlyExpense) : '-',
+                  value: projectedMonthlyExpense > 0 ? money(projectedMonthlyExpense) : UNKNOWN,
                   tone: projectedBudgetDelta != null && projectedBudgetDelta > 0 ? 'text-accent-coral' : undefined,
                 },
                 {
                   label: expenseBudgetRemaining != null && expenseBudgetRemaining < 0 ? '예산 초과' : '남은 예산',
-                  value: expenseBudgetRemaining == null ? '-' : money(Math.abs(expenseBudgetRemaining)),
+                  value: expenseBudgetRemaining == null ? UNKNOWN : money(Math.abs(expenseBudgetRemaining)),
                   tone: expenseBudgetRemaining != null && expenseBudgetRemaining < 0 ? 'text-accent-coral' : undefined,
                 },
-                { label: '하루 쓸 수 있는 돈', value: remainingDailyBudget == null ? '-' : money(Math.max(remainingDailyBudget, 0)) },
+                { label: '하루 쓸 수 있는 돈', value: remainingDailyBudget == null ? UNKNOWN : money(Math.max(remainingDailyBudget, 0)) },
                 {
                   label: '가장 많이 쓴 곳',
                   value: topExpenseCategory
-                    ? `${topExpenseCategory.name} ${topExpenseShare == null ? '-' : `${topExpenseShare.toFixed(0)}%`}`
-                    : '-',
+                    ? `${topExpenseCategory.name} ${topExpenseShare == null ? UNKNOWN : `${topExpenseShare.toFixed(0)}%`}`
+                    : UNKNOWN,
                 },
-              ]}
+              ].filter((item) => item.value !== UNKNOWN)}
             />
 
             <div className="lg:grid lg:grid-cols-2 lg:gap-x-10">
@@ -1141,17 +1149,17 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
               value={money(current.monthlySavingsKrw)}
               delta={percent(savingsAmountMomPercent, 0)}
               deltaClass={positiveGoodClass(savingsAmountMomPercent)}
-              sub={`저축률 ${ratioText(data.report.savingsRate, 0)}`}
+              sub={data.report.savingsRate == null ? '이번 달 수입 기록이 없습니다' : `저축률 ${ratioText(data.report.savingsRate, 0)}`}
             />
             <StatRows
               className={STATS}
               items={[
                 { label: '저축 후 남은 돈', value: money(afterSavingsCashFlow), tone: afterSavingsCashFlow < 0 ? 'text-accent-coral' : undefined },
-                { label: '목표까지 남은 돈', value: data.report.savingsGoals.length === 0 ? '-' : money(totalSavingsGoalRemaining) },
+                { label: '목표까지 남은 돈', value: data.report.savingsGoals.length === 0 ? UNKNOWN : money(totalSavingsGoalRemaining) },
                 ...(data.report.primarySavingsGoal
-                  ? [{ label: '대표 목표까지', value: savingsGoalMonthsLeft == null ? '-' : `지금 속도로 ${savingsGoalMonthsLeft}개월` }]
+                  ? [{ label: '대표 목표까지', value: savingsGoalMonthsLeft == null ? UNKNOWN : `지금 속도로 ${savingsGoalMonthsLeft}개월` }]
                   : []),
-              ]}
+              ].filter((item) => item.value !== UNKNOWN)}
             />
 
             {data.report.savingsGoals.length > 0 ? (
@@ -1235,31 +1243,28 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                 { label: '계좌 현금', value: money(visibleInvestmentCashKrw) },
                 ...(activeInvestmentBroker === 'ALL'
                   ? []
-                  : [{ label: '투자 내 비중', value: visibleInvestmentWeight == null ? '-' : `${visibleInvestmentWeight.toFixed(1)}%` }]),
-                { label: '평가손익', value: formatSignedCurrency(visibleInvestmentPnlKrw), tone: signedAmountClass(visibleInvestmentPnlKrw) },
-              ]}
+                  : [{ label: '투자 내 비중', value: visibleInvestmentWeight == null ? UNKNOWN : `${visibleInvestmentWeight.toFixed(1)}%` }]),
+                { label: '평가손익', value: formatSignedCurrency(visibleInvestmentPnlKrw), tone: pnlClass(visibleInvestmentPnlKrw) },
+              ].filter((item) => item.value !== UNKNOWN)}
             />
 
             <div className={INSET}>
-              <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <div className="text-sm font-semibold text-text-primary">한달간 투자 잔고</div>
-                  <div className="mt-1 text-xs text-text-muted">
-                    {activeInvestmentBroker === 'ALL' ? '전체' : brokerName(activeInvestmentBroker)} · 일별 스냅샷 · 현금 포함
-                  </div>
-                </div>
-                <div className="text-right">
-                  <div className="text-sm font-bold tabular-nums text-text-primary">
-                    {lastInvestmentBalance == null ? '-' : money(lastInvestmentBalance)}
-                  </div>
-                  <div className={`mt-1 text-xs font-bold tabular-nums ${signedAmountClass(investmentBalanceDelta)}`}>
-                    {investmentBalanceDelta == null ? '스냅샷 없음' : formatSignedCurrency(investmentBalanceDelta)}
-                  </div>
-                </div>
-              </div>
+              <h3 className="text-sm font-semibold text-text-primary sm:text-base">일별 투자 잔고</h3>
+              <p className="mb-3 mt-1 text-sm text-text-muted tabular-nums">
+                {investmentBalanceDelta == null ? (
+                  '하루에 한 번, 계좌 현금까지 더해 기록합니다'
+                ) : (
+                  <>
+                    월초보다{' '}
+                    <span className={`whitespace-nowrap font-medium ${signedAmountClass(investmentBalanceDelta)}`}>{formatSignedCurrency(investmentBalanceDelta)}</span>
+                    {' · '}
+                    <span className="whitespace-nowrap">계좌 현금 포함</span>
+                  </>
+                )}
+              </p>
               {investmentBalanceChartData.length === 0 ? (
                 <div className="flex h-[120px] items-center justify-center text-sm text-text-muted">
-                  이번 달 투자 일별 스냅샷이 없습니다
+                  이 달의 잔고 기록이 없습니다
                 </div>
               ) : (
                 <div className="h-[220px] min-w-0">
@@ -1269,15 +1274,13 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
             </div>
 
             <div className="mt-5 border-t border-[var(--border)] pt-4">
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <div className="text-sm font-semibold text-text-primary">월말 보유 종목</div>
-                <div className="text-xs text-text-muted">
-                  {activeInvestmentBroker === 'ALL' ? '전체' : brokerName(activeInvestmentBroker)} · 평가금액순
-                </div>
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3">
+                <h3 className="text-sm font-semibold text-text-primary sm:text-base">보유 종목</h3>
+                {holdingsDate && <span className="text-xs text-text-muted">{holdingsDate} 기준 · 평가금액순</span>}
               </div>
               {visibleInvestmentPositions.length === 0 ? (
                 <div className="py-6 text-center text-sm text-text-muted">
-                  월말 기준 보유 종목이 없습니다
+                  이 달에 보유한 종목이 없습니다
                 </div>
               ) : (
                 <>
@@ -1302,7 +1305,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                                   {position.name && position.name !== position.symbol ? `${position.symbol} · ` : ''}
                                   {quantity(position.quantity)}주
                                 </div>
-                                <div className={`shrink-0 text-right tabular-nums font-semibold ${signedAmountClass(position.unrealizedPnlKrw)}`}>
+                                <div className={`shrink-0 text-right tabular-nums font-semibold ${pnlClass(position.unrealizedPnlKrw)}`}>
                                   {formatSignedCurrency(position.unrealizedPnlKrw)} ({percent(position.pnlRate == null ? null : position.pnlRate * 100)})
                                 </div>
                               </div>
@@ -1313,19 +1316,18 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                     ))}
                   </div>
                   <div className="hidden overflow-x-auto md:block">
-                    <table className="w-full min-w-[860px] border-collapse text-left text-sm">
+                    <table className="w-full min-w-[640px] border-collapse text-left text-sm">
                       <thead>
-                        <tr className="border-b border-[var(--border)] text-xs font-semibold text-text-muted">
-                          <th className="px-3 py-3">종목</th>
-                          <th className="px-3 py-3">계좌</th>
-                          <th className="px-3 py-3 text-right">수량</th>
-                          <th className="px-3 py-3 text-right">현재가</th>
-                          <th className="px-3 py-3 text-right">비중</th>
-                          <th className="px-3 py-3 text-right">평가금액</th>
-                          <th className="px-3 py-3 text-right">평가손익</th>
+                        <tr className="border-b border-[var(--border)] text-xs text-text-muted">
+                          <th scope="col" className="py-2 pr-3 font-medium">종목</th>
+                          <th scope="col" className="px-3 py-2 text-right font-medium">수량</th>
+                          <th scope="col" className="px-3 py-2 text-right font-medium">현재가</th>
+                          <th scope="col" className="px-3 py-2 text-right font-medium">비중</th>
+                          <th scope="col" className="px-3 py-2 text-right font-medium">평가금액</th>
+                          <th scope="col" className="py-2 pl-3 text-right font-medium">평가손익</th>
                         </tr>
                       </thead>
-                      <tbody>
+                      <tbody className="tabular-nums">
                         {visibleInvestmentPositions.map((position) => {
                           const weight =
                             visibleInvestmentTotalKrw > 0
@@ -1333,34 +1335,26 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                               : null;
                           return (
                             <tr key={`${position.accountId}-${position.symbol}`} className="border-b border-[var(--border)] last:border-b-0">
-                              <td className="px-3 py-3">
-                                <div className="font-bold text-text-primary">{position.symbol}</div>
-                                <div className="mt-0.5 max-w-[220px] truncate text-xs text-text-muted">
-                                  {position.name}
-                                  {position.market ? ` · ${position.market}` : ''}
-                                </div>
+                              <th scope="row" className="py-3 pr-3 font-medium text-text-primary">
+                                <span className="[overflow-wrap:anywhere]">{position.name || position.symbol}</span>
+                                <span className="mt-0.5 block text-xs font-normal text-text-muted">
+                                  {position.name && position.name !== position.symbol ? `${position.symbol} · ` : ''}
+                                  {brokerName(position.broker)}
+                                </span>
+                              </th>
+                              <td className="px-3 py-3 text-right text-text-secondary">{quantity(position.quantity)}</td>
+                              <td className="whitespace-nowrap px-3 py-3 text-right text-text-secondary">
+                                {position.lastPrice == null
+                                  ? UNKNOWN
+                                  : position.currency === 'USD'
+                                    ? `$${position.lastPrice.toLocaleString('ko-KR')}`
+                                    : formatCurrency(position.lastPrice)}
                               </td>
-                              <td className="px-3 py-3">
-                                <div className="font-semibold text-text-secondary">{position.accountName}</div>
-                                <div className="mt-0.5 text-xs text-text-muted">
-                                  {brokerName(position.broker)} · {position.snapshotDate}
-                                </div>
-                              </td>
-                              <td className="px-3 py-3 text-right tabular-nums font-semibold text-text-secondary">
-                                {quantity(position.quantity)}
-                              </td>
-                              <td className="px-3 py-3 text-right tabular-nums font-semibold text-text-secondary">
-                                {position.lastPrice == null ? '-' : `${position.lastPrice.toLocaleString('ko-KR')} ${position.currency}`}
-                              </td>
-                              <td className="px-3 py-3 text-right tabular-nums font-bold text-text-primary">
-                                {weight == null ? '-' : `${weight.toFixed(1)}%`}
-                              </td>
-                              <td className="px-3 py-3 text-right tabular-nums font-bold text-text-primary">
-                                {money(position.marketValueKrw)}
-                              </td>
-                              <td className={`px-3 py-3 text-right tabular-nums font-bold ${signedAmountClass(position.unrealizedPnlKrw)}`}>
-                                <div>{formatSignedCurrency(position.unrealizedPnlKrw)}</div>
-                                <div className="mt-0.5 text-xs">{percent(position.pnlRate == null ? null : position.pnlRate * 100)}</div>
+                              <td className="px-3 py-3 text-right text-text-secondary">{weight == null ? UNKNOWN : `${weight.toFixed(1)}%`}</td>
+                              <td className="whitespace-nowrap px-3 py-3 text-right font-semibold text-text-primary">{money(position.marketValueKrw)}</td>
+                              <td className={`whitespace-nowrap py-3 pl-3 text-right font-semibold ${pnlClass(position.unrealizedPnlKrw)}`}>
+                                {formatSignedCurrency(position.unrealizedPnlKrw)}
+                                <span className="mt-0.5 block text-xs font-medium">{percent(position.pnlRate == null ? null : position.pnlRate * 100)}</span>
                               </td>
                             </tr>
                           );
@@ -1442,7 +1436,7 @@ function ReportHero({
       <div className="text-sm text-text-secondary">{label}</div>
       <div className={`mt-1 whitespace-nowrap ${subHeroSize(value)} font-bold leading-tight tracking-tight tabular-nums ${valueClass}`}>{value}</div>
       <p className="mt-1 text-sm text-text-muted tabular-nums">
-        {delta !== '-' && (
+        {delta !== UNKNOWN && (
           <>
             <span className="whitespace-nowrap">
               지난달보다 <span className={`font-medium ${deltaClass}`}>{delta}</span>
