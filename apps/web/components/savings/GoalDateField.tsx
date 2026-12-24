@@ -35,19 +35,20 @@ export default function GoalDateField({ year, month, onChange, targetAmount, cur
         onYear={(next) => onChange(next, next === now.year ? Math.max(month, now.month) : month)}
         onMonth={(next) => onChange(year, next)}
       />
-      {/* 금액을 넣기 전에도 자리를 비워 둔다 — 치는 동안 아래 칸이 밀리지 않게 */}
+      {/* 금액을 넣기 전에도 한 줄을 둔다 — 치는 동안 아래 칸이 밀리지 않게 */}
       <p className="mt-2 min-h-5 text-sm text-text-secondary" aria-live="polite">
-        {targetAmount > 0 &&
-          (count <= 0 ? (
-            '이미 지난 날짜입니다'
-          ) : monthly === 0 ? (
-            '이미 목표만큼 모았습니다'
-          ) : (
-            <>
-              {count === 1 ? '이번 달에 ' : `${count}개월 동안 매달 `}
-              <span className="whitespace-nowrap font-semibold tabular-nums text-text-primary">{formatCurrency(monthly)}</span>
-            </>
-          ))}
+        {targetAmount <= 0 ? (
+          <span className="text-text-muted">목표 금액을 적으면 매달 얼마인지 보여줍니다</span>
+        ) : count <= 0 ? (
+          '이미 지난 날짜입니다'
+        ) : monthly === 0 ? (
+          '이미 목표만큼 모았습니다'
+        ) : (
+          <>
+            {count === 1 ? '이번 달에 ' : `${count}개월 동안 매달 `}
+            <span className="whitespace-nowrap font-semibold tabular-nums text-text-primary">{formatCurrency(monthly)}</span>
+          </>
+        )}
       </p>
     </div>
   );

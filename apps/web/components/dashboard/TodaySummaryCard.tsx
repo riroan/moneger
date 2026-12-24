@@ -1,7 +1,7 @@
 'use client';
 
 import { memo } from 'react';
-import { formatNumber } from '@/utils/formatters';
+import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { CurrencyDisplay } from '@/components/transactions/TransactionItem';
 import { CARD, CardTitle, ListAddButton, Skeleton } from '@/components/common';
 
@@ -50,10 +50,11 @@ function TodaySummaryCard({ data, isLoading, onAdd }: TodaySummaryCardProps) {
   }
 
   const { month, day, dayOfWeek, expense, income, savings } = data;
+  // 부호는 위 잔액 카드와 같게: 수입 +, 지출 -, 저축은 없음
   const rows = [
-    { label: '수입', ...income, tone: 'text-accent-mint' },
-    { label: '지출', ...expense, tone: 'text-accent-coral' },
-    { label: '저축', ...savings, tone: 'text-accent-blue' },
+    { label: '수입', ...income, text: formatSignedCurrency(income.total), tone: 'text-accent-mint' },
+    { label: '지출', ...expense, text: formatSignedCurrency(-expense.total), tone: 'text-accent-coral' },
+    { label: '저축', ...savings, text: formatCurrency(savings.total), tone: 'text-accent-blue' },
   ].filter((row) => row.count > 0);
 
   return (
@@ -79,7 +80,7 @@ function TodaySummaryCard({ data, isLoading, onAdd }: TodaySummaryCardProps) {
                 {row.label} <span className="text-xs text-text-muted">{row.count}건</span>
               </dt>
               <dd className={`text-base font-semibold ${row.tone}`}>
-                <CurrencyDisplay amount={`₩${formatNumber(row.total)}`} />
+                <CurrencyDisplay amount={row.text} />
               </dd>
             </div>
           ))}

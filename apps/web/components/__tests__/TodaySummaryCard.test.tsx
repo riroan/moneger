@@ -68,8 +68,13 @@ describe('TodaySummaryCard', () => {
     render(<TodaySummaryCard data={{ ...mockData, income: { total: 0, count: 0 } }} isLoading={false} />);
 
     expect(screen.queryByText('수입')).not.toBeInTheDocument();
-    expect(screen.queryByText('-')).not.toBeInTheDocument();
-    expect(screen.getByText('지출')).toBeInTheDocument();
+    expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual(['지출 2건', '저축 1건']);
+  });
+
+  it('부호는 잔액 카드와 같다: 수입 +, 지출 -, 저축은 없음', () => {
+    render(<TodaySummaryCard data={mockData} isLoading={false} />);
+
+    expect(screen.getAllByRole('definition').map((value) => value.textContent?.[0])).toEqual(['+', '-', '₩']);
   });
 
   it('should show no transactions message when all are zero', () => {

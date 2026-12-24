@@ -3,7 +3,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { lazyClient, usePreload } from '@/lib/client/lazy-client';
-import { formatNumber } from '@/utils/formatters';
 import { useModalStore } from '@/stores';
 import TransactionItem from '@/components/transactions/TransactionItem';
 import { MdFolder, MdFlight, MdHome, MdCelebration, MdWork, MdSchool, MdShoppingBag, MdFavorite } from 'react-icons/md';
@@ -224,8 +223,8 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
                       <StatRows
                         className="mb-3"
                         items={[
-                          { label: '수입', value: `₩${formatNumber(group.totalIncome)}`, tone: 'text-accent-mint' },
-                          { label: '지출', value: `₩${formatNumber(group.totalExpense)}`, tone: 'text-accent-coral' },
+                          { label: '수입', value: formatSignedCurrency(group.totalIncome), tone: 'text-accent-mint' },
+                          { label: '지출', value: formatSignedCurrency(-group.totalExpense), tone: 'text-accent-coral' },
                           { label: '합계', value: formatSignedCurrency(group.netAmount) },
                         ]}
                       />
