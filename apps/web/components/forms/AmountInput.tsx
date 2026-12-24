@@ -2,6 +2,7 @@
 
 import { FieldError } from '@/components/common';
 import { useWholeWon } from '@/hooks/useWholeWon';
+import { selectAllOnFocus } from '@/lib/client/select-all';
 import QuickAmounts from './QuickAmounts';
 
 interface AmountInputProps {
@@ -48,6 +49,7 @@ export default function AmountInput({
           placeholder={placeholder}
           value={won.value}
           onChange={handleChange}
+          onFocus={selectAllOnFocus}
           onBlur={won.clearDot}
           className={`w-full bg-bg-secondary border rounded-[12px] text-right text-text-primary text-lg focus:outline-none transition-colors py-3.5 pr-4 pl-8 ${
             error

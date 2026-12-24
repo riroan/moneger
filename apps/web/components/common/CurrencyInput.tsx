@@ -3,6 +3,7 @@
 import { formatNumber } from '@/utils/formatters';
 import { AMOUNT_LIMITS } from '@/lib/constants';
 import { useWholeWon } from '@/hooks/useWholeWon';
+import { selectAllOnFocus } from '@/lib/client/select-all';
 
 interface CurrencyInputProps {
   value: string;
@@ -49,6 +50,7 @@ export default function CurrencyInput({
         inputMode="numeric"
         value={won.value}
         onChange={handleChange}
+        onFocus={selectAllOnFocus}
         onBlur={won.clearDot}
         placeholder={placeholder}
         disabled={disabled}
