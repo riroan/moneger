@@ -36,12 +36,13 @@ const toastIcons: Record<ToastType, IconType> = {
 interface ToastItemProps {
   id: string;
   message: string;
+  detail?: string;
   type: ToastType;
   action?: ToastAction;
   onRemove: (id: string) => void;
 }
 
-function ToastItem({ id, message, type, action, onRemove }: ToastItemProps) {
+function ToastItem({ id, message, detail, type, action, onRemove }: ToastItemProps) {
   const [isVisible, setIsVisible] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
   const style = toastStyles[type];
@@ -54,13 +55,13 @@ function ToastItem({ id, message, type, action, onRemove }: ToastItemProps) {
     // 유형별 노출 시간 뒤 사라지는 애니메이션 시작 (정보 2.5초, 오류·경고 4초)
     const hideTimer = setTimeout(() => {
       setIsLeaving(true);
-    }, toastDurationMs(type, !!action));
+    }, toastDurationMs(type, !!action, !!detail));
 
     return () => {
       clearTimeout(showTimer);
       clearTimeout(hideTimer);
     };
-  }, [type, action]);
+  }, [type, action, detail]);
 
   const handleAnimationEnd = () => {
     if (isLeaving) {
@@ -81,7 +82,10 @@ function ToastItem({ id, message, type, action, onRemove }: ToastItemProps) {
       role={type === 'error' ? 'alert' : 'status'}
     >
       <Icon aria-hidden className={`shrink-0 text-xl ${style.icon}`} />
-      <p className="text-sm text-text-primary">{message}</p>
+      <p className="min-w-0 text-sm text-text-primary">
+        {message}
+        {detail && <span className="mt-0.5 block tabular-nums text-text-secondary">{detail}</span>}
+      </p>
       {action && (
         <button
           type="button"
@@ -122,6 +126,7 @@ export function ToastContainer() {
           key={toast.id}
           id={toast.id}
           message={toast.message}
+          detail={toast.detail}
           type={toast.type}
           action={toast.action}
           onRemove={removeToast}

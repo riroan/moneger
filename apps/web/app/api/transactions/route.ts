@@ -10,6 +10,7 @@ import {
 } from '@/lib/api-utils';
 import { isValidDateInput } from '@/lib/date-utils';
 import { authenticatedHandler } from '@/lib/auth-handler';
+import { getCategoryBudgetLeft } from '@/lib/services/category-budget.service';
 import { findGroup } from '@/lib/services/group.service';
 import {
   createTransaction,
@@ -119,5 +120,8 @@ export const POST = authenticatedHandler('create transaction', async (request, {
     date: date ? new Date(date) : undefined,
   });
 
-  return successResponseWithMessage(transaction, 'Transaction created successfully', 201);
+  // 방금 적은 돈으로 그 카테고리 예산이 얼마 남았는지 — 알림에 같이 보인다
+  const budgetLeft = type === 'EXPENSE' && categoryId ? await getCategoryBudgetLeft(userId, categoryId, transaction.date) : null;
+
+  return successResponseWithMessage({ ...transaction, budgetLeft }, 'Transaction created successfully', 201);
 });

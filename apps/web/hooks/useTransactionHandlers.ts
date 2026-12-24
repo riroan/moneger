@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback } from 'react';
+import { formatCurrency } from '@moneger/shared';
 import { useAuthStore, useModalStore } from '@/stores';
 import { useToast } from '@/contexts/ToastContext';
 import type { TransactionFormData } from './useTransactionForm';
@@ -9,6 +10,13 @@ import { errorText } from '@/lib/client/error-text';
 interface UseTransactionHandlersOptions {
   onSuccess?: () => Promise<void>;
   onAllTransactionsRefresh?: () => void;
+}
+
+/** '식비 예산 ₩112,000 남음'. 예산이 없는 카테고리면 없다 */
+function budgetText(saved?: { budgetLeft?: number | null; category?: { name: string } | null }): string | undefined {
+  const left = saved?.budgetLeft;
+  if (left == null || !saved?.category) return undefined;
+  return `${saved.category.name} 예산 ${formatCurrency(Math.abs(left))} ${left < 0 ? '초과' : '남음'}`;
 }
 
 export function useTransactionHandlers(options: UseTransactionHandlersOptions = {}) {
@@ -38,15 +46,13 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
         body: JSON.stringify(data),
       });
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error);
-      }
+      const json = await response.json();
+      if (!response.ok) throw new Error(json.error);
 
       closeTransactionModal();
       notifyTransactionChange();
       // 검색·필터를 걸어 둔 화면에서는 새 내역이 목록에 안 보일 수 있다
-      showToast('내역을 추가했습니다', 'success');
+      showToast('내역을 추가했습니다', 'success', { detail: budgetText(json.data) });
       if (onSuccess) await onSuccess();
       if (onAllTransactionsRefresh) onAllTransactionsRefresh();
       return true;
