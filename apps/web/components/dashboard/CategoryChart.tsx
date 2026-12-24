@@ -26,6 +26,8 @@ interface CategoryChartProps {
   isLoading: boolean;
   /** 이번 달은 지난달 1일부터 이 날까지와 견준다. 지난 달을 볼 때는 null(한 달 전체끼리) */
   compareDay?: number | null;
+  /** 견주는 달을 부르는 말. 지난 달을 볼 때는 '10월'처럼 */
+  prevMonthName?: string;
   onCategoryClick: (categoryId: string) => void;
 }
 
@@ -51,6 +53,7 @@ function CategoryChart({
   totalExpense,
   isLoading,
   compareDay,
+  prevMonthName = '지난달',
   onCategoryClick,
 }: CategoryChartProps) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
@@ -152,10 +155,10 @@ function CategoryChart({
                   <span className="mt-0.5 flex items-baseline justify-between gap-3 text-xs text-text-muted sm:text-sm">
                     <span>{category.count}건</span>
                     {category.prevTotal === undefined ? (
-                      <span className="whitespace-nowrap">지난달엔 없음</span>
+                      <span className="whitespace-nowrap">{prevMonthName}엔 없음</span>
                     ) : isCompared(category) ? (
                       <span className="whitespace-nowrap tabular-nums">
-                        지난달보다{' '}
+                        {prevMonthName}보다{' '}
                         <span className={`font-medium ${category.changePercent > 0 ? 'text-accent-coral' : 'text-accent-mint'}`}>
                           {category.changePercent > 999 ? '훨씬' : `${Math.abs(category.changePercent)}%`} {category.changePercent > 0 ? '많음' : '적음'}
                         </span>

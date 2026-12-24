@@ -8,6 +8,7 @@ import { usePlan } from '@/hooks';
 import { useApi } from '@/lib/client/api';
 import { readHomeLayout, writeHomeLayout } from '@/lib/client/homeLayout';
 import { dailyBudget } from '@/lib/utils/daily-budget';
+import { monthWords } from '@/lib/utils/month-words';
 import { CARD, CardTitle, ListSkeleton, LoadError, MoreLink } from '@/components/common';
 import HomeHero from '@/components/dashboard/HomeHero';
 import TodaySummaryCard from '@/components/dashboard/TodaySummaryCard';
@@ -101,6 +102,7 @@ export default function DashboardTab({
   // 지난달을 볼 때는 '오늘'이 아니라 그 달의 내역을 보여 준다
   const now = new Date();
   const isThisMonth = year === now.getFullYear() && month === now.getMonth() + 1;
+  const { self: monthName, prev: prevMonthName } = monthWords(year, month, now);
   const { data: monthTransactions, isLoading: isLoadingMonth } = useApi<TransactionWithCategory[]>(
     userId && !isThisMonth ? `/api/transactions?year=${year}&month=${month}&limit=10&includeSavings=true` : null
   );
@@ -149,6 +151,8 @@ export default function DashboardTab({
         reserveBudget={layout.hasBudget}
         balance={summary?.summary?.balance || 0}
         lastMonthBalance={lastMonthBalance}
+        monthName={monthName}
+        prevMonthName={prevMonthName}
         totalIncome={totalIncome}
         incomeCount={summary?.transactionCount?.income || 0}
         totalExpense={totalExpense}
@@ -163,7 +167,8 @@ export default function DashboardTab({
         onSavingsClick={onViewSavings}
       />
 
-      {features.includes('RECURRING') && <RecurringAlertBanner />}
+      {/* 곧 나갈 고정비는 지금 이야기다 — 지난 달을 돌아볼 때는 내지 않는다 */}
+      {isThisMonth && features.includes('RECURRING') && <RecurringAlertBanner />}
 
       <div className="grid grid-cols-1 lg:grid-cols-[270px_1fr_310px] xl:grid-cols-[330px_1fr_380px] gap-4">
         {/* 왼쪽: 요약 카드 */}
@@ -225,6 +230,7 @@ export default function DashboardTab({
               totalExpense={totalExpense}
               isLoading={isLoadingSummary}
               compareDay={summary?.compareDay}
+              prevMonthName={prevMonthName}
               onCategoryClick={handleCategoryClick}
             />
           ) : (

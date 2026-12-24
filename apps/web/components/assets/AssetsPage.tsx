@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { pnlClass } from '@/lib/utils/pnl';
 import { percentText } from '@/lib/utils/percent';
+import { monthWords } from '@/lib/utils/month-words';
 import { heroSize, subHeroSize } from '@/lib/utils/line-fit';
 import { CARD, Skeleton, CardTitle, DetailRows, DotList, EmptyState, Segmented, ShareBar, StatRows } from '@/components/common';
 import { ExpenseCumulativeChart, InvestmentBalanceChart } from '@/components/charts';
@@ -700,6 +701,8 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
   const expenseTrendRows = data.report.dailyExpenses.slice(0, Math.max(1, elapsedDays));
   const latestExpensePace = expenseTrendRows[expenseTrendRows.length - 1]?.budgetPaceKrw ?? null;
   const expensePaceDelta = latestExpensePace == null ? null : current.monthlyExpenseKrw - latestExpensePace;
+  const [shownYear, shownMonth] = month.split('-').map(Number);
+  const { self: monthName, prev: prevMonthName } = monthWords(shownYear, shownMonth);
   const isOngoing = elapsedDays < totalDaysInSelectedMonth;
   // 첫 주에는 말하지 않는다 — 1일에 월세가 나가면 '월말 예상 2,000만 원'이 된다. 끝난 달은 위의 합계와 같은 값이다
   const projectedMonthlyExpense =
@@ -788,7 +791,11 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
       key: 'savingsRate',
       label: '저축률',
       value: ratioText(data.report.savingsRate, 0),
-      sub: savingsRateDelta == null ? '수입 가운데 저축한 몫' : `지난달보다 ${percentagePoint(savingsRateDelta)}`,
+      sub: savingsRateDelta == null
+          ? '수입 가운데 저축한 몫'
+          : Math.abs(savingsRateDelta) < 0.05
+            ? `${prevMonthName}과 같습니다`
+            : `${prevMonthName}보다 ${percentagePoint(savingsRateDelta)}`,
       tone: savingsRateTone,
     },
     {
@@ -886,17 +893,19 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-sm">
             {previousSnapshot && !hasPreviousAssets ? (
               // 지난달엔 자산 기록이 없었다 — 전액이 '늘어난 돈'은 아니다
-              <span className="text-text-muted">{hasAssets ? '이번 달부터 기록했습니다' : '아직 등록한 자산이 없습니다'}</span>
+              <span className="text-text-muted">{hasAssets ? `${monthName}부터 기록했습니다` : '아직 등록한 자산이 없습니다'}</span>
             ) : current.totalMomDelta != null ? (
               <>
-                <span className="text-text-muted">지난달보다</span>
+                <span className="text-text-muted">{prevMonthName}보다</span>
                 <span className={`font-semibold tabular-nums whitespace-nowrap ${signedAmountClass(current.totalMomDelta)}`}>
                   {formatSignedCurrency(current.totalMomDelta)}
                 </span>
                 {current.totalMomPercent != null && <span className="text-text-muted">({percent(current.totalMomPercent)})</span>}
               </>
             ) : (
-              <span className="text-sm text-text-muted">지난달 기록이 쌓이면 견줘 보여줍니다</span>
+              <span className="text-sm text-text-muted">
+                {isOngoing ? '지난달 기록이 쌓이면 견줘 보여줍니다' : `${prevMonthName} 기록이 없습니다`}
+              </span>
             )}
           </div>
           </div>
@@ -994,7 +1003,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
         </section>
 
         <section className={CARD}>
-          <CardTitle className="mb-4" count={`${elapsedDays}/${totalDaysInSelectedMonth}일`}>이번 달 체크</CardTitle>
+          <CardTitle className="mb-4" count={`${elapsedDays}/${totalDaysInSelectedMonth}일`}>{monthName} 체크</CardTitle>
           {monthChecks.length > 0 ? (
             <DetailRows rows={monthChecks.map((item) => ({ ...item, tone: undefined, mark: checkMark(item.tone) }))} />
           ) : (
@@ -1010,8 +1019,8 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
               strongestDriver
                 ? `가장 크게 작용한 요인은 '${strongestDriver.label}'입니다`
                 : current.totalMomDelta === null
-                  ? '지난달 기록이 쌓이면 수입·소비·투자 변동으로 나눠 보여줍니다'
-                  : '지난달과 달라진 것이 없습니다'
+                  ? isOngoing ? '지난달 기록이 쌓이면 수입·소비·투자 변동으로 나눠 보여줍니다' : `견줄 ${prevMonthName} 기록이 없습니다`
+                  : `${prevMonthName}과 달라진 것이 없습니다`
             }
           >
             자산 변화 원인
@@ -1049,12 +1058,12 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
         {selectedReport === 'expense' && (
           <section className={CARD}>
             <ReportHero
-              label="이번 달 소비"
+              label={`${monthName} 소비`}
               value={money(current.monthlyExpenseKrw)}
               // 아직 한 푼도 안 쓴 날에 '-100%'라고 하지 않는다
               delta={current.monthlyExpenseKrw > 0 ? percent(data.report.expenseMomPercent, 0) : UNKNOWN}
               deltaClass={expenseChangeClass(data.report.expenseMomPercent)}
-              versus={isOngoing ? '지난달 이맘때보다' : undefined}
+              versus={isOngoing ? '지난달 이맘때보다' : `${prevMonthName}보다`}
               sub={`일평균 ${money(averageDailyExpense)}`}
             />
             <StatRows
@@ -1117,7 +1126,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
             <div className={INSET}>
               <h3 className="mb-3 text-sm font-semibold text-text-primary sm:text-base">카테고리별 지출</h3>
               {expenseCategories.length === 0 ? (
-                <div className="py-8 text-center text-sm text-text-muted">이번 달 소비 데이터가 없습니다</div>
+                <div className="py-8 text-center text-sm text-text-muted">{monthName} 소비 데이터가 없습니다</div>
               ) : (
                 <ul className="flat-list">
                   {expenseCategories.map((category) => {
@@ -1161,11 +1170,12 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
         {selectedReport === 'savings' && (
           <section className={CARD}>
             <ReportHero
-              label="이번 달 저축"
+              label={`${monthName} 저축`}
               value={money(current.monthlySavingsKrw)}
               delta={percent(savingsAmountMomPercent, 0)}
               deltaClass={positiveGoodClass(savingsAmountMomPercent)}
-              sub={data.report.savingsRate == null ? '이번 달 수입 기록이 없습니다' : `저축률 ${ratioText(data.report.savingsRate, 0)}`}
+              versus={`${prevMonthName}보다`}
+              sub={data.report.savingsRate == null ? `${monthName} 수입 기록이 없습니다` : `저축률 ${ratioText(data.report.savingsRate, 0)}`}
             />
             <StatRows
               className={STATS}
@@ -1204,7 +1214,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                         </div>
                         <p className="mt-1.5 flex flex-wrap justify-between gap-x-3 text-xs text-text-muted tabular-nums">
                           <span>{money(remaining)} 남음{monthsLeft != null && `${DOT}지금 속도로 ${monthsLeft}개월`}</span>
-                          <span className="whitespace-nowrap">이번 달 {formatSignedCurrency(goal.monthlyDepositKrw)}</span>
+                          <span className="whitespace-nowrap">{monthName} {formatSignedCurrency(goal.monthlyDepositKrw)}</span>
                         </p>
                       </li>
                     );
@@ -1229,11 +1239,12 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
         {selectedReport === 'investment' && (hasInvestment || brokerStats.length > 0) && (
           <section className={CARD}>
             <ReportHero
-              label="이번 달 투자 변동"
+              label={`${monthName} 투자 변동`}
               value={formatSignedCurrency(investmentChange)}
               valueClass={signedAmountClass(investmentChange)}
               delta={percent(investmentBalanceMomPercent, 0)}
               deltaClass={signedAmountClass(investmentBalanceMomPercent)}
+              versus={`${prevMonthName}보다`}
               sub={`현금 비중 ${ratioText(investmentCashRatio, 1)}`}
             />
             {data.report.investment.snapshotDateCount > 1 && (
@@ -1438,7 +1449,7 @@ function ReportHero({
   valueClass = 'text-text-primary',
   delta,
   deltaClass,
-  versus = '지난달보다',
+  versus,
   sub,
 }: {
   label: string;
@@ -1446,7 +1457,7 @@ function ReportHero({
   valueClass?: string;
   delta: string;
   deltaClass: string;
-  versus?: string;
+  versus: string;
   sub: string;
 }) {
   return (

@@ -9,6 +9,9 @@ import { heroSize } from '@/lib/utils/line-fit';
 interface HomeHeroProps {
   balance: number;
   lastMonthBalance: number;
+  /** 보고 있는 달과 앞 달을 부르는 말 — '이번 달'·'지난달', 지난 달을 볼 때는 '11월'·'10월' */
+  monthName?: string;
+  prevMonthName?: string;
   totalIncome: number;
   incomeCount: number;
   totalExpense: number;
@@ -34,7 +37,7 @@ interface HomeHeroProps {
  * 넓은 화면은 왼쪽에 잔액·예산, 오른쪽에 세 줄.
  */
 function HomeHero(props: HomeHeroProps) {
-  const { isLoading = false, reserveBudget = true, balance, lastMonthBalance, budget, totalExpense, dailyBudget = null } = props;
+  const { isLoading = false, reserveBudget = true, balance, lastMonthBalance, budget, totalExpense, dailyBudget = null, monthName = '이번 달', prevMonthName = '지난달' } = props;
   const diff = balance - lastMonthBalance;
   const balanceText = formatCurrency(balance);
   const usedPercent = budget > 0 ? Math.round((totalExpense / budget) * 100) : 0;
@@ -50,7 +53,7 @@ function HomeHero(props: HomeHeroProps) {
 
   return (
     <section
-      aria-label="이번 달 요약"
+      aria-label={`${monthName} 요약`}
       className="mb-4 rounded-[16px] border border-[var(--border)] bg-bg-card px-4 pt-4 pb-1.5 animate-[fadeIn_0.2s_ease-out] sm:grid sm:grid-cols-2 sm:items-center sm:gap-8 sm:rounded-[20px] sm:p-5"
     >
       <div>
@@ -60,9 +63,9 @@ function HomeHero(props: HomeHeroProps) {
           {isLoading ? <Skeleton className="h-[37px] w-48" /> : balanceText}
         </span>
         <span className="mt-1 block text-sm text-text-muted">
-          {!isLoading && diff === 0 ? '지난달과 같습니다' : (
+          {!isLoading && diff === 0 ? `${prevMonthName}과 같습니다` : (
             <>
-              지난달보다{' '}
+              {prevMonthName}보다{' '}
               {isLoading ? <Skeleton className="inline-block h-3.5 w-16 align-middle" /> : (
                 <span className={`whitespace-nowrap font-medium tabular-nums ${diff > 0 ? 'text-accent-mint' : 'text-accent-coral'}`}>
                   {formatSignedCurrency(diff)}
