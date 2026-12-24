@@ -133,9 +133,7 @@ export default function AccountsTab() {
             <div className="flex flex-wrap items-center gap-2">
               <QuietButton onClick={() => setSheet({ type: 'balance', account })}>{account.isLiving ? '잔액 맞추기' : '잔액 갱신'}</QuietButton>
               {accounts.length > 1 && (
-                <QuietButton onClick={() => setSheet({ type: 'transfer', toId: account.isLiving ? undefined : account.id })}>
-                  {account.isLiving ? '이체' : '이 계좌로 옮기기'}
-                </QuietButton>
+                <QuietButton onClick={() => setSheet({ type: 'transfer', toId: account.isLiving ? undefined : account.id })}>이체</QuietButton>
               )}
               <QuietButton onClick={() => setSheet({ type: 'form', account })}>수정</QuietButton>
             </div>

@@ -14,7 +14,6 @@ interface SettingsRowProps {
 
 /** 누르면 고치는 한 줄: (아이콘) 이름 … 값 › — 줄마다 '설정 →'를 되풀이하지 않는다. */
 export default function SettingsRow({ title, sub, value, isUnset = false, icon: Icon, color, onClick }: SettingsRowProps) {
-  const tint = color || '#888888';
   return (
     <button
       type="button"
@@ -24,8 +23,8 @@ export default function SettingsRow({ title, sub, value, isUnset = false, icon: 
       {Icon && (
         <span
           aria-hidden
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] text-base"
-          style={{ backgroundColor: `${tint}20`, color: tint }}
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-bg-secondary text-lg text-text-secondary"
+          style={{ color: color ?? undefined }}
         >
           <Icon />
         </span>

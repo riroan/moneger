@@ -141,8 +141,8 @@ function CategoryChart({
                 className="flex w-full cursor-pointer items-center gap-3 text-left"
               >
                 <span
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] text-lg transition-transform ${isHovered ? 'scale-110' : ''}`}
-                  style={{ backgroundColor: `${categoryColor}20`, color: categoryColor }}
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-bg-secondary text-lg transition-transform ${isHovered ? 'scale-110' : ''}`}
+                  style={{ color: categoryColor }}
                 >
                   <IconComponent />
                 </span>

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { CurrencyInput, FieldError } from '@/components/common';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
-import Sheet, { PRIMARY_BTN, SECONDARY_BTN, saveLabel } from '@/components/common/Sheet';
+import Sheet, { DANGER_BTN, PRIMARY_BTN, SECONDARY_BTN, saveLabel } from '@/components/common/Sheet';
 import { INPUT, LABEL } from '@/components/common/field-class';
 import { KIND_LABELS, KIND_ORDER, type Account, type AccountKind } from './types';
 import ConfirmModal from '@/components/settings/ConfirmModal';
@@ -88,6 +88,11 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
         onClose={onClose}
         footer={
           <>
+            {isEdit && (
+              <button type="button" onClick={() => setConfirmDelete(true)} disabled={isSaving} className={DANGER_BTN}>
+                삭제
+              </button>
+            )}
             <button type="button" onClick={onClose} disabled={isSaving} className={SECONDARY_BTN}>
               취소
             </button>
@@ -226,19 +231,6 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
             )}
           </div>
         )}
-
-        {isEdit && (
-          <div className="pt-2">
-            <button
-              type="button"
-              onClick={() => setConfirmDelete(true)}
-              className="min-h-11 text-sm text-text-muted hover:text-accent-coral transition-colors cursor-pointer"
-            >
-              계좌 삭제
-            </button>
-          </div>
-        )}
-
       </Sheet>
       {account && (
         <ConfirmModal

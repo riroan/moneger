@@ -114,7 +114,7 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
         >
           <div className="mt-3 flex gap-2">
             <QuietButton aria-label="그룹 수정" onClick={() => setIsEditModalOpen(true)}>수정</QuietButton>
-            <QuietButton danger aria-label="그룹 삭제" onClick={() => setShowDeleteConfirm(true)}>삭제</QuietButton>
+            <QuietButton danger className="max-sm:ml-auto" aria-label="그룹 삭제" onClick={() => setShowDeleteConfirm(true)}>삭제</QuietButton>
           </div>
         </SummaryHero>
 
