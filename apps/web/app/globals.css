@@ -139,6 +139,44 @@ body::before {
   pointer-events: none;
 }
 
+/* 붙는 것들이 멈출 높이. 넓은 화면은 메뉴·내역 추가가 있는 머리글이 늘 위에 있어 그 아래에서 멈춘다 */
+:root {
+  --sticky-top: env(safe-area-inset-top);
+}
+@media (min-width: 64rem) {
+  :root {
+    --sticky-top: 4.5rem;
+  }
+  /* 키보드로 옮긴 초점이 머리글에 가리지 않게 */
+  html:has(.app-header) {
+    scroll-padding-top: var(--sticky-top);
+  }
+  .app-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .app-header::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    left: 50%;
+    z-index: -1;
+    width: 100vw;
+    translate: -50%;
+    border-bottom: 1px solid var(--border);
+    background: color-mix(in srgb, var(--bg-primary) 85%, transparent);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    pointer-events: none;
+  }
+  .app-header[data-stuck]::before {
+    opacity: 1;
+  }
+}
+
 /* 테마를 바꾸는 순간에만 색을 부드럽게 넘긴다(ThemeContext가 0.3초 동안 붙인다).
    늘 모든 요소에 걸어 두면 목록이 길수록 스타일 계산이 늘고, Tailwind의 transition-*까지 덮어써서 진행 막대가 움직이지 않았다. */
 .theme-switching *,

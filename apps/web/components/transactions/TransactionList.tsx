@@ -64,7 +64,7 @@ const DayGroup = memo(
         style={{ contentVisibility: 'auto', containIntrinsicSize: `auto ${2.75 + transactions.length * 4.25}rem` }}
       >
         {/* 하루에 여러 건이면 머리글이 위로 사라져 어느 날인지 알 수 없었다 → 그날이 끝날 때까지 위에 붙어 있는다 */}
-        <div className="sticky top-[env(safe-area-inset-top)] z-10 flex items-baseline justify-between gap-3 border-b border-[var(--border)] bg-bg-card py-2 text-xs">
+        <div className="sticky top-[var(--sticky-top)] z-10 flex items-baseline justify-between gap-3 border-b border-[var(--border)] bg-bg-card py-2 text-xs">
           <h3 className="font-semibold text-text-secondary">{formatDateHeader(date)}</h3>
           <DayTotals transactions={transactions} />
         </div>

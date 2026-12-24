@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -57,6 +58,16 @@ export default function Header({
   ) : pathname === '/transactions' && !isBooting ? (
     <TransactionsMonth />
   ) : null;
+  // 넓은 화면의 머리글은 늘 위에 있다(모바일의 하단 탭처럼). 내려갔는지만 표시하고 다시 그리지 않는다
+  const topRef = useRef<HTMLSpanElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!topRef.current || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(([entry]) => headerRef.current?.toggleAttribute('data-stuck', !entry.isIntersecting));
+    observer.observe(topRef.current);
+    return () => observer.disconnect();
+  }, []);
+
   const goBack = () => {
     // 이 앱 안에 앞 화면이 있는지. 모르는 브라우저에서는 기록 수로 어림한다 — 새 탭의 빈 페이지도 하나로 센다
     const canGoBack = (window as { navigation?: { canGoBack: boolean } }).navigation?.canGoBack ?? window.history.length > 1;
@@ -73,8 +84,11 @@ export default function Header({
 
   return (
     <>
+    {/* 이 점이 화면 밖으로 나가면 머리글 뒤에 바탕을 깐다 */}
+    <span ref={topRef} aria-hidden className="absolute left-0 top-0 h-px w-px" />
     <header
-      className="relative flex justify-between items-center gap-1.5 min-[360px]:gap-3 mb-4 sm:mb-6 min-h-11"
+      ref={headerRef}
+      className="app-header relative flex justify-between items-center gap-1.5 min-[360px]:gap-3 mb-4 sm:mb-6 min-h-11 lg:-mt-4 lg:mb-4 lg:h-[var(--sticky-top)]"
     >
       {/* 위쪽 메뉴가 없는 폭(폰·태블릿): 로고 대신 '지금 어느 화면인지'와 뒤로 가기. 홈만 로고를 둔다 */}
       {title && (
