@@ -1,6 +1,6 @@
 'use client';
 
-import { FieldError } from '@/components/common';
+import { FieldError, LABEL } from '@/components/common';
 import { useWholeWon } from '@/hooks/useWholeWon';
 import { selectAllOnFocus } from '@/lib/client/select-all';
 import QuickAmounts from './QuickAmounts';
@@ -37,7 +37,7 @@ export default function AmountInput({
 
   return (
     <div>
-      <label htmlFor="amount-input-1" className="block text-sm text-text-secondary font-medium mb-2">
+      <label htmlFor="amount-input-1" className={LABEL}>
         금액
       </label>
       <div className="relative">

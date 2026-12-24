@@ -11,7 +11,7 @@ export default function CardAction({ icon, children, ...props }: CardActionProps
     <button
       type="button"
       {...props}
-      className="tap-target flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap text-xs text-text-muted transition-colors hover:text-text-secondary disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
+      className="tap-target flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap text-xs text-text-muted transition-colors hover:text-text-secondary disabled:cursor-not-allowed disabled:opacity-50 lg:text-sm"
     >
       {icon && <span aria-hidden className="flex">{icon}</span>}
       {children}

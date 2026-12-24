@@ -6,7 +6,7 @@ import { useTransactions } from '@/hooks/useTransactions';
 import FilterPanel from '@/components/transactions/FilterPanel';
 import TransactionsToolbar, { type ActiveFilter } from '@/components/transactions/TransactionsToolbar';
 import TransactionList from '@/components/transactions/TransactionList';
-import { CARD, EmptyState, LoadError, PageColumns, QuietButton, Skeleton } from '@/components/common';
+import { CARD, EmptyState, LoadError, PageColumns, QuietButton, Skeleton, StatRows } from '@/components/common';
 import { useApi } from '@/lib/client/api';
 import { UNCATEGORIZED_ID } from '@/lib/constants';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
@@ -136,9 +136,9 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
   const allTransactionsSummary = serverTotals ?? loadedSummary;
   // 합계와 같은 숫자를 되풀이하거나 ₩0만 말하는 줄은 뺀다 — 두 가지 이상 섞여 있을 때만 나눠 보여 준다
   const breakdown = [
-    { label: '수입', amount: allTransactionsSummary.totalIncome, text: formatSignedCurrency(allTransactionsSummary.totalIncome), tone: 'text-accent-mint' },
-    { label: '지출', amount: allTransactionsSummary.totalExpense, text: formatSignedCurrency(-allTransactionsSummary.totalExpense), tone: 'text-accent-coral' },
-    { label: '저축', amount: allTransactionsSummary.totalSavings, text: formatCurrency(allTransactionsSummary.totalSavings), tone: 'text-accent-blue' },
+    { label: '수입', amount: allTransactionsSummary.totalIncome, value: formatSignedCurrency(allTransactionsSummary.totalIncome), tone: 'text-accent-mint', dot: 'bg-accent-mint' },
+    { label: '지출', amount: allTransactionsSummary.totalExpense, value: formatSignedCurrency(-allTransactionsSummary.totalExpense), tone: 'text-accent-coral', dot: 'bg-accent-coral' },
+    { label: '저축', amount: allTransactionsSummary.totalSavings, value: formatCurrency(allTransactionsSummary.totalSavings), tone: 'text-accent-blue', dot: 'bg-accent-blue' },
   ].filter((item) => item.amount > 0);
   /** 목록이 한 번도 오지 않았다 — ₩0이라고 말하지 않는다 */
   const isFirstLoad = isLoadingAllTransactions && allTransactions.length === 0 && serverTotals === null;
@@ -268,30 +268,20 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
           {/* 찾은 것이 없으면 ₩0 합계는 알려 주는 게 없다 */}
           {(isFirstLoad || totalCount > 0) && <>
           <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
-            <h2 className="text-base font-semibold sm:text-lg">
+            <h2 className="text-base font-semibold lg:text-lg">
               합계
               {totalCount > 0 && <span className="ml-1.5 text-sm font-normal text-text-muted">{totalCount.toLocaleString()}건</span>}
             </h2>
-            <span className="ml-auto whitespace-nowrap text-lg font-bold tabular-nums sm:text-xl">
+            <span className="ml-auto whitespace-nowrap text-lg font-bold tabular-nums lg:text-xl">
               {isFirstLoad ? <Skeleton className="h-6 w-28" /> : formatSignedCurrency(allTransactionsSummary.balance)}
             </span>
           </div>
 
-          {/* 상자 없이 — 모바일은 '라벨 왼쪽 · 금액 오른쪽' 한 줄씩, 넓은 화면은 나란히 */}
-          {breakdown.length > 1 && (
-            <dl className="grid grid-cols-1 gap-y-1.5 sm:flex sm:flex-wrap sm:gap-x-6">
-              {breakdown.map((item) => (
-                <div key={item.label} className="flex items-baseline justify-between gap-2">
-                  <dt className="text-xs text-text-muted sm:text-sm">{item.label}</dt>
-                  <dd className={`text-sm font-semibold tabular-nums whitespace-nowrap sm:text-base ${item.tone}`}>{item.text}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
+          {breakdown.length > 1 && <StatRows isCompact items={breakdown} />}
           {isFirstLoad && filterType === 'ALL' && (
-            <div aria-hidden className="grid gap-y-1.5 sm:hidden">
+            <div aria-hidden>
               {['수입', '지출', '저축'].map((label) => (
-                <div key={label} className="flex h-5 items-center justify-between">
+                <div key={label} className="flex h-7 items-center justify-between">
                   <Skeleton className="h-3 w-8" />
                   <Skeleton className="h-4 w-20" />
                 </div>

@@ -1,11 +1,10 @@
 'use client';
 
-import { memo } from 'react';
+import { createElement, memo } from 'react';
 import { formatCurrency } from '@moneger/shared';
 import { CARD, CardTitle, MoreLink } from '@/components/common';
 import CardStat from './CardStat';
-import { FaGift, FaHeartbeat } from 'react-icons/fa';
-import { MdSavings, MdHome, MdDirectionsCar, MdSchool, MdFlight, MdDevices } from 'react-icons/md';
+import { getGoalIcon } from '@/components/savings/constants';
 import { filledPercent } from '@/lib/utils/percent';
 
 interface PrimaryGoal {
@@ -25,17 +24,6 @@ interface SavingsCardProps {
   onViewAll?: () => void;
 }
 
-const GOAL_ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
-  home: MdHome,
-  car: MdDirectionsCar,
-  school: MdSchool,
-  travel: MdFlight,
-  device: MdDevices,
-  gift: FaGift,
-  health: FaHeartbeat,
-  savings: MdSavings,
-};
-
 function SavingsCard({
   primaryGoal,
   goals,
@@ -43,7 +31,6 @@ function SavingsCard({
 }: SavingsCardProps) {
   const hasGoals = !!primaryGoal || (goals?.count ?? 0) > 0;
   const goalsPercent = goals ? filledPercent(goals.currentAmount, goals.targetAmount) : 0;
-  const IconComponent = primaryGoal ? (GOAL_ICON_MAP[primaryGoal.icon] || MdSavings) : null;
 
   return (
     <div
@@ -57,13 +44,13 @@ function SavingsCard({
       </CardTitle>
 
       {/* 대표 저축 목표 */}
-      {primaryGoal && IconComponent ? (
+      {primaryGoal ? (
         <CardStat
           value={formatCurrency(primaryGoal.currentAmount)}
           unit={`${primaryGoal.progressPercent}%`}
           sub={
             <>
-              <IconComponent className="mr-1.5 inline align-[-0.125em]" aria-hidden />
+              {createElement(getGoalIcon(primaryGoal.icon), { className: 'mr-1.5 inline align-[-0.125em]', 'aria-hidden': true })}
               {primaryGoal.name}
             </>
           }

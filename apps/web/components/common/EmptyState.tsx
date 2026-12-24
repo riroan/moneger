@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { QUIET_BTN } from './button-class';
 
 type Action = { label: string } & ({ onClick: () => void } | { href: string });
 
@@ -13,8 +14,6 @@ interface EmptyStateProps {
   secondary?: Action;
 }
 
-const ACTION =
-  'inline-flex min-h-11 items-center justify-center rounded-lg bg-accent-blue/15 px-5 text-sm font-medium text-accent-blue transition-colors hover:bg-accent-blue/25 cursor-pointer';
 const SECONDARY =
   'inline-flex min-h-11 items-center justify-center px-3 text-sm font-medium text-text-secondary transition-colors hover:text-text-primary cursor-pointer';
 
@@ -33,12 +32,12 @@ function ActionButton({ action, className }: { action: Action; className: string
 /** 카드 안의 빈 상태. 화면마다 다르던 것을 하나로 — 설명과, 채우러 가는 버튼 하나 */
 export default function EmptyState({ title, children, action, secondary }: EmptyStateProps) {
   return (
-    <div className={`text-center ${title ? 'py-8 sm:py-12' : 'pt-4 pb-2'}`}>
-      {title && <h2 className="mb-2 text-base sm:text-lg font-semibold text-text-primary break-keep">{title}</h2>}
+    <div className={`text-center ${title ? 'py-8 lg:py-12' : 'pt-4 pb-2'}`}>
+      {title && <h2 className="mb-2 text-base lg:text-lg font-semibold text-text-primary break-keep">{title}</h2>}
       <p className="mx-auto max-w-[320px] text-sm leading-relaxed text-text-muted break-keep [overflow-wrap:anywhere]">{children}</p>
       {action && (
         <div className="mt-5 flex flex-col items-center gap-1">
-          <ActionButton action={action} className={ACTION} />
+          <ActionButton action={action} className={QUIET_BTN.accent} />
           {secondary && <ActionButton action={secondary} className={SECONDARY} />}
         </div>
       )}

@@ -2,10 +2,11 @@
 
 import { memo } from 'react';
 import { formatCurrency } from '@moneger/shared';
-import { CARD, CardTitle, MoreLink } from '@/components/common';
+import { CARD, CardTitle, MoreLink, Skeleton } from '@/components/common';
 import CardStat from './CardStat';
 import { useAuthStore } from '@/stores';
 import { useApi } from '@/lib/client/api';
+import { DOT } from '@/lib/utils/dot';
 
 interface CategoryBreakdown {
   name: string;
@@ -40,10 +41,10 @@ function CommittedSpendingCard({ onManage }: CommittedSpendingCardProps) {
 
   if (isLoading) {
     return (
-      <div className={`${CARD} animate-pulse`}>
-        <div className="h-5 bg-bg-secondary rounded w-1/3 mb-3" />
-        <div className="h-8 bg-bg-secondary rounded w-2/3 mb-2" />
-        <div className="h-4 bg-bg-secondary rounded w-1/2" />
+      <div className={CARD}>
+        <Skeleton className="mb-3 h-5 w-1/3" />
+        <Skeleton className="mb-2 h-8 w-2/3" />
+        <Skeleton className="h-4 w-1/2" />
       </div>
     );
   }
@@ -67,6 +68,7 @@ function CommittedSpendingCard({ onManage }: CommittedSpendingCardProps) {
     const todayOnly = new Date(today.getFullYear(), today.getMonth(), today.getDate());
     return Math.round((dueDateOnly.getTime() - todayOnly.getTime()) / (1000 * 60 * 60 * 24));
   })();
+  const isDueToday = nextAlertDays !== null && nextAlertDays <= 0;
 
   return (
     <div className={`${CARD} animate-[fadeIn_0.2s_ease-out]`}>
@@ -80,12 +82,14 @@ function CommittedSpendingCard({ onManage }: CommittedSpendingCardProps) {
           { label: '이번 달 남은 지출', value: formatCurrency(data.remainingTotal) },
           ...(nextAlert
             ? [{
-                label: `다음 · ${nextAlert.description}`,
-                value: (
+                label: '다음 지출',
+                value: formatCurrency(nextAlert.amount),
+                below: (
                   <>
-                    {formatCurrency(nextAlert.amount)}
-                    <span className={`ml-1.5 ${nextAlertDays !== null && nextAlertDays <= 0 ? 'text-accent-coral' : 'text-accent-yellow'}`}>
-                      {nextAlertDays !== null && nextAlertDays <= 0 ? '오늘' : `${nextAlertDays}일 후`}
+                    {nextAlert.description}
+                    {DOT}
+                    <span className={`whitespace-nowrap font-medium ${isDueToday ? 'text-accent-coral' : 'text-accent-yellow'}`}>
+                      {isDueToday ? '오늘' : `${nextAlertDays}일 후`}
                     </span>
                   </>
                 ),

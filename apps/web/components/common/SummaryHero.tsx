@@ -14,6 +14,8 @@ export interface HeroStat {
   below?: ReactNode;
   /** 수입·지출·저축을 가르는 점의 배경색 클래스 */
   dot?: string;
+  /** 이름 옆 작은 건수 */
+  count?: number;
 }
 
 interface SummaryHeroProps {
@@ -36,14 +38,20 @@ interface SummaryHeroProps {
 const isLong = (value: ReactNode) => typeof value === 'string' && value.length >= 15;
 
 /** '라벨 왼쪽 · 값 오른쪽' 줄. 큰글씨(320px)에서도 금액이 잘리지 않는다 */
-export function StatRows({ items, className = '' }: { items: HeroStat[]; className?: string }) {
+export function StatRows({ items, isCompact = false, className = '' }: { items: HeroStat[]; /** 목록 위의 합계처럼 자리를 아낄 때 — 구분선 없이 촘촘하게 */ isCompact?: boolean; className?: string }) {
   return (
-    <dl className={`divide-y divide-[var(--border)] ${className}`}>
+    <dl className={`${isCompact ? '' : 'divide-y divide-[var(--border)]'} ${className}`}>
       {items.map((item) => (
-        <div key={item.label} className={`flex min-h-11 items-center justify-between gap-x-3 py-2 ${isLong(item.value) ? 'flex-wrap' : ''}`}>
+        <div key={item.label} className={`flex items-center justify-between gap-x-3 ${isCompact ? 'py-0.5' : 'min-h-11 py-2'} ${isLong(item.value) ? 'flex-wrap' : ''}`}>
           <dt className="flex shrink-0 items-center gap-2 text-sm text-text-secondary">
             {item.dot && <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${item.dot}`} />}
             {item.label}
+            {item.count !== undefined && (
+              <>
+                {' '}
+                <span className="whitespace-nowrap text-xs text-text-muted">{item.count}건</span>
+              </>
+            )}
           </dt>
           {/* 금액은 끊지 않고, 카테고리 이름 같은 글자는 줄을 바꾼다 — 긴 이름이 화면을 옆으로 밀었다 */}
           <dd className="ml-auto min-w-0 text-right [overflow-wrap:anywhere]">
@@ -67,7 +75,7 @@ export function StatRows({ items, className = '' }: { items: HeroStat[]; classNa
  */
 export default function SummaryHero({ label, value, valueTone = 'text-text-primary', sub, progress, stats = [], isSub = false, action, children }: SummaryHeroProps) {
   return (
-    <section className={`${CARD} ${stats.length > 0 ? 'pb-1.5 sm:pb-2.5' : ''}`}>
+    <section className={`${CARD} ${stats.length > 0 ? 'pb-1.5 lg:pb-2.5' : ''}`}>
       {/* 이름이 길면(그룹 이름) 동작 옆에서 줄을 바꾼다. 이름 자리가 8rem도 안 남으면 동작이 다음 줄로 */}
       <div className="flex flex-wrap items-start justify-between gap-x-3">
         <div className="min-w-0 flex-1 basis-32 text-sm text-text-secondary">{label}</div>

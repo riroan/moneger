@@ -15,7 +15,7 @@ const AHEAD = '500px 0px';
  * 느린 휴대폰에서 그래프 네 개를 한꺼번에 그리느라 받아 둔 숫자까지 0.6초 늦게 나왔다.
  */
 function chart<P extends object>(pick: (charts: Charts) => ComponentType<P>) {
-  const Chart = lazyClient<P>(async () => ({ default: pick(await loadCharts()) }), <Skeleton className="h-full w-full rounded-xl" />);
+  const Chart = lazyClient<P>(async () => ({ default: pick(await loadCharts()) }), <Skeleton className="h-full w-full rounded-[12px]" />);
 
   return function NearbyChart(props: P) {
     const ref = useRef<HTMLDivElement>(null);
@@ -35,7 +35,7 @@ function chart<P extends object>(pick: (charts: Charts) => ComponentType<P>) {
     }, []);
 
     // 멀리 있는 자리는 깜빡이지 않는다 — 보이지 않는 곳의 움직임도 배터리를 쓴다
-    return isNear ? <Chart {...props} /> : <div ref={ref} aria-hidden className="h-full w-full rounded-xl bg-bg-secondary" />;
+    return isNear ? <Chart {...props} /> : <div ref={ref} aria-hidden className="h-full w-full rounded-[12px] bg-bg-secondary" />;
   };
 }
 

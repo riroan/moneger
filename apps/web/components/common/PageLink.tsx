@@ -6,7 +6,7 @@ export default function PageLink({ href, label, short }: { href: string; label: 
     <Link
       href={href}
       aria-label={short && label}
-      className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-xl border border-[var(--border)] bg-bg-card px-3 text-sm font-medium text-text-secondary transition-colors hover:bg-bg-card-hover hover:text-text-primary"
+      className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-[12px] border border-[var(--border)] bg-bg-card px-3 text-sm font-medium text-text-secondary transition-colors hover:bg-bg-card-hover hover:text-text-primary"
     >
       {short ? (
         <>

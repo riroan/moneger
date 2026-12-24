@@ -36,4 +36,15 @@ report "초점 테두리는 accent-blue로 (accent-mint 금지)" \
 report "모서리는 rounded-lg(8px) 또는 rounded-[12px] (10px 금지)" \
   "$(grep -rnE '(^|[^:])rounded-\[(8|10)px\]' components app --include='*.tsx')"
 
+report "모서리는 숫자로 (rounded-xl·2xl·3xl 금지)" \
+  "$(grep -rnE 'rounded-([2-4]?xl)' components app --include='*.tsx' --include='*.ts')"
+
+# DESIGN.md Layout — 글자·여백·모서리는 1024px(lg:)에서만 바뀐다. 시트·확인 창과 로그인 전 화면만 640px(sm:)
+report "글자·여백·모서리는 lg:에서만 (sm:·md: 금지, 시트·로그인 전 화면 예외)" \
+  "$(grep -rnE '(^|[^-:a-z])(sm|md):(text|font|leading|rounded|p|px|py|pt|pb|pl|pr)-' components app --include='*.tsx' --include='*.ts' | grep -vE '^(components/(common/(Sheet|card)|modals/ModalOverlay|LandingPage|legal/)|app/login/)')"
+
+# 주 버튼은 PRIMARY_BTN — 그라디언트 버튼을 따로 적으면 높이·모서리·글자 굵기가 갈린다. 예외: 탭 바의 +, 요금제 배지·테두리, 첫 화면 제목
+report "그라디언트 버튼은 button-class.ts로" \
+  "$(grep -rn 'from-accent-mint' components app --include='*.tsx' | grep -vE '^components/(layout/(BottomNav|ProfileMenu)|common/PlanBadge|LandingPage)\.tsx')"
+
 exit $fail

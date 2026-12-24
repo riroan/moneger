@@ -7,7 +7,8 @@ import { pnlClass } from '@/lib/utils/pnl';
 import { comparedTo, moreOrLess, percentText, shareText } from '@/lib/utils/percent';
 import { monthWords } from '@/lib/utils/month-words';
 import { fullMonthLabel, moveMonth } from '@/lib/utils/month-key';
-import { BarRow, CARD, CardAction, Skeleton, CardTitle, DetailRows, DotList, EmptyState, LoadError, Meter, MonthStepper, PageBar, PageColumns, PageLink, PageSkeleton, Segmented, ShareBar, SummaryHero } from '@/components/common';
+import { BarRow, CARD, CardAction, Skeleton, CardTitle, DetailRows, DotList, EmptyState, IconTile, LoadError, MonthStepper, PageBar, PageColumns, PageLink, PageSkeleton, RowText, Segmented, ShareBar, SummaryHero } from '@/components/common';
+import ChartLegend from '@/components/charts/ChartLegend';
 import { ExpenseCumulativeChart, InvestmentBalanceChart } from '@/components/charts';
 import {
   MdAutoAwesome,
@@ -24,6 +25,9 @@ import { brokerName } from '@/lib/utils/broker-name';
 import { dailyBudget } from '@/lib/utils/daily-budget';
 import { errorText } from '@/lib/client/error-text';
 import { DOT } from '@/lib/utils/dot';
+import { getIconComponent } from '@/components/settings/constants';
+import { getGoalIcon } from '@/components/savings/constants';
+import GoalAmount from '@/components/savings/GoalAmount';
 import AiSummaryText from './AiSummaryText';
 
 interface AssetsPageProps {
@@ -136,6 +140,7 @@ interface DailyExpense {
 interface ExpenseCategoryReport {
   categoryId: string;
   name: string;
+  icon?: string | null;
   color: string | null;
   amount: number;
   budgetKrw: number | null;
@@ -145,6 +150,7 @@ interface ExpenseCategoryReport {
 interface SavingsGoalReport {
   id: string;
   name: string;
+  icon?: string | null;
   currentAmount: number;
   targetAmount: number;
   targetYear: number;
@@ -560,7 +566,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
   if (!data) {
     return (
       <>
-        <PageBar title="자산">{isLoading && <Skeleton className="h-11 w-full rounded-xl lg:w-72" />}</PageBar>
+        <PageBar title="자산">{isLoading && <Skeleton className="h-11 w-full rounded-[12px] lg:w-72" />}</PageBar>
         {isLoading ? <PageSkeleton heroRows={0} /> : <LoadError message={error ?? '자산을 불러오지 못했습니다'} onRetry={fetchReport} />}
       </>
     );
@@ -936,7 +942,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                 AI 한 줄 평
               </CardTitle>
               {!aiNoticeAccepted && canUseAiSummary && (
-                <p className="mt-2 max-w-3xl text-xs leading-5 text-text-muted sm:text-sm">
+                <p className="mt-2 max-w-3xl text-xs leading-5 text-text-muted lg:text-sm">
                   AI 한 줄 평은 회원님의 자산 요약 지표(금액·비율 등)를 OpenAI에 전송해 생성됩니다.
                   보유 종목명·목표명 등 세부는 전송하지 않습니다.
                 </p>
@@ -1010,9 +1016,9 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
       {hasAnything && (<>
       <section className="mt-4 space-y-4">
         {/* 고르기 → 고른 것 하나. 카드 셋을 늘어놓으면 같은 금액을 카드와 분석에서 두 번 읽었다 */}
-        <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="text-lg font-bold tracking-tight text-text-primary sm:text-xl">{fullMonthLabel(current.month)} 리포트</h2>
-          <Segmented label="리포트 종류" options={REPORTS} value={selectedReport} onChange={setSelectedReport} className="sm:w-80" />
+        <div className="flex flex-col gap-3 pt-2 lg:flex-row lg:items-center lg:justify-between">
+          <h2 className="text-lg font-bold tracking-tight text-text-primary lg:text-xl">{fullMonthLabel(current.month)} 리포트</h2>
+          <Segmented label="리포트 종류" options={REPORTS} value={selectedReport} onChange={setSelectedReport} className="lg:w-80" />
         </div>
 
         {selectedReport === 'expense' && (
@@ -1073,18 +1079,13 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
               <div className="h-[220px] min-w-0">
                 <ExpenseCumulativeChart data={expenseTrendRows} hasBudget={data.report.expenseBudgetKrw > 0} />
               </div>
-              <ul className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-text-muted">
-                {[
-                  { label: '쓴 돈', line: 'border-solid border-accent-coral' },
-                  ...(data.report.expenseBudgetKrw > 0 ? [{ label: '예산대로라면', line: 'border-dashed border-accent-yellow' }] : []),
-                  { label: '추세', line: 'border-dotted border-accent-blue' },
-                ].map((item) => (
-                  <li key={item.label} className="flex items-center gap-1.5">
-                    <span aria-hidden className={`w-4 border-t-2 ${item.line}`} />
-                    {item.label}
-                  </li>
-                ))}
-              </ul>
+              <ChartLegend
+                items={[
+                  { label: '쓴 돈', color: 'var(--accent-coral)', type: 'line' },
+                  ...(data.report.expenseBudgetKrw > 0 ? [{ label: '예산대로라면', color: 'var(--accent-yellow)', type: 'dashed' as const }] : []),
+                  { label: '추세', color: 'var(--accent-blue)', type: 'dotted' },
+                ]}
+              />
             </section>
 
             <section className={CARD}>
@@ -1095,23 +1096,18 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                 <ul className="flat-list">
                   {expenseCategories.map((category) => {
                     const share = expenseTotal > 0 ? (category.amount / expenseTotal) * 100 : 0;
-                    const remaining = category.budgetKrw == null ? null : category.budgetKrw - category.amount;
+                    const budget = category.budgetKrw ?? 0;
                     return (
                       <BarRow
                         key={category.categoryId}
                         name={category.name}
                         value={money(category.amount)}
+                        icon={getIconComponent(category.icon)}
                         color={category.color ?? COLORS.expense}
-                        // 막대의 기준은 하나만 — 예산 있는 것과 없는 것을 섞으면 예산 없는 쪽이 더 많이 쓴 것처럼 보인다
-                        bar={hasCategoryBudget ? category.usedPercent : share}
-                        left={remaining != null ? `예산 ${category.usedPercent}% 사용` : shareText(share)}
-                        right={
-                          remaining != null && (
-                            <span className={remaining < 0 ? 'font-semibold text-accent-coral' : ''}>
-                              {remaining >= 0 ? `${money(remaining)} 남음` : `${money(-remaining)} 초과`}
-                            </span>
-                          )
-                        }
+                        left={budget > 0 ? undefined : shareText(share)}
+                        budget={budget > 0 ? { spent: category.amount, amount: budget } : undefined}
+                        // 막대의 기준은 하나만 — 예산 막대와 몫 막대를 섞으면 예산 없는 쪽이 더 많이 쓴 것처럼 보인다
+                        bar={hasCategoryBudget ? null : share}
                       />
                     );
                   })}
@@ -1156,18 +1152,21 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                     const monthsLeft = goal.monthlyDepositKrw > 0 ? Math.ceil(remaining / goal.monthlyDepositKrw) : null;
                     return (
                       <li key={goal.id} className="flat-row">
-                        <div className="flex items-baseline justify-between gap-3 text-sm sm:text-base">
-                          <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{goal.name}</span>
-                          <span className="shrink-0 font-semibold tabular-nums">{goal.progressPercent}%</span>
+                        <div className="flex min-h-11 items-center gap-3">
+                          <IconTile icon={getGoalIcon(goal.icon)} color="var(--accent-blue)" />
+                          <RowText
+                            title={goal.name}
+                            value={`${goal.progressPercent}%`}
+                            meta={
+                              <>
+                                {goal.isPrimary && <span className="whitespace-nowrap font-medium text-accent-yellow">대표{DOT}</span>}
+                                <span className="whitespace-nowrap">{targetMonthLabel(goal.targetYear, goal.targetMonth)} 목표</span>
+                              </>
+                            }
+                          />
                         </div>
-                        <p className="mt-0.5 text-xs text-text-muted tabular-nums sm:text-sm">
-                          {goal.isPrimary && <span className="font-medium text-accent-yellow">대표{DOT}</span>}
-                          <span className="whitespace-nowrap">{targetMonthLabel(goal.targetYear, goal.targetMonth)} 목표</span>
-                          {DOT}
-                          <span className="whitespace-nowrap">{money(goal.currentAmount)}</span> / <span className="whitespace-nowrap">{money(goal.targetAmount)}</span>
-                        </p>
-                        <Meter value={goal.progressPercent} className="mt-2" />
-                        <p className="mt-1.5 flex flex-wrap justify-between gap-x-3 text-xs text-text-muted tabular-nums">
+                        <GoalAmount current={goal.currentAmount} target={goal.targetAmount} percent={goal.progressPercent} />
+                        <p className="mt-2 flex flex-wrap justify-between gap-x-3 text-xs text-text-muted tabular-nums lg:text-sm">
                           <span>{money(remaining)} 남음{monthsLeft != null && `${DOT}지금 속도로 ${monthsLeft}개월`}</span>
                           <span className="whitespace-nowrap">{monthName} {formatSignedCurrency(goal.monthlyDepositKrw)}</span>
                         </p>
@@ -1228,7 +1227,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                     options={[{ value: 'ALL', label: '전체' }, ...brokerStats.map((stat) => ({ value: stat.broker, label: brokerName(stat.broker) }))]}
                     value={activeInvestmentBroker}
                     onChange={setSelectedInvestmentBroker}
-                    className="mt-4 sm:max-w-sm"
+                    className="mt-4 lg:max-w-sm"
                   />
                 )}
               </SummaryHero>
@@ -1268,7 +1267,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                 </div>
               ) : (
                 <>
-                  <div className="flex flex-col gap-4 md:hidden">
+                  <div className="flex flex-col gap-4 lg:hidden">
                     {groupPositionsByBroker(visibleInvestmentPositions).map((group) => (
                       <div key={group.broker}>
                         <div className="mb-2 text-xs font-bold text-text-muted">{brokerName(group.broker)}</div>
@@ -1299,8 +1298,8 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                       </div>
                     ))}
                   </div>
-                  <div className="hidden overflow-x-auto md:block">
-                    <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+                  <div className="hidden overflow-x-auto lg:block">
+                    <table className="w-full min-w-[600px] border-collapse text-left text-sm">
                       <thead>
                         <tr className="border-b border-[var(--border)] text-xs text-text-muted">
                           <th scope="col" className="py-2 pr-3 font-medium">종목</th>

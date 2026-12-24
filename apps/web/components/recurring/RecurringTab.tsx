@@ -7,8 +7,9 @@ import { RECURRING_EXPENSE_LIMITS } from '@/lib/constants';
 import { useModalStore } from '@/stores';
 import type { TransactionWithCategory } from '@/types';
 import ConfirmModal from '@/components/settings/ConfirmModal';
-import { CARD, CardTitle, DisclosureRow, DotList, EmptyState, History, HistoryRow, ListAddButton, LoadError, LoadMore, PageColumns, PageSkeleton, QuietButton, ShareBar, SummaryHero } from '@/components/common';
+import { CARD, CardTitle, DisclosureRow, DotList, EmptyState, History, HistoryRow, IconTile, ListAddButton, LoadError, LoadMore, PageColumns, PageSkeleton, QuietButton, ShareBar, SummaryHero } from '@/components/common';
 import { formatCurrency } from '@moneger/shared';
+import { getIconComponent } from '@/components/settings/constants';
 import { useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
 
@@ -199,7 +200,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
         </div>
 
         {expense.isActive && (
-          <p className="mt-3 text-xs text-text-muted sm:text-sm">
+          <p className="mt-3 text-xs text-text-muted lg:text-sm">
             {getDaysUntilDue(expense.nextDueDate) < 0 ? (
               <><span className="whitespace-nowrap">{nextDueLabel(expense.nextDueDate)}</span> 지출을 아직 기록하지 않았습니다</>
             ) : (
@@ -297,6 +298,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                 return (
                   <DisclosureRow
                     key={expense.id}
+                    leading={<IconTile icon={getIconComponent(expense.category?.icon)} color={expense.category?.color} />}
                     title={expense.description}
                     // 이 목록은 전부 지출이라 빨강이 알려 주는 게 없다 — 색은 '지남·오늘·곧'에만
                     value={formatCurrency(expense.amount)}

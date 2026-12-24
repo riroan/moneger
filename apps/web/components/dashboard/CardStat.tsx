@@ -1,22 +1,16 @@
 import type { ReactNode } from 'react';
-import { Meter } from '@/components/common';
+import { Meter, StatRows, type HeroStat } from '@/components/common';
 
-export interface CardStatRow {
-  label: string;
-  value: ReactNode;
-  tone?: string;
-}
-
-/** 홈 요약 카드(고정비·저축·증권)의 몸통: 숫자 하나, 작은 설명, 그 아래 '라벨 왼쪽 · 값 오른쪽' 줄 */
+/** 홈 요약 카드(고정비·저축·증권)의 몸통: 숫자 → 막대 → 설명 → 줄. 화면 요약(SummaryHero)과 같은 차례이고 숫자만 작다 */
 export default function CardStat({ value, unit, sub, subTone = 'text-text-muted', progress, rows }: {
   value: string;
   /** 숫자 뒤 작은 단위('/월', '45%') */
   unit?: ReactNode;
   sub?: ReactNode;
   subTone?: string;
-  /** 0–100. 있으면 구분선 대신 진행 막대 */
+  /** 0–100. 있으면 진행 막대 */
   progress?: number;
-  rows: CardStatRow[];
+  rows: HeroStat[];
 }) {
   return (
     <>
@@ -24,19 +18,9 @@ export default function CardStat({ value, unit, sub, subTone = 'text-text-muted'
         <span className="whitespace-nowrap">{value}</span>
         {unit && <span className="ml-1.5 text-sm font-normal tracking-normal text-text-muted">{unit}</span>}
       </p>
-      {/* 숫자 → 막대 → 설명: 화면 요약(SummaryHero)과 같은 차례 */}
       {progress !== undefined && <Meter value={progress} className="mt-3" />}
-      {sub && <p className={`mt-2 text-xs tabular-nums [overflow-wrap:anywhere] sm:text-sm ${subTone}`}>{sub}</p>}
-      {rows.length > 0 && (
-        <dl className={`space-y-2 text-sm ${progress === undefined ? 'mt-4 border-t border-[var(--border)] pt-3' : 'mt-3'}`}>
-          {rows.map((row) => (
-            <div key={row.label} className="flex flex-wrap items-baseline justify-between gap-x-3">
-              <dt className="min-w-0 text-text-muted [overflow-wrap:anywhere]">{row.label}</dt>
-              <dd className={`ml-auto whitespace-nowrap font-medium tabular-nums ${row.tone ?? 'text-text-primary'}`}>{row.value}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
+      {sub && <p className={`mt-2 text-sm tabular-nums [overflow-wrap:anywhere] ${subTone}`}>{sub}</p>}
+      {rows.length > 0 && <StatRows items={rows} className="-mb-2.5 mt-3 border-t border-[var(--border)]" />}
     </>
   );
 }

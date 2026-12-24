@@ -14,7 +14,7 @@ import { leaveDialogGuard } from '@/lib/client/dialog-layers';
 
 // h-11(44px)은 최소 터치 타겟이라 더 줄이지 않는다.
 const TRIGGER =
-  'flex h-11 w-full cursor-pointer items-center justify-between gap-0.5 rounded-xl border border-[var(--border)] bg-bg-card px-2 text-sm min-[360px]:gap-2 min-[360px]:px-3 font-semibold text-text-primary transition-colors hover:bg-bg-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70';
+  'flex h-11 w-full cursor-pointer items-center justify-between gap-0.5 rounded-[12px] border border-[var(--border)] bg-bg-card px-2 text-sm min-[360px]:gap-2 min-[360px]:px-3 font-semibold text-text-primary transition-colors hover:bg-bg-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70';
 const OPTION =
   'flex min-h-11 w-full cursor-pointer items-center whitespace-nowrap px-2 text-left text-sm transition-colors min-[360px]:px-3 disabled:cursor-not-allowed disabled:opacity-40';
 
@@ -153,7 +153,7 @@ function CompareGroup({ title, rows, goodWhenUp, showTotal = true }: { title: st
         className={hasTotal ? 'mb-0.5' : undefined}
         action={
           hasTotal && (
-            <span className={`whitespace-nowrap text-base font-semibold tabular-nums sm:text-lg ${deltaTone(delta, goodWhenUp)}`}>
+            <span className={`whitespace-nowrap text-base font-semibold tabular-nums lg:text-lg ${deltaTone(delta, goodWhenUp)}`}>
               {deltaText(delta)}
             </span>
           )
@@ -162,7 +162,7 @@ function CompareGroup({ title, rows, goodWhenUp, showTotal = true }: { title: st
         {title}
       </CardTitle>
       {hasTotal && (
-        <p className="mb-3 border-b border-[var(--border)] pb-3 text-xs tabular-nums text-text-muted sm:text-sm">
+        <p className="mb-3 border-b border-[var(--border)] pb-3 text-xs tabular-nums text-text-muted lg:text-sm">
           합계 {rangeText(sum((row) => row.fromKrw), sum((row) => row.toKrw))}
         </p>
       )}
@@ -311,7 +311,7 @@ export default function AssetComparePage({ userId }: { userId: string }) {
     return (
       <div className="animate-[fadeIn_0.2s_ease-out]">
         <PageBar title="월 비교">
-          <Skeleton className="h-11 w-full rounded-xl lg:w-72" />
+          <Skeleton className="h-11 w-full rounded-[12px] lg:w-72" />
         </PageBar>
         <PageSkeleton />
       </div>

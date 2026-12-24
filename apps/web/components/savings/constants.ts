@@ -1,3 +1,4 @@
+import type { IconType } from 'react-icons';
 import { MdHome, MdDirectionsCar, MdSchool, MdFlight, MdDevices, MdSavings } from 'react-icons/md';
 import { FaGift, FaHeartbeat } from 'react-icons/fa';
 
@@ -12,17 +13,5 @@ export const GOAL_ICONS = [
   { id: 'savings', icon: MdSavings, label: '저축' },
 ] as const;
 
-export const GOAL_ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
-  home: MdHome,
-  car: MdDirectionsCar,
-  school: MdSchool,
-  travel: MdFlight,
-  device: MdDevices,
-  gift: FaGift,
-  health: FaHeartbeat,
-  savings: MdSavings,
-};
-
-export function getGoalIcon(iconId: string): React.ComponentType<{ className?: string }> {
-  return GOAL_ICON_MAP[iconId] || MdSavings;
-}
+/** 저축 목표의 아이콘. 모르는 값이면 저금통 */
+export const getGoalIcon = (id: string | null | undefined): IconType => GOAL_ICONS.find((item) => item.id === id)?.icon ?? MdSavings;

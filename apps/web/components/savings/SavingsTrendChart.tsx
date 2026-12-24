@@ -25,7 +25,7 @@ export default function SavingsTrendChart({ userId }: SavingsTrendChartProps) {
 
   if (isLoading) {
     return (
-      <Skeleton className="h-[200px] w-full rounded-xl" />
+      <Skeleton className="h-[200px] w-full rounded-[12px]" />
     );
   }
 
@@ -66,7 +66,7 @@ export default function SavingsTrendChart({ userId }: SavingsTrendChartProps) {
         <span className="whitespace-nowrap">최근 {data.length}개월 저축 <span className={figure}>₩{formatNumber(total)}</span></span>
         <span className="whitespace-nowrap">한 달 평균 <span className={figure}>₩{formatNumber(Math.round(total / data.length))}</span></span>
       </p>
-      <div className="h-[200px] w-full sm:h-[240px]">
+      <div className="h-[200px] w-full lg:h-[240px]">
         <SavingsFlowChart data={chartData} />
       </div>
     </>

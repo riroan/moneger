@@ -9,13 +9,13 @@ import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import Meter from '@/components/common/Meter';
 import ShareBar from '@/components/common/ShareBar';
 import ThemeButton from '@/components/layout/ThemeButton';
-import { CARD_FRAME } from '@/components/common';
+import { CARD_FRAME } from '@/components/common/card';
+import { PRIMARY_BTN, SECONDARY_BTN, SECONDARY_BTN_SM } from '@/components/common/button-class';
 
 // 색·글꼴·테마는 앱과 같은 토큰을 쓴다. 전에는 외부 글꼴(Outfit)과 전용 색을 따로 받아,
 // 로그인한 사람의 홈 첫 HTML에서도 외부 CSS를 기다렸고 여기서 바꾼 테마가 로그인 화면에 이어지지 않았다.
 
-const CTA =
-  'inline-flex min-h-12 items-center justify-center gap-2 rounded-[14px] bg-gradient-to-br from-accent-mint to-accent-blue px-7 font-semibold text-bg-primary transition-shadow hover:shadow-[0_8px_32px_var(--glow-mint)]';
+const CTA = `${PRIMARY_BTN} flex-none gap-2 px-7`;
 
 const FEATURES: { Icon: IconType; title: string; description: string; tone: string }[] = [
   { Icon: FaMoneyBillWave, title: '수입 관리', description: '다양한 수입원을 등록하고 현금 흐름을 한눈에 파악하세요', tone: 'text-accent-mint' },
@@ -86,7 +86,7 @@ export default function LandingPage() {
           <ThemeButton />
           <Link
             href="/login"
-            className="inline-flex min-h-11 items-center rounded-[12px] border border-[var(--border)] bg-bg-card px-4 text-sm font-semibold hover:bg-bg-card-hover"
+            className={SECONDARY_BTN_SM}
           >
             로그인
           </Link>
@@ -111,7 +111,7 @@ export default function LandingPage() {
               </Link>
               <a
                 href="#features"
-                className="inline-flex min-h-12 items-center justify-center rounded-[14px] border border-[var(--border)] bg-bg-card px-7 font-semibold text-text-secondary hover:bg-bg-card-hover max-sm:w-full"
+                className={`${SECONDARY_BTN} flex-none px-7 max-sm:w-full`}
               >
                 둘러보기
               </a>

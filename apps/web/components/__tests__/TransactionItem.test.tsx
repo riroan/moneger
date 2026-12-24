@@ -1,5 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react';
-import { formatSignedCurrency } from '@moneger/shared';
+import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import TransactionItem from '../transactions/TransactionItem';
 import type { TransactionWithCategory } from '@/types';
 
@@ -70,7 +70,8 @@ describe('TransactionItem', () => {
 
     expect(screen.getByText('비상금 저축')).toBeInTheDocument();
     expect(screen.getByText('저축')).toBeInTheDocument();
-    expect(screen.getByText(formatSignedCurrency(-500000))).toBeInTheDocument();
+    // 저축은 옮긴 돈이라 부호를 붙이지 않는다
+    expect(screen.getByText(formatCurrency(500000))).toBeInTheDocument();
   });
 
   it('should call onClick when clicked', () => {

@@ -3,7 +3,7 @@
 import { memo } from 'react';
 import { MdChevronRight } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
-import { CARD, Meter, Skeleton } from '@/components/common';
+import { BudgetMeter, CARD, Skeleton } from '@/components/common';
 import { heroSize } from '@/lib/utils/line-fit';
 import { filledPercent } from '@/lib/utils/percent';
 
@@ -40,10 +40,6 @@ interface HomeHeroProps {
 function HomeHero(props: HomeHeroProps) {
   const { isLoading = false, reserveBudget = true, balance, monthChange, budget, totalExpense, dailyBudget = null, monthName = '이번 달' } = props;
   const balanceText = formatCurrency(balance);
-  const usedPercent = filledPercent(totalExpense, budget);
-  const remaining = budget - totalExpense;
-  // DESIGN.md: 66%부터 경고(yellow), 90%부터 위험(coral)
-  const budgetTone = usedPercent >= 90 ? 'bg-accent-coral' : usedPercent >= 66 ? 'bg-accent-yellow' : 'bg-accent-mint';
 
   const rows = [
     { label: '수입', count: props.incomeCount, amount: props.totalIncome, sign: 1, tone: 'text-accent-mint', dot: 'bg-accent-mint', onClick: props.onIncomeClick },
@@ -54,7 +50,7 @@ function HomeHero(props: HomeHeroProps) {
   return (
     <section
       aria-label={`${monthName} 요약`}
-      className={`${CARD} pb-1.5 animate-[fadeIn_0.2s_ease-out] sm:pb-2.5`}
+      className={`${CARD} pb-1.5 animate-[fadeIn_0.2s_ease-out] lg:pb-2.5`}
     >
       <button type="button" onClick={props.onBalanceClick} className="block w-full text-left cursor-pointer">
         <span className="block text-sm text-text-secondary">잔액</span>
@@ -81,26 +77,19 @@ function HomeHero(props: HomeHeroProps) {
         </div>
       )}
       {!isLoading && budget > 0 && (
-        <div className="mt-4">
-          <div role="img" aria-label={`예산 ${usedPercent}% 사용`}>
-            <Meter value={usedPercent} tone={budgetTone} />
-          </div>
-          <p className="mt-1.5 flex flex-wrap justify-between gap-x-3 text-xs text-text-muted tabular-nums">
-            <span className={remaining < 0 ? 'text-accent-coral' : ''}>
-              예산 {remaining >= 0 ? `${formatCurrency(remaining)} 남음` : `${formatCurrency(-remaining)} 초과`}
-            </span>
-            {/* 얼마나 썼는지는 막대가 말한다. 오늘 쓸 수 있는 돈이 매일 보는 숫자다 */}
-            <span>
-              {dailyBudget !== null && dailyBudget > 0 && dailyBudget < remaining ? (
-                <>
-                  하루 <span className="font-medium text-text-primary">{formatCurrency(dailyBudget)}</span>
-                </>
-              ) : (
-                `${usedPercent}% 사용`
-              )}
-            </span>
-          </p>
-        </div>
+        <BudgetMeter
+          className="mt-4"
+          spent={totalExpense}
+          budget={budget}
+          // 얼마나 썼는지는 막대가 말한다. 오늘 쓸 수 있는 돈이 매일 보는 숫자다
+          right={
+            dailyBudget !== null && dailyBudget > 0 && dailyBudget < budget - totalExpense ? (
+              <>
+                하루 <span className="font-medium text-text-primary">{formatCurrency(dailyBudget)}</span>
+              </>
+            ) : undefined
+          }
+        />
       )}
 
       <ul className="mt-3 divide-y divide-[var(--border)] border-t border-[var(--border)]">

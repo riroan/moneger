@@ -21,7 +21,7 @@ const SECTIONS = [
 export default function CategoryTab({ categories, isLoading, onAddCategory, onEditCategory }: CategoryTabProps) {
   return (
     <div>
-      <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         {SECTIONS.map(({ type, label }) => {
           const items = categories.filter((category) => category.type === type);
           return (

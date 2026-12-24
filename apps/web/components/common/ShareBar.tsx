@@ -28,9 +28,9 @@ export default function ShareBar({ items }: { items: Share[] }) {
       </div>
       <dl className="mt-2 divide-y divide-[var(--border)]">
         {items.map((item) => (
-          <div key={item.key} className="flex items-baseline justify-between gap-3 py-2.5 text-sm tabular-nums last:pb-0">
+          <div key={item.key} className="flex items-baseline justify-between gap-3 py-2 text-sm tabular-nums last:pb-0">
             <dt className="flex min-w-0 items-baseline gap-2 text-text-secondary">
-              <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-[4px]" style={{ backgroundColor: item.color }} />
+              <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: item.color }} />
               <span className="min-w-0">
                 <span className="[overflow-wrap:anywhere]">{item.label}</span>{' '}
                 <span className={hasNotes ? 'max-[359px]:mt-0.5 max-[359px]:block' : undefined}>
@@ -39,7 +39,7 @@ export default function ShareBar({ items }: { items: Share[] }) {
                 </span>
               </span>
             </dt>
-            <dd className={`whitespace-nowrap font-semibold ${item.valueClass ?? 'text-text-primary'}`}>{item.value ?? percent(item)}</dd>
+            <dd className={`whitespace-nowrap text-[min(1rem,5.8vw)] font-semibold ${item.valueClass ?? 'text-text-primary'}`}>{item.value ?? percent(item)}</dd>
           </div>
         ))}
       </dl>

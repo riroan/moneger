@@ -7,7 +7,7 @@ import { MdClose } from 'react-icons/md';
 import { useAuthStore } from '@/stores';
 import { useApi } from '@/lib/client/api';
 import { readHomeLayout, writeHomeLayout } from '@/lib/client/homeLayout';
-import { Skeleton } from '@/components/common';
+import { CARD_FRAME, Skeleton } from '@/components/common';
 
 interface AlertItem {
   id: string;
@@ -45,7 +45,7 @@ function RecurringAlertBanner() {
   }, [isKnown, isShown, signature]);
 
   if (isLoading && reservedHeight > 0) {
-    return <Skeleton className="rounded-[16px] sm:rounded-[20px]" style={{ height: reservedHeight }} />;
+    return <Skeleton className="rounded-[16px] lg:rounded-[20px]" style={{ height: reservedHeight }} />;
   }
   if (!isShown) return null;
 
@@ -65,7 +65,7 @@ function RecurringAlertBanner() {
     <div
       ref={boxRef}
       role="status"
-      className="rounded-[16px] border border-[var(--border)] bg-bg-card py-3 pl-4 pr-3 sm:pl-5 sm:pr-4 animate-[fadeIn_0.2s_ease-out] sm:rounded-[20px]"
+      className={`${CARD_FRAME} animate-[fadeIn_0.2s_ease-out] py-3 pl-4 pr-3 lg:pl-5 lg:pr-4`}
     >
       <div className="flex items-center gap-2">
         <Link href="/recurring" className="min-w-0 flex-1 space-y-1 active:opacity-70 tap-target">

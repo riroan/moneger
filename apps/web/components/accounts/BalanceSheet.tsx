@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { CurrencyInput, DetailRows } from '@/components/common';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
-import Sheet, { PRIMARY_BTN, SECONDARY_BTN } from '@/components/common/Sheet';
+import Sheet from '@/components/common/Sheet';
+import { PRIMARY_BTN, SECONDARY_BTN } from '@/components/common/button-class';
 import { LABEL } from '@/components/common/field-class';
 import type { Account } from './types';
 import { errorText } from '@/lib/client/error-text';

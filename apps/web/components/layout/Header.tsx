@@ -6,7 +6,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { MdAdd, MdArrowBackIosNew, MdChevronLeft } from 'react-icons/md';
 import type { Plan } from '@prisma/client';
-import { PAGE_TITLE } from '@/components/common';
+import { PAGE_TITLE, PRIMARY_BTN_SM } from '@/components/common';
 import MonthNav from './MonthNav';
 import ProfileMenu from './ProfileMenu';
 import TransactionsMonth from './TransactionsMonth';
@@ -27,6 +27,8 @@ interface HeaderProps {
   isBooting?: boolean;
   plan?: Plan | null;
   features?: Feature[];
+  /** 본문. 넓은 화면의 제목 줄이 본문 영역 안에 들도록 여기서 감싼다 */
+  children?: React.ReactNode;
 }
 
 export default function Header({
@@ -41,6 +43,7 @@ export default function Header({
   isBooting = false,
   plan,
   features,
+  children,
 }: HeaderProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -88,7 +91,7 @@ export default function Header({
     <span ref={topRef} aria-hidden className="absolute left-0 top-0 h-px w-px" />
     <header
       ref={headerRef}
-      className="app-header relative flex justify-between items-center gap-1.5 min-[360px]:gap-3 mb-4 sm:mb-6 min-h-11 lg:-mt-4 lg:mb-4 lg:h-[var(--sticky-top)]"
+      className="app-header relative flex justify-between items-center gap-1.5 min-[360px]:gap-3 mb-4 min-h-[46px] lg:-mt-4 lg:h-[var(--sticky-top)]"
     >
       {/* 위쪽 메뉴가 없는 폭(폰·태블릿): 로고 대신 '지금 어느 화면인지'와 뒤로 가기. 홈만 로고를 둔다 */}
       {title && (
@@ -120,7 +123,7 @@ export default function Header({
             router.push('/');
           }
         }}
-        className={`${isHome || !title ? 'flex' : 'hidden lg:flex'} tap-target shrink-0 items-center gap-2 sm:gap-3 cursor-pointer rounded-[14px]`}
+        className={`${isHome || !title ? 'flex' : 'hidden lg:flex'} tap-target shrink-0 items-center gap-2 lg:gap-3 cursor-pointer rounded-[12px]`}
       >
         <Image
           src="/logo.svg"
@@ -128,9 +131,9 @@ export default function Header({
           width={48}
           height={48}
           loading="eager"
-          className="w-10 h-10 sm:w-12 sm:h-12 rounded-[12px] sm:rounded-[14px] shadow-[0_8px_32px_var(--glow-mint)]"
+          className="h-10 w-10 rounded-[12px] lg:h-12 lg:w-12 shadow-[0_8px_32px_var(--glow-mint)]"
         />
-        <span className="hidden sm:block lg:hidden xl:block text-xl sm:text-2xl font-bold bg-gradient-to-br from-text-primary to-text-secondary bg-clip-text text-transparent tracking-tight">
+        <span className="hidden xl:block text-2xl font-bold bg-gradient-to-br from-text-primary to-text-secondary bg-clip-text text-transparent tracking-tight">
           MONEGER
         </span>
       </button>
@@ -154,7 +157,7 @@ export default function Header({
       </nav>
 
       {/* 글자를 크게 키우면 월 이동 상자가 화면을 넘겼다 — 좁으면 화살표 칸부터 줄어든다 */}
-      <div className={`flex items-center gap-2 sm:gap-4 lg:gap-3 ${showDatePicker ? 'max-sm:min-w-0' : ''}`}>
+      <div className={`flex items-center gap-2 lg:gap-3 ${showDatePicker ? 'max-sm:min-w-0' : ''}`}>
         {/* 넓은 화면의 달 고르기는 아래 제목 줄에 있다 */}
         {monthControl && <div className="max-sm:min-w-0 lg:hidden">{monthControl}</div>}
 
@@ -162,14 +165,14 @@ export default function Header({
           <button
             type="button"
             onClick={onAdd}
-            className="hidden min-h-11 items-center gap-1 whitespace-nowrap rounded-[12px] bg-gradient-to-br from-accent-mint to-accent-blue pl-3 pr-4 text-sm font-semibold text-bg-primary transition-shadow hover:shadow-[0_8px_32px_var(--glow-mint)] cursor-pointer lg:inline-flex"
+            className={`${PRIMARY_BTN_SM} pl-3 max-lg:hidden`}
           >
             <MdAdd aria-hidden className="text-xl" />
             내역 추가
           </button>
         )}
 
-        <div className="hidden sm:block">
+        <div className="hidden lg:block">
           <ProfileMenu
             userName={userName}
             userEmail={userEmail}
@@ -180,18 +183,21 @@ export default function Header({
         </div>
       </div>
     </header>
-      {/* 넓은 화면의 제목 줄 — 본문에 PageBar를 둔 화면은 거기서 그린다 */}
-      {title && !PAGES_WITH_OWN_H1.includes(pathname ?? '') && (
-        <div className="mb-4 hidden min-h-14 items-center gap-2 lg:flex">
-          {isGroupDetail && (
-            <Link href="/groups" aria-label="그룹 목록으로" className="tap-target -ml-2 rounded-lg p-1 text-2xl text-text-secondary transition-colors hover:text-text-primary">
-              <MdChevronLeft aria-hidden />
-            </Link>
-          )}
-          {isHome || isGroupDetail ? <p className={PAGE_TITLE}>{title}</p> : <h1 className={PAGE_TITLE}>{title}</h1>}
-          {monthControl}
-        </div>
-      )}
+      <main>
+        {/* 넓은 화면의 제목 줄 — 본문에 PageBar를 둔 화면은 거기서 그린다 */}
+        {title && !PAGES_WITH_OWN_H1.includes(pathname ?? '') && (
+          <div className="mb-4 hidden min-h-14 items-center gap-2 lg:flex">
+            {isGroupDetail && (
+              <Link href="/groups" aria-label="그룹 목록으로" className="tap-target -ml-2 rounded-lg p-1 text-2xl text-text-secondary transition-colors hover:text-text-primary">
+                <MdChevronLeft aria-hidden />
+              </Link>
+            )}
+            {isHome || isGroupDetail ? <p className={PAGE_TITLE}>{title}</p> : <h1 className={PAGE_TITLE}>{title}</h1>}
+            {monthControl}
+          </div>
+        )}
+        {children}
+      </main>
     </>
   );
 }

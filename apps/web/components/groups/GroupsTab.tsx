@@ -5,9 +5,9 @@ import { useRouter } from 'next/navigation';
 import { lazyClient, usePreload } from '@/lib/client/lazy-client';
 import { useModalStore } from '@/stores';
 import TransactionItem from '@/components/transactions/TransactionItem';
-import { MdFolder, MdFlight, MdHome, MdCelebration, MdWork, MdSchool, MdShoppingBag, MdFavorite } from 'react-icons/md';
+import { getGroupIcon } from './constants';
 import type { TransactionWithCategory } from '@/types';
-import { CARD, CardTitle, DisclosureRow, EmptyState, ListAddButton, ListSkeleton, LoadError, LoadMore, PageColumns, PageSkeleton, QuietButton, RowText, StatRows, SummaryHero } from '@/components/common';
+import { CARD, CardTitle, DisclosureRow, EmptyState, IconTile, ListAddButton, ListSkeleton, LoadError, LoadMore, PageColumns, PageSkeleton, QuietButton, RowText, StatRows, SummaryHero } from '@/components/common';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { peekApi, refreshMountedApi, useApi } from '@/lib/client/api';
@@ -38,17 +38,6 @@ interface GroupSummary {
 interface GroupsTabProps {
   onDataChange?: () => void;
 }
-
-export const GROUP_ICON_MAP: Record<string, React.ComponentType<{ className?: string; style?: React.CSSProperties }>> = {
-  folder: MdFolder,
-  travel: MdFlight,
-  home: MdHome,
-  celebration: MdCelebration,
-  work: MdWork,
-  school: MdSchool,
-  shopping: MdShoppingBag,
-  health: MdFavorite,
-};
 
 /** 그룹은 거의 지출뿐이라 색 없이 쓴 돈을, 번 돈이 더 많을 때만 + 초록 */
 const groupAmount = (group: GroupSummary) => (group.netAmount > 0 ? formatSignedCurrency(group.netAmount) : formatCurrency(-group.netAmount));
@@ -146,15 +135,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
     totalTransactions: groups.reduce((sum, g) => sum + g.transactionCount, 0),
   }), [groups]);
 
-  const getIconComponent = useCallback((iconName: string | null) => {
-    return GROUP_ICON_MAP[iconName || 'folder'] || MdFolder;
-  }, []);
-
-  const groupIcon = (group: GroupSummary) => {
-    const Icon = getIconComponent(group.icon);
-    // 홈의 그룹 카드와 같은 모양. 타일을 두르면 좁은 화면에서 이름이 두 줄로 갈린다
-    return <Icon aria-hidden className="shrink-0 text-xl" style={{ color: group.color || 'var(--accent-purple)' }} />;
-  };
+  const groupIcon = (group: GroupSummary) => <IconTile icon={getGroupIcon(group.icon)} color={group.color || 'var(--accent-purple)'} />;
 
   const selectedGroup = useMemo(() => groups.find((g) => g.id === selectedGroupId), [groups, selectedGroupId]);
 

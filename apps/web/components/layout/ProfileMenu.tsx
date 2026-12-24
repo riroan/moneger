@@ -33,7 +33,7 @@ export default function ProfileMenu({ userName, userEmail, plan, features, onLog
   return (
     <div ref={profileMenuRef} className="relative">
       <div
-        className={`rounded-lg sm:rounded-xl ${
+        className={`rounded-[14px] ${
           plan === 'ULTIMATE'
             ? 'p-[3px] animate-spin-border'
             : plan === 'PRO'
@@ -47,7 +47,7 @@ export default function ProfileMenu({ userName, userEmail, plan, features, onLog
       >
         <button aria-label="프로필 메뉴" aria-haspopup="menu" aria-expanded={isProfileMenuOpen}
           onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
-          className="tap-target w-9 h-9 sm:w-11 sm:h-11 rounded-[6px] sm:rounded-[10px] bg-gradient-to-br from-accent-purple to-accent-coral flex items-center justify-center font-semibold text-sm sm:text-base cursor-pointer transition-transform hover:scale-105"
+          className="h-11 w-11 rounded-[12px] bg-gradient-to-br from-accent-purple to-accent-coral flex items-center justify-center font-semibold text-base cursor-pointer transition-transform hover:scale-105"
         >
           {userName ? userName.charAt(0) : (userEmail ? userEmail.charAt(0) : '?')}
         </button>

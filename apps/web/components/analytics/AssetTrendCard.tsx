@@ -5,7 +5,7 @@ import { CARD, CardTitle } from '@/components/common';
 import { AssetTrendChart, type AssetTrendSnapshot } from '@/components/charts';
 import { useApi } from '@/lib/client/api';
 import { currentMonthKey } from '@/lib/client/asset-report-url';
-import ChartLegend from './ChartLegend';
+import ChartLegend from '@/components/charts/ChartLegend';
 
 interface AssetReportResponse {
   snapshots: AssetTrendSnapshot[];
@@ -57,12 +57,12 @@ export default function AssetTrendCard({ userId, months }: { userId: string; mon
       </CardTitle>
 
       {isLoading ? (
-        <div className="h-[280px] animate-pulse rounded-xl bg-bg-secondary sm:h-[340px]" />
+        <div className="h-[280px] animate-pulse rounded-[12px] bg-bg-secondary lg:h-[340px]" />
       ) : error && !data ? (
         <div className="flex h-[180px] items-center justify-center text-sm text-text-muted">{error}</div>
       ) : snapshots.length > 0 ? (
         <>
-          <div className="h-[280px] min-w-0 sm:h-[340px]">
+          <div className="h-[280px] min-w-0 lg:h-[340px]">
             <AssetTrendChart snapshots={snapshots} />
           </div>
           <ChartLegend
@@ -71,7 +71,7 @@ export default function AssetTrendCard({ userId, months }: { userId: string; mon
               ...PARTS.filter((part) => snapshots.some((snapshot) => snapshot[part.key] !== 0)).map((part) => ({
                 label: part.label,
                 color: part.color,
-                type: 'area' as const,
+                type: 'rect' as const,
               })),
             ]}
           />

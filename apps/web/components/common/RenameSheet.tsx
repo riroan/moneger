@@ -3,7 +3,8 @@
 import { useId, useState } from 'react';
 import { INPUT, LABEL } from './field-class';
 import FieldError from './FieldError';
-import Sheet, { PRIMARY_BTN, SECONDARY_BTN, saveLabel } from './Sheet';
+import Sheet, { saveLabel } from './Sheet';
+import { PRIMARY_BTN, SECONDARY_BTN } from './button-class';
 
 interface RenameSheetProps {
   title: string;

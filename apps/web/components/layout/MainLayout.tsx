@@ -225,7 +225,7 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
 
   // Check mobile on mount and resize
   useEffect(() => {
-    const checkMobile = () => setIsMobile(window.innerWidth < 640);
+    const checkMobile = () => setIsMobile(window.innerWidth < 1024);
     checkMobile();
     window.addEventListener('resize', checkMobile);
     return () => window.removeEventListener('resize', checkMobile);
@@ -263,13 +263,11 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
           isBooting={!userId}
           plan={plan}
           features={features}
-        />
-
-        <main>
+        >
           {isBooting && !showChildren && skeleton}
           {isLocked && requiredFeature && <LockedFeature feature={requiredFeature} />}
           {showChildren && <Fragment key={dayKey}>{children}</Fragment>}
-        </main>
+        </Header>
 
         <Footer />
       </div>

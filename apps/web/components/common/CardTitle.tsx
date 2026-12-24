@@ -20,13 +20,13 @@ export default function CardTitle({ children, count, sub, action, as: Tag = 'h2'
   return (
     <div className={`flex items-start justify-between gap-3 ${className}`}>
       <div className="min-w-0">
-        <Tag className="text-base font-semibold text-text-primary sm:text-lg">
+        <Tag className="text-base font-semibold text-text-primary lg:text-lg">
           {children}
           {count !== undefined && <span className="ml-1.5 text-sm font-normal text-text-muted tabular-nums">{count}</span>}
         </Tag>
         {sub && <p className="mt-0.5 text-sm text-text-muted tabular-nums">{sub}</p>}
       </div>
-      {action && <div className="flex min-h-6 shrink-0 items-center gap-3 sm:min-h-7">{action}</div>}
+      {action && <div className="flex min-h-6 shrink-0 items-center gap-3 lg:min-h-7">{action}</div>}
     </div>
   );
 }

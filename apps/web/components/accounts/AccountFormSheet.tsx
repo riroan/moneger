@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { CurrencyInput, FieldError } from '@/components/common';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
-import Sheet, { DANGER_BTN, PRIMARY_BTN, SECONDARY_BTN, saveLabel } from '@/components/common/Sheet';
+import Sheet, { saveLabel } from '@/components/common/Sheet';
+import { DANGER_BTN, PRIMARY_BTN, SECONDARY_BTN } from '@/components/common/button-class';
 import { INPUT, LABEL } from '@/components/common/field-class';
 import { KIND_LABELS, KIND_ORDER, type Account, type AccountKind } from './types';
 import ConfirmModal from '@/components/settings/ConfirmModal';
@@ -182,7 +183,7 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
                   type="button"
                   aria-pressed={kind === k}
                   onClick={() => setKind(k)}
-                  className={`min-h-11 rounded-lg border px-3 text-sm font-medium sm:px-4 transition-colors cursor-pointer ${
+                  className={`min-h-11 rounded-lg border px-3 text-sm font-medium transition-colors cursor-pointer ${
                     kind === k
                       ? 'border-accent-blue bg-accent-blue/20 text-text-primary'
                       : 'border-[var(--border)] bg-bg-secondary text-text-secondary hover:bg-bg-card-hover'

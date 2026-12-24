@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import StatusPage from '@/components/common/StatusPage';
+import { PRIMARY_BTN, SECONDARY_BTN } from '@/components/common/button-class';
 import { isMissingChunk, reloadOnce, shouldReload } from '@/lib/client/stale-build';
 
 /** 화면을 그리다 난 오류. 전에는 영어 안내만 있는 흰 화면이라 새로고침밖에 할 수 없었다 */
@@ -25,7 +26,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
         type="button"
         // 없는 조각은 몇 번을 다시 그려도 없다 — 새로 연다
         onClick={() => (isMissingChunk(error) && navigator.onLine ? window.location.reload() : reset())}
-        className="min-h-12 w-full rounded-[12px] bg-gradient-to-br from-accent-mint to-accent-blue px-5 font-semibold text-bg-primary cursor-pointer"
+        className={PRIMARY_BTN}
       >
         다시 시도
       </button>
@@ -33,7 +34,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
       <button
         type="button"
         onClick={() => window.location.assign('/')}
-        className="min-h-12 w-full rounded-[12px] bg-bg-secondary px-5 font-medium text-text-primary cursor-pointer"
+        className={SECONDARY_BTN}
       >
         홈으로
       </button>

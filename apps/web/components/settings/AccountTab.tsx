@@ -5,7 +5,7 @@ import { FcGoogle } from 'react-icons/fc';
 import { MdChevronRight } from 'react-icons/md';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { usePlan } from '@/hooks';
-import { CARD_FRAME, CardTitle, DisclosureRow, PlanBadge, PageColumns } from '@/components/common';
+import { CARD_FRAME, CardTitle, DisclosureRow, INPUT, LABEL, PageColumns, PlanBadge, PRIMARY_BTN, QUIET_BTN, StatRows } from '@/components/common';
 import { errorText } from '@/lib/client/error-text';
 import { PASSWORD_HINT, passwordProblem } from '@/lib/password-rule';
 import InstallGuide from './InstallGuide';
@@ -98,31 +98,24 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
   return (
     <PageColumns
       summary={
-        <section className={`${CARD_FRAME} px-4 sm:px-5 py-2`}>
+        <section className={`${CARD_FRAME} px-4 lg:px-5 py-2`}>
           <h2 className="sr-only">프로필 정보</h2>
           <button
             type="button"
             onClick={() => setIsNameOpen(true)}
-            className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-4 border-b border-[var(--border)] py-2 text-left text-sm transition-colors hover:bg-bg-card-hover"
+            className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 border-b border-[var(--border)] py-2 text-left transition-colors hover:bg-bg-card-hover"
           >
-            <span className="shrink-0 text-text-muted">닉네임</span>
-            <span className="flex min-w-0 items-center font-medium text-text-primary">
+            <span className="shrink-0 text-sm text-text-secondary">닉네임</span>
+            <span className="flex min-w-0 items-center text-[min(1rem,5.8vw)] font-semibold text-text-primary">
               <span className="min-w-0 text-right [overflow-wrap:anywhere]">{userName || '닉네임 없음'}</span>
               <MdChevronRight aria-hidden className="-mr-1.5 shrink-0 text-xl text-text-muted" />
             </span>
           </button>
-          <dl className="divide-y divide-[var(--border)]">
-            {profile.map((row) => (
-              <div key={row.label} className="flex min-h-12 items-center justify-between gap-4 py-2">
-                <dt className="shrink-0 text-sm text-text-muted">{row.label}</dt>
-                <dd className="min-w-0 text-right text-sm font-medium text-text-primary [overflow-wrap:anywhere]">{row.value}</dd>
-              </div>
-            ))}
-          </dl>
+          <StatRows items={profile} />
         </section>
       }
     >
-      <section className={`${CARD_FRAME} px-4 sm:px-5 py-4`}>
+      <section className={`${CARD_FRAME} px-4 lg:px-5 py-4`}>
         <CardTitle>로그인</CardTitle>
         <ul className="flat-list">
           <DisclosureRow
@@ -140,13 +133,13 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
               setIsPasswordOpen(!isPasswordOpen);
             }}
           >
-          <form onSubmit={handleChangePassword} className="pb-1 sm:max-w-md">
+          <form onSubmit={handleChangePassword} className="pb-1 lg:max-w-md">
             {/* 암호 앱이 어느 계정의 비밀번호를 갱신할지 알게 한다 */}
             <input type="email" autoComplete="username" value={userEmail} readOnly hidden />
             <div className="flex flex-col gap-4">
               {hasPassword && (
               <div>
-                <label htmlFor="account-tab-1" className="block text-sm text-text-muted mb-2">
+                <label htmlFor="account-tab-1" className={LABEL}>
                   현재 비밀번호
                 </label>
                 <input id="account-tab-1"
@@ -156,14 +149,14 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
                     setCurrentPassword(e.target.value);
                     setPasswordError('');
                   }}
-                  className="w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] text-text-primary text-base focus:outline-none focus:border-accent-blue transition-colors py-2.5 px-3"
+                  className={INPUT}
                   placeholder="현재 비밀번호 입력"
                   autoComplete="current-password"
                 />
               </div>
               )}
               <div>
-                <label htmlFor="account-tab-2" className="block text-sm text-text-muted mb-2">
+                <label htmlFor="account-tab-2" className={LABEL}>
                   새 비밀번호
                 </label>
                 <input id="account-tab-2"
@@ -173,7 +166,7 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
                     setNewPassword(e.target.value);
                     setPasswordError('');
                   }}
-                  className="w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] text-text-primary text-base focus:outline-none focus:border-accent-blue transition-colors py-2.5 px-3"
+                  className={INPUT}
                   placeholder="새 비밀번호 입력"
                   autoComplete="new-password"
                   aria-describedby="account-tab-2-hint"
@@ -181,7 +174,7 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
                 <p id="account-tab-2-hint" className="mt-1.5 text-xs text-text-muted">{PASSWORD_HINT}</p>
               </div>
               <div>
-                <label htmlFor="account-tab-3" className="block text-sm text-text-muted mb-2">
+                <label htmlFor="account-tab-3" className={LABEL}>
                   새 비밀번호 확인
                 </label>
                 <input id="account-tab-3"
@@ -191,7 +184,7 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
                     setConfirmPassword(e.target.value);
                     setPasswordError('');
                   }}
-                  className="w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] text-text-primary text-base focus:outline-none focus:border-accent-blue transition-colors py-2.5 px-3"
+                  className={INPUT}
                   placeholder="새 비밀번호 다시 입력"
                   autoComplete="new-password"
                 />
@@ -203,7 +196,7 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
                 <button
                   type="submit"
                   disabled={isChangingPassword}
-                  className="w-full sm:w-auto bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary rounded-[12px] font-medium text-sm sm:text-base hover:shadow-lg transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed py-3 px-6"
+                  className={`${PRIMARY_BTN} w-full`}
                 >
                   {isChangingPassword ? '변경 중…' : hasPassword ? '비밀번호 변경' : '비밀번호 만들기'}
                 </button>
@@ -214,8 +207,8 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
           <li className="flat-row">
             <div className="flex min-h-11 items-center justify-between gap-3">
               <span className="min-w-0">
-                <span className="block text-sm font-medium text-text-primary sm:text-base">Google 계정</span>
-                <span className="mt-0.5 block text-xs text-text-muted sm:text-sm">
+                <span className="block text-sm font-medium text-text-primary lg:text-base">Google 계정</span>
+                <span className="mt-0.5 block text-xs text-text-muted lg:text-sm">
                   {googleLinked ? 'Google로 로그인할 수 있습니다' : '연결하면 비밀번호 없이 로그인할 수 있습니다'}
                 </span>
               </span>
@@ -225,7 +218,7 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
                 <a
                   href="/api/auth/google?mode=link"
                   aria-label="Google 계정 연결"
-                  className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg bg-bg-secondary px-3.5 text-sm font-medium text-text-primary transition-colors hover:bg-bg-card-hover"
+                  className={`${QUIET_BTN.plain} shrink-0 gap-2`}
                 >
                   <FcGoogle aria-hidden className="text-lg" />
                   연결
@@ -241,15 +234,15 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
 
       <InstallGuide />
 
-      <section className={`${CARD_FRAME} px-4 sm:px-5 py-2`}>
+      <section className={`${CARD_FRAME} px-4 lg:px-5 py-2`}>
         <button
           type="button"
           onClick={onDeleteAccountOpen}
           className="flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 py-2 text-left"
         >
           <span className="min-w-0">
-            <span className="block text-sm font-medium text-accent-coral sm:text-base">계정 삭제</span>
-            <span className="mt-0.5 block text-xs text-text-muted sm:text-sm">모든 데이터가 지워지고 되돌릴 수 없습니다</span>
+            <span className="block text-sm font-medium text-accent-coral lg:text-base">계정 삭제</span>
+            <span className="mt-0.5 block text-xs text-text-muted lg:text-sm">모든 데이터가 지워지고 되돌릴 수 없습니다</span>
           </span>
           <MdChevronRight aria-hidden className="-mr-1 shrink-0 text-xl text-text-muted" />
         </button>

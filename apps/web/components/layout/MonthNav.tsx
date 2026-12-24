@@ -42,7 +42,7 @@ export default function MonthNav({ currentDate, onSelect, oldestDate, latest, is
   const move = (by: number) => onSelect(Math.floor((current + by) / 12), (current + by) % 12);
 
   return (
-    <div ref={boxRef} className={`flex select-none items-center rounded-xl border border-[var(--border)] bg-bg-card max-sm:min-w-0 sm:relative ${className}`}>
+    <div ref={boxRef} className={`flex select-none items-center rounded-[12px] border border-[var(--border)] bg-bg-card max-sm:min-w-0 sm:relative ${className}`}>
       <button aria-label="이전 달"
         onClick={() => move(-1)}
         disabled={isBooting || isFirst}

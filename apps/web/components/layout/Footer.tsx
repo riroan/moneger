@@ -6,7 +6,7 @@ import Image from 'next/image';
 /** 데스크톱 전용. 모바일의 약관·개인정보 링크는 '전체' 시트에 있다 */
 export default function Footer() {
   return (
-    <footer className="hidden sm:block border-t border-[var(--border)] py-8 mt-12">
+    <footer className="hidden lg:block border-t border-[var(--border)] py-8 mt-12">
       <div className="max-w-[1400px] mx-auto px-4 flex flex-col items-center gap-4">
         <div className="flex items-center gap-3">
           <Image

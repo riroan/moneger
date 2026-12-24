@@ -4,9 +4,8 @@ import { useState, memo, useMemo } from 'react';
 import { formatNumber } from '@/utils/formatters';
 import { CurrencyDisplay } from '@/components/transactions/TransactionItem';
 import { comparedTo, moreOrLess } from '@/lib/utils/percent';
-import { needsOwnLine } from '@/lib/utils/line-fit';
 import { getIconComponent } from '@/components/settings/constants';
-import { Donut, ListSkeleton, Meter, QuietButton, Skeleton } from '@/components/common';
+import { BarRow, Donut, ListSkeleton, QuietButton, Skeleton } from '@/components/common';
 
 interface CategoryData {
   id: string;
@@ -43,7 +42,7 @@ const isCompared = (c: CategoryData): c is CategoryData & { changePercent: numbe
 /** 고리 안쪽은 108px뿐이다. 1,000만부터 한 단계 작게, 100억부터는 '억'으로 — 고리를 덮지 않는다 */
 function CenterAmount({ amount }: { amount: number }) {
   return (
-    <div className={`font-bold tabular-nums whitespace-nowrap text-text-primary ${amount >= 10_000_000 && amount < 10_000_000_000 ? 'text-xs sm:text-sm' : 'text-sm sm:text-base'}`}>
+    <div className={`font-bold tabular-nums whitespace-nowrap text-text-primary ${amount >= 10_000_000 && amount < 10_000_000_000 ? 'text-xs lg:text-sm' : 'text-sm lg:text-base'}`}>
       ₩{amount >= 10_000_000_000 ? `${formatNumber(Math.round(amount / 100_000_000))}억` : formatNumber(amount)}
     </div>
   );
@@ -67,15 +66,6 @@ function CategoryChart({
     [categories]
   );
 
-  // 아이콘 컴포넌트 맵 메모이제이션
-  const iconMap = useMemo(() => {
-    const map = new Map<string, ReturnType<typeof getIconComponent>>();
-    categories.forEach((cat) => {
-      map.set(cat.id, getIconComponent(cat.icon));
-    });
-    return map;
-  }, [categories]);
-
   if (isLoading) {
     return (
       <>
@@ -89,7 +79,7 @@ function CategoryChart({
 
   if (categories.length === 0) {
     return (
-      <p className="text-sm text-text-muted sm:py-8 sm:text-center">지출을 적으면 어디에 많이 썼는지 보여줍니다</p>
+      <p className="text-sm text-text-muted lg:py-8 lg:text-center">지출을 적으면 어디에 많이 썼는지 보여줍니다</p>
     );
   }
 
@@ -121,77 +111,34 @@ function CategoryChart({
 
       {/* Category List */}
       <ul className="flat-list">
-        {categories.map((category, index) => {
-          const usagePercent = category.budgetUsagePercent ?? 0;
-          const isHovered = hoveredIndex === index;
-          const IconComponent = iconMap.get(category.id) || getIconComponent(null);
-          const categoryColor = category.color || DEFAULT_COLOR;
-          const hasBudget = category.budget !== undefined && category.budget > 0;
-          // 긴 이름은 좁은 화면에서 한 줄을 다 쓰고 금액은 아래로
-          const isStacked = needsOwnLine(category.name, `₩${formatNumber(category.amount)}`);
-
-          return (
+        {categories.map((category, index) => (
+          <BarRow
+            key={category.id}
             // 모바일은 큰 순서로 다섯 개까지, 나머지는 '더 보기' — 열 개를 다 펼치면 이 카드만 화면 세 개 분량이었다
-            <li key={category.id} className={`flat-row ${index >= MOBILE_LIMIT && !showAll ? 'max-sm:hidden' : ''}`}>
-              <button
-                type="button"
-                onClick={() => onCategoryClick(category.id)}
-                onMouseEnter={() => setHoveredIndex(index)}
-                onMouseLeave={() => setHoveredIndex(null)}
-                className="flex w-full cursor-pointer items-center gap-3 text-left"
-              >
-                <span
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-bg-secondary text-lg transition-transform ${isHovered ? 'scale-110' : ''}`}
-                  style={{ color: categoryColor }}
-                >
-                  <IconComponent />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className={`flex items-baseline justify-between gap-x-3 text-sm sm:text-base ${isStacked ? 'max-[359px]:flex-wrap' : ''}`}>
-                    <span className={`min-w-0 font-medium [overflow-wrap:anywhere] ${isStacked ? 'max-[359px]:basis-full' : ''}`}>{category.name}</span>
-                    <span className={`shrink-0 font-semibold ${isStacked ? 'max-[359px]:ml-auto' : ''}`}>
-                      <CurrencyDisplay amount={`₩${formatNumber(category.amount)}`} />
-                    </span>
-                  </span>
-                  <span className="mt-0.5 flex flex-wrap items-baseline justify-between gap-x-3 text-xs text-text-muted sm:text-sm">
-                    <span>{category.count}건</span>
-                    {category.prevTotal === undefined ? (
-                      <span className="whitespace-nowrap">{prevMonthName}엔 없음</span>
-                    ) : isCompared(category) ? (
-                      <span className="whitespace-nowrap tabular-nums">
-                        {comparedTo(prevMonthName, category.changePercent)}{' '}
-                        <span className={`font-medium ${category.changePercent > 0 ? 'text-accent-coral' : 'text-accent-mint'}`}>
-                          {moreOrLess(category.changePercent)}
-                        </span>
-                      </span>
-                    ) : null}
-                  </span>
-
-                  {hasBudget && (
-                    <>
-                      <Meter
-                        value={usagePercent}
-                        tone={usagePercent >= 90 ? 'bg-accent-coral' : usagePercent >= 66 ? 'bg-accent-yellow' : 'bg-accent-mint'}
-                        isThin
-                        className="mt-2"
-                      />
-                      <span className="mt-1 flex justify-between gap-2 text-xs text-text-muted tabular-nums">
-                        <span className="whitespace-nowrap">예산 ₩{formatNumber(category.budget!)}</span>
-                        {/* 여유 있을 땐 막대로 충분하다. 색 글자는 넘길 것 같을 때만 */}
-                        <span className={usagePercent >= 90 ? 'font-medium text-accent-coral' : usagePercent >= 66 ? 'font-medium text-accent-yellow' : ''}>
-                          {usagePercent}%
-                        </span>
-                      </span>
-                    </>
-                  )}
-                </span>
-              </button>
-            </li>
-          );
-        })}
+            className={index >= MOBILE_LIMIT && !showAll ? 'max-lg:hidden' : ''}
+            name={category.name}
+            value={<CurrencyDisplay amount={`₩${formatNumber(category.amount)}`} />}
+            icon={getIconComponent(category.icon)}
+            color={category.color || DEFAULT_COLOR}
+            left={`${category.count}건`}
+            right={
+              category.prevTotal === undefined ? (
+                `${prevMonthName}엔 없음`
+              ) : isCompared(category) ? (
+                <>
+                  {comparedTo(prevMonthName, category.changePercent)}{' '}
+                  <span className={`font-medium ${category.changePercent > 0 ? 'text-accent-coral' : 'text-accent-mint'}`}>{moreOrLess(category.changePercent)}</span>
+                </>
+              ) : undefined
+            }
+            budget={category.budget ? { spent: category.amount, amount: category.budget } : undefined}
+            onClick={() => onCategoryClick(category.id)}
+            onHover={(isOver) => setHoveredIndex(isOver ? index : null)}
+          />
+        ))}
       </ul>
       {categories.length > MOBILE_LIMIT && (
-        <QuietButton onClick={() => setShowAll(!showAll)} aria-expanded={showAll} className="mt-3 w-full sm:hidden">
+        <QuietButton onClick={() => setShowAll(!showAll)} aria-expanded={showAll} className="mt-3 w-full lg:hidden">
           {showAll ? '접기' : `${categories.length - MOBILE_LIMIT}개 더 보기`}
         </QuietButton>
       )}

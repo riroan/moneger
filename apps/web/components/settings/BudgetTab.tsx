@@ -59,7 +59,7 @@ export default function BudgetTab({
   return (
     <PageColumns
       summary={
-        <section className={`${CARD} py-2 sm:py-2`}>
+        <section className={`${CARD} py-2 lg:py-2`}>
           {isLoading ? (
             <ListSkeleton rows={1} />
           ) : (
@@ -76,7 +76,7 @@ export default function BudgetTab({
     >
       <section className={`${CARD} pb-2`}>
         {/* 넓은 화면은 제목 오른쪽에 달 이동 */}
-        <div className="relative mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative mb-3 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <CardTitle className="">월별 예산</CardTitle>
           <MonthNav
             currentDate={budgetDate}
@@ -108,7 +108,7 @@ export default function BudgetTab({
             />
 
             <div className="mt-2 flex items-baseline justify-between gap-3 border-t border-[var(--border)] pb-1 pt-4">
-              <h3 className="text-sm font-semibold text-text-primary sm:text-base">카테고리별</h3>
+              <h3 className="text-sm font-semibold text-text-primary lg:text-base">카테고리별</h3>
               {categoryBudgetTotal > 0 && (
                 <span className="whitespace-nowrap text-xs tabular-nums text-text-muted">합계 {won(categoryBudgetTotal)}</span>
               )}

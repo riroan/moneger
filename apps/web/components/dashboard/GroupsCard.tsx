@@ -2,9 +2,9 @@
 
 import { memo } from 'react';
 import { useApi } from '@/lib/client/api';
-import { CARD, CardTitle, MoreLink, Skeleton } from '@/components/common';
+import { CARD, CardTitle, IconTile, MoreLink, RowText, Skeleton } from '@/components/common';
 import { formatCurrency } from '@moneger/shared';
-import { MdFolder, MdFlight, MdHome, MdCelebration, MdWork, MdSchool, MdShoppingBag, MdFavorite } from 'react-icons/md';
+import { getGroupIcon } from '@/components/groups/constants';
 
 interface GroupSummary {
   id: string;
@@ -19,17 +19,6 @@ interface GroupsCardProps {
   userId: string;
   onViewAll?: () => void;
 }
-
-const GROUP_ICON_MAP: Record<string, React.ComponentType<{ className?: string; style?: React.CSSProperties }>> = {
-  folder: MdFolder,
-  travel: MdFlight,
-  home: MdHome,
-  celebration: MdCelebration,
-  work: MdWork,
-  school: MdSchool,
-  shopping: MdShoppingBag,
-  health: MdFavorite,
-};
 
 function GroupsCard({ userId, onViewAll }: GroupsCardProps) {
   const { data, isLoading } = useApi<GroupSummary[]>(userId ? '/api/groups' : null);
@@ -56,25 +45,15 @@ function GroupsCard({ userId, onViewAll }: GroupsCardProps) {
         </div>
       ) : groups.length > 0 ? (
         <>
-          {/* 그룹 목록 — 한 줄씩 */}
-          {visible.map((group) => {
-            const IconComponent = GROUP_ICON_MAP[group.icon || 'folder'] || MdFolder;
-            return (
-              <div key={group.id} className="flex items-center gap-2 py-1 text-sm">
-                <IconComponent
-                  className="shrink-0"
-                  style={{ color: group.color || 'var(--accent-purple)' }}
-                />
-                <span className="flex-1 min-w-0 [overflow-wrap:anywhere]">
-                  {group.name}{' '}
-                  <span className="whitespace-nowrap text-xs text-text-muted tabular-nums">{group.transactionCount}건</span>
-                </span>
-                <span className="shrink-0 font-medium tabular-nums">
-                  {formatCurrency(group.totalExpense)}
-                </span>
-              </div>
-            );
-          })}
+          <ul className="flat-list">
+            {visible.map((group) => (
+              // 그룹 화면의 줄과 같은 모양
+              <li key={group.id} className="flat-row flex items-center gap-3">
+                <IconTile icon={getGroupIcon(group.icon)} color={group.color || 'var(--accent-purple)'} />
+                <RowText title={group.name} value={formatCurrency(group.totalExpense)} meta={`${group.transactionCount}건`} />
+              </li>
+            ))}
+          </ul>
           {hiddenCount > 0 && (
             <p className="text-xs text-text-muted mt-2">+{hiddenCount}개 더</p>
           )}

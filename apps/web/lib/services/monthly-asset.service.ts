@@ -86,6 +86,7 @@ export interface MonthlyInvestmentDailyBalance {
 export interface MonthlySavingsGoalReport {
   id: string;
   name: string;
+  icon: string | null;
   currentAmount: number;
   targetAmount: number;
   targetYear: number;
@@ -141,6 +142,7 @@ export interface MonthlyAssetReport {
     expenseCategories: Array<{
       categoryId: string;
       name: string;
+      icon: string | null;
       color: string | null;
       amount: number;
       budgetKrw: number | null;
@@ -149,6 +151,7 @@ export interface MonthlyAssetReport {
     topExpenseCategories?: Array<{
       categoryId: string;
       name: string;
+      icon: string | null;
       color: string | null;
       amount: number;
       budgetKrw: number | null;
@@ -894,7 +897,7 @@ async function getCurrentMonthReportDetail(
     prisma.category.findMany({
       // 지운 카테고리도 이름이 필요하다 — 빼면 그 지출이 카테고리별 목록에서 사라져 합계가 총 지출보다 적었다
       where: { userId, type: 'EXPENSE' },
-      select: { id: true, name: true, color: true, defaultBudget: true, deletedAt: true },
+      select: { id: true, name: true, icon: true, color: true, defaultBudget: true, deletedAt: true },
     }),
     prisma.transaction.groupBy({
       by: ['categoryId'],
@@ -928,6 +931,7 @@ async function getCurrentMonthReportDetail(
       select: {
         id: true,
         name: true,
+        icon: true,
         currentAmount: true,
         targetAmount: true,
         targetYear: true,
@@ -976,6 +980,7 @@ async function getCurrentMonthReportDetail(
     return {
       id: goal.id,
       name: goal.name,
+      icon: goal.icon,
       currentAmount,
       targetAmount: roundWon(goal.targetAmount),
       targetYear: goal.targetYear,
@@ -998,7 +1003,7 @@ async function getCurrentMonthReportDetail(
     .map((row) => {
       const categoryId = row.categoryId ?? UNCATEGORIZED_ID;
       const category = row.categoryId === null
-        ? { name: '미분류', color: null, defaultBudget: null, deletedAt: null }
+        ? { name: '미분류', icon: null, color: null, defaultBudget: null, deletedAt: null }
         : categoryMap.get(row.categoryId);
       if (!category) return null;
       const amount = roundWon(row._sum.amount ?? 0);
@@ -1006,6 +1011,7 @@ async function getCurrentMonthReportDetail(
       return {
         categoryId,
         name: category.name,
+        icon: category.icon,
         color: category.color,
         amount,
         budgetKrw: budget,

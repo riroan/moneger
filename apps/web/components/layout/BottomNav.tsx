@@ -72,7 +72,7 @@ export default function BottomNav({ features, plan, userName, userEmail, onAdd, 
               type="button"
               onClick={onAdd}
               aria-label="내역 추가"
-              className="flex h-11 w-14 items-center justify-center rounded-[14px] bg-gradient-to-br from-accent-mint to-accent-blue text-3xl leading-none text-bg-primary cursor-pointer active:scale-95 transition-transform"
+              className="flex h-11 w-14 items-center justify-center rounded-[12px] bg-gradient-to-br from-accent-mint to-accent-blue text-3xl leading-none text-bg-primary cursor-pointer active:scale-95 transition-transform"
             >
               <span aria-hidden className="-mt-1">+</span>
             </button>

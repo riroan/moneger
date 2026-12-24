@@ -7,7 +7,9 @@ import Link from 'next/link';
 import { FcGoogle } from 'react-icons/fc';
 import { useAuthStore } from '@/stores/useAuthStore';
 import FieldError from '@/components/common/FieldError';
-import { INPUT } from '@/components/common/field-class';
+import { CARD } from '@/components/common/card';
+import { INPUT, LABEL } from '@/components/common/field-class';
+import { PRIMARY_BTN, SECONDARY_BTN } from '@/components/common/button-class';
 import { errorText } from '@/lib/client/error-text';
 import { PASSWORD_HINT, passwordProblem } from '@/lib/password-rule';
 
@@ -211,7 +213,7 @@ export default function LoginPage() {
       <div className="gradient-orb orb-1" />
       <div className="gradient-orb orb-2" />
       <main className={`${isAuthChecked ? '' : 'boot-landing '}relative z-10 flex min-h-dvh items-center justify-center overflow-x-hidden p-4 sm:py-8`}>
-        <div className="w-full rounded-[20px] border border-[var(--border)] bg-bg-card px-4 py-5 sm:max-w-md sm:px-5">
+        <div className={`${CARD} w-full sm:max-w-md`}>
           {/* Logo */}
           <div className="flex items-center justify-center mb-5">
             <Image
@@ -220,7 +222,7 @@ export default function LoginPage() {
               width={64}
               height={64}
               loading="eager"
-              className="h-12 w-12 rounded-[14px]"
+              className="h-12 w-12 rounded-[12px]"
             />
           </div>
 
@@ -235,10 +237,10 @@ export default function LoginPage() {
           </div>
 
           {/* Form */}
-          <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             {/* Email */}
             <div>
-              <label htmlFor="login-page-1" className="block text-sm text-text-secondary font-medium mb-1.5">
+              <label htmlFor="login-page-1" className={LABEL}>
                 이메일
               </label>
               <input id="login-page-1"
@@ -257,7 +259,7 @@ export default function LoginPage() {
             {/* Name (회원가입 시에만) */}
             {isSignup && (
               <div>
-                <label htmlFor="login-page-2" className="block text-sm text-text-secondary font-medium mb-1.5">
+                <label htmlFor="login-page-2" className={LABEL}>
                   닉네임
                 </label>
                 <input id="login-page-2"
@@ -275,7 +277,7 @@ export default function LoginPage() {
 
             {/* Password */}
             <div>
-              <label htmlFor="login-page-3" className="block text-sm text-text-secondary font-medium mb-1.5">
+              <label htmlFor="login-page-3" className={LABEL}>
                 비밀번호
               </label>
               <div className="relative">
@@ -322,7 +324,7 @@ export default function LoginPage() {
             {/* Password Confirm (회원가입 시에만) */}
             {isSignup && (
               <div>
-                <label htmlFor="login-page-4" className="block text-sm text-text-secondary font-medium mb-1.5">
+                <label htmlFor="login-page-4" className={LABEL}>
                   비밀번호 확인
                 </label>
                 <div className="relative">
@@ -420,7 +422,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full bg-gradient-to-br from-accent-mint to-accent-blue text-bg-primary font-semibold text-sm rounded-[12px] transition-all hover:shadow-[0_8px_32px_var(--glow-mint)] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer min-h-11 p-2.5 mt-1"
+              className={`${PRIMARY_BTN} mt-1 w-full`}
             >
               {isLoading ? '처리 중…' : isSignup ? '회원가입' : '로그인'}
             </button>
@@ -434,7 +436,7 @@ export default function LoginPage() {
           </div>
           <a
             href="/api/auth/google"
-            className="flex items-center justify-center gap-2 w-full bg-bg-secondary border border-[var(--border)] hover:bg-bg-card-hover text-text-primary font-semibold text-sm rounded-[12px] transition-colors min-h-11 p-2.5"
+            className={`${SECONDARY_BTN} w-full gap-2`}
           >
             <FcGoogle className="text-lg" />
             Google로 계속하기

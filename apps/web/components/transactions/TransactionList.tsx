@@ -2,7 +2,7 @@
 
 import { forwardRef, memo, useMemo } from 'react';
 import TransactionItem from './TransactionItem';
-import { formatNumber } from '@/utils/formatters';
+import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import type { TransactionWithCategory } from '@/types';
 import { EmptyState, ListSkeleton } from '@/components/common';
 
@@ -30,19 +30,22 @@ const formatDateHeader = (dateString: string) => {
   return `${yearText}${month}월 ${day}일 (${dayOfWeek})`;
 };
 
-/** 날짜 머리글 오른쪽의 그날 합계 — 수입·지출(저축 포함)이 있을 때만. 한 건뿐이면 바로 아래 줄과 같은 금액이라 뺀다 */
+/** 날짜 머리글 오른쪽의 그날 합계 — 있는 것만, 색과 부호는 홈 달력의 하루 합계와 같다. 한 건뿐이면 바로 아래 줄과 같은 금액이라 뺀다 */
 function DayTotals({ transactions }: { transactions: TransactionWithCategory[] }) {
   if (transactions.length < 2) return null;
   let income = 0;
   let expense = 0;
+  let savings = 0;
   for (const tx of transactions) {
-    if (tx.type === 'INCOME') income += tx.amount;
+    if (tx.savingsGoalId) savings += tx.amount;
+    else if (tx.type === 'INCOME') income += tx.amount;
     else expense += tx.amount;
   }
   return (
-    <span className="flex gap-2 tabular-nums whitespace-nowrap text-text-muted">
-      {income > 0 && <span className="text-accent-mint">+{formatNumber(income)}</span>}
-      {expense > 0 && <span>-{formatNumber(expense)}</span>}
+    <span className="flex flex-wrap justify-end gap-x-2 whitespace-nowrap font-medium tabular-nums">
+      {income > 0 && <span className="text-accent-mint">{formatSignedCurrency(income)}</span>}
+      {expense > 0 && <span className="text-accent-coral">{formatSignedCurrency(-expense)}</span>}
+      {savings > 0 && <span className="text-accent-blue">{formatCurrency(savings)}</span>}
     </span>
   );
 }
@@ -65,7 +68,7 @@ const DayGroup = memo(
       >
         {/* 하루에 여러 건이면 머리글이 위로 사라져 어느 날인지 알 수 없었다 → 그날이 끝날 때까지 위에 붙어 있는다 */}
         <div className="sticky top-[var(--sticky-top)] z-10 flex items-baseline justify-between gap-3 border-b border-[var(--border)] bg-bg-card py-2 text-xs">
-          <h3 className="font-semibold text-text-secondary">{formatDateHeader(date)}</h3>
+          <h3 className="shrink-0 font-semibold text-text-secondary">{formatDateHeader(date)}</h3>
           <DayTotals transactions={transactions} />
         </div>
         <div className="flex flex-col divide-y divide-[var(--border)]">

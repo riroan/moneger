@@ -159,7 +159,7 @@ export default function AssetYearPage({ userId }: { userId: string }) {
           {stats.hasComparison && (
           <section className={CARD}>
             <CardTitle className="mb-4" sub={changeSentence(deltaChart)}>월별 자산 증감</CardTitle>
-            <div className="h-[240px] min-w-0 sm:h-[300px]">
+            <div className="h-[240px] min-w-0 lg:h-[300px]">
               <AssetDeltaChart data={deltaChart} />
             </div>
           </section>
@@ -173,9 +173,9 @@ export default function AssetYearPage({ userId }: { userId: string }) {
                   <tr className="border-b border-[var(--border)] text-xs text-text-muted">
                     <th scope="col" className="py-2 text-left font-medium">월</th>
                     <th scope="col" className="py-2 text-right font-medium">
-                      총자산<span className="sm:hidden"> · 전월 대비</span>
+                      총자산<span className="lg:hidden"> · 전월 대비</span>
                     </th>
-                    <th scope="col" className="hidden py-2 text-right font-medium sm:table-cell">전월 대비</th>
+                    <th scope="col" className="hidden py-2 text-right font-medium lg:table-cell">전월 대비</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -190,9 +190,9 @@ export default function AssetYearPage({ userId }: { userId: string }) {
                         <td className="py-2.5 text-right tabular-nums text-text-primary">
                           {formatCurrency(row.total)}
                           {/* 폰에는 셋째 열이 들어갈 자리가 없다 → 줄여 쓰지 않고 총자산 아래에 */}
-                          {hasDelta && <span className={`mt-0.5 block text-xs sm:hidden ${tone}`}>{formatSignedCurrency(row.momDelta!)}</span>}
+                          {hasDelta && <span className={`mt-0.5 block text-xs lg:hidden ${tone}`}>{formatSignedCurrency(row.momDelta!)}</span>}
                         </td>
-                        <td className={`hidden py-2.5 text-right tabular-nums sm:table-cell ${tone}`}>
+                        <td className={`hidden py-2.5 text-right tabular-nums lg:table-cell ${tone}`}>
                           {hasDelta ? formatSignedCurrency(row.momDelta!) : '-'}
                         </td>
                       </tr>

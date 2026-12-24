@@ -377,7 +377,7 @@ export default function InvestmentsTab() {
                 options={data.connections.map((c) => ({ value: c.id, label: brokerName(c.broker) }))}
                 value={selectedConnection.id}
                 onChange={setSelectedConnectionId}
-                className="sm:max-w-md"
+                className="lg:max-w-md"
               />
             )}
             {selectedConnection && (
@@ -527,7 +527,7 @@ function ConnectionCard({
         {brokerName(connection.broker)}
       </CardTitle>
       {!isOnly && <p className="text-2xl font-bold tabular-nums text-text-primary">{formatCurrency(connectionTotal(connection))}</p>}
-      <p className="mt-0.5 text-xs text-text-muted empty:hidden sm:text-sm">
+      <p className="mt-0.5 text-xs text-text-muted empty:hidden lg:text-sm">
         {[
           !isOnly && `${connection.accounts.length}개 계좌${DOT}${connectionPositions(connection)}개 종목`,
           connection.status === 'DISABLED' && '사용 안 함',
@@ -620,7 +620,7 @@ function AccountBlock({
         />
       )}
       {/* 별명을 붙이면 어느 계좌인지 알 수 없어진다. 계좌번호를 아래에 남긴다. */}
-      <div className="mt-0.5 text-xs text-text-muted empty:hidden sm:text-sm">
+      <div className="mt-0.5 text-xs text-text-muted empty:hidden lg:text-sm">
         {[account.nickname?.trim() && account.displayName, !isSole && formatDateTime(account.asOf)].filter(Boolean).join(DOT)}
       </div>
       <div className="mt-3">
@@ -668,13 +668,13 @@ function AccountBlock({
           >
             보유 종목
           </CardTitle>
-          <div className="divide-y divide-[var(--border)] md:hidden">
+          <div className="divide-y divide-[var(--border)] lg:hidden">
             {account.positions.map((p) => (
               <PositionCard key={`${p.symbol}:${p.market ?? ''}`} position={p} displayCurrency={displayCurrency} />
             ))}
           </div>
 
-          <div className="hidden md:block">
+          <div className="hidden lg:block">
             <table className="w-full table-fixed text-sm">
               <colgroup>
                 <col className="w-[32%]" />

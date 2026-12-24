@@ -1,20 +1,9 @@
 'use client';
 
-import { MdFolder, MdFlight, MdHome, MdCelebration, MdWork, MdSchool, MdShoppingBag, MdFavorite } from 'react-icons/md';
+import { getGroupIcon } from '@/components/groups/constants';
 import { useApi } from '@/lib/client/api';
 import { createItem } from '@/lib/client/create-item';
 import SearchSelect from './SearchSelect';
-
-const GROUP_ICON_MAP: Record<string, React.ComponentType<{ className?: string; style?: React.CSSProperties }>> = {
-  folder: MdFolder,
-  travel: MdFlight,
-  home: MdHome,
-  celebration: MdCelebration,
-  work: MdWork,
-  school: MdSchool,
-  shopping: MdShoppingBag,
-  health: MdFavorite,
-};
 
 interface GroupOption {
   id: string;
@@ -49,7 +38,7 @@ export default function GroupDropdown({ userId, selectedId, onSelect }: GroupDro
       label={LABEL}
       noun="그룹"
       options={groups.map((group) => {
-        const Icon = GROUP_ICON_MAP[group.icon || 'folder'] || MdFolder;
+        const Icon = getGroupIcon(group.icon);
         return { id: group.id, name: group.name, icon: <Icon />, color: group.color || '#6366F1' };
       })}
       selectedId={selectedId}

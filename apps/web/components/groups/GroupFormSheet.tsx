@@ -1,20 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { MdFolder, MdFlight, MdHome, MdCelebration, MdWork, MdSchool, MdShoppingBag, MdFavorite } from 'react-icons/md';
 import { ColorSwatches, IconPicker, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sheet, FieldError } from '@/components/common';
-import { COLOR_OPTIONS } from './constants';
-
-const ICON_OPTIONS = [
-  { id: 'folder', icon: MdFolder, label: '기본' },
-  { id: 'travel', icon: MdFlight, label: '여행' },
-  { id: 'home', icon: MdHome, label: '집' },
-  { id: 'celebration', icon: MdCelebration, label: '행사' },
-  { id: 'work', icon: MdWork, label: '업무' },
-  { id: 'school', icon: MdSchool, label: '학교' },
-  { id: 'shopping', icon: MdShoppingBag, label: '쇼핑' },
-  { id: 'health', icon: MdFavorite, label: '건강' },
-];
+import { COLOR_OPTIONS, GROUP_ICONS } from './constants';
 
 export interface GroupFormData {
   name: string;
@@ -109,7 +97,7 @@ export default function GroupFormSheet({ group, onClose, onSave }: GroupFormShee
 
         <div>
           <p id="group-form-icon" className={LABEL}>아이콘</p>
-          <IconPicker labelledBy="group-form-icon" options={ICON_OPTIONS} value={icon} onChange={setIcon} color={color} />
+          <IconPicker labelledBy="group-form-icon" options={GROUP_ICONS} value={icon} onChange={setIcon} color={color} />
         </div>
 
         <div>

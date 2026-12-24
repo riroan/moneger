@@ -14,6 +14,7 @@ export interface YearReviewMonth {
 export interface YearReviewCategory {
   id: string | null;
   name: string;
+  icon: string | null;
   color: string | null;
   amount: number;
   /** 같은 범주(지출/수입) 합계 대비 비율, 0–100 */
@@ -63,7 +64,7 @@ function elapsedDaysKST(year: number, month: number, day: number): number {
 }
 
 function rankCategories(
-  totals: Map<string | null, { name: string; color: string | null; amount: number }>,
+  totals: Map<string | null, { name: string; icon: string | null; color: string | null; amount: number }>,
   prev: Map<string | null, number> | null
 ): YearReviewCategory[] {
   const sum = [...totals.values()].reduce((s, c) => s + c.amount, 0);
@@ -71,6 +72,7 @@ function rankCategories(
     .map(([id, c]) => ({
       id,
       name: c.name,
+      icon: c.icon,
       color: c.color,
       amount: c.amount,
       share: sum > 0 ? (c.amount / sum) * 100 : 0,
@@ -109,7 +111,7 @@ export async function getYearReview(userId: string, year: number, now: Date = ne
         description: true,
         categoryId: true,
         savingsGoalId: true,
-        category: { select: { name: true, color: true } },
+        category: { select: { name: true, icon: true, color: true } },
         savingsGoal: { select: { name: true, icon: true } },
       },
     }),
@@ -141,8 +143,8 @@ export async function getYearReview(userId: string, year: number, now: Date = ne
     isFuture: i + 1 > endMonth,
   }));
 
-  const expenseByCategory = new Map<string | null, { name: string; color: string | null; amount: number }>();
-  const incomeByCategory = new Map<string | null, { name: string; color: string | null; amount: number }>();
+  const expenseByCategory = new Map<string | null, { name: string; icon: string | null; color: string | null; amount: number }>();
+  const incomeByCategory = new Map<string | null, { name: string; icon: string | null; color: string | null; amount: number }>();
   const savingsByGoal = new Map<string, { id: string; name: string; icon: string; amount: number }>();
   const activeDays = new Set<string>();
   let largest: (typeof transactions)[number] | null = null;
@@ -170,6 +172,7 @@ export async function getYearReview(userId: string, year: number, now: Date = ne
     const target = tx.type === 'INCOME' ? incomeByCategory : expenseByCategory;
     const entry = target.get(tx.categoryId) ?? {
       name: tx.category?.name ?? UNCATEGORIZED,
+      icon: tx.category?.icon ?? null,
       color: tx.category?.color ?? null,
       amount: 0,
     };

@@ -6,10 +6,10 @@ import { formatCurrency } from '@moneger/shared';
 import { pnlClass, signedCurrency, signedPercent } from '@/lib/utils/pnl';
 import { useModalStore } from '@/stores';
 import type { TransactionWithCategory } from '@/types';
-import { FaGift, FaHeartbeat } from 'react-icons/fa';
-import { MdSavings, MdHome, MdDirectionsCar, MdSchool, MdFlight, MdDevices } from 'react-icons/md';
+import GoalAmount from './GoalAmount';
+import { getGoalIcon } from './constants';
 import ConfirmModal from '@/components/settings/ConfirmModal';
-import { CARD, CardTitle, DisclosureRow, EmptyState, History, HistoryRow, ListAddButton, LoadError, LoadMore, Meter, PageColumns, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
+import { CARD, CardTitle, DisclosureRow, EmptyState, History, HistoryRow, IconTile, ListAddButton, LoadError, LoadMore, PageColumns, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
 import { refreshCachedApi, useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
 import { filledPercent } from '@/lib/utils/percent';
@@ -55,17 +55,6 @@ interface SavingsTabProps {
   userId: string;
   onDataChange?: () => void;
 }
-
-const GOAL_ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
-  home: MdHome,
-  car: MdDirectionsCar,
-  school: MdSchool,
-  travel: MdFlight,
-  device: MdDevices,
-  gift: FaGift,
-  health: FaHeartbeat,
-  savings: MdSavings,
-};
 
 interface BrokerageOverview {
   connections?: { accounts?: { savingsGoalId: string | null; totalEquityKrw: string | null }[] }[];
@@ -265,20 +254,12 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
 
   const canAddGoal = savingsGoals.length < MAX_GOALS;
 
-  const getIconComponent = (iconName: string) => {
-    return GOAL_ICON_MAP[iconName] || MdSavings;
-  };
-
   /** 이름 줄 아래에 늘 보이는 것: 모은 돈, 막대, 이번 달 할 일과 저축하기 */
   const renderProgress = (goal: SavingsGoal) => (
-    <div className="mt-3">
-      <div className="flex flex-wrap items-baseline gap-x-1.5 tabular-nums">
-        <span className="whitespace-nowrap text-lg font-bold leading-tight text-text-primary sm:text-xl">{formatCurrency(goal.currentAmount)}</span>
-        <span className="whitespace-nowrap text-xs text-text-muted sm:text-sm">/ {formatCurrency(goal.targetAmount)}</span>
-      </div>
-      <Meter value={goal.progressPercent} className="mt-2" />
+    <>
+      <GoalAmount current={goal.currentAmount} target={goal.targetAmount} percent={goal.progressPercent} />
       <div className="mt-2 flex items-center justify-between gap-3">
-        <p className="min-w-0 text-xs tabular-nums sm:text-sm">
+        <p className="min-w-0 text-xs tabular-nums lg:text-sm">
           {isDone(goal) ? (
             <span className="font-medium text-accent-mint">목표를 다 모았습니다</span>
           ) : goal.isExpired ? (
@@ -296,7 +277,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
           저축하기
         </QuietButton>
       </div>
-    </div>
+    </>
   );
 
   const renderDetail = (goal: SavingsGoal) => {
@@ -322,7 +303,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
 
         {/* 증권 계좌를 연결한 목표: 넣은 돈 대비 평가금액. 손익 색은 증권 화면과 같다 */}
         {valuation && (
-          <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-xs tabular-nums sm:text-sm">
+          <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-xs tabular-nums lg:text-sm">
             {valuation.hasValue ? (
               <>
                 <span className="whitespace-nowrap text-text-secondary">증권 평가금액 {formatCurrency(valuation.marketValueKrw)}</span>
@@ -399,16 +380,10 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
 
           {savingsGoals.length > 0 ? (
             <ul className="flat-list">
-              {savingsGoals.map((goal) => {
-                const Icon = getIconComponent(goal.icon);
-                return (
+              {savingsGoals.map((goal) => (
                   <DisclosureRow
                     key={goal.id}
-                    leading={
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-bg-secondary text-lg text-accent-blue">
-                        <Icon />
-                      </span>
-                    }
+                    leading={<IconTile icon={getGoalIcon(goal.icon)} color="var(--accent-blue)" />}
                     title={goal.name}
                     value={`${goal.progressPercent}%`}
                     meta={
@@ -424,8 +399,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                   >
                     {renderDetail(goal)}
                   </DisclosureRow>
-                );
-              })}
+              ))}
             </ul>
           ) : (
             <EmptyState title="첫 저축 목표를 만들어보세요" action={{ label: '목표 만들기', onClick: () => setIsAddModalOpen(true) }}>

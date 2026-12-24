@@ -2,8 +2,7 @@
 
 import { memo } from 'react';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
-import { CurrencyDisplay } from '@/components/transactions/TransactionItem';
-import { CARD, CardTitle, ListAddButton, Skeleton } from '@/components/common';
+import { CARD, CardTitle, ListAddButton, Skeleton, StatRows } from '@/components/common';
 
 interface TodaySummary {
   date: string;
@@ -39,7 +38,7 @@ function TodaySummaryCard({ data, isLoading, onAdd }: TodaySummaryCardProps) {
     // 빈 상태('오늘 내역이 없습니다')와 같은 높이
     return (
       <div className={CARD}>
-        <Skeleton className="mb-1 h-6 w-36 sm:h-7" />
+        <Skeleton className="mb-1 h-6 w-36 lg:h-7" />
         <Skeleton className="my-0.5 h-4 w-44" />
       </div>
     );
@@ -52,9 +51,9 @@ function TodaySummaryCard({ data, isLoading, onAdd }: TodaySummaryCardProps) {
   const { month, day, dayOfWeek, expense, income, savings } = data;
   // 부호는 위 잔액 카드와 같게: 수입 +, 지출 -, 저축은 없음
   const rows = [
-    { label: '수입', ...income, text: formatSignedCurrency(income.total), tone: 'text-accent-mint' },
-    { label: '지출', ...expense, text: formatSignedCurrency(-expense.total), tone: 'text-accent-coral' },
-    { label: '저축', ...savings, text: formatCurrency(savings.total), tone: 'text-accent-blue' },
+    { label: '수입', count: income.count, value: formatSignedCurrency(income.total), tone: 'text-accent-mint', dot: 'bg-accent-mint' },
+    { label: '지출', count: expense.count, value: formatSignedCurrency(-expense.total), tone: 'text-accent-coral', dot: 'bg-accent-coral' },
+    { label: '저축', count: savings.count, value: formatCurrency(savings.total), tone: 'text-accent-blue', dot: 'bg-accent-blue' },
   ].filter((row) => row.count > 0);
 
   return (
@@ -73,18 +72,7 @@ function TodaySummaryCard({ data, isLoading, onAdd }: TodaySummaryCardProps) {
         <p className="text-sm text-text-muted">오늘 내역이 없습니다</p>
       ) : (
         // 있는 것만 — 0건인 줄에 '-'를 늘어놓지 않는다
-        <dl className="mt-2 flex flex-col gap-2">
-          {rows.map((row) => (
-            <div key={row.label} className="flex items-baseline justify-between gap-3">
-              <dt className="text-sm text-text-secondary">
-                {row.label} <span className="text-xs text-text-muted">{row.count}건</span>
-              </dt>
-              <dd className={`text-base font-semibold ${row.tone}`}>
-                <CurrencyDisplay amount={row.text} />
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <StatRows items={rows} className="-mb-2.5" />
       )}
     </div>
   );

@@ -1,6 +1,6 @@
 'use client';
 
-import { INPUT } from '@/components/common';
+import { INPUT, LABEL } from '@/components/common';
 import { useApi } from '@/lib/client/api';
 import { DESCRIPTIONS_URL } from '@/lib/client/quick-picks-url';
 import { matchesTyping } from '@/lib/utils/hangul';
@@ -21,7 +21,7 @@ export default function DescriptionInput({ value, onChange, categoryId }: Descri
 
   return (
     <div>
-      <label htmlFor="transaction-form-2" className="block text-sm text-text-secondary font-medium mb-2">
+      <label htmlFor="transaction-form-2" className={LABEL}>
         내용 <span className="font-normal text-text-muted">(선택)</span>
       </label>
       <input id="transaction-form-2"

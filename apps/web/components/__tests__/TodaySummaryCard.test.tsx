@@ -1,4 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react';
+import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import TodaySummaryCard from '../dashboard/TodaySummaryCard';
 
 describe('TodaySummaryCard', () => {
@@ -38,14 +39,14 @@ describe('TodaySummaryCard', () => {
     render(<TodaySummaryCard data={mockData} isLoading={false} />);
 
     expect(screen.getByText('수입')).toBeInTheDocument();
-    expect(screen.getByText('100,000')).toBeInTheDocument();
+    expect(screen.getByText(formatSignedCurrency(100_000))).toBeInTheDocument();
   });
 
   it('should display expense data', () => {
     render(<TodaySummaryCard data={mockData} isLoading={false} />);
 
     expect(screen.getByText('지출')).toBeInTheDocument();
-    expect(screen.getByText('30,000')).toBeInTheDocument();
+    expect(screen.getByText(formatSignedCurrency(-30_000))).toBeInTheDocument();
     expect(screen.getByText('2건')).toBeInTheDocument();
   });
 
@@ -53,7 +54,7 @@ describe('TodaySummaryCard', () => {
     render(<TodaySummaryCard data={mockData} isLoading={false} />);
 
     expect(screen.getByText('저축')).toBeInTheDocument();
-    expect(screen.getByText('50,000')).toBeInTheDocument();
+    expect(screen.getByText(formatCurrency(50_000))).toBeInTheDocument();
   });
 
   it('should display transaction counts', () => {

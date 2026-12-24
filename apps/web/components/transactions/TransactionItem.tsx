@@ -1,8 +1,8 @@
 'use client';
 
 import { memo, createElement } from 'react';
-import { formatSignedCurrency } from '@moneger/shared';
-import { DotList, RowText } from '@/components/common';
+import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
+import { DotList, IconTile, RowText } from '@/components/common';
 import { formatListDate, formatListTime, formatCurrencyDisplay } from '@/utils/formatters';
 import { getIconComponent } from '@/components/settings/constants';
 import { MdSavings } from 'react-icons/md';
@@ -53,17 +53,12 @@ function TransactionItem({ transaction: tx, onClick, timeOnly = false }: Transac
       // 눌러서 수정하는 행이라 키보드로도 열 수 있게
       {...(onClick && pressable(onClick))}
     >
-      <div className="flex items-center">
-        {/* 아이콘 */}
-        <div
-          className="w-10 h-10 rounded-[12px] bg-bg-secondary flex items-center justify-center text-lg flex-shrink-0 mr-3"
-          style={{ color: isSavings ? 'var(--accent-blue)' : (tx.category?.color || 'var(--text-primary)') }}
-        >
-          {createElement(iconType)}
-        </div>
+      <div className="flex items-center gap-3">
+        <IconTile icon={iconType} color={isSavings ? 'var(--accent-blue)' : (tx.category?.color || 'var(--text-primary)')} />
         <RowText
           title={name}
-          value={formatSignedCurrency(tx.type === 'EXPENSE' ? -tx.amount : tx.amount)}
+          // 저축은 쓴 돈이 아니라 옮긴 돈이라 잔액 카드처럼 부호가 없다
+          value={isSavings ? formatCurrency(tx.amount) : formatSignedCurrency(tx.type === 'EXPENSE' ? -tx.amount : tx.amount)}
           valueTone={isSavings ? 'text-accent-blue' : tx.type === 'EXPENSE' ? 'text-accent-coral' : 'text-accent-mint'}
           meta={meta.length > 0 ? <DotList items={meta} /> : undefined}
         />

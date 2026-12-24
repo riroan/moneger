@@ -7,7 +7,7 @@ import { useAppStore, useModalStore } from '@/stores';
 import { usePlan } from '@/hooks';
 import { CategoryTrendsChart, MonthlyFlowChart, WeekdayChart } from '@/components/charts';
 import { othersLabel } from '@/components/charts/others-label';
-import ChartLegend from './ChartLegend';
+import ChartLegend from '@/components/charts/ChartLegend';
 import AssetTrendCard from '@/components/analytics/AssetTrendCard';
 import { CARD, CardTitle, EmptyState, PageColumns, SummaryHero } from '@/components/common';
 
@@ -138,7 +138,7 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
             >
               요일별 지출
             </CardTitle>
-            <div className="h-[160px] sm:h-[200px]">
+            <div className="h-[160px] lg:h-[200px]">
               <WeekdayChart data={dowPattern} />
             </div>
           </div>
@@ -153,7 +153,7 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
               >
                 카테고리별 지출 추이
               </CardTitle>
-              <div className="h-[180px] sm:h-[200px]">
+              <div className="h-[180px] lg:h-[200px]">
                 <CategoryTrendsChart trends={trends} isMobile />
               </div>
               <ChartLegend items={[
@@ -194,7 +194,7 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
         >
           월별 수입 / 지출 / 저축
         </CardTitle>
-        <div className="h-[200px] sm:h-[260px]">
+        <div className="h-[200px] lg:h-[260px]">
           <MonthlyFlowChart data={barData} monthlyTarget={monthlyTarget} isMobile={isMobile} />
         </div>
         <ChartLegend items={[

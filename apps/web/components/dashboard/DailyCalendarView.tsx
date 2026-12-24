@@ -142,7 +142,7 @@ function DailyCalendarView({
     // 날짜는 받지 않아도 안다 — 달력을 먼저 그리고 점과 금액만 나중에 찍는다
     <div aria-busy={isLoading}>
       {/* 요일 헤더 */}
-      <div className="mb-1 grid grid-cols-7 sm:mb-2">
+      <div className="mb-1 grid grid-cols-7 lg:mb-2">
         {WEEKDAYS.map((day, index) => (
           <div
             key={day}
@@ -156,12 +156,12 @@ function DailyCalendarView({
       </div>
 
       {/* 달력 그리드 */}
-      <div className="flex flex-col gap-1 sm:gap-0 sm:divide-y sm:divide-[var(--border)]">
+      <div className="flex flex-col gap-1 lg:gap-0 lg:divide-y lg:divide-[var(--border)]">
         {calendarData.map((week, weekIndex) => (
-          <div key={weekIndex} className="grid grid-cols-7 gap-1 sm:py-1">
+          <div key={weekIndex} className="grid grid-cols-7 gap-1 lg:py-1">
             {week.map((dayData, dayIndex) => {
               if (!dayData) {
-                return <div key={dayIndex} className="min-h-11 sm:min-h-[72px]" />;
+                return <div key={dayIndex} className="min-h-11 lg:min-h-[72px]" />;
               }
 
               const day = new Date(dayData.date).getDate();
@@ -181,13 +181,13 @@ function DailyCalendarView({
                   onClick={() => setSelectedDay(day)}
                   aria-pressed={isSelected}
                   aria-label={dayLabel(month, dayData, day)}
-                  className={`flex min-h-11 min-w-0 cursor-pointer flex-col items-center gap-0.5 rounded-lg py-1 transition-colors sm:min-h-[72px] ${
+                  className={`flex min-h-11 min-w-0 cursor-pointer flex-col items-center gap-0.5 rounded-lg py-1 transition-colors lg:min-h-[72px] ${
                     isSelected ? 'bg-accent-blue/20' : 'hover:bg-bg-card-hover'
                   }`}
                 >
                   {/* 오늘은 색 대신 채운 동그라미 — 초록은 수입, 파랑은 고른 날 */}
                   <span
-                    className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full text-xs tabular-nums sm:text-sm ${
+                    className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full text-xs tabular-nums lg:text-sm ${
                       isToday
                         ? 'bg-text-primary font-semibold text-bg-card'
                         : `${isSelected ? 'font-semibold' : 'font-medium'} ${
@@ -241,7 +241,7 @@ function DailyCalendarView({
       >
         <div className="mb-1">
           <div className="flex items-center justify-between gap-3">
-            <h3 className="whitespace-nowrap text-sm font-semibold text-text-primary sm:text-base">
+            <h3 className="whitespace-nowrap text-sm font-semibold text-text-primary lg:text-base">
               {month}월 {selectedDay}일
             </h3>
             {onAddOn && (
@@ -252,7 +252,7 @@ function DailyCalendarView({
             )}
           </div>
           {selectedDayData && (
-            <div className="mt-0.5 flex flex-wrap gap-x-3 text-xs font-medium tabular-nums sm:text-sm">
+            <div className="mt-0.5 flex flex-wrap gap-x-3 text-xs font-medium tabular-nums lg:text-sm">
               {selectedDayData.income > 0 && (
                 <span className="text-accent-mint">{formatSignedCurrency(selectedDayData.income)}</span>
               )}

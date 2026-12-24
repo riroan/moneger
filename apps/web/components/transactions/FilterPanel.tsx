@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { getIconComponent } from '@/components/settings/constants';
 import { AMOUNT_LIMITS } from '@/lib/constants';
-import { SelectBox, SwitchRow } from '@/components/common';
+import { INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, SelectBox, SwitchRow } from '@/components/common';
 import { useBodyScrollLock, useBottomSheet, useEscapeKey } from '@/hooks';
 import { useApi } from '@/lib/client/api';
 import { byRecentUse } from '@/lib/client/categories';
@@ -215,7 +215,7 @@ export default function FilterPanel({
       onClick={() => setIsFilterOpen(false)}
       className={`lg:block ${
         isFilterOpen
-          ? 'max-lg:fixed max-lg:inset-0 max-lg:z-[200] max-lg:flex max-lg:items-end max-lg:justify-center max-lg:bg-black/70'
+          ? 'max-lg:fixed max-lg:inset-0 max-lg:z-[200] max-lg:flex max-lg:items-end sm:max-lg:items-center max-lg:justify-center max-lg:bg-black/70'
           : 'max-lg:hidden'
       }`}
     >
@@ -224,7 +224,7 @@ export default function FilterPanel({
         tabIndex={-1}
         {...(isFilterOpen && { role: 'dialog', 'aria-modal': true, 'aria-label': '필터' })}
         onClick={(e) => e.stopPropagation()}
-        className={`outline-none bg-bg-card border border-[var(--border)] p-5 lg:rounded-[20px] max-lg:w-full max-lg:max-w-lg max-lg:max-h-[88dvh] max-lg:overflow-y-auto max-lg:overflow-x-hidden max-lg:rounded-t-[24px] max-lg:border-b-0 max-lg:pt-5 max-lg:pb-0 ${
+        className={`outline-none bg-bg-card border border-[var(--border)] p-5 lg:rounded-[20px] max-lg:w-full max-lg:max-w-md max-lg:max-h-[92dvh] sm:max-lg:m-5 sm:max-lg:max-h-[90vh] max-lg:overflow-y-auto max-lg:overflow-x-hidden max-lg:rounded-t-[24px] max-lg:border-b-0 sm:max-lg:rounded-b-[24px] sm:max-lg:border-b sm:max-lg:px-6 sm:max-lg:pt-6 max-lg:pb-0 ${
           isFilterOpen ? 'sheet max-lg:animate-[slideUp_0.25s_ease-out]' : ''
         }`}
       >
@@ -255,7 +255,7 @@ export default function FilterPanel({
             .filter((section) => section.list.length > 0 && (filterType === 'ALL' || filterType === section.type))
             .map((section) => (
               <div key={section.type} className="mb-4">
-                <p id={`filter-panel-${section.type}`} className="mb-2 block text-sm text-text-muted">{section.label}</p>
+                <p id={`filter-panel-${section.type}`} className={LABEL}>{section.label}</p>
                 <div role="group" aria-labelledby={`filter-panel-${section.type}`} className="flex flex-wrap gap-2">
                   {section.list.map((cat) => {
                     const Icon = getIconComponent(cat.icon);
@@ -296,7 +296,7 @@ export default function FilterPanel({
             <div role="group" aria-label="기간" className="flex flex-col gap-3 pb-4 pt-1">
                 {/* 시작 날짜 */}
                 <div>
-                  <p id="filter-panel-group-2" className="mb-1.5 text-xs text-text-muted">시작</p>
+                  <p id="filter-panel-group-2" className={LABEL}>시작</p>
                   <div role="group" aria-labelledby="filter-panel-group-2" className="flex gap-2">
                     <SelectBox
                       ariaLabel="시작 연도"
@@ -331,7 +331,7 @@ export default function FilterPanel({
                 </div>
                 {/* 종료 날짜 */}
                 <div>
-                  <p id="filter-panel-group-3" className="mb-1.5 text-xs text-text-muted">종료</p>
+                  <p id="filter-panel-group-3" className={LABEL}>종료</p>
                   <div role="group" aria-labelledby="filter-panel-group-3" className="flex gap-2">
                     <SelectBox
                       ariaLabel="종료 연도"
@@ -368,7 +368,7 @@ export default function FilterPanel({
           {isAmountFilterEnabled && amountRange && (
             <div role="group" aria-label="금액 범위" className="flex flex-col gap-3 pb-4 pt-1">
                 <div>
-                  <label htmlFor="filter-panel-2" className="block text-xs text-text-muted mb-1.5">최소 금액</label>
+                  <label htmlFor="filter-panel-2" className={LABEL}>최소 금액</label>
                   <div className="relative">
                     <span className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted text-sm">₩</span>
                     <input id="filter-panel-2"
@@ -378,12 +378,12 @@ export default function FilterPanel({
                       value={minAmountInput}
                       onChange={(e) => handleAmountInputChange('min', e.target.value)}
                       placeholder="0"
-                      className="min-h-12 w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] text-right text-text-primary text-base focus:outline-none focus:border-accent-blue transition-colors py-2 pr-4 pl-8"
+                      className={`${INPUT} pl-8 text-right`}
                     />
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="filter-panel-3" className="block text-xs text-text-muted mb-1.5">최대 금액</label>
+                  <label htmlFor="filter-panel-3" className={LABEL}>최대 금액</label>
                   <div className="relative">
                     <span className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted text-sm">₩</span>
                     <input id="filter-panel-3"
@@ -393,12 +393,12 @@ export default function FilterPanel({
                       value={maxAmountInput}
                       onChange={(e) => handleAmountInputChange('max', e.target.value)}
                       placeholder="제한 없음"
-                      className="min-h-12 w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] text-right text-text-primary text-base focus:outline-none focus:border-accent-blue transition-colors py-2 pr-4 pl-8"
+                      className={`${INPUT} pl-8 text-right`}
                     />
                   </div>
                 </div>
                 {amountRange.minAmount !== null && amountRange.maxAmount !== null && amountRange.minAmount > amountRange.maxAmount && (
-                  <p role="alert" className="text-xs text-accent-coral">최소 금액이 최대 금액보다 큽니다</p>
+                  <p role="alert" className="text-sm text-accent-coral">최소 금액이 최대 금액보다 큽니다</p>
                 )}
             </div>
           )}
@@ -408,7 +408,7 @@ export default function FilterPanel({
 
         {/* 고정비 */}
         <div className="mb-4">
-          <p id="filter-panel-group-6" className="mb-2 block text-sm text-text-muted">고정비</p>
+          <p id="filter-panel-group-6" className={LABEL}>고정비</p>
           <div role="group" aria-labelledby="filter-panel-group-6" className="grid grid-cols-3 gap-2">
             {[
               { value: 'all' as const, label: '전체' },
@@ -433,7 +433,7 @@ export default function FilterPanel({
 
         {/* 정렬 */}
         <div className="mb-4">
-          <p id="filter-panel-group-7" className="block text-sm text-text-muted mb-2">정렬</p>
+          <p id="filter-panel-group-7" className={LABEL}>정렬</p>
           <div role="group" aria-labelledby="filter-panel-group-7" className="grid grid-cols-2 gap-2">
             {[
               { value: 'recent', label: '최근 순' },
@@ -463,18 +463,18 @@ export default function FilterPanel({
         )}
 
         {/* 모바일은 시트 아래에 고정 — 조건을 고르며 몇 건인지 보고 닫는다. 넓은 화면은 지울 조건이 있을 때만 */}
-        <div className={`flex gap-2 max-lg:sticky max-lg:bottom-0 max-lg:-mx-5 max-lg:border-t max-lg:border-[var(--border)] max-lg:bg-bg-card max-lg:px-5 max-lg:pt-3 max-lg:pb-[calc(1rem+env(safe-area-inset-bottom))] ${hasActiveFilters ? '' : 'lg:hidden'}`}>
+        <div className={`flex gap-2 max-lg:sticky max-lg:bottom-0 max-lg:-mx-5 sm:max-lg:-mx-6 max-lg:border-t max-lg:border-[var(--border)] max-lg:bg-bg-card max-lg:px-5 sm:max-lg:px-6 max-lg:pt-3 max-lg:pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:max-lg:pb-6 ${hasActiveFilters ? '' : 'lg:hidden'}`}>
           <button
             onClick={handleReset}
             disabled={!hasActiveFilters}
-            className="min-h-12 flex-1 bg-bg-secondary text-text-secondary hover:text-text-primary rounded-[12px] text-sm font-medium transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-text-secondary px-3"
+            className={`${SECONDARY_BTN} whitespace-nowrap px-2`}
           >
             필터 초기화
           </button>
           <button
             type="button"
             onClick={() => setIsFilterOpen(false)}
-            className="min-h-12 flex-1 rounded-[12px] bg-gradient-to-br from-accent-mint to-accent-blue px-3 text-sm font-medium text-bg-primary cursor-pointer lg:hidden"
+            className={`${PRIMARY_BTN} whitespace-nowrap px-2 lg:hidden`}
           >
             {resultCount.toLocaleString()}건 보기
           </button>

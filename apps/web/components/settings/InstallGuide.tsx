@@ -34,7 +34,7 @@ export default function InstallGuide() {
   if (!phone) return null;
 
   return (
-    <section className={`${CARD_FRAME} px-4 py-1 sm:px-5`}>
+    <section className={`${CARD_FRAME} px-4 py-1 lg:px-5`}>
       <SettingsRow title="홈 화면에 추가" sub="앱처럼 전체 화면으로 열립니다" onClick={() => setIsOpen(true)} />
       {isOpen && (
         <Sheet

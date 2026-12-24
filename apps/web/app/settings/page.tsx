@@ -386,9 +386,7 @@ export default function SettingsPage() {
           isBooting={!userId}
           plan={plan}
           features={features}
-        />
-
-        <main>
+        >
           <PageBar title="설정">
             <Segmented label="설정 종류" options={SETTINGS_TABS} value={activeTab} onChange={setActiveTab} className="flex-1 lg:max-w-md" />
           </PageBar>
@@ -433,7 +431,7 @@ export default function SettingsPage() {
               />
             )}
           </div>
-        </main>
+        </Header>
 
         <Footer />
       </div>

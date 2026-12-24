@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { MdClose } from 'react-icons/md';
 import { useTransactionStore } from '@/stores';
 import { readHomeLayout, writeHomeLayout } from '@/lib/client/homeLayout';
+import { CARD_FRAME } from '@/components/common';
 
 const SEEN_KEY = 'moneger.yearReview.seen';
 
@@ -42,14 +43,14 @@ export default function YearReviewNotice() {
   };
 
   return (
-    <div className="flex items-center gap-2 rounded-[16px] border border-[var(--border)] bg-bg-card py-3 pl-4 pr-3 sm:rounded-[20px] sm:pl-5 sm:pr-4">
+    <div className={`${CARD_FRAME} flex items-center gap-2 py-3 pl-4 pr-3 lg:pl-5 lg:pr-4`}>
       <Link
         href="/analytics/year"
         onClick={markSeen}
         className="tap-target flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-2 text-sm active:opacity-70"
       >
         <span className="font-medium text-text-primary">{lastYear}년 연말 결산</span>
-        <span className="ml-auto whitespace-nowrap text-xs text-text-muted sm:text-sm">보기 →</span>
+        <span className="ml-auto whitespace-nowrap text-xs text-text-muted lg:text-sm">보기 →</span>
       </Link>
       <button
         type="button"

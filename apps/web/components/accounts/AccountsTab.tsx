@@ -138,7 +138,7 @@ export default function AccountsTab() {
 
             {!account.isLiving && (
               <div className="mt-4">
-                <p className="mb-1 text-xs font-medium text-text-secondary sm:text-sm">이 계좌에 모으는 저축 목표</p>
+                <p className="mb-1 text-xs font-medium text-text-secondary lg:text-sm">이 계좌에 모으는 저축 목표</p>
                 {account.linkedGoals.length > 0 && (
                   <ul className="mb-2 flex flex-col">
                     {account.linkedGoals.map((g) => (
@@ -159,7 +159,7 @@ export default function AccountsTab() {
                 ) : (
                   account.linkedGoals.length === 0 && <p className="text-xs text-text-muted">연결할 저축 목표가 없습니다</p>
                 )}
-                <p className="mt-2 text-xs leading-relaxed text-text-muted sm:text-sm">
+                <p className="mt-2 text-xs leading-relaxed text-text-muted lg:text-sm">
                   연결하면 저축하기가 생활 계좌에서 이 계좌로 옮긴 돈이 되고, 자산에서는 목표 금액 대신 계좌 잔액으로 한 번만 셉니다
                 </p>
               </div>

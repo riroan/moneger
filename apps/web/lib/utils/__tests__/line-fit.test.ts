@@ -21,6 +21,12 @@ describe('needsOwnLine', () => {
     expect(needsOwnLine('우리집 전세 보증금', '-₩10,000')).toBe(false);
     expect(needsOwnLine('우리집 전세 보증금', '-₩9,999,999,999')).toBe(true);
   });
+
+  it('오른쪽에 펼침 화살표가 있으면 이름 자리가 더 좁다', () => {
+    expect(needsOwnLine('월세 (관리비 포함)', '₩650,000')).toBe(false);
+    expect(needsOwnLine('월세 (관리비 포함)', '₩650,000', true)).toBe(true);
+    expect(needsOwnLine('보험료', '₩128,000', true)).toBe(false);
+  });
 });
 
 describe('heroSize', () => {

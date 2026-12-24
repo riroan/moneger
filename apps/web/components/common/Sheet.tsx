@@ -3,12 +3,6 @@
 import type { FormEvent, ReactNode } from 'react';
 import { useBottomSheet, useEscapeKey } from '@/hooks';
 
-const BTN = 'min-h-11 rounded-[12px] font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
-export const SECONDARY_BTN = `${BTN} flex-1 bg-bg-secondary p-3.5 text-text-primary hover:bg-bg-card-hover`;
-export const PRIMARY_BTN = `${BTN} flex-1 bg-gradient-to-br from-accent-mint to-accent-blue p-3.5 text-bg-primary hover:shadow-lg`;
-/** 되돌릴 수 없는 동작. 글자색으로만 알린다 — 테두리까지 빨가면 저장 버튼보다 눈에 띈다 */
-export const DANGER_BTN = `${BTN} bg-bg-secondary px-4 py-3.5 text-accent-coral hover:bg-accent-coral/15`;
-
 /**
  * 입력 시트의 뼈대는 이것 하나다(모바일 바텀시트, sm 이상은 가운데 모달). 끌어 닫기·초점 가두기·Esc·적던 내용 지키기 포함.
  * 전에는 시트마다 같은 틀을 베껴 써서 제목 높이와 안쪽 여백이 조금씩 달랐다. '내역 추가/수정'만 ModalOverlay를 쓴다.

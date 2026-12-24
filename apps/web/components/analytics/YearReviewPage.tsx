@@ -2,10 +2,12 @@
 
 import { useState } from 'react';
 import { YearFlowChart } from '@/components/charts';
+import ChartLegend from '@/components/charts/ChartLegend';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { comparedTo, moreOrLess, shareText } from '@/lib/utils/percent';
 import { useModalStore } from '@/stores';
 import { getGoalIcon } from '@/components/savings/constants';
+import { getIconComponent } from '@/components/settings/constants';
 import type { YearReviewCategory, YearReviewResult } from '@/lib/services/year-review.service';
 import { useApi } from '@/lib/client/api';
 import { useShownYear } from '@/hooks/useShownYear';
@@ -67,6 +69,7 @@ function CategoryList({ categories, showYoY }: { categories: YearReviewCategory[
             key={c.id ?? 'none'}
             name={c.name}
             value={formatCurrency(c.amount)}
+            icon={getIconComponent(c.icon)}
             color={c.color}
             left={shareText(c.share)}
             right={showYoY && c.prevAmount !== null && <YoY current={c.amount} prev={c.prevAmount} goodWhenUp={false} compact />}
@@ -200,20 +203,9 @@ export default function YearReviewPage({ userId }: { userId: string }) {
                   <section className={CARD}>
                     <CardTitle>저축한 돈</CardTitle>
                     <ul className="flat-list">
-                      {data.savingsGoals.map((goal) => {
-                        const Icon = getGoalIcon(goal.icon);
-                        return (
-                          <li key={goal.id} className="flat-row flex flex-wrap items-baseline justify-between gap-x-3">
-                            <span className="flex min-w-0 gap-2 text-sm font-medium text-text-primary sm:text-base">
-                              <Icon className="mt-0.5 shrink-0 text-base text-accent-blue" />
-                              <span className="min-w-0 [overflow-wrap:anywhere]">{goal.name}</span>
-                            </span>
-                            <span className="ml-auto shrink-0 text-sm font-semibold tabular-nums text-accent-blue sm:text-base">
-                              {formatCurrency(goal.amount)}
-                            </span>
-                          </li>
-                        );
-                      })}
+                      {data.savingsGoals.map((goal) => (
+                        <BarRow key={goal.id} name={goal.name} value={formatCurrency(goal.amount)} icon={getGoalIcon(goal.icon)} color="var(--accent-blue)" />
+                      ))}
                     </ul>
                   </section>
                 )}
@@ -224,21 +216,16 @@ export default function YearReviewPage({ userId }: { userId: string }) {
             {startMonth < endMonth && (
               <section className={CARD}>
                 <CardTitle className="">월별 흐름</CardTitle>
-                <div className="mt-4 h-[200px] min-w-0 sm:h-[260px]">
+                <div className="mt-4 h-[200px] min-w-0 lg:h-[260px]">
                   <YearFlowChart data={chartData} />
                 </div>
-                <div className="mt-3 flex items-center justify-center gap-4 text-xs text-text-muted">
-                  {[
-                    ['수입', COLOR_INCOME],
-                    ['지출', COLOR_EXPENSE],
-                    ['저축', COLOR_SAVINGS],
-                  ].map(([label, color]) => (
-                    <span key={label} className="flex items-center gap-1">
-                      <span className="inline-block h-0.5 w-4 rounded-full" style={{ backgroundColor: color }} />
-                      {label}
-                    </span>
-                  ))}
-                </div>
+                <ChartLegend
+                  items={[
+                    { label: '수입', color: COLOR_INCOME, type: 'line' },
+                    { label: '지출', color: COLOR_EXPENSE, type: 'line' },
+                    { label: '저축', color: COLOR_SAVINGS, type: 'line' },
+                  ]}
+                />
               </section>
             )}
 

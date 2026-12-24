@@ -13,7 +13,7 @@ interface ListAddButtonProps {
 
 /** 목록 카드 머리글 오른쪽의 '+ 추가' */
 export default function ListAddButton({ onClick, label, isFull = false, children = '추가' }: ListAddButtonProps) {
-  if (isFull) return <span className="shrink-0 text-xs sm:text-sm text-text-muted">최대 개수입니다</span>;
+  if (isFull) return <span className="shrink-0 text-xs lg:text-sm text-text-muted">최대 개수입니다</span>;
   return (
     <CardAction onClick={onClick} aria-label={label} icon={<FaPlus className="text-xs" />}>
       {children}

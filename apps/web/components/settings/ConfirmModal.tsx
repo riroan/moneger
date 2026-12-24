@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef } from 'react';
+import { CONFIRM_DANGER_BTN, DIALOG, SECONDARY_BTN } from '@/components/common';
 import { useDialogFocus, useEscapeKey } from '@/hooks';
 
 interface ConfirmModalProps {
@@ -9,7 +10,8 @@ interface ConfirmModalProps {
   message: React.ReactNode;
   confirmText?: string;
   cancelText?: string;
-  confirmButtonClass?: string;
+  /** 아직 누를 수 없을 때(비밀번호를 안 적음) */
+  isDisabled?: boolean;
   isLoading?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
@@ -21,7 +23,7 @@ export default function ConfirmModal({
   message,
   confirmText = '확인',
   cancelText = '취소',
-  confirmButtonClass = 'bg-accent-coral text-bg-primary',
+  isDisabled = false,
   isLoading = false,
   onConfirm,
   onCancel,
@@ -42,7 +44,7 @@ export default function ConfirmModal({
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="outline-none bg-bg-card border border-[var(--border)] rounded-[20px] w-full max-w-sm animate-[fadeIn_0.2s_ease-out] p-5 sm:p-6 m-5"
+        className={`${DIALOG} max-w-sm animate-[fadeIn_0.2s_ease-out]`}
         onClick={(e) => e.stopPropagation()}
       >
         <h2 className="text-lg font-bold leading-7 text-text-primary [overflow-wrap:anywhere] [word-break:keep-all]">{title}</h2>
@@ -51,15 +53,15 @@ export default function ConfirmModal({
         <div className="flex gap-3">
           <button
             onClick={onCancel}
-            className="flex-1 bg-bg-secondary text-text-primary rounded-[12px] font-medium hover:bg-bg-card-hover transition-colors cursor-pointer p-3.5"
+            className={SECONDARY_BTN}
             disabled={isLoading}
           >
             {cancelText}
           </button>
           <button
             onClick={onConfirm}
-            disabled={isLoading}
-            className={`flex-1 rounded-[12px] font-medium hover:shadow-lg transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed p-3.5 ${confirmButtonClass}`}
+            disabled={isLoading || isDisabled}
+            className={CONFIRM_DANGER_BTN}
           >
             {isLoading ? '처리 중…' : confirmText}
           </button>

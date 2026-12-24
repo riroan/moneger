@@ -14,11 +14,11 @@ interface HistoryProps {
 export function History({ title, count = 0, empty, children }: HistoryProps) {
   return (
     <div className="mt-4">
-      <p className="mb-1 text-xs font-medium text-text-secondary sm:text-sm">
+      <p className="mb-1 text-xs font-medium text-text-secondary lg:text-sm">
         {title}
         {count > 0 && <span className="ml-1.5 font-normal text-text-muted">{count}건</span>}
       </p>
-      {empty ? <p className="text-xs text-text-muted sm:text-sm">{empty}</p> : <ul>{children}</ul>}
+      {empty ? <p className="text-xs text-text-muted lg:text-sm">{empty}</p> : <ul>{children}</ul>}
     </div>
   );
 }

@@ -82,7 +82,7 @@ export default function ModalOverlay({
           <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-text-muted/40 sm:hidden" aria-hidden="true" />
 
           {/* Modal Header — 닫기 버튼은 자리만 비워 두고 마크업 맨 끝에 둔다(KRDS: 본문을 먼저 읽게) */}
-          <div className="flex items-center mb-4 pr-10 sm:mb-5">
+          <div className="flex min-h-8 items-center mb-4 pr-10 sm:mb-5">
             <h2 className="text-xl font-bold">{title}</h2>
           </div>
         </div>
@@ -92,7 +92,7 @@ export default function ModalOverlay({
         <button
           onClick={onClose}
           aria-label="닫기"
-          className="absolute right-3 top-5 inline-flex h-11 w-11 items-center justify-center text-2xl text-text-secondary transition-colors hover:text-text-primary cursor-pointer sm:right-4 sm:top-4"
+          className="absolute right-3.5 top-[1.375rem] inline-flex h-11 w-11 items-center justify-center text-2xl text-text-secondary transition-colors hover:text-text-primary cursor-pointer sm:right-[1.125rem] sm:top-[1.125rem]"
         >
           ×
         </button>

@@ -122,11 +122,11 @@ export default function LoansTab() {
                         삭제
                       </QuietButton>
                     </div>
-                    <p className="mt-3 text-xs text-text-muted tabular-nums sm:text-sm">
+                    <p className="mt-3 text-xs text-text-muted tabular-nums lg:text-sm">
                       <span className="whitespace-nowrap">{dateText(loan.startDate)} 시작</span>
                       {DOT}<span className="whitespace-nowrap">{dateText(loan.maturityDate)} 만기</span>
                     </p>
-                    {loan.note && <p className="mt-1 text-xs text-text-muted [overflow-wrap:anywhere] sm:text-sm">{loan.note}</p>}
+                    {loan.note && <p className="mt-1 text-xs text-text-muted [overflow-wrap:anywhere] lg:text-sm">{loan.note}</p>}
                     {loan.extensions.length > 0 && (
                       <div className="mt-4">
                         <p className="mb-1 text-xs font-medium text-text-secondary">연장 이력</p>

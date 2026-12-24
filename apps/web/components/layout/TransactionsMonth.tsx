@@ -58,7 +58,7 @@ export default function TransactionsMonth() {
   const step = (by: number) => current !== null && select(Math.floor((current + by) / 12), (current + by) % 12);
 
   return (
-    <div ref={boxRef} className="flex select-none items-center rounded-xl border border-[var(--border)] bg-bg-card sm:relative">
+    <div ref={boxRef} className="flex select-none items-center rounded-[12px] border border-[var(--border)] bg-bg-card sm:relative">
       {current !== null && (
         <button type="button" aria-label="이전 달" onClick={() => step(-1)} disabled={current <= first} className={STEP_BTN}>
           <MdChevronLeft aria-hidden />
@@ -74,13 +74,13 @@ export default function TransactionsMonth() {
         {single ? (
           single.getFullYear() === now.getFullYear() ? (
             <>
-              <span className="sm:hidden">{`${single.getMonth() + 1}월`}</span>
-              <span className="hidden sm:inline">{`${single.getFullYear()}년 ${single.getMonth() + 1}월`}</span>
+              <span className="lg:hidden">{`${single.getMonth() + 1}월`}</span>
+              <span className="hidden lg:inline">{`${single.getFullYear()}년 ${single.getMonth() + 1}월`}</span>
             </>
           ) : (
             <>
-              <span className="sm:hidden">{`${single.getFullYear()}.${single.getMonth() + 1}`}</span>
-              <span className="hidden sm:inline">{`${single.getFullYear()}년 ${single.getMonth() + 1}월`}</span>
+              <span className="lg:hidden">{`${single.getFullYear()}.${single.getMonth() + 1}`}</span>
+              <span className="hidden lg:inline">{`${single.getFullYear()}년 ${single.getMonth() + 1}월`}</span>
             </>
           )
         ) : dateRange ? (

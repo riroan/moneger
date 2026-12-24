@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { useAuthStore } from '@/stores';
 import ThemeButton from '@/components/layout/ThemeButton';
 import Footer from '@/components/layout/Footer';
-import { CARD } from '@/components/common';
+import { CARD, PRIMARY_BTN_SM } from '@/components/common';
 
 interface LegalPageProps {
   title: string;
@@ -40,7 +40,7 @@ export default function LegalPage({ title, effectiveDate, intro, children }: Leg
             <ThemeButton />
             <Link
               href={userId ? '/' : '/login'}
-              className="inline-flex min-h-11 items-center whitespace-nowrap rounded-[12px] bg-gradient-to-br from-accent-mint to-accent-blue px-4 text-sm font-semibold text-bg-primary"
+              className={PRIMARY_BTN_SM}
             >
               {userId ? '홈으로' : '시작하기'}
             </Link>
@@ -48,9 +48,9 @@ export default function LegalPage({ title, effectiveDate, intro, children }: Leg
         </header>
 
         <main>
-          <h1 className="text-2xl font-bold tracking-tight text-text-primary sm:text-3xl">{title}</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-text-primary">{title}</h1>
           <p className="mt-1 text-sm text-text-muted">시행일: {effectiveDate}</p>
-          <div className={`${CARD} mt-5 text-base leading-7 text-text-secondary sm:p-6`}>
+          <div className={`${CARD} mt-5 text-base leading-7 text-text-secondary`}>
             {intro}
           </div>
           <div className="mt-8">{children}</div>
