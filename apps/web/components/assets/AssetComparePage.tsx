@@ -15,7 +15,7 @@ import { leaveDialogGuard } from '@/lib/client/dialog-layers';
 const TRIGGER =
   'flex h-11 w-full cursor-pointer items-center justify-between gap-0.5 rounded-xl border border-[var(--border)] bg-bg-card px-2 text-sm min-[360px]:gap-2 min-[360px]:px-3 font-semibold text-text-primary transition-colors hover:bg-bg-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70';
 const OPTION =
-  'w-full cursor-pointer whitespace-nowrap border-b border-[var(--border)] px-3 py-2.5 text-left text-sm text-text-primary transition-colors last:border-b-0 hover:bg-bg-card-hover disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent';
+  'flex min-h-11 w-full cursor-pointer items-center whitespace-nowrap px-2 text-left text-sm transition-colors min-[360px]:px-3 disabled:cursor-not-allowed disabled:opacity-40';
 
 const FETCH_FAILED = '비교 데이터를 불러오지 못했습니다';
 
@@ -100,7 +100,8 @@ function MonthDropdown({
                 onSelect(month);
                 setOpen(false);
               }}
-              className={`${OPTION} ${month === value ? 'bg-bg-card-hover font-semibold' : ''}`}
+              aria-pressed={month === value}
+              className={`${OPTION} ${month === value ? 'bg-accent-blue/20 font-semibold text-accent-blue' : 'text-text-primary enabled:hover:bg-bg-card-hover'}`}
             >
               {fullMonthLabel(month)}
             </button>
