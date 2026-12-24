@@ -8,7 +8,7 @@ import { usePlan } from '@/hooks';
 import { CARD_FRAME, CardTitle, DisclosureRow, PlanBadge } from '@/components/common';
 import { errorText } from '@/lib/client/error-text';
 import { PASSWORD_HINT, passwordProblem } from '@/lib/password-rule';
-
+import NameSheet from './NameSheet';
 
 interface AccountTabProps {
   userName: string;
@@ -24,6 +24,7 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
   const [googleResult] = useState(() =>
     typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('google')
   );
+  const [isNameOpen, setIsNameOpen] = useState(false);
   const [isPasswordOpen, setIsPasswordOpen] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -89,7 +90,6 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
   };
 
   const profile = [
-    { label: '닉네임', value: userName || '닉네임 없음' },
     { label: '이메일', value: userEmail },
     { label: '요금제', value: isLoadingPlan ? '불러오는 중…' : plan ? <PlanBadge plan={plan} /> : '-' },
   ];
@@ -98,6 +98,17 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
     <div className="flex flex-col gap-4">
       <section className={`${CARD_FRAME} px-4 sm:px-5 py-2`}>
         <h2 className="sr-only">프로필 정보</h2>
+        <button
+          type="button"
+          onClick={() => setIsNameOpen(true)}
+          className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-4 border-b border-[var(--border)] py-2 text-left text-sm transition-colors hover:bg-bg-card-hover sm:text-base"
+        >
+          <span className="shrink-0 text-text-muted">닉네임</span>
+          <span className="flex min-w-0 items-center font-medium text-text-primary">
+            <span className="min-w-0 text-right [overflow-wrap:anywhere]">{userName || '닉네임 없음'}</span>
+            <MdChevronRight aria-hidden className="-mr-1.5 shrink-0 text-xl text-text-muted" />
+          </span>
+        </button>
         <dl className="divide-y divide-[var(--border)]">
           {profile.map((row) => (
             <div key={row.label} className="flex min-h-12 items-center justify-between gap-4 py-2">
@@ -236,6 +247,7 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
           <MdChevronRight aria-hidden className="-mr-1 shrink-0 text-xl text-text-muted" />
         </button>
       </section>
+      {isNameOpen && <NameSheet onClose={() => setIsNameOpen(false)} />}
     </div>
   );
 }

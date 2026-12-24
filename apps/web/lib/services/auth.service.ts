@@ -44,3 +44,8 @@ export async function hashPassword(password: string): Promise<string> {
 export function publicUser(user: { id: string; email: string; name: string | null }) {
   return { id: user.id, email: user.email, name: user.name };
 }
+
+/** 닉네임 바꾸기 */
+export async function renameUser(userId: string, name: string) {
+  return prisma.user.update({ where: { id: userId }, data: { name } });
+}
