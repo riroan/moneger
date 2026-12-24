@@ -72,7 +72,8 @@ export default function AccountsTab() {
     if (next) fetchHistory(next);
   };
 
-  const [confirmUnlink, setConfirmUnlink] = useState<string | null>(null);
+  const [confirmUnlink, setConfirmUnlink] = useState<{ id: string; name: string } | null>(null);
+  const [isUnlinking, setIsUnlinking] = useState(false);
 
   const [transferToDelete, setTransferToDelete] = useState<Extract<AccountHistoryEntry, { type: 'transfer' }> | null>(null);
   const [isDeletingTransfer, setIsDeletingTransfer] = useState(false);
@@ -88,8 +89,7 @@ export default function AccountsTab() {
   };
 
   const linkGoal = async (goalId: string, accountId: string | null) => {
-    setConfirmUnlink(null);
-    const saved = await mutate('/api/accounts/goal-link', 'POST', { goalId, accountId }, '연결하지 못했습니다');
+    const saved = await mutate('/api/accounts/goal-link', 'POST', { goalId, accountId }, accountId ? '연결하지 못했습니다' : '연결을 풀지 못했습니다');
     if (!saved) return;
     showToast(accountId ? '저축 목표를 연결했습니다' : '연결을 풀었습니다', 'success');
     refresh();
@@ -140,34 +140,11 @@ export default function AccountsTab() {
               <div className="mt-4">
                 <p className="mb-1 text-xs font-medium text-text-secondary sm:text-sm">이 계좌에 모으는 저축 목표</p>
                 {account.linkedGoals.length > 0 && (
-                  <ul className="flex flex-col gap-1.5 mb-2">
+                  <ul className="mb-2 flex flex-col">
                     {account.linkedGoals.map((g) => (
-                      <li key={g.id}>
-                        <div className="flex items-center justify-between gap-2 min-h-11">
-                          <span className="text-sm [overflow-wrap:anywhere]">{g.name}</span>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmUnlink(confirmUnlink === g.id ? null : g.id)}
-                            aria-label={`${g.name} 연결 풀기`}
-                            aria-expanded={confirmUnlink === g.id}
-                            className="tap-target text-xs text-text-muted hover:text-accent-coral cursor-pointer"
-                          >
-                            연결 풀기
-                          </button>
-                        </div>
-                        {confirmUnlink === g.id && (
-                          <div className="pb-3">
-                            {/* 연결을 풀면 목표 금액이 다시 따로 자산에 잡히고, 연결 뒤 저축하기는 이 계좌 잔액에서 빠진다 */}
-                            <p className="text-xs leading-relaxed text-text-secondary">
-                              연결을 풀면 목표 금액이 이 계좌와 따로 자산에 다시 더해지고, 연결한 뒤의 저축하기는 이 계좌 잔액에서 빠집니다.
-                              돈이 실제로 이 계좌에 있다면 연결을 유지해주세요.
-                            </p>
-                            <div className="mt-2 flex gap-2">
-                              <QuietButton onClick={() => setConfirmUnlink(null)}>그대로 두기</QuietButton>
-                              <QuietButton danger onClick={() => linkGoal(g.id, null)}>연결 풀기</QuietButton>
-                            </div>
-                          </div>
-                        )}
+                      <li key={g.id} className="flex min-h-11 items-center justify-between gap-3">
+                        <span className="min-w-0 text-sm [overflow-wrap:anywhere]">{g.name}</span>
+                        <CardAction aria-label={`${g.name} 연결 풀기`} onClick={() => setConfirmUnlink(g)}>연결 풀기</CardAction>
                       </li>
                     ))}
                   </ul>
@@ -352,6 +329,22 @@ export default function AccountsTab() {
           }
         />
       )}
+      {/* 연결을 풀면 목표 금액이 다시 따로 자산에 잡히고, 연결 뒤 저축하기는 이 계좌 잔액에서 빠진다 */}
+      <ConfirmModal
+        isOpen={confirmUnlink !== null}
+        title={`'${confirmUnlink?.name ?? ''}' 목표의 연결을 풀까요?`}
+        message="목표 금액이 이 계좌와 따로 자산에 다시 더해지고, 연결한 뒤의 저축하기는 이 계좌 잔액에서 빠집니다. 돈이 실제로 이 계좌에 있다면 연결을 유지해주세요."
+        confirmText="연결 풀기"
+        isLoading={isUnlinking}
+        onConfirm={async () => {
+          if (!confirmUnlink) return;
+          setIsUnlinking(true);
+          await linkGoal(confirmUnlink.id, null);
+          setIsUnlinking(false);
+          setConfirmUnlink(null);
+        }}
+        onCancel={() => setConfirmUnlink(null)}
+      />
       <ConfirmModal
         isOpen={transferToDelete !== null}
         title="이체 기록을 삭제할까요?"

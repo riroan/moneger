@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { CARD } from './card';
+import QuietButton from './QuietButton';
 import PageColumns from './PageColumns';
 
 
@@ -73,17 +74,11 @@ export function PageSkeleton({ heroRows = 2, rows = 5 }: { heroRows?: number; ro
 }
 
 /** 불러오기 실패. 빈 목록으로 보이면 '기록이 없다'로 읽힌다 — 실패라고 말하고 다시 시도하게 한다. */
-export function LoadError({ message, onRetry }: { message: string; onRetry: () => void }) {
+export function LoadError({ message, onRetry, inCard = false }: { message: string; onRetry: () => void; /** 이미 카드·시트 안이면 상자를 또 두르지 않는다 */ inCard?: boolean }) {
   return (
-    <div role="alert" className={`${CARD} flex flex-col items-center gap-3 py-10 text-center`}>
+    <div role="alert" className={`flex flex-col items-center gap-3 text-center ${inCard ? 'py-6' : `${CARD} py-10`}`}>
       <p className="text-sm text-text-secondary">{message}</p>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="min-h-11 rounded-lg bg-bg-secondary px-5 text-sm font-medium text-text-primary hover:bg-bg-card-hover transition-colors cursor-pointer"
-      >
-        다시 시도
-      </button>
+      <QuietButton onClick={onRetry} className="px-5 font-medium">다시 시도</QuietButton>
     </div>
   );
 }

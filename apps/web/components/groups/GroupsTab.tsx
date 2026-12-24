@@ -50,17 +50,6 @@ export const GROUP_ICON_MAP: Record<string, React.ComponentType<{ className?: st
   health: MdFavorite,
 };
 
-function DetailError({ message, onRetry }: { message: string; onRetry: () => void }) {
-  return (
-    <div role="alert" className="flex flex-col items-center gap-2 py-6 text-center text-sm text-text-secondary">
-      <p>{message}</p>
-      <button type="button" onClick={onRetry} className="min-h-11 px-4 font-medium text-accent-blue cursor-pointer">
-        다시 시도
-      </button>
-    </div>
-  );
-}
-
 /** 그룹은 거의 지출뿐이라 색 없이 쓴 돈을, 번 돈이 더 많을 때만 + 초록 */
 const groupAmount = (group: GroupSummary) => (group.netAmount > 0 ? formatSignedCurrency(group.netAmount) : formatCurrency(-group.netAmount));
 const groupTone = (group: GroupSummary) => (group.netAmount > 0 ? 'text-accent-mint' : '');
@@ -235,7 +224,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
                       {isDetailLoading ? (
                         <ListSkeleton rows={2} />
                       ) : detailError && detailTransactions.length === 0 ? (
-                        <DetailError message={detailError} onRetry={refetchDetail} />
+                        <LoadError inCard message={detailError} onRetry={refetchDetail} />
                       ) : detailTransactions.length > 0 ? (
                         <div className="flex flex-col divide-y divide-[var(--border)]">
                           {detailTransactions.slice(0, 5).map((tx) => (
@@ -304,7 +293,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
               transactions={detailTransactions}
               isLoading={isDetailLoading}
               isLoadingMore={isLoadingMore}
-              error={detailError && <DetailError message={detailError} onRetry={refetchDetail} />}
+              error={detailError && <LoadError inCard message={detailError} onRetry={refetchDetail} />}
               onLoadMore={loadMore}
               onPick={() => setIsPickOpen(true)}
               onAdd={() => openTransactionModalWith({ groupId: selectedGroup.id })}

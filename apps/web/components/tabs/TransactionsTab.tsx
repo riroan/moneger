@@ -304,7 +304,7 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
           </>}
 
           {error && allTransactions.length === 0 ? (
-            <LoadError message={error} onRetry={refreshAllTransactions} />
+            <LoadError inCard message={error} onRetry={refreshAllTransactions} />
           ) : (
           <div className={isStale && allTransactions.length > 0 ? 'opacity-50 transition-opacity' : undefined} aria-busy={isStale}>
           <TransactionList

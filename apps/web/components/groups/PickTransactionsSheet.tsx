@@ -110,7 +110,7 @@ export default function PickTransactionsSheet({ group, onClose, onSaved }: PickT
       </p>
 
       {!data ? (
-        error ? <LoadError message={error} onRetry={refetch} /> : <ListSkeleton rows={5} />
+        error ? <LoadError inCard message={error} onRetry={refetch} /> : <ListSkeleton rows={5} />
       ) : data.length === 0 ? (
         <EmptyState>이 달에는 넣을 내역이 없습니다</EmptyState>
       ) : (

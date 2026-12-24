@@ -262,7 +262,8 @@ export default function InvestmentsTab() {
       `/api/brokerage/connections/${deleteConnectionId}`,
       'DELETE',
       undefined,
-      '증권사 연결을 삭제하지 못했습니다'
+      '증권사 연결을 삭제하지 못했습니다',
+      '증권사 연결을 삭제했습니다'
     );
     setIsDeleting(false);
     if (!deleted) return;
