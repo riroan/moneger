@@ -103,7 +103,7 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
           <button
             type="button"
             onClick={() => setIsNameOpen(true)}
-            className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-4 border-b border-[var(--border)] py-2 text-left text-sm transition-colors hover:bg-bg-card-hover sm:text-base"
+            className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-4 border-b border-[var(--border)] py-2 text-left text-sm transition-colors hover:bg-bg-card-hover"
           >
             <span className="shrink-0 text-text-muted">닉네임</span>
             <span className="flex min-w-0 items-center font-medium text-text-primary">
@@ -114,8 +114,8 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
           <dl className="divide-y divide-[var(--border)]">
             {profile.map((row) => (
               <div key={row.label} className="flex min-h-12 items-center justify-between gap-4 py-2">
-                <dt className="shrink-0 text-sm text-text-muted sm:text-base">{row.label}</dt>
-                <dd className="min-w-0 text-right text-sm font-medium text-text-primary [overflow-wrap:anywhere] sm:text-base">{row.value}</dd>
+                <dt className="shrink-0 text-sm text-text-muted">{row.label}</dt>
+                <dd className="min-w-0 text-right text-sm font-medium text-text-primary [overflow-wrap:anywhere]">{row.value}</dd>
               </div>
             ))}
           </dl>

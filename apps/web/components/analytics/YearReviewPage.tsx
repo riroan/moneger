@@ -111,7 +111,6 @@ function highlights(data: YearReviewResult['highlights']): DetailRow[] {
 }
 
 export default function YearReviewPage({ userId }: { userId: string }) {
-  const isMobile = useAppStore((state) => state.isMobile);
   const { year, thisYear, setYear, skipIfEmpty } = useShownYear();
   const openTransactionModal = useModalStore((state) => state.openTransactionModal);
   const { data = null, isLoading, isStale, error, refetch } = useApi<YearReviewResult>(userId ? `/api/analytics/year?year=${year}` : null, { keepPrevious: true });
@@ -126,7 +125,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
   // 아직 오지 않은 달은 null로 두어 선을 잇지 않고, 기록을 시작하기 전 달은 뺀다. 0으로 그리면 "안 썼다"로 읽힌다.
   const chartData = data
     ? data.months.slice(startMonth - 1).map((m) => ({
-        label: isMobile ? String(m.month) : `${m.month}월`,
+        label: `${m.month}월`,
         수입: m.isFuture ? null : m.income,
         지출: m.isFuture ? null : m.expense,
         저축: m.isFuture ? null : m.savings,
