@@ -1,0 +1,14 @@
+/** 글자 폭 어림. 한글 한 자를 1로 보면 숫자·영문·기호는 0.55쯤이다 */
+const widthOf = (text: string) => [...text].reduce((sum, ch) => sum + (/[ᄀ-ᇿ㄰-㆏가-힣一-鿿]/.test(ch) ? 1 : 0.55), 0);
+
+/** 320px 큰글씨에서 이름과 금액이 나눠 쓰는 한 줄 폭(한글 12자쯤) */
+const LINE = 12;
+
+/**
+ * 좁은 화면에서 이름을 금액 옆에 두면 세 줄 이상으로 늘어나는지.
+ * 그런 줄은 이름이 한 줄을 다 쓰고 금액은 아래 줄 오른쪽으로 내려간다 — 이름이 다섯 줄로 쌓이지 않게.
+ */
+export function needsOwnLine(name: string, amount: string): boolean {
+  const room = Math.max(LINE - widthOf(amount), 3);
+  return widthOf(name) > room * 1.6;
+}

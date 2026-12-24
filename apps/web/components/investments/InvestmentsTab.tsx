@@ -14,7 +14,7 @@ import { useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { brokerName } from '@/lib/utils/broker-name';
-import { CARD, CardTitle, LoadError, PageSkeleton, Segmented, ShareBar, SummaryHero, type HeroStat } from '@/components/common';
+import { CARD, CardTitle, LoadError, PageSkeleton, Segmented, ShareBar, SummaryHero, type HeroStat, SwitchRow } from '@/components/common';
 import { errorText } from '@/lib/client/error-text';
 
 interface InvestmentsTabProps {
@@ -1172,15 +1172,7 @@ function AddConnectionForm({
             <Field label="앱 키 (App Key)" value={appKey} onChange={setAppKey} autoComplete="off" />
             <Field label="앱 시크릿 (App Secret)" value={appSecret} onChange={setAppSecret} type="password" autoComplete="off" />
             <Field label="계좌번호" value={accountNo} onChange={setAccountNo} placeholder="12345678-01" autoComplete="off" />
-            <label className="flex min-h-[46px] items-center gap-2 rounded-lg border border-[var(--border)] bg-bg-secondary px-3 text-sm text-text-secondary">
-              <input
-                type="checkbox"
-                checked={paper}
-                onChange={(e) => setPaper(e.target.checked)}
-                className="accent-accent-blue"
-              />
-              모의투자 계좌
-            </label>
+            <SwitchRow label="모의투자 계좌" checked={paper} onChange={setPaper} />
           </>
         ) : (
           <>

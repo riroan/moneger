@@ -3,8 +3,9 @@
 import { memo, createElement } from 'react';
 import { formatNumber, formatDate, formatListDate, formatCurrencyDisplay } from '@/utils/formatters';
 import { getIconComponent } from '@/components/settings/constants';
-import { MdSavings, MdEventRepeat } from 'react-icons/md';
+import { MdSavings } from 'react-icons/md';
 import type { TransactionWithCategory } from '@/types';
+import { needsOwnLine } from '@/lib/utils/line-fit';
 import { pressable } from '@/lib/utils/pressable';
 
 interface TransactionItemProps {
@@ -34,6 +35,10 @@ CurrencyDisplay.displayName = 'CurrencyDisplay';
 function TransactionItem({ transaction: tx, onClick, timeOnly = false }: TransactionItemProps) {
   const isSavings = !!tx.savingsGoalId;
   const isRecurring = !!tx.recurringExpenseId;
+  const name = tx.description || tx.category?.name || '거래';
+  const amount = `${tx.type === 'EXPENSE' ? '-' : '+'}₩${formatNumber(tx.amount)}`;
+  // 좁은 화면에서 긴 이름은 한 줄을 다 쓰고, 금액은 아래 줄 오른쪽으로
+  const isStacked = needsOwnLine(name, amount);
 
   const iconType = isSavings ? MdSavings : getIconComponent(tx.category?.icon);
 
@@ -46,41 +51,30 @@ function TransactionItem({ transaction: tx, onClick, timeOnly = false }: Transac
       <div className="flex items-center">
         {/* 아이콘 */}
         <div
-          className="w-10 h-10 rounded-[12px] bg-bg-secondary flex items-center justify-center text-lg flex-shrink-0 mr-3 relative"
+          className="w-10 h-10 rounded-[12px] bg-bg-secondary flex items-center justify-center text-lg flex-shrink-0 mr-3"
           style={{ color: isSavings ? 'var(--accent-blue)' : (tx.category?.color || 'var(--text-primary)') }}
         >
           {createElement(iconType)}
-          {isRecurring && (
-            <span
-              className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-bg-card flex items-center justify-center text-accent-coral"
-              title="고정비"
-              aria-label="고정비"
-            >
-              <MdEventRepeat className="text-xs" />
-            </span>
-          )}
         </div>
         {/* 내용 영역 */}
-        <div className="flex-1 min-w-0">
+        {/* 이름은 자르지 않고 줄을 바꾼다 — 큰글씨(320px)에서 '내 집 마련 청…'으로 끊겨 구분이 안 됐다 */}
+        <div className={`flex-1 min-w-0 ${isStacked ? 'max-[359px]:flex max-[359px]:flex-wrap max-[359px]:items-baseline max-[359px]:gap-x-1' : ''}`}>
           {/* 상단: 내용 + 금액 */}
-          {/* 이름은 자르지 않고 줄을 바꾼다 — 큰글씨(320px)에서 '내 집 마련 청…'으로 끊겨 구분이 안 됐다 */}
-          <div className="flex items-baseline justify-between">
-            <div className="text-sm sm:text-base font-medium [overflow-wrap:anywhere] flex-1 min-w-0 mr-3">
-              {tx.description || tx.category?.name || '거래'}
+          <div className={`flex items-baseline justify-between gap-3 ${isStacked ? 'max-[359px]:contents' : ''}`}>
+            <div className={`text-sm sm:text-base font-medium [overflow-wrap:anywhere] flex-1 min-w-0 ${isStacked ? 'max-[359px]:basis-full' : ''}`}>
+              {name}
             </div>
             <div className={`text-sm sm:text-base font-semibold whitespace-nowrap ${
               tx.savingsGoalId ? 'text-accent-blue' : tx.type === 'EXPENSE' ? 'text-accent-coral' : 'text-accent-mint'
-            }`}>
-              <CurrencyDisplay amount={`${tx.type === 'EXPENSE' ? '-' : '+'}₩${formatNumber(tx.amount)}`} />
+            } ${isStacked ? 'max-[359px]:order-last max-[359px]:ml-auto' : ''}`}>
+              <CurrencyDisplay amount={amount} />
             </div>
           </div>
           {/* 하단: 시간 + 카테고리 */}
-          <div className="flex items-center justify-between gap-3 text-xs sm:text-sm text-text-muted">
+          <div className={`flex items-center justify-between gap-3 text-xs sm:text-sm text-text-muted ${isStacked ? 'max-[359px]:contents' : ''}`}>
             <span className="shrink-0 tabular-nums">{timeOnly ? formatDate(tx.date).split(' ')[1] : formatListDate(tx.date)}</span>
-            <span className="inline-flex min-w-0 items-center gap-1">
-              {isRecurring && !isSavings && (
-                <span className="shrink-0">정기 ·</span>
-              )}
+            <span className={`inline-flex min-w-0 items-center gap-1 ${isStacked ? "max-[359px]:before:content-['·']" : ''}`}>
+              {isRecurring && !isSavings && <span className="shrink-0">정기 ·</span>}
               <span className="[overflow-wrap:anywhere]">{isSavings ? '저축' : (tx.category?.name || '미분류')}</span>
             </span>
           </div>
@@ -90,15 +84,6 @@ function TransactionItem({ transaction: tx, onClick, timeOnly = false }: Transac
   );
 }
 
-// React.memo로 불필요한 리렌더 방지
-export default memo(TransactionItem, (prevProps, nextProps) => {
-  return (
-    prevProps.transaction.id === nextProps.transaction.id &&
-    prevProps.transaction.amount === nextProps.transaction.amount &&
-    prevProps.transaction.description === nextProps.transaction.description &&
-    prevProps.transaction.recurringExpenseId === nextProps.transaction.recurringExpenseId &&
-    prevProps.onClick === nextProps.onClick
-  );
-});
+export default memo(TransactionItem);
 
 export { CurrencyDisplay };

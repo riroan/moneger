@@ -20,3 +20,4 @@ export { default as SelectBox } from './SelectBox';
 export { default as YearMonthSelect } from './YearMonthSelect';
 export { default as IconPicker } from './IconPicker';
 export { default as ColorSwatches } from './ColorSwatches';
+export { default as SwitchRow } from './SwitchRow';

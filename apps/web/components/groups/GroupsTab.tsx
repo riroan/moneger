@@ -156,14 +156,8 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
 
   const groupIcon = (group: GroupSummary) => {
     const Icon = getIconComponent(group.icon);
-    return (
-      <span
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px]"
-        style={{ backgroundColor: group.color ? `${group.color}20` : 'rgba(99, 102, 241, 0.15)' }}
-      >
-        <Icon className="text-lg" style={{ color: group.color || '#6366F1' }} />
-      </span>
-    );
+    // 홈의 그룹 카드와 같은 모양. 타일을 두르면 좁은 화면에서 이름이 두 줄로 갈린다
+    return <Icon aria-hidden className="shrink-0 text-xl" style={{ color: group.color || 'var(--accent-purple)' }} />;
   };
 
   const selectedGroup = useMemo(() => groups.find((g) => g.id === selectedGroupId), [groups, selectedGroupId]);

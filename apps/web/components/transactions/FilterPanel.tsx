@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { MdExpandMore } from 'react-icons/md';
 import { getIconComponent } from '@/components/settings/constants';
 import { AMOUNT_LIMITS } from '@/lib/constants';
-import { SelectBox } from '@/components/common';
+import { SelectBox, SwitchRow } from '@/components/common';
 import { useBodyScrollLock, useBottomSheet, useEscapeKey } from '@/hooks';
 import { useApi } from '@/lib/client/api';
 
@@ -216,7 +216,7 @@ export default function FilterPanel({
       onClick={() => setIsFilterOpen(false)}
       className={`lg:block ${
         isFilterOpen
-          ? 'max-lg:fixed max-lg:inset-0 max-lg:z-[200] max-lg:flex max-lg:items-end max-lg:justify-center max-lg:bg-black/70 max-lg:backdrop-blur-sm'
+          ? 'max-lg:fixed max-lg:inset-0 max-lg:z-[200] max-lg:flex max-lg:items-end max-lg:justify-center max-lg:bg-black/70'
           : 'max-lg:hidden'
       }`}
     >
@@ -225,7 +225,7 @@ export default function FilterPanel({
         tabIndex={-1}
         {...(isFilterOpen && { role: 'dialog', 'aria-modal': true, 'aria-label': '필터' })}
         onClick={(e) => e.stopPropagation()}
-        className={`outline-none bg-bg-card border border-[var(--border)] p-4 lg:rounded-[20px] max-lg:w-full max-lg:max-w-lg max-lg:max-h-[88dvh] max-lg:overflow-y-auto max-lg:overflow-x-hidden max-lg:rounded-t-[24px] max-lg:border-b-0 max-lg:pt-5 max-lg:pb-0 ${
+        className={`outline-none bg-bg-card border border-[var(--border)] p-5 lg:rounded-[20px] max-lg:w-full max-lg:max-w-lg max-lg:max-h-[88dvh] max-lg:overflow-y-auto max-lg:overflow-x-hidden max-lg:rounded-t-[24px] max-lg:border-b-0 max-lg:pt-5 max-lg:pb-0 ${
           isFilterOpen ? 'sheet max-lg:animate-[slideUp_0.25s_ease-out]' : ''
         }`}
       >
@@ -259,22 +259,17 @@ export default function FilterPanel({
           />
         </div>
 
-        {/* 기간 필터 */}
-        <div className="mb-4">
-          <div className="flex items-center justify-between mb-2">
-            <p id="filter-panel-group-1" className="text-sm text-text-muted">기간</p>
-            <label className="flex min-h-11 items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={isDateFilterEnabled}
-                onChange={(e) => handleDateFilterToggle(e.target.checked)}
-                className="w-4 h-4 rounded accent-accent-blue cursor-pointer"
-              />
-              <span className="text-xs text-text-secondary">기간 필터 사용</span>
-            </label>
-          </div>
+        {/* 켰을 때만 조건 칸이 펼쳐진다 */}
+        <div className="mb-4 divide-y divide-[var(--border)] border-y border-[var(--border)]">
+        <div>
+          <SwitchRow
+            label="기간"
+            ariaLabel="기간 필터 사용"
+            checked={isDateFilterEnabled}
+            onChange={handleDateFilterToggle}
+          />
           {isDateFilterEnabled && dateRange && (
-            <div role="group" aria-labelledby="filter-panel-group-1" className="flex flex-col gap-3">
+            <div role="group" aria-label="기간" className="flex flex-col gap-3 pb-4 pt-1">
                 {/* 시작 날짜 */}
                 <div>
                   <p id="filter-panel-group-2" className="mb-1.5 text-xs text-text-muted">시작</p>
@@ -339,22 +334,15 @@ export default function FilterPanel({
           )}
         </div>
 
-        {/* 금액 범위 필터 */}
-        <div className="mb-4">
-          <div className="flex items-center justify-between mb-2">
-            <p id="filter-panel-group-4" className="text-sm text-text-muted">금액 범위</p>
-            <label className="flex min-h-11 items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={isAmountFilterEnabled}
-                onChange={(e) => handleAmountFilterToggle(e.target.checked)}
-                className="w-4 h-4 rounded accent-accent-blue cursor-pointer"
-              />
-              <span className="text-xs text-text-secondary">금액 필터 사용</span>
-            </label>
-          </div>
+        <div>
+          <SwitchRow
+            label="금액 범위"
+            ariaLabel="금액 범위 필터 사용"
+            checked={isAmountFilterEnabled}
+            onChange={handleAmountFilterToggle}
+          />
           {isAmountFilterEnabled && amountRange && (
-            <div role="group" aria-labelledby="filter-panel-group-4" className="flex flex-col gap-3">
+            <div role="group" aria-label="금액 범위" className="flex flex-col gap-3 pb-4 pt-1">
                 <div>
                   <label htmlFor="filter-panel-2" className="block text-xs text-text-muted mb-1.5">최소 금액</label>
                   <div className="relative">
@@ -388,6 +376,8 @@ export default function FilterPanel({
                 )}
             </div>
           )}
+        </div>
+
         </div>
 
         {/* 거래 유형 (모바일은 TransactionsToolbar) */}
@@ -527,7 +517,7 @@ export default function FilterPanel({
         )}
 
         {/* 모바일은 시트 아래에 고정 — 조건을 고르며 몇 건인지 보고 닫는다 */}
-        <div className="flex gap-2 max-lg:sticky max-lg:bottom-0 max-lg:-mx-4 max-lg:border-t max-lg:border-[var(--border)] max-lg:bg-bg-card max-lg:px-4 max-lg:pt-3 max-lg:pb-[calc(1rem+env(safe-area-inset-bottom))]">
+        <div className="flex gap-2 max-lg:sticky max-lg:bottom-0 max-lg:-mx-5 max-lg:border-t max-lg:border-[var(--border)] max-lg:bg-bg-card max-lg:px-5 max-lg:pt-3 max-lg:pb-[calc(1rem+env(safe-area-inset-bottom))]">
           <button
             onClick={handleReset}
             disabled={!hasActiveFilters}
