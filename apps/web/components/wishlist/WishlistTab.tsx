@@ -127,6 +127,9 @@ export default function WishlistTab() {
             {items.map((item) => {
               const isSelected = selectedIds.has(item.id);
               const remainingDays = daysUntilReady(item.readyAt);
+              // 고민은 끝났어도 가진 돈보다 비싸면 '살 수 있음'이 아니다
+              const shortage = baseline?.hasDailyBalance ? item.amount - disposable : 0;
+              const canBuy = remainingDays <= 0 && shortage <= 0;
               return (
                 <li key={item.id} className="flat-row flex items-center gap-3">
                   {/* 체크박스(20px)는 label로 감싸 누르는 영역을 44px로 넓힌다 — 보이는 크기는 그대로 */}
@@ -146,8 +149,14 @@ export default function WishlistTab() {
                     <RowText
                       title={item.name}
                       value={formatCurrency(item.amount)}
-                      meta={remainingDays > 0 ? `${remainingDays}일 더 고민` : '지금 살 수 있음'}
-                      metaTone={remainingDays > 0 ? undefined : 'text-accent-mint'}
+                      meta={
+                        remainingDays > 0
+                          ? `${remainingDays}일 더 고민`
+                          : canBuy
+                            ? '지금 살 수 있음'
+                            : `${formatCurrency(shortage)} 부족`
+                      }
+                      metaTone={canBuy ? 'text-accent-mint' : undefined}
                     />
                   </button>
                 </li>
