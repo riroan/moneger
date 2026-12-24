@@ -287,7 +287,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
             <span className="font-medium text-accent-mint">이번 달 목표 달성</span>
           ) : (
             <span className="text-text-secondary">
-              이번 달 <span className="whitespace-nowrap">{formatCurrency(goal.monthlyTarget - goal.thisMonthSavings)}</span> 더 필요
+              이번 달 더 필요 <span className="whitespace-nowrap">{formatCurrency(goal.monthlyTarget - goal.thisMonthSavings)}</span>
             </span>
           )}
         </p>

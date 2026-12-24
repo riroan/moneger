@@ -118,7 +118,7 @@ export function MonthlyFlowChart({
   const barSize = isMobile ? undefined : 20;
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <ComposedChart data={data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }} barGap={3}>
+      <ComposedChart data={data} margin={{ top: 10, right: 8, left: 0, bottom: 0 }} barGap={3}>
         <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
         <XAxis dataKey="label" tickFormatter={(label, index) => formatXAxisLabel(label, isMobile, index)} minTickGap={1} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
         <YAxis interval={0} tickFormatter={axisMoney} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} width={64} />
@@ -144,7 +144,7 @@ export function WeekdayChart({ data }: { data: AnalyticsResult['dowPattern'] }) 
   const peak = Math.max(...data.map((entry) => entry.amount));
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <ComposedChart data={data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
+      <ComposedChart data={data} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
         <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
         <XAxis dataKey="day" tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
         <YAxis interval={0} tickFormatter={axisMoney} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} width={64} />
@@ -172,7 +172,7 @@ export function WeekdayChart({ data }: { data: AnalyticsResult['dowPattern'] }) 
 export function CategoryTrendsChart({ trends, isMobile }: { trends: AnalyticsResult['categoryTrends']; isMobile: boolean }) {
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <ComposedChart data={trends.data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
+      <ComposedChart data={trends.data} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
         <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
         <XAxis dataKey="label" tickFormatter={(label, index) => formatXAxisLabel(label, isMobile, index)} minTickGap={1} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} padding={isMobile ? { left: 10, right: 10 } : { left: 24, right: 24 }} />
         <YAxis interval={0} tickFormatter={axisMoney} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} width={64} />
@@ -207,7 +207,7 @@ export function CategoryTrendsChart({ trends, isMobile }: { trends: AnalyticsRes
 export function SavingsFlowChart({ data }: { data: { label: string; amount: number; cumulative: number }[] }) {
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <BarChart data={data} margin={{ top: 5, right: 0, left: 0, bottom: 0 }}>
+      <BarChart data={data} margin={{ top: 10, right: 0, left: 0, bottom: 0 }}>
         <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
         <XAxis
           dataKey="label"
@@ -243,7 +243,7 @@ export function YearFlowChart({ data }: { data: object[] }) {
   return (
     <ResponsiveContainer width="100%" height="100%">
       {/* 12개월 × 3계열을 막대로 그리면 모바일에서 막대가 실선처럼 가늘어진다 → 곡선 3개로 흐름을 본다 */}
-      <LineChart data={data} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+      <LineChart data={data} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
         <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
         <XAxis
           dataKey="label"
@@ -291,7 +291,7 @@ export function YearFlowChart({ data }: { data: object[] }) {
 export function AssetDeltaChart({ data }: { data: { label: string; delta: number }[] }) {
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+      <BarChart data={data} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
         <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
         <XAxis
           dataKey="label"
@@ -404,7 +404,7 @@ export function ExpenseCumulativeChart({ data, hasBudget }: { data: DailyExpense
   return (
     <div className="h-full" role="img" aria-label={ariaLabel}>
       <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+        <ComposedChart data={chartData} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
           <defs>
             <linearGradient id="expenseCumulativeGradient" x1="0" x2="0" y1="0" y2="1">
               <stop offset="0%" stopColor={COLORS.expense} stopOpacity={0.34} />
@@ -492,7 +492,7 @@ export function InvestmentBalanceChart({ data }: { data: { date: string; totalEq
   return (
     <div className="h-full" role="img" aria-label={ariaLabel}>
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+        <AreaChart data={chartData} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
           <defs>
             <linearGradient id="investmentBalanceGradient" x1="0" x2="0" y1="0" y2="1">
               <stop offset="0%" stopColor={COLORS.investment} stopOpacity={0.38} />

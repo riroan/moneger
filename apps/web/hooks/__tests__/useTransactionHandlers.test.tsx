@@ -44,7 +44,7 @@ describe('내역을 추가한 뒤 알림', () => {
 
   it('다른 달 날짜로 적었으면 그 달을 밝힌다', async () => {
     await save(null, '2020-03-04T15:00:00.000Z');
-    expect(screen.getByRole('status')).toHaveTextContent('2020년 3월 5일 날짜로 적었습니다');
+    expect(screen.getByRole('status')).toHaveTextContent('2020년 3월 5일 내역입니다');
   });
 
   it('다른 달이면 예산도 그 달 것이라고 말한다', async () => {

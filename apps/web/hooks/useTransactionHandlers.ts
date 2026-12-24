@@ -36,7 +36,7 @@ interface SavedTransaction {
 function savedText(saved?: SavedTransaction): string | undefined {
   const { month, day } = monthMoved(new Date(), saved?.date) ?? {};
   const left = saved?.budgetLeft;
-  if (left == null || !saved?.category) return month && `${month} ${day}일 날짜로 적었습니다`;
+  if (left == null || !saved?.category) return month && `${month} ${day}일 내역입니다`;
   return `${month ? `${month} ` : ''}${saved.category.name} 예산 ${formatCurrency(Math.abs(left))}\u00a0${left < 0 ? '초과' : '남음'}`;
 }
 

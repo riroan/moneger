@@ -98,7 +98,7 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
         stats={
           [
             ...(expenseMonths > 0
-              ? [{ label: '가장 많이 쓴 달', value: formatCurrency(peakMonth.expense), sub: `${peakMonth.month}월` }]
+              ? [{ label: '가장 많이 쓴 달', value: `${peakMonth.month}월`, sub: formatCurrency(peakMonth.expense) }]
               : []),
             // 수입이 없으면 저축률을 낼 수 없다
             ...(savingsRates.length > 0
