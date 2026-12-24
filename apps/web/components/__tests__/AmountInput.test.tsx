@@ -47,7 +47,7 @@ describe('AmountInput', () => {
     render(<AmountInput value="" onChange={jest.fn()} error="에러" />);
 
     const input = screen.getByRole('textbox');
-    expect(input).toHaveClass('border-accent-coral');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
   });
 
   it('should use custom placeholder', () => {

@@ -51,11 +51,8 @@ export default function AmountInput({
           onChange={handleChange}
           onFocus={selectAllOnFocus}
           onBlur={won.clearDot}
-          className={`w-full bg-bg-secondary border rounded-[12px] text-right text-text-primary text-lg focus:outline-none transition-colors py-3.5 pr-4 pl-8 ${
-            error
-              ? 'border-accent-coral focus:border-accent-coral'
-              : 'border-[var(--border)] focus:border-accent-blue'
-          }`}
+          aria-invalid={!!error}
+          className="w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] text-right text-text-primary text-lg focus:outline-none focus:border-accent-blue aria-invalid:border-accent-coral transition-colors py-3.5 pr-4 pl-8"
         />
       </div>
       {quickAdd && <QuickAmounts amounts={QUICK_ADD} onAdd={add} />}

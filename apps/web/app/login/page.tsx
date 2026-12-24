@@ -6,6 +6,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { FcGoogle } from 'react-icons/fc';
 import { useAuthStore } from '@/stores/useAuthStore';
+import FieldError from '@/components/common/FieldError';
+import { INPUT } from '@/components/common/field-class';
 import { errorText } from '@/lib/client/error-text';
 import { PASSWORD_HINT, passwordProblem } from '@/lib/password-rule';
 
@@ -244,17 +246,10 @@ export default function LoginPage() {
               value={email}
               onChange={handleEmailChange}
               placeholder="example@email.com"
-              className={`w-full bg-bg-secondary border rounded-[12px] text-text-primary text-base focus:outline-none transition-colors py-3 px-4 ${
-                emailError
-                  ? 'border-accent-coral focus:border-accent-coral'
-                  : 'border-[var(--border)] focus:border-accent-blue'
-              }`}
+              aria-invalid={!!emailError}
+              className={INPUT}
             />
-            {emailError && (
-              <p className="text-accent-coral text-xs mt-1">
-                {emailError}
-              </p>
-            )}
+            {emailError && <FieldError>{emailError}</FieldError>}
           </div>
 
           {/* Name (회원가입 시에만) */}
@@ -269,17 +264,10 @@ export default function LoginPage() {
                 value={name}
                 onChange={handleNameChange}
                 placeholder="홍길동"
-                className={`w-full bg-bg-secondary border rounded-[12px] text-text-primary text-base focus:outline-none transition-colors py-3 px-4 ${
-                  nameError
-                    ? 'border-accent-coral focus:border-accent-coral'
-                    : 'border-[var(--border)] focus:border-accent-blue'
-                }`}
+                aria-invalid={!!nameError}
+                className={INPUT}
               />
-              {nameError && (
-                <p className="text-accent-coral text-xs mt-1">
-                  {nameError}
-                </p>
-              )}
+              {nameError && <FieldError>{nameError}</FieldError>}
             </div>
           )}
 
@@ -295,11 +283,8 @@ export default function LoginPage() {
                 value={password}
                 onChange={handlePasswordChange}
                 placeholder="비밀번호 입력"
-                className={`w-full bg-bg-secondary border rounded-[12px] text-text-primary text-base focus:outline-none transition-colors py-3 pl-4 pr-11 ${
-                  passwordError
-                    ? 'border-accent-coral focus:border-accent-coral'
-                    : 'border-[var(--border)] focus:border-accent-blue'
-                }`}
+                aria-invalid={!!passwordError}
+                className={`${INPUT} pr-11`}
               />
               <button
                 type="button"
@@ -324,11 +309,9 @@ export default function LoginPage() {
               </button>
             </div>
             {passwordError ? (
-              <p className="text-accent-coral text-xs mt-1">
-                {passwordError}
-              </p>
+              <FieldError>{passwordError}</FieldError>
             ) : isSignup ? (
-              <p className="text-xs text-text-muted mt-1">
+              <p className="mt-1.5 text-xs text-text-muted">
                 {PASSWORD_HINT}
               </p>
             ) : null}
@@ -347,11 +330,8 @@ export default function LoginPage() {
                   value={passwordConfirm}
                   onChange={handlePasswordConfirmChange}
                   placeholder="비밀번호 다시 입력"
-                  className={`w-full bg-bg-secondary border rounded-[12px] text-text-primary text-base focus:outline-none transition-colors py-3 pl-4 pr-11 ${
-                    passwordConfirmError
-                      ? 'border-accent-coral focus:border-accent-coral'
-                      : 'border-[var(--border)] focus:border-accent-blue'
-                  }`}
+                  aria-invalid={!!passwordConfirmError}
+                  className={`${INPUT} pr-11`}
                 />
                 <button
                   type="button"
@@ -375,11 +355,7 @@ export default function LoginPage() {
                   )}
                 </button>
               </div>
-              {passwordConfirmError && (
-                <p className="text-accent-coral text-xs mt-1">
-                  {passwordConfirmError}
-                </p>
-              )}
+              {passwordConfirmError && <FieldError>{passwordConfirmError}</FieldError>}
             </div>
           )}
 
@@ -419,23 +395,21 @@ export default function LoginPage() {
                 </span>
               </label>
               {agreementError && (
-                <p className="text-accent-coral text-xs">
-                  {agreementError}
-                </p>
+                <FieldError>{agreementError}</FieldError>
               )}
             </div>
           )}
 
           {/* Success Message */}
           {successMessage && (
-            <div className="bg-[rgba(16,185,129,0.1)] border border-accent-mint rounded-[12px] text-accent-mint text-xs sm:text-sm animate-[fadeIn_0.3s_ease-out] py-2.5 px-3">
+            <div role="status" className="rounded-[12px] border border-accent-mint bg-accent-mint/10 px-3 py-2.5 text-sm text-accent-mint animate-[fadeIn_0.3s_ease-out]">
               {successMessage}
             </div>
           )}
 
           {/* Error Message */}
           {error && (
-            <div className="bg-[rgba(239,68,68,0.1)] border border-accent-coral rounded-[12px] text-accent-coral text-xs sm:text-sm py-2.5 px-3">
+            <div role="alert" className="rounded-[12px] border border-accent-coral bg-accent-coral/10 px-3 py-2.5 text-sm text-accent-coral">
               {error}
             </div>
           )}

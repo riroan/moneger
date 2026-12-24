@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { CurrencyInput, FieldError } from '@/components/common';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
-import Sheet, { INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel } from '@/components/common/Sheet';
+import Sheet, { PRIMARY_BTN, SECONDARY_BTN, saveLabel } from '@/components/common/Sheet';
+import { INPUT, LABEL } from '@/components/common/field-class';
 import { KIND_LABELS, KIND_ORDER, type Account, type AccountKind } from './types';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { errorText } from '@/lib/client/error-text';
@@ -145,7 +146,8 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
             maxLength={30}
             placeholder={isLiving ? '예: 월급통장' : '예: 청년도약계좌'}
             autoFocus={!isEdit && hasLiving}
-            className={nameError ? INPUT_ERROR : INPUT}
+            aria-invalid={!!nameError}
+            className={INPUT}
           />
           {nameError && <FieldError>{nameError}</FieldError>}
         </div>

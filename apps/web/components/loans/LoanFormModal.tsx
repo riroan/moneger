@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { DateField, CurrencyInput, FieldError, INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sheet } from '@/components/common';
+import { DateField, CurrencyInput, FieldError, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sheet } from '@/components/common';
 import { dateOnly, dateText, termShortcuts } from '@/lib/utils/loan';
 import type { Loan } from './types';
 import { errorText } from '@/lib/client/error-text';
@@ -107,7 +107,8 @@ export default function LoanFormModal({ loan, onClose, onSaved }: LoanFormModalP
           }}
           maxLength={30}
           placeholder="예: 전세대출"
-          className={fieldErrors.name ? INPUT_ERROR : INPUT}
+          aria-invalid={!!fieldErrors.name}
+          className={INPUT}
           autoFocus={!loan}
         />
         {fieldErrors.name && <FieldError>{fieldErrors.name}</FieldError>}
@@ -141,7 +142,8 @@ export default function LoanFormModal({ loan, onClose, onSaved }: LoanFormModalP
             clear('rate');
           }}
           placeholder="예: 3.5"
-          className={fieldErrors.rate ? INPUT_ERROR : INPUT}
+          aria-invalid={!!fieldErrors.rate}
+          className={INPUT}
         />
         {fieldErrors.rate && <FieldError>{fieldErrors.rate}</FieldError>}
       </div>

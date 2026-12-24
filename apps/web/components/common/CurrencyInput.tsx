@@ -54,10 +54,9 @@ export default function CurrencyInput({
         onBlur={won.clearDot}
         placeholder={placeholder}
         disabled={disabled}
+        aria-invalid={hasError}
         autoFocus={autoFocus}
-        className={`w-full bg-bg-secondary border rounded-[12px] text-right text-lg text-text-primary focus:outline-none focus:border-accent-blue transition-colors py-3.5 pr-4 pl-8 ${
-          hasError ? 'border-accent-coral' : 'border-[var(--border)]'
-        } ${disabled ? 'opacity-50 cursor-not-allowed' : ''} ${className}`}
+        className={`w-full bg-bg-secondary border rounded-[12px] text-right text-lg text-text-primary focus:outline-none focus:border-accent-blue aria-invalid:border-accent-coral border-[var(--border)] transition-colors py-3.5 pr-4 pl-8 ${disabled ? 'opacity-50 cursor-not-allowed' : ''} ${className}`}
       />
     </div>
   );

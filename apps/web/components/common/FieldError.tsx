@@ -11,8 +11,18 @@ export default function FieldError({ id, children }: { id?: string; children: Re
 
   useEffect(() => {
     const el = ref.current;
-    const first = el?.closest('[role="dialog"]')?.querySelector('[data-field-error]');
-    if (el && first === el) el.scrollIntoView?.({ block: 'center' });
+    const dialog = el?.closest('[role="dialog"]');
+    if (!el || !dialog) return;
+    const show = () => {
+      if (dialog.querySelector('[data-field-error]') === el) el.scrollIntoView?.({ block: 'center' });
+    };
+    show();
+    // 위 칸만 고치고 다시 저장을 누르면, 남은 오류는 화면 밖이라 단추가 먹통으로 보였다
+    const onClick = (e: Event) => {
+      if ((e.target as Element).closest('.sheet-footer')) setTimeout(show);
+    };
+    dialog.addEventListener('click', onClick);
+    return () => dialog.removeEventListener('click', onClick);
   }, []);
 
   return (

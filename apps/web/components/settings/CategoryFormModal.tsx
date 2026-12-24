@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { ICON_LIST, ICON_MAP, ICON_LABELS, COLOR_LIST, resolveIconId } from './constants';
-import { ColorSwatches, CurrencyInput, DANGER_BTN, IconPicker, INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sheet, FieldError } from '@/components/common';
+import { ColorSwatches, CurrencyInput, DANGER_BTN, IconPicker, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sheet, FieldError } from '@/components/common';
 import type { Category } from '@/types';
 import { errorText } from '@/lib/client/error-text';
 
@@ -149,7 +149,8 @@ export default function CategoryFormModal({
             setCategoryName(e.target.value);
             setNameError('');
           }}
-          className={nameError ? INPUT_ERROR : INPUT}
+          aria-invalid={!!nameError}
+          className={INPUT}
           placeholder="예: 식비, 교통비 등"
         />
         {nameError && (

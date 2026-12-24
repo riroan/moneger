@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { dateOnly, dateText, termShortcuts } from '@/lib/utils/loan';
-import { DateField, FieldError, INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, Sheet } from '@/components/common';
+import { DateField, FieldError, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, Sheet } from '@/components/common';
 import type { Loan } from './types';
 import { DOT } from '@/lib/utils/dot';
 import { errorText } from '@/lib/client/error-text';
@@ -110,7 +110,8 @@ export default function LoanExtendModal({ loan, onClose, onSaved }: LoanExtendMo
             setRate(e.target.value);
             setRateError('');
           }}
-          className={rateError ? INPUT_ERROR : INPUT}
+          aria-invalid={!!rateError}
+          className={INPUT}
         />
         {rateError && <FieldError>{rateError}</FieldError>}
       </div>

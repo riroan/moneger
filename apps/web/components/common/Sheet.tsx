@@ -3,10 +3,6 @@
 import type { FormEvent, ReactNode } from 'react';
 import { useBottomSheet, useEscapeKey } from '@/hooks';
 
-export const INPUT =
-  'w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] text-base text-text-primary focus:outline-none focus:border-accent-blue transition-colors py-3 px-4';
-export const INPUT_ERROR = INPUT.replace('border-[var(--border)]', 'border-accent-coral');
-export const LABEL = 'block text-sm font-medium text-text-secondary mb-2';
 const BTN = 'min-h-11 rounded-[12px] font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
 export const SECONDARY_BTN = `${BTN} flex-1 bg-bg-secondary p-3.5 text-text-primary hover:bg-bg-card-hover`;
 export const PRIMARY_BTN = `${BTN} flex-1 bg-gradient-to-br from-accent-mint to-accent-blue p-3.5 text-bg-primary hover:shadow-lg`;

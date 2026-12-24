@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { FieldError, INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sheet } from '@/components/common';
+import { FieldError, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sheet } from '@/components/common';
 import { useMutate } from '@/hooks/useMutate';
 import { useAuthStore } from '@/stores/useAuthStore';
 
@@ -55,7 +55,8 @@ export default function NameSheet({ onClose }: { onClose: () => void }) {
           setName(e.target.value);
           setError('');
         }}
-        className={error ? INPUT_ERROR : INPUT}
+        aria-invalid={!!error}
+        className={INPUT}
       />
       {error && <FieldError>{error}</FieldError>}
     </Sheet>

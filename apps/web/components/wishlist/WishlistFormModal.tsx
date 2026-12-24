@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CurrencyInput, FieldError, INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, Sheet } from '@/components/common';
+import { CurrencyInput, FieldError, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, Sheet } from '@/components/common';
 import { WISHLIST_LIMITS } from '@/lib/constants';
 import type { WishlistItem } from './types';
 import { errorText } from '@/lib/client/error-text';
@@ -89,7 +89,8 @@ export default function WishlistFormModal({ item, onClose, onSaved }: WishlistFo
           }}
           maxLength={WISHLIST_LIMITS.NAME_MAX}
           placeholder="예: 무선 헤드폰"
-          className={nameError ? INPUT_ERROR : INPUT}
+          aria-invalid={!!nameError}
+          className={INPUT}
           autoFocus={!item}
         />
         {nameError && <FieldError>{nameError}</FieldError>}

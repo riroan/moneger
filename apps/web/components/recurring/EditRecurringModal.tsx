@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { formatNumber } from '@/utils/formatters';
-import { CurrencyInput, DANGER_BTN, INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, SelectBox, Sheet, FieldError } from '@/components/common';
+import { CurrencyInput, DANGER_BTN, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, SelectBox, Sheet, FieldError } from '@/components/common';
 import CategoryDropdown from '@/components/forms/CategoryDropdown';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { useCategoryStore } from '@/stores';
@@ -190,7 +190,8 @@ export default function EditRecurringModal({ isOpen, expense, onClose, onSave, o
             if (e.target.value.trim()) setDescriptionError('');
           }}
           placeholder="예: 월세, Netflix, 보험료"
-          className={descriptionError ? INPUT_ERROR : INPUT}
+          aria-invalid={!!descriptionError}
+          className={INPUT}
         />
         {descriptionError && <FieldError>{descriptionError}</FieldError>}
       </div>

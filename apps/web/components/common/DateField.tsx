@@ -1,5 +1,5 @@
 import FieldError from './FieldError';
-import { INPUT, INPUT_ERROR } from './Sheet';
+import { INPUT } from './field-class';
 
 interface DateFieldProps {
   id: string;
@@ -42,7 +42,15 @@ export default function DateField({ id, label, value, onChange, shortcuts = [], 
           })}
         </div>
       </div>
-      <input id={id} type="date" value={value} min={min} onChange={(e) => onChange(e.target.value)} className={error ? INPUT_ERROR : INPUT} />
+      <input
+        id={id}
+        type="date"
+        value={value}
+        min={min}
+        onChange={(e) => onChange(e.target.value)}
+        aria-invalid={!!error}
+        className={INPUT}
+      />
       {error && <FieldError>{error}</FieldError>}
     </div>
   );

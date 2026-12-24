@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { CurrencyInput, IconPicker, INPUT, INPUT_ERROR, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sheet, FieldError } from '@/components/common';
+import { CurrencyInput, IconPicker, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sheet, FieldError } from '@/components/common';
 import { GOAL_ICONS } from './constants';
 import GoalDateField from './GoalDateField';
 
@@ -204,7 +204,8 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
             if (e.target.value.trim()) setNameError('');
           }}
           placeholder="예: 내 집 마련, 여행 자금"
-          className={nameError ? INPUT_ERROR : INPUT}
+          aria-invalid={!!nameError}
+          className={INPUT}
         />
         {nameError && <FieldError>{nameError}</FieldError>}
       </div>
