@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { YearFlowChart } from '@/components/charts';
-import { MdBarChart, MdEmojiEvents, MdInsights, MdCategory, MdPayments, MdSavings, MdShowChart } from 'react-icons/md';
+import { MdBarChart } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { percentText } from '@/lib/utils/percent';
 import { useAppStore, useModalStore } from '@/stores';
@@ -19,7 +19,7 @@ const COLOR_EXPENSE = 'var(--accent-coral)';
 const COLOR_SAVINGS = 'var(--accent-blue)';
 
 const CARD = 'min-w-0 bg-bg-card border border-[var(--border)] rounded-[16px] sm:rounded-[20px] p-4';
-const HEADING = 'text-base sm:text-lg font-semibold flex items-center gap-2';
+const HEADING = 'text-base font-semibold text-text-primary sm:text-lg';
 const NAV_BTN =
   'inline-flex h-11 w-11 items-center justify-center rounded-xl text-text-secondary transition-colors hover:bg-bg-card-hover hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70 disabled:cursor-not-allowed disabled:opacity-30 cursor-pointer';
 
@@ -162,12 +162,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
     <div className="space-y-4 animate-[fadeIn_0.2s_ease-out]">
       {/* 모바일은 두 줄: 제목 / 이동 컨트롤. 한 줄에 몰면 글자가 큰 기기에서 제목이 잘린다 */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="hidden lg:flex items-center gap-3">
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-bg-card text-accent-yellow">
-            <MdEmojiEvents className="text-2xl" />
-          </span>
-          <h1 className="whitespace-nowrap text-xl font-bold tracking-tight text-text-primary sm:text-3xl">연말 결산</h1>
-        </div>
+        <h1 className="hidden text-2xl font-bold tracking-tight text-text-primary lg:block">연말 결산</h1>
 
         <div className="flex items-center justify-between gap-2">
           <Link
@@ -256,10 +251,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
 
           {/* ② 월별 흐름 */}
           <section className={CARD}>
-            <h2 className={HEADING}>
-              <MdShowChart className="text-lg text-accent-blue sm:text-xl" />
-              월별 흐름
-            </h2>
+            <h2 className={HEADING}>월별 흐름</h2>
             <div className="mt-4 h-[200px] min-w-0 sm:h-[260px]">
               <YearFlowChart data={chartData} />
             </div>
@@ -279,10 +271,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
 
           {/* ③ 하이라이트 */}
           <section className={CARD}>
-            <h2 className={HEADING}>
-              <MdInsights className="text-lg text-accent-purple sm:text-xl" />
-              한 해 돌아보기
-            </h2>
+            <h2 className={HEADING}>한 해 돌아보기</h2>
             <ul className="mt-2 sm:grid sm:grid-cols-2 sm:gap-x-8">
               <Highlight
                 label="가장 많이 쓴 달"
@@ -319,10 +308,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
             {/* ④ 지출 카테고리 */}
             <section className={CARD}>
               <div className="flex items-baseline justify-between gap-2">
-                <h2 className={HEADING}>
-                  <MdCategory className="text-lg text-accent-coral sm:text-xl" />
-                  어디에 썼나
-                </h2>
+                <h2 className={HEADING}>어디에 썼나</h2>
                 {/* 행의 증감은 숫자만 보이므로 기준을 여기서 밝힌다 */}
                 {data.prevTotals && <span className="text-xs text-text-muted">작년 대비</span>}
               </div>
@@ -336,10 +322,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
             <div className="space-y-4">
               {/* ⑤ 수입 구성 */}
               <section className={CARD}>
-                <h2 className={HEADING}>
-                  <MdPayments className="text-lg text-accent-mint sm:text-xl" />
-                  어디서 벌었나
-                </h2>
+                <h2 className={HEADING}>어디서 벌었나</h2>
                 {data.incomeCategories.length === 0 ? (
                   <p className="py-6 text-center text-sm text-text-muted">수입 기록이 없습니다</p>
                 ) : (
@@ -350,10 +333,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
               {/* ⑥ 저축 */}
               {data.savingsGoals.length > 0 && (
                 <section className={CARD}>
-                  <h2 className={HEADING}>
-                    <MdSavings className="text-lg text-accent-blue sm:text-xl" />
-                    저축한 돈
-                  </h2>
+                  <h2 className={HEADING}>저축한 돈</h2>
                   <ul className="mt-2 divide-y divide-[var(--border)]">
                     {data.savingsGoals.map((goal) => {
                       const Icon = getGoalIcon(goal.icon);

@@ -4,12 +4,11 @@ import { useState, useCallback } from 'react';
 import { formatNumber } from '@/utils/formatters';
 import { useOutsideClick } from '@/hooks';
 import type { Category, Budget } from '@/types';
-import { FaCreditCard } from 'react-icons/fa';
 import { getIconComponent } from './constants';
 import SettingsRow from './SettingsRow';
 import { MdChevronLeft } from 'react-icons/md';
 import { MdChevronRight } from 'react-icons/md';
-import { ListSkeleton } from '@/components/common';
+import { CardTitle, ListSkeleton } from '@/components/common';
 
 interface BudgetTabProps {
   categories: Category[];
@@ -117,8 +116,6 @@ export default function BudgetTab({
 
   return (
     <div>
-      <h2 className="mb-4 hidden text-xl font-bold text-text-primary md:block">예산</h2>
-
       <section className="mb-4 rounded-[16px] border border-[var(--border)] bg-bg-card px-4 py-2 sm:rounded-[20px]">
         {isLoading ? (
           <ListSkeleton rows={1} />
@@ -134,9 +131,7 @@ export default function BudgetTab({
       </section>
 
       <section className="mb-4 rounded-[16px] border border-[var(--border)] bg-bg-card p-4 pb-2 sm:rounded-[20px]">
-        <h2 className="mb-3 flex items-center gap-2 text-base font-semibold sm:text-lg">
-          <FaCreditCard aria-hidden className="text-base text-accent-coral" /> 월별 예산
-        </h2>
+        <CardTitle>월별 예산</CardTitle>
 
         <div ref={budgetDatePickerRef} className="flex items-center justify-center bg-bg-card border border-[var(--border)] rounded-xl relative select-none py-2 px-3 mb-3 gap-2">
           <button aria-label="이전 달"

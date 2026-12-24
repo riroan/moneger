@@ -77,6 +77,9 @@ export function desktopNav(pathname: string | null, features: Feature[] = []) {
   }));
 }
 
+/** 위 메뉴에 그 화면 이름이 그대로 있는가(계좌·대출처럼 '자산'에 불만 켜지는 화면은 아니다) */
+export const isInDesktopNav = (pathname: string | null) => DESKTOP_NAV.some((item) => item.href === pathname);
+
 export function visibleSections(features: Feature[] = []) {
   return NAV_SECTIONS.map((section) => ({
     ...section,

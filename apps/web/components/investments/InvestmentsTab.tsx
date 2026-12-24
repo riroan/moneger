@@ -4,21 +4,17 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { formatCurrency } from '@moneger/shared';
 import { pnlClass, pnlMark, signedCurrency, signedPercent } from '@/lib/utils/pnl';
 import {
-  FaBuilding,
-  FaCheckCircle,
   FaLock,
   FaPencilAlt,
   FaPlus,
   FaSyncAlt,
   FaTrash,
-  FaWallet,
 } from 'react-icons/fa';
-import { MdAccountBalance } from 'react-icons/md';
 import { useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { brokerName } from '@/lib/utils/broker-name';
-import { Donut, LoadError, PageSkeleton, Segmented, SummaryHero, type HeroStat } from '@/components/common';
+import { CardTitle, LoadError, PageSkeleton, Segmented, ShareBar, SummaryHero, type HeroStat } from '@/components/common';
 import { errorText } from '@/lib/client/error-text';
 
 interface InvestmentsTabProps {
@@ -401,9 +397,10 @@ export default function InvestmentsTab({ userId }: InvestmentsTabProps) {
 
       {summary.hasConnections && data && (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[360px_minmax(0,1fr)]">
-          <aside className="flex flex-col gap-4 xl:sticky xl:top-4 xl:self-start">
+          {/* 좁은 화면은 보유 종목이 먼저, 비중은 그 아래 */}
+          <aside className="flex flex-col gap-4 max-xl:order-2 xl:sticky xl:top-4 xl:self-start">
             <div className="xl:order-2">
-              <PortfolioDonut data={data} />
+              <PositionShares data={data} />
             </div>
             <div className="hidden xl:block xl:order-1">
               <BrokerSelector
@@ -537,31 +534,16 @@ function PortfolioHeader({
 function EmptyState({ onAdd }: { onAdd: () => void }) {
   return (
     <section className={`${CARD} flex flex-col items-center px-5 py-10 text-center`}>
-      <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-accent-purple/15 text-accent-purple">
-        <MdAccountBalance aria-hidden className="text-2xl" />
-      </span>
-      <h1 className="mt-4 text-lg font-semibold text-text-primary">증권 계좌를 연결해보세요</h1>
+      <h1 className="text-lg font-semibold text-text-primary">증권 계좌를 연결해보세요</h1>
       <p className="mt-1.5 max-w-sm text-sm leading-6 text-text-secondary [word-break:keep-all]">
         보유 종목과 평가금액을 매일 자동으로 가져와 총자산에 더합니다. 조회만 하고 주문은 하지 않습니다.
       </p>
-      <div className="mt-4 flex flex-wrap justify-center gap-2">
-        <BrokerChip broker="KIS" />
-        <BrokerChip broker="TOSS" />
-      </div>
+      <p className="mt-2 text-sm text-text-muted">{brokerName('KIS')} · {brokerName('TOSS')}</p>
       <button type="button" className={`${MAIN_BTN} mt-6 w-full max-w-xs flex-none`} onClick={onAdd}>
         <FaPlus />
         증권사 연결
       </button>
     </section>
-  );
-}
-
-function BrokerChip({ broker }: { broker: string }) {
-  return (
-    <span className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] bg-bg-secondary px-3 py-1.5 text-xs text-text-secondary">
-      <FaBuilding className={broker === 'TOSS' ? 'text-accent-mint' : 'text-accent-blue'} />
-      {brokerName(broker)}
-    </span>
   );
 }
 
@@ -593,12 +575,9 @@ function BrokerSelector({
 }) {
   return (
     <section className={CARD}>
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="text-base font-semibold text-text-primary">증권사</h2>
-        <span className="text-xs text-text-muted">{connections.length}곳</span>
-      </div>
+      <CardTitle className="mb-2" count={connections.length}>증권사</CardTitle>
 
-      <div className="flex flex-col gap-2">
+      <div className="-mx-2 flex flex-col gap-1">
         {connections.map((connection) => {
           const selected = connection.id === selectedConnectionId;
           const total = connectionTotal(connection);
@@ -620,47 +599,30 @@ function BrokerSelector({
               key={connection.id}
               type="button"
               aria-pressed={selected}
-              className={`min-h-[96px] rounded-[12px] border px-3 py-3 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70 cursor-pointer ${
-                selected
-                  ? 'border-accent-blue/60 bg-accent-blue/10'
-                  : 'border-[var(--border)] bg-bg-secondary/40 hover:bg-bg-secondary'
+              className={`rounded-[12px] px-2 py-2.5 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70 cursor-pointer ${
+                selected ? 'bg-accent-blue/10' : 'hover:bg-bg-card-hover'
               }`}
               onClick={() => onSelect(connection.id)}
             >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
-                      selected ? 'bg-accent-blue/20 text-accent-blue' : 'bg-bg-card text-text-muted'
-                    }`}>
-                      <FaBuilding />
-                    </span>
-                    <span className="[overflow-wrap:anywhere] text-sm font-semibold text-text-primary">
-                      {brokerName(connection.broker)}
-                    </span>
-                  </div>
-                  <div className="mt-2 text-xs text-text-muted">
-                    {connection.accounts.length}개 계좌 · {positions}개 종목
-                  </div>
-                </div>
-                <ConnectionStatus status={connection.status} />
-              </div>
-              <div className="mt-3 flex items-end justify-between gap-3">
-                <div className="min-w-0">
-                  <span className="tabular-nums text-base font-semibold text-text-primary">
-                    {formatCurrency(total)}
-                  </span>
-                  {connPnl != null && (
-                    <div className={`mt-0.5 text-xs tabular-nums ${pnlClass(connPnl)}`}>
-                      {pnlMark(connPnl)} {signedCurrency(connPnl)}
-                      {connPnlRate != null && ` (${signedPercent(connPnlRate)})`}
-                    </div>
-                  )}
-                </div>
-                <span className="min-w-0 text-right text-xs leading-4 text-text-muted">
-                  {connectionLatestAsOf(connection)}
+              <span className="flex items-baseline justify-between gap-3">
+                <span className="min-w-0 text-sm font-medium text-text-primary [overflow-wrap:anywhere] sm:text-base">{brokerName(connection.broker)}</span>
+                <span className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-text-primary sm:text-base">{formatCurrency(total)}</span>
+              </span>
+              <span className="mt-0.5 flex flex-wrap items-baseline justify-between gap-x-3 text-xs text-text-muted">
+                <span>
+                  {connection.accounts.length}개 계좌 · {positions}개 종목
                 </span>
-              </div>
+                {connPnl != null && (
+                  <span className={`ml-auto whitespace-nowrap tabular-nums ${pnlClass(connPnl)}`}>
+                    {pnlMark(connPnl)} {signedCurrency(connPnl)}
+                    {connPnlRate != null && ` (${signedPercent(connPnlRate)})`}
+                  </span>
+                )}
+              </span>
+              <span className="mt-0.5 flex items-center gap-2 text-xs text-text-muted">
+                {connectionLatestAsOf(connection)}
+                <ConnectionStatus status={connection.status} />
+              </span>
             </button>
           );
         })}
@@ -695,15 +657,12 @@ function ConnectionCard({
       <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-bg-secondary text-accent-blue">
-              <FaBuilding />
-            </span>
-            <h2 className="text-base font-semibold text-text-primary">{brokerName(connection.broker)}</h2>
+            <h2 className="text-base font-semibold text-text-primary sm:text-lg">{brokerName(connection.broker)}</h2>
             {connection.label && <span className="text-xs text-text-muted">{connection.label}</span>}
             <ConnectionStatus status={connection.status} />
           </div>
-          <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            <div className="text-xl font-semibold tabular-nums text-text-primary">
+          <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <div className="text-xl font-bold tabular-nums text-text-primary">
               {formatCurrency(total)}
             </div>
             <div className="text-xs text-text-muted">
@@ -743,13 +702,13 @@ function ConnectionCard({
       </header>
 
       {connection.status === 'ERROR' && (
-        <div className="mt-3 rounded-[12px] border border-accent-coral/25 bg-accent-coral/10 px-3 py-2 text-xs text-accent-coral">
-          마지막 동기화하지 못했습니다{connection.failureReason ? ` (${connection.failureReason})` : ''}
+        <div role="alert" className="mt-3 text-sm text-accent-coral">
+          마지막 동기화를 하지 못했습니다{connection.failureReason ? ` (${connection.failureReason})` : ''}
         </div>
       )}
 
       {connection.accounts.length === 0 ? (
-        <div className="mt-4 rounded-[12px] border border-dashed border-[var(--border)] px-4 py-5 text-sm text-text-muted">
+        <div className="mt-4 text-sm text-text-muted">
           동기화 전
         </div>
       ) : (
@@ -768,27 +727,11 @@ function ConnectionCard({
   );
 }
 
+/** 문제가 있을 때만 말한다. 잘 되고 있는 연결마다 '활성' 배지를 달면 정작 오류가 묻힌다 */
 function ConnectionStatus({ status }: { status: string }) {
-  if (status === 'ERROR') {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-lg bg-accent-coral/15 px-2.5 py-1 text-xs font-medium text-accent-coral">
-        연결 오류
-      </span>
-    );
-  }
-  if (status === 'DISABLED') {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-lg bg-bg-secondary px-2.5 py-1 text-xs font-medium text-text-muted">
-        비활성
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center gap-1 rounded-lg bg-accent-mint/15 px-2.5 py-1 text-xs font-medium text-accent-mint">
-      <FaCheckCircle />
-      활성
-    </span>
-  );
+  if (status === 'ERROR') return <span className="whitespace-nowrap text-xs font-medium text-accent-coral">연결 오류</span>;
+  if (status === 'DISABLED') return <span className="whitespace-nowrap text-xs font-medium text-text-muted">사용 안 함</span>;
+  return null;
 }
 
 function AccountBlock({
@@ -812,7 +755,7 @@ function AccountBlock({
   };
 
   return (
-    <div className="max-md:border-t max-md:border-[var(--border)] max-md:pt-4 md:rounded-[12px] md:border md:border-[var(--border)] md:bg-bg-secondary/40 md:p-3">
+    <div className="border-t border-[var(--border)] pt-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           {editing ? (
@@ -940,7 +883,7 @@ function AccountBlock({
                         <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-text-muted">
                           <span>{p.symbol}</span>
                           {p.market && <span>{p.market}</span>}
-                          {p.currency !== 'KRW' && <span className="rounded-lg bg-bg-card px-2 py-0.5">{p.currency}</span>}
+                          {p.currency !== 'KRW' && <span>{p.currency}</span>}
                         </div>
                       </td>
                       <td className="py-2.5 text-right tabular-nums text-text-secondary">{p.quantity}</td>
@@ -1027,7 +970,7 @@ function PositionCard({ position, displayCurrency }: { position: Position; displ
 
 const POSITION_COLORS = ['#60a5fa', '#4ade80', '#a78bfa', '#ff6b6b', '#fbbf24', '#38bdf8', '#f472b6', '#34d399', '#fb923c', '#818cf8'];
 
-function PortfolioDonut({ data }: { data: Overview }) {
+function PositionShares({ data }: { data: Overview }) {
   // 같은 종목을 여러 계좌에 나눠 담아도 비중은 하나로 본다
   const bySymbol = new Map<string, { name: string; value: number }>();
   for (const position of data.connections.flatMap((c) => c.accounts.flatMap((a) => a.positions))) {
@@ -1056,27 +999,16 @@ function PortfolioDonut({ data }: { data: Overview }) {
 
   return (
     <section className={CARD}>
-      <h2 className="mb-3 text-base font-semibold text-text-primary">종목 비중</h2>
-      <div className="relative flex justify-center">
-        <Donut slices={entries.map((e, i) => ({ id: String(i), value: e.value, color: e.color }))} size={160} thickness={22} />
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <div className="text-xs text-text-muted">종목 합계</div>
-          <div className="text-sm font-semibold tabular-nums text-text-primary">
-            {formatCurrency(total)}
-          </div>
-        </div>
-      </div>
-      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5">
-        {entries.map((e, i) => (
-          <div key={i} className="flex items-center gap-1.5 text-xs text-text-secondary">
-            <span className="h-2.5 w-2.5 rounded-full" style={{ background: e.color }} />
-            {e.name}
-            <span className="text-text-muted tabular-nums">
-              {((e.value / total) * 100).toFixed(0)}%
-            </span>
-          </div>
-        ))}
-      </div>
+      <CardTitle className="mb-4">종목 비중</CardTitle>
+      <ShareBar
+        items={entries.map((e, i) => ({
+          key: String(i),
+          label: e.name,
+          ratio: (e.value / total) * 100,
+          color: e.color,
+          value: formatCurrency(e.value),
+        }))}
+      />
     </section>
   );
 }
@@ -1085,12 +1017,7 @@ function PortfolioDonut({ data }: { data: Overview }) {
 function BreakdownPanel({ data }: { data: Overview }) {
   return (
     <section className={CARD}>
-      <div className="mb-4 flex items-center gap-2">
-        <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-accent-mint/15 text-accent-mint">
-          <FaWallet />
-        </span>
-        <h2 className="text-base font-semibold text-text-primary">자산 구성</h2>
-      </div>
+      <CardTitle>자산 구성</CardTitle>
       <Breakdown title="증권사" rows={data.analysis.brokerBreakdown.map((r) => ({
         label: brokerName(r.broker),
         value: r.totalEquityKrw,
@@ -1104,53 +1031,31 @@ function BreakdownPanel({ data }: { data: Overview }) {
   );
 }
 
+const BREAKDOWN_COLORS = ['var(--accent-blue)', 'var(--accent-mint)', 'var(--accent-purple)', 'var(--accent-coral)', 'var(--accent-yellow)'];
+
 function Breakdown({ title, rows }: { title: string; rows: Array<{ label: string; value: string }> }) {
-  const values = rows.map((r) => ({ ...r, numericValue: money(r.value) }));
-  const total = values.reduce((sum, row) => sum + row.numericValue, 0);
-  const colorClasses = ['bg-accent-blue', 'bg-accent-mint', 'bg-accent-purple', 'bg-accent-coral', 'bg-accent-yellow'];
+  const values = rows.map((r) => ({ label: r.label, value: money(r.value) }));
+  const total = values.reduce((sum, row) => sum + row.value, 0);
 
   return (
     <div>
-      <h3 className="mb-2 text-xs font-medium text-text-muted">{title}</h3>
+      <h3 className="mb-2 text-sm text-text-muted">{title}</h3>
       {values.length === 0 || total <= 0 ? (
         <div className="text-xs text-text-muted">데이터 없음</div>
       ) : (
-        <div>
-          <div className="mb-3 flex h-2.5 overflow-hidden rounded-full bg-bg-secondary" aria-hidden="true">
-            {values.map((row, idx) => {
-              const ratio = (row.numericValue / total) * 100;
-              return (
-                <div
-                  key={row.label}
-                  className={`h-full ${colorClasses[idx % colorClasses.length]}`}
-                  style={{ width: `${ratio}%` }}
-                  title={`${row.label} ${ratio.toFixed(1)}%`}
-                />
-              );
-            })}
-          </div>
-          <div className="flex flex-col gap-2.5">
-            {values.map((row, idx) => {
-              const ratio = (row.numericValue / total) * 100;
-              const displayRatio = ratio < 0.1 && ratio > 0 ? '<0.1%' : `${ratio.toFixed(1)}%`;
-
-              return (
-                <div key={row.label} className="flex items-center justify-between gap-3 text-xs">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${colorClasses[idx % colorClasses.length]}`} />
-                    <span className="[overflow-wrap:anywhere] text-text-secondary">{row.label}</span>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <div className="tabular-nums text-text-primary">{displayRatio}</div>
-                    <div className="mt-0.5 tabular-nums text-xs text-text-muted">
-                      {formatCurrency(row.numericValue)}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        <ShareBar
+          items={values.map((row, idx) => {
+            const ratio = (row.value / total) * 100;
+            return {
+              key: row.label,
+              label: row.label,
+              ratio,
+              ratioText: ratio < 0.1 && ratio > 0 ? '<0.1%' : `${ratio.toFixed(1)}%`,
+              color: BREAKDOWN_COLORS[idx % BREAKDOWN_COLORS.length],
+              value: formatCurrency(row.value),
+            };
+          })}
+        />
       )}
     </div>
   );

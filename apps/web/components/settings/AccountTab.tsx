@@ -2,11 +2,14 @@
 
 import { useState } from 'react';
 import { FcGoogle } from 'react-icons/fc';
+import { MdChevronRight } from 'react-icons/md';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { usePlan } from '@/hooks';
-import { PlanBadge } from '@/components/common';
+import { CardTitle, DisclosureRow, PlanBadge } from '@/components/common';
 import { errorText } from '@/lib/client/error-text';
 import { PASSWORD_HINT, passwordProblem } from '@/lib/password-rule';
+
+const CARD = 'rounded-[16px] border border-[var(--border)] bg-bg-card px-4 sm:rounded-[20px]';
 
 interface AccountTabProps {
   userName: string;
@@ -22,6 +25,7 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
   const [googleResult] = useState(() =>
     typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('google')
   );
+  const [isPasswordOpen, setIsPasswordOpen] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -74,6 +78,7 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
 
       setPasswordSuccess(hasPassword ? '비밀번호가 변경되었습니다' : '비밀번호를 만들었습니다');
       if (!hasPassword) fetchSession({ force: true });
+      setIsPasswordOpen(false);
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
@@ -84,52 +89,45 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
     }
   };
 
+  const profile = [
+    { label: '닉네임', value: userName || '닉네임 없음' },
+    { label: '이메일', value: userEmail },
+    { label: '요금제', value: isLoadingPlan ? '불러오는 중…' : plan ? <PlanBadge plan={plan} /> : '-' },
+  ];
+
   return (
-    <div>
-      <h2 className="hidden md:block text-xl font-bold text-text-primary mb-1.5">
-        계정
-      </h2>
-      <p className="text-sm sm:text-base text-text-secondary mb-4">
-        계정 정보를 확인하고 관리합니다.
-      </p>
+    <div className="flex flex-col gap-4">
+      <section className={`${CARD} py-2`}>
+        <h2 className="sr-only">프로필 정보</h2>
+        <dl className="divide-y divide-[var(--border)]">
+          {profile.map((row) => (
+            <div key={row.label} className="flex min-h-12 items-center justify-between gap-4 py-2">
+              <dt className="shrink-0 text-sm text-text-muted sm:text-base">{row.label}</dt>
+              <dd className="min-w-0 text-right text-sm font-medium text-text-primary [overflow-wrap:anywhere] sm:text-base">{row.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
 
-      <div className="flex flex-col gap-4">
-        {/* 프로필 정보 */}
-        <div className="bg-bg-card border border-[var(--border)] rounded-[14px] sm:rounded-[16px] p-4">
-          <h2 className="text-base sm:text-lg font-semibold mb-4">프로필 정보</h2>
-          <div className="flex flex-col gap-5">
-            <div>
-              <div className="text-sm text-text-muted mb-1.5">닉네임</div>
-              <div className="text-base text-text-primary font-medium">{userName || '닉네임 없음'}</div>
-            </div>
-            <div className="border-t border-[var(--border)]" />
-            <div>
-              <div className="text-sm text-text-muted mb-1.5">이메일</div>
-              <div className="text-base text-text-primary font-medium">{userEmail}</div>
-            </div>
-            <div className="border-t border-[var(--border)]" />
-            <div>
-              <div className="text-sm text-text-muted mb-1.5">요금제</div>
-              {isLoadingPlan ? (
-                <div className="text-base text-text-muted font-medium">불러오는 중...</div>
-              ) : plan ? (
-                <PlanBadge plan={plan} />
-              ) : (
-                <div className="text-base text-text-muted font-medium">-</div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* 비밀번호 변경 */}
-        <div className="bg-bg-card border border-[var(--border)] rounded-[14px] sm:rounded-[16px] p-4">
-          <h2 className="text-base sm:text-lg font-semibold mb-4">{hasPassword ? '비밀번호 변경' : '비밀번호 만들기'}</h2>
-          {!hasPassword && (
-            <p className="text-xs sm:text-sm text-text-secondary -mt-2 mb-4">
-              Google로 가입한 계정입니다. 비밀번호를 만들면 이메일로도 로그인할 수 있습니다 (모바일 앱 등).
-            </p>
-          )}
-          <form onSubmit={handleChangePassword}>
+      <section className={`${CARD} py-4`}>
+        <CardTitle>로그인</CardTitle>
+        <ul className="flat-list">
+          <DisclosureRow
+            title={hasPassword ? '비밀번호 변경' : '비밀번호 만들기'}
+            meta={
+              passwordSuccess ? (
+                <span role="status" className="font-medium text-accent-mint">{passwordSuccess}</span>
+              ) : hasPassword ? undefined : (
+                'Google로 가입한 계정입니다. 비밀번호를 만들면 이메일로도 로그인할 수 있습니다'
+              )
+            }
+            expanded={isPasswordOpen}
+            onToggle={() => {
+              setPasswordSuccess('');
+              setIsPasswordOpen(!isPasswordOpen);
+            }}
+          >
+          <form onSubmit={handleChangePassword} className="pb-1 sm:max-w-md">
             <div className="flex flex-col gap-4">
               {hasPassword && (
               <div>
@@ -142,7 +140,6 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
                   onChange={(e) => {
                     setCurrentPassword(e.target.value);
                     setPasswordError('');
-                    setPasswordSuccess('');
                   }}
                   className="w-full bg-bg-secondary border border-[var(--border)] rounded-[10px] text-text-primary text-base focus:outline-none focus:border-accent-blue transition-colors py-2.5 px-3"
                   placeholder="현재 비밀번호 입력"
@@ -160,7 +157,6 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
                   onChange={(e) => {
                     setNewPassword(e.target.value);
                     setPasswordError('');
-                    setPasswordSuccess('');
                   }}
                   className="w-full bg-bg-secondary border border-[var(--border)] rounded-[10px] text-text-primary text-base focus:outline-none focus:border-accent-blue transition-colors py-2.5 px-3"
                   placeholder="새 비밀번호 입력"
@@ -179,7 +175,6 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
                   onChange={(e) => {
                     setConfirmPassword(e.target.value);
                     setPasswordError('');
-                    setPasswordSuccess('');
                   }}
                   className="w-full bg-bg-secondary border border-[var(--border)] rounded-[10px] text-text-primary text-base focus:outline-none focus:border-accent-blue transition-colors py-2.5 px-3"
                   placeholder="새 비밀번호 다시 입력"
@@ -187,10 +182,7 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
                 />
               </div>
               {passwordError && (
-                <p className="text-accent-coral text-sm">{passwordError}</p>
-              )}
-              {passwordSuccess && (
-                <p className="text-accent-mint text-sm">{passwordSuccess}</p>
+                <p role="alert" className="text-accent-coral text-sm">{passwordError}</p>
               )}
               <div className="mt-1">
                 <button
@@ -203,48 +195,48 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
               </div>
             </div>
           </form>
-        </div>
+          </DisclosureRow>
+          <li className="flat-row">
+            <div className="flex min-h-11 items-center justify-between gap-3">
+              <span className="min-w-0">
+                <span className="block text-sm font-medium text-text-primary sm:text-base">Google 계정</span>
+                <span className="mt-0.5 block text-xs text-text-muted sm:text-sm">
+                  {googleLinked ? 'Google로 로그인할 수 있습니다' : '연결하면 비밀번호 없이 로그인할 수 있습니다'}
+                </span>
+              </span>
+              {googleLinked ? (
+                <span className="shrink-0 text-sm font-medium text-accent-mint">연결됨</span>
+              ) : (
+                <a
+                  href="/api/auth/google?mode=link"
+                  aria-label="Google 계정 연결"
+                  className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg bg-bg-secondary px-3.5 text-sm font-medium text-text-primary transition-colors hover:bg-bg-card-hover"
+                >
+                  <FcGoogle aria-hidden className="text-lg" />
+                  연결
+                </a>
+              )}
+            </div>
+            {googleResult === 'taken' && (
+              <p role="alert" className="mt-2 text-sm text-accent-coral">이 Google 계정은 이미 다른 계정에 연결되어 있습니다</p>
+            )}
+          </li>
+        </ul>
+      </section>
 
-        {/* Google 계정 */}
-        <div className="bg-bg-card border border-[var(--border)] rounded-[14px] sm:rounded-[16px] p-4">
-          <h2 className="text-base sm:text-lg font-semibold mb-1.5">Google 계정</h2>
-          {googleLinked ? (
-            <p className="text-xs sm:text-sm text-text-secondary">
-              연결됨 — Google로 계속하기로 로그인할 수 있습니다.
-            </p>
-          ) : (
-            <>
-              <p className="text-xs sm:text-sm text-text-secondary mb-4">
-                연결하면 비밀번호 없이 Google로 로그인할 수 있습니다.
-              </p>
-              <a
-                href="/api/auth/google?mode=link"
-                className="inline-flex items-center justify-center gap-2 w-full sm:w-auto bg-bg-secondary border border-[var(--border)] hover:bg-bg-card-hover text-text-primary rounded-[10px] font-medium text-sm sm:text-base transition-colors py-3 px-6"
-              >
-                <FcGoogle className="text-lg" />
-                Google 계정 연결
-              </a>
-            </>
-          )}
-          {googleResult === 'taken' && (
-            <p className="text-accent-coral text-sm mt-3">이 Google 계정은 이미 다른 계정에 연결되어 있습니다</p>
-          )}
-        </div>
-
-        {/* 계정 삭제 */}
-        <div className="bg-bg-card border border-accent-coral/30 rounded-[14px] sm:rounded-[16px] p-4">
-          <h2 className="text-base sm:text-lg font-semibold text-accent-coral mb-1.5">계정 삭제</h2>
-          <p className="text-xs sm:text-sm text-text-secondary mb-4">
-            계정을 삭제하면 모든 데이터가 영구적으로 삭제됩니다. 이 작업은 되돌릴 수 없습니다.
-          </p>
-          <button
-            onClick={onDeleteAccountOpen}
-            className="w-full sm:w-auto border border-accent-coral text-accent-coral rounded-[10px] font-medium text-sm sm:text-base hover:bg-accent-coral/10 transition-colors min-h-11 cursor-pointer py-3 px-6"
-          >
-            계정 삭제
-          </button>
-        </div>
-      </div>
+      <section className={`${CARD} py-2`}>
+        <button
+          type="button"
+          onClick={onDeleteAccountOpen}
+          className="flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 py-2 text-left"
+        >
+          <span className="min-w-0">
+            <span className="block text-sm font-medium text-accent-coral sm:text-base">계정 삭제</span>
+            <span className="mt-0.5 block text-xs text-text-muted sm:text-sm">모든 데이터가 지워지고 되돌릴 수 없습니다</span>
+          </span>
+          <MdChevronRight aria-hidden className="-mr-1 shrink-0 text-xl text-text-muted" />
+        </button>
+      </section>
     </div>
   );
 }

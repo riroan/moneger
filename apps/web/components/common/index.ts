@@ -13,3 +13,4 @@ export { default as DisclosureRow } from './DisclosureRow';
 export { default as QuietButton } from './QuietButton';
 export { default as ShareBar, type Share } from './ShareBar';
 export { default as MoreLink } from './MoreLink';
+export { default as DetailRows, type DetailRow } from './DetailRows';

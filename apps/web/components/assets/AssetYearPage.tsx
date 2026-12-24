@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { AssetDeltaChart } from '@/components/charts';
-import { MdCalendarMonth, MdCalendarViewMonth, MdChevronLeft, MdChevronRight } from 'react-icons/md';
+import { MdCalendarViewMonth, MdChevronLeft, MdChevronRight } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { percentText } from '@/lib/utils/percent';
 import { useApi } from '@/lib/client/api';
@@ -106,12 +106,7 @@ export default function AssetYearPage({ userId }: { userId: string }) {
     <div className="space-y-4 animate-[fadeIn_0.2s_ease-out]">
       {/* 모바일은 두 줄: 제목 / 이동 컨트롤. 한 줄에 몰면 좁은 화면(확대 보기 375px)에서 제목이 '자산 …'으로 잘린다 */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="hidden lg:flex items-center gap-3">
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-bg-card text-text-secondary">
-            <MdCalendarMonth className="text-2xl" />
-          </span>
-          <h1 className="whitespace-nowrap text-xl font-bold tracking-tight text-text-primary sm:text-3xl">연간 자산</h1>
-        </div>
+        <h1 className="hidden text-2xl font-bold tracking-tight text-text-primary lg:block">연간 자산</h1>
 
         <div className="flex items-center justify-between gap-2">
           <Link
@@ -155,18 +150,18 @@ export default function AssetYearPage({ userId }: { userId: string }) {
       ) : (
         <>
           <section className={CARD}>
-            <h2 className="text-base font-semibold text-text-primary sm:text-lg">
+            <h2 className="text-sm text-text-secondary">
               {stats.hasComparison ? `${monthNumber(stats.base.month)}월 대비 ${monthNumber(stats.latest.month)}월` : `${monthNumber(stats.latest.month)}월 자산`}
             </h2>
             {!stats.hasComparison && (
               <>
-                <p className="mt-3 text-3xl font-bold tabular-nums text-text-primary sm:text-4xl">{formatCurrency(stats.latest.totalAssetKrw)}</p>
+                <p className="mt-1 text-3xl font-bold leading-tight tracking-tight tabular-nums text-text-primary sm:text-4xl">{formatCurrency(stats.latest.totalAssetKrw)}</p>
                 <p className="mt-1 text-sm text-text-muted">다음 달부터 얼마나 늘고 줄었는지 보여줍니다</p>
               </>
             )}
             {stats.hasComparison && (<>
             <p
-              className={`mt-3 text-3xl font-bold tabular-nums sm:text-4xl ${
+              className={`mt-1 text-3xl font-bold leading-tight tracking-tight tabular-nums sm:text-4xl ${
                 stats.delta > 0 ? 'text-accent-mint' : stats.delta < 0 ? 'text-accent-coral' : 'text-text-primary'
               }`}
             >
@@ -200,9 +195,6 @@ export default function AssetYearPage({ userId }: { userId: string }) {
           {stats.hasComparison && (
           <section className={CARD}>
             <h2 className="text-base font-semibold text-text-primary sm:text-lg">월별 자산 증감</h2>
-            <p className="mt-1 text-xs text-text-muted">
-              한 달 동안 늘거나 줄어든 금액입니다.
-            </p>
             <div className="mt-4 h-[240px] min-w-0 sm:h-[300px]">
               <AssetDeltaChart data={deltaChart} />
             </div>

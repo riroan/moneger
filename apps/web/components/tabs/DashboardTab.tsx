@@ -254,7 +254,7 @@ export default function DashboardTab({
             >
               {isThisMonth ? '최근 내역' : `${month}월 내역`}
             </CardTitle>
-            <div className="flex flex-col divide-y divide-[var(--border)]">
+            <div className="-mb-2 flex flex-col divide-y divide-[var(--border)]">
               {isLoadingList ? (
                 <ListSkeleton rows={5} />
               ) : listed.length > 0 ? (

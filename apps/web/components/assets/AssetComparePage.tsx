@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
+import { StatRows } from '@/components/common';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
-import { MdCompareArrows, MdExpandMore, MdInfoOutline, MdRefresh } from 'react-icons/md';
+import { MdExpandMore, MdInfoOutline, MdRefresh } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency, shortMoney } from '@moneger/shared';
 import { pnlClass, signedPercent } from '@/lib/utils/pnl';
 import type { AssetCompareResult } from '@/lib/services/asset-compare.service';
@@ -399,13 +400,9 @@ export default function AssetComparePage({ userId }: { userId: string }) {
   // 화면 간 이동은 헤더 메뉴가 이미 담당한다(/assets, /assets/compare, /analytics).
   // 픽커는 제목과 같은 줄에 둔다. 좁으면 wrap되는데 ml-auto라 그때도 오른쪽에 붙는다.
   const headerRow = (right?: ReactNode) => (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="hidden lg:flex min-w-0 items-center gap-3">
-        <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-bg-card text-text-secondary">
-          <MdCompareArrows className="text-2xl" />
-        </span>
-        <h1 className="min-w-0 truncate text-xl font-bold tracking-tight text-text-primary sm:text-3xl">월 비교</h1>
-      </div>
+    // 오른쪽에 둘 것이 없으면 모바일에선 줄 자체를 없앤다(빈 줄이 여백만 차지했다)
+    <div className={`${right ? 'flex' : 'hidden lg:flex'} flex-wrap items-center justify-between gap-3`}>
+      <h1 className="hidden text-2xl font-bold tracking-tight text-text-primary lg:block">월 비교</h1>
       {right}
     </div>
   );
@@ -434,7 +431,7 @@ export default function AssetComparePage({ userId }: { userId: string }) {
 
   if (monthsError) {
     return (
-      <div className="space-y-6 animate-[fadeIn_0.2s_ease-out]">
+      <div className="space-y-4 animate-[fadeIn_0.2s_ease-out]">
         {headerRow()}
         <section className={CARD}>
           <div className="text-base font-semibold text-text-primary">비교할 수 있는 달을 불러오지 못했습니다</div>
@@ -449,7 +446,7 @@ export default function AssetComparePage({ userId }: { userId: string }) {
 
   if (!months) {
     return (
-      <div className="space-y-6 animate-[fadeIn_0.2s_ease-out]">
+      <div className="space-y-4 animate-[fadeIn_0.2s_ease-out]">
         {headerRow(
           <div className="ml-auto flex items-center gap-2">
             <div className="h-11 w-32 animate-pulse rounded-xl bg-bg-secondary" />
@@ -468,7 +465,7 @@ export default function AssetComparePage({ userId }: { userId: string }) {
 
   if (months.length < 2) {
     return (
-      <div className="space-y-6 animate-[fadeIn_0.2s_ease-out]">
+      <div className="space-y-4 animate-[fadeIn_0.2s_ease-out]">
         {headerRow()}
         <section className={`${CARD} py-10 text-center`}>
           <div className="text-base font-semibold text-text-primary">비교할 월간 기록이 아직 부족합니다</div>
@@ -541,7 +538,7 @@ export default function AssetComparePage({ userId }: { userId: string }) {
     : [];
 
   return (
-    <div className="space-y-6 animate-[fadeIn_0.2s_ease-out]">
+    <div className="space-y-4 animate-[fadeIn_0.2s_ease-out]">
       {headerRow(picker)}
 
       {error ? (
@@ -578,14 +575,14 @@ export default function AssetComparePage({ userId }: { userId: string }) {
         </>
       ) : (
         // 재조회 중에도 스켈레톤으로 되돌아가지 않는다. 필터를 바꿀 때마다 화면이 무너지면 비교 자체가 불가능하다.
-        <div className={`space-y-6 transition-opacity ${loading ? 'opacity-60' : ''}`} aria-busy={loading}>
+        <div className={`space-y-4 transition-opacity ${loading ? 'opacity-60' : ''}`} aria-busy={loading}>
           {/* DESIGN.md 요약 카드 골격: 히어로 숫자 → 서브라인 → 구분선 → 라벨/값 행.
               앱의 대시보드 카드 4종이 같은 뼈대를 쓴다. */}
           <section className={CARD}>
-            <h2 className="text-base font-semibold text-text-primary sm:text-lg">총자산 차액</h2>
+            <h2 className="text-sm text-text-secondary">총자산 차액</h2>
 
             <p
-              className={`mt-3 tabular-nums text-2xl font-bold leading-none tracking-tight sm:text-3xl ${pnlClass(
+              className={`mt-1 text-3xl font-bold leading-tight tracking-tight tabular-nums ${pnlClass(
                 data.totalDeltaKrw
               )}`}
             >
@@ -599,7 +596,7 @@ export default function AssetComparePage({ userId }: { userId: string }) {
               </span>
             </p>
 
-            <p className="mt-1.5 text-xs text-text-muted">
+            <p className="mt-1 text-sm text-text-muted">
               {/* 시작 총자산이 0이면 변화율이 무한대다. 숫자 대신 아예 뺀다. */}
               {data.from.totalAssetKrw !== 0 && (
                 <span className={`font-medium tabular-nums ${pnlClass(data.totalDeltaKrw)}`}>
@@ -610,16 +607,13 @@ export default function AssetComparePage({ userId }: { userId: string }) {
               {monthGap(data.from.month, data.to.month)}개월 간격
             </p>
 
-            <div className="mt-4 border-t border-[var(--border)] pt-3 text-xs">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-text-muted">{fullMonthLabel(data.from.month)}</span>
-                <span className="font-medium tabular-nums">{formatCurrency(data.from.totalAssetKrw)}</span>
-              </div>
-              <div className="mt-1.5 flex items-center justify-between gap-2">
-                <span className="text-text-muted">{fullMonthLabel(data.to.month)}</span>
-                <span className="font-medium tabular-nums">{formatCurrency(data.to.totalAssetKrw)}</span>
-              </div>
-            </div>
+            <StatRows
+              className="mt-4 border-t border-[var(--border)] pt-1 sm:pt-4"
+              items={[
+                { label: fullMonthLabel(data.from.month), value: formatCurrency(data.from.totalAssetKrw) },
+                { label: fullMonthLabel(data.to.month), value: formatCurrency(data.to.totalAssetKrw) },
+              ]}
+            />
           </section>
 
           <section className={CARD}>

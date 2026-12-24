@@ -1,6 +1,6 @@
 'use client';
 
-import { MdAccountBalanceWallet } from 'react-icons/md';
+import { CardTitle } from '@/components/common';
 import { AssetTrendChart, type AssetTrendSnapshot } from '@/components/charts';
 import { useApi } from '@/lib/client/api';
 import { currentMonthKey } from '@/lib/client/asset-report-url';
@@ -29,10 +29,7 @@ export default function AssetTrendCard({ userId, months }: { userId: string; mon
 
   return (
     <section className="min-w-0 rounded-[16px] border border-[var(--border)] bg-bg-card p-4 sm:rounded-[20px]">
-      <h2 className="mb-4 flex items-center gap-2 text-base font-semibold sm:text-lg">
-        <MdAccountBalanceWallet className="text-lg text-accent-blue sm:text-xl" />
-        총자산 추이
-      </h2>
+      <CardTitle className="mb-4">총자산 추이</CardTitle>
 
       {isLoading ? (
         <div className="h-[280px] animate-pulse rounded-xl bg-bg-secondary sm:h-[340px]" />

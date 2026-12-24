@@ -10,7 +10,7 @@ import type { Plan } from '@prisma/client';
 import { PlanBadge } from '@/components/common';
 import ProfileMenu from './ProfileMenu';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
-import { PAGES_WITH_OWN_H1, desktopNav, pageTitle } from './nav';
+import { PAGES_WITH_OWN_H1, desktopNav, isInDesktopNav, pageTitle } from './nav';
 import type { Feature } from '@/lib/entitlements';
 
 interface HeaderProps {
@@ -117,6 +117,7 @@ export default function Header({
   };
 
   return (
+    <>
     <header
       className="relative flex justify-between items-center gap-3 mb-4 sm:mb-6 min-h-11"
     >
@@ -140,9 +141,6 @@ export default function Header({
             <h1 className="text-2xl font-bold tracking-tight text-text-primary">{title}</h1>
           )}
         </div>
-      )}
-      {title && !isHome && !PAGES_WITH_OWN_H1.includes(pathname ?? '') && !pathname?.startsWith('/groups/') && (
-        <h1 className="hidden lg:block lg:sr-only">{title}</h1>
       )}
       <button
         type="button"
@@ -299,5 +297,12 @@ export default function Header({
         </div>
       </div>
     </header>
+      {/* 데스크톱 화면 제목. 위 메뉴에 불이 켜지는 화면은 같은 말을 되풀이하지 않는다 */}
+      {title && !isHome && !PAGES_WITH_OWN_H1.includes(pathname ?? '') && !pathname?.startsWith('/groups/') && (
+        <h1 className={isInDesktopNav(pathname) ? 'hidden lg:block lg:sr-only' : 'mb-4 hidden text-2xl font-bold tracking-tight text-text-primary lg:block'}>
+          {title}
+        </h1>
+      )}
+    </>
   );
 }

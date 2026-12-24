@@ -8,11 +8,6 @@ import { useBodyScrollLock, usePlan } from '@/hooks';
 import { useAuthStore } from '@/stores/useAuthStore';
 import type { Category, Budget } from '@/types';
 import { CATEGORY_LIMITS } from '@/lib/constants';
-import {
-  MdAccountBalanceWallet,
-  MdCategory,
-  MdPerson,
-} from 'react-icons/md';
 import Footer from '@/components/layout/Footer';
 import Header from '@/components/layout/Header';
 import BottomNav from '@/components/layout/BottomNav';
@@ -393,48 +388,30 @@ export default function SettingsPage() {
         />
 
         {/* Main Content with Sidebar */}
-        <main className="flex flex-col md:flex-row gap-4 md:gap-8">
+        <main className="flex flex-col gap-4 md:flex-row md:gap-6">
           {/* Mobile Tab Bar */}
           <div className="md:hidden">
             <Segmented label="설정 종류" options={SETTINGS_TABS} value={activeTab} onChange={setActiveTab} />
           </div>
 
           {/* Desktop Sidebar */}
-          <aside className="hidden md:block md:w-64 flex-shrink-0">
-            <nav className="bg-bg-card border border-[var(--border)] rounded-[16px] p-3">
-              <button
-                onClick={() => setActiveTab('account')}
-                className={`w-full text-left rounded-[10px] font-medium transition-all cursor-pointer flex items-center gap-3 py-3.5 px-4 mb-2 ${
-                  activeTab === 'account'
-                    ? 'bg-accent-blue/20 font-semibold text-accent-blue'
-                    : 'text-text-secondary hover:text-text-primary hover:bg-bg-card-hover'
-                }`}
-              >
-                <MdPerson className="text-lg" />
-                계정
-              </button>
-              <button
-                onClick={() => setActiveTab('category')}
-                className={`w-full text-left rounded-[10px] font-medium transition-all cursor-pointer flex items-center gap-3 py-3.5 px-4 mb-2 ${
-                  activeTab === 'category'
-                    ? 'bg-accent-blue/20 font-semibold text-accent-blue'
-                    : 'text-text-secondary hover:text-text-primary hover:bg-bg-card-hover'
-                }`}
-              >
-                <MdCategory className="text-lg" />
-                카테고리
-              </button>
-              <button
-                onClick={() => setActiveTab('budget')}
-                className={`w-full text-left rounded-[10px] font-medium transition-all cursor-pointer flex items-center gap-3 py-3.5 px-4 ${
-                  activeTab === 'budget'
-                    ? 'bg-accent-blue/20 font-semibold text-accent-blue'
-                    : 'text-text-secondary hover:text-text-primary hover:bg-bg-card-hover'
-                }`}
-              >
-                <MdAccountBalanceWallet className="text-lg" />
-                예산
-              </button>
+          <aside className="hidden shrink-0 md:block md:w-52">
+            <nav aria-label="설정 종류" className="flex flex-col gap-1">
+              {SETTINGS_TABS.map((tab) => (
+                <button
+                  key={tab.value}
+                  type="button"
+                  onClick={() => setActiveTab(tab.value)}
+                  aria-current={activeTab === tab.value ? 'page' : undefined}
+                  className={`min-h-11 w-full cursor-pointer rounded-[12px] px-4 text-left text-base transition-colors ${
+                    activeTab === tab.value
+                      ? 'bg-bg-card font-semibold text-text-primary'
+                      : 'font-medium text-text-secondary hover:bg-bg-card hover:text-text-primary'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
             </nav>
           </aside>
 
