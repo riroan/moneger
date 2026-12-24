@@ -1,4 +1,5 @@
 export const OFFLINE_ERROR = '인터넷 연결을 확인해주세요';
+export const SLOW_ERROR = '연결이 느립니다. 다시 시도해주세요';
 export const SIGNED_OUT_ERROR = '로그인이 풀렸습니다. 다시 로그인해주세요';
 
 const HANGUL = /[가-힣]/;
@@ -11,6 +12,8 @@ const HANGUL = /[가-힣]/;
 export function errorText(error: unknown, fallback: string): string {
   // fetch는 연결이 끊기면 TypeError를 던진다
   if (error instanceof TypeError) return OFFLINE_ERROR;
+  // 시간제한(time-limit.ts)에 걸렸을 때. 사파리의 DOMException은 Error가 아닐 수 있어 이름으로 본다
+  if ((error as { name?: string } | null)?.name === 'TimeoutError') return SLOW_ERROR;
   const message = error instanceof Error ? error.message : error;
   // 세션이 끝났을 때 서버가 주는 이유(auth-handler). '다시 시도'해도 풀리지 않으므로 할 일을 알려 준다
   if (message === 'Unauthorized') return SIGNED_OUT_ERROR;

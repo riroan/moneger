@@ -5,6 +5,7 @@ import { formatCurrency } from '@moneger/shared';
 import { useAuthStore, useModalStore } from '@/stores';
 import { useToast } from '@/contexts/ToastContext';
 import { postOnce } from '@/lib/client/post-once';
+import { SAVE_LIMIT_MS, withTimeLimit } from '@/lib/client/time-limit';
 import type { TransactionFormData } from './useTransactionForm';
 import { errorText } from '@/lib/client/error-text';
 
@@ -70,6 +71,7 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
+        signal: withTimeLimit(SAVE_LIMIT_MS),
       });
 
       if (!response.ok) {
@@ -98,6 +100,7 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
     try {
       const response = await fetch(`/api/transactions/${editingTransaction.id}`, {
         method: 'DELETE',
+        signal: withTimeLimit(SAVE_LIMIT_MS),
       });
 
       if (!response.ok) {
@@ -144,6 +147,7 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
     try {
       const response = await fetch(`/api/transactions/${editingTransaction.id}`, {
         method: 'DELETE',
+        signal: withTimeLimit(SAVE_LIMIT_MS),
       });
 
       if (!response.ok) {

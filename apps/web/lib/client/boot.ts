@@ -1,4 +1,5 @@
 import type { Feature } from '@/lib/entitlements';
+import { LOAD_LIMIT_MS, withTimeLimit } from './time-limit';
 
 /**
  * 첫 HTML의 스크립트(app/layout.tsx)가 그 화면의 데이터를 먼저 부른다. JS가 준비된 뒤에 부르면 휴대폰에서
@@ -63,7 +64,7 @@ export const BOOT_FETCH_SCRIPT =
   `q&&${JSON.stringify(EVERY_PAGE)}.concat(location.search?[]:q).forEach(function(r){` +
   `if(typeof r!='string'){if(f.indexOf(r[1])<0)return;r=r[0]}` +
   `r=r.replace('{y}',y).replace('{ry}',m==1?y-1:y).replace('{rmm}',('0'+k).slice(-2)).replace('{rm}',k).replace('{mm}',('0'+m).slice(-2)).replace('{m}',m).replace('{uid}',s.userId);` +
-  `b[r]=fetch(r).catch(function(){})})`;
+  `b[r]=fetch(r,{signal:AbortSignal.timeout?AbortSignal.timeout(${LOAD_LIMIT_MS}):null}).catch(function(){})})`;
 
 declare global {
   interface Window {
@@ -71,7 +72,7 @@ declare global {
   }
 }
 
-/** GET 하나. 첫 스크립트가 먼저 부른 주소면 그 답을 한 번만 받아 간다. 그 요청이 실패했으면 새로 부른다 */
+/** GET 하나. 첫 스크립트가 먼저 부른 주소면 그 답을 한 번만 받아 간다. 그 요청이 실패했으면(매달려 있다 끊긴 것까지) 새로 부른다 */
 export async function bootFetch(url: string, init?: RequestInit): Promise<Response> {
   const early = typeof window === 'undefined' ? undefined : window.__boot?.[url];
   if (early) {
@@ -79,7 +80,7 @@ export async function bootFetch(url: string, init?: RequestInit): Promise<Respon
     const response = await early;
     if (response) return response;
   }
-  return init ? fetch(url, init) : fetch(url);
+  return fetch(url, { ...init, signal: withTimeLimit(LOAD_LIMIT_MS, init?.signal) });
 }
 
 if (process.env.NODE_ENV === 'development' && typeof window !== 'undefined') {

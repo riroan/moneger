@@ -1,4 +1,4 @@
-import { errorText, OFFLINE_ERROR, SIGNED_OUT_ERROR } from '../error-text';
+import { errorText, OFFLINE_ERROR, SIGNED_OUT_ERROR, SLOW_ERROR } from '../error-text';
 
 describe('errorText', () => {
   it('우리말 이유는 그대로 보여 준다', () => {
@@ -18,5 +18,9 @@ describe('errorText', () => {
 
   it('연결이 끊기면 인터넷 연결을 안내한다', () => {
     expect(errorText(new TypeError('Failed to fetch'), '실패')).toBe(OFFLINE_ERROR);
+  });
+
+  it('시간제한에 걸리면 느리다고 말한다', () => {
+    expect(errorText(new DOMException('signal timed out', 'TimeoutError'), '실패')).toBe(SLOW_ERROR);
   });
 });

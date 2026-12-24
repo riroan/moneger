@@ -77,6 +77,6 @@ describe('useApi', () => {
     mockFetch.mockClear();
     act(() => refreshMountedApi());
     await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(1));
-    expect(mockFetch).toHaveBeenCalledWith('/here');
+    expect((mockFetch as jest.Mock).mock.calls.map(([url]) => url)).toContain('/here');
   });
 });

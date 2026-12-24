@@ -163,8 +163,8 @@ describe('QuickPicks (거래 추가 폼의 최근 기록)', () => {
     mockFetch(picks);
     renderForm('edit');
 
-    await waitFor(() => expect(global.fetch).toHaveBeenCalledWith('/api/user/entitlements'));
+    await waitFor(() => expect((global.fetch as jest.Mock).mock.calls.map(([url]) => url)).toContain('/api/user/entitlements'));
     expect(screen.queryByText('최근 기록')).not.toBeInTheDocument();
-    expect(global.fetch).not.toHaveBeenCalledWith('/api/transactions/quick-picks');
+    expect((global.fetch as jest.Mock).mock.calls.map(([url]) => url)).not.toContain('/api/transactions/quick-picks');
   });
 });

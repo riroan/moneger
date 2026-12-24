@@ -49,7 +49,7 @@ describe('useAuthStore', () => {
       const result = await useAuthStore.getState().fetchSession();
 
       expect(result).toBe(false);
-      expect(global.fetch).toHaveBeenCalledWith('/api/auth/me');
+      expect((global.fetch as jest.Mock).mock.calls.map(([url]) => url)).toContain('/api/auth/me');
       expect(useAuthStore.getState().isLoading).toBe(false);
       expect(useAuthStore.getState().userId).toBeNull();
     });

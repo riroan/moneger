@@ -120,6 +120,6 @@ describe('useDashboardData', () => {
       expect(useTransactionStore.getState().summary).toBe(juneRefetchedSummary);
     });
 
-    expect(global.fetch).toHaveBeenCalledWith('/api/transactions/summary?year=2026&month=6');
+    expect((global.fetch as jest.Mock).mock.calls.map(([url]) => url)).toContain('/api/transactions/summary?year=2026&month=6');
   });
 });

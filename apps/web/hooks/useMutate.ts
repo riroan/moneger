@@ -2,7 +2,7 @@
 
 import { useCallback } from 'react';
 import { useToast } from '@/contexts/ToastContext';
-import { errorText } from '@/lib/client/error-text';
+import { errorText, OFFLINE_ERROR } from '@/lib/client/error-text';
 import { postOnce } from '@/lib/client/post-once';
 
 /**
@@ -25,8 +25,8 @@ export function useMutate() {
         if (res.ok) return true;
         const json = await res.json().catch(() => null);
         showToast(errorText(json?.error, failure), 'error');
-      } catch {
-        showToast('인터넷 연결을 확인해주세요', 'error');
+      } catch (error) {
+        showToast(errorText(error, OFFLINE_ERROR), 'error');
       }
       return false;
     },

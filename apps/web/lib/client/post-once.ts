@@ -1,4 +1,5 @@
 import { ONCE_HEADER } from '@/lib/constants';
+import { SAVE_LIMIT_MS, withTimeLimit } from './time-limit';
 
 /** 이 시간이 지나 같은 내용을 또 적으면 새 기록으로 본다(같은 커피를 다시 산 것) */
 const RETRY_MS = 5 * 60_000;
@@ -22,6 +23,7 @@ export async function postOnce(url: string, data: unknown): Promise<Response> {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(id && { [ONCE_HEADER]: id }) },
     body,
+    signal: withTimeLimit(SAVE_LIMIT_MS),
   });
   // 중간 서버가 대신 답한 오류(502·504)면 적혔는지 알 수 없다
   if (response.status < 500 && unanswered?.id === id) unanswered = null;

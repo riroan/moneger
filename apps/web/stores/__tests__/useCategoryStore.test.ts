@@ -68,7 +68,7 @@ describe('useCategoryStore', () => {
 
       await useCategoryStore.getState().fetchCategories('user-1');
 
-      expect(global.fetch).toHaveBeenCalledWith('/api/categories?userId=user-1');
+      expect((global.fetch as jest.Mock).mock.calls.map(([url]) => url)).toContain('/api/categories?userId=user-1');
       expect(useCategoryStore.getState().categories).toEqual(mockCategories);
       expect(useCategoryStore.getState().isLoading).toBe(false);
     });
