@@ -343,6 +343,13 @@ export interface AssetTrendSnapshot {
   totalAssetKrw: number;
 }
 
+const ASSET_PARTS = [
+  ['현금', COLORS.cash, 0.55],
+  ['투자', COLORS.investment, 0.55],
+  ['저축', COLORS.savings, 0.55],
+  ['기타', COLORS.other, 0.45],
+] as const;
+
 export function AssetTrendChart({ snapshots }: { snapshots: AssetTrendSnapshot[] }) {
   const isMobile = useAppStore((state) => state.isMobile);
   const chartData = snapshots.map((snapshot) => ({
@@ -375,12 +382,12 @@ export function AssetTrendChart({ snapshots }: { snapshots: AssetTrendSnapshot[]
           <Tooltip
             contentStyle={tooltipStyle}
             formatter={(value, name) => [money(Number(value ?? 0)), String(name)]}
-            itemSorter={inOrder(['총자산', '현금', '투자', '저축', '기타'])}
+            itemSorter={inOrder(['총자산', ...ASSET_PARTS.map(([name]) => name)])}
           />
-          <Area {...DRAW} type="monotone" dataKey="현금" stackId="asset" stroke={COLORS.cash} fill={COLORS.cash} fillOpacity={0.55} />
-          <Area {...DRAW} type="monotone" dataKey="투자" stackId="asset" stroke={COLORS.investment} fill={COLORS.investment} fillOpacity={0.55} />
-          <Area {...DRAW} type="monotone" dataKey="저축" stackId="asset" stroke={COLORS.savings} fill={COLORS.savings} fillOpacity={0.55} />
-          <Area {...DRAW} type="monotone" dataKey="기타" stackId="asset" stroke={COLORS.other} fill={COLORS.other} fillOpacity={0.45} />
+          {/* 한 번도 없던 자산은 범례에서처럼 그림과 말풍선에서도 뺀다 */}
+          {ASSET_PARTS.filter(([name]) => chartData.some((point) => point[name] !== 0)).map(([name, color, fillOpacity]) => (
+            <Area key={name} {...DRAW} type="monotone" dataKey={name} stackId="asset" stroke={color} fill={color} fillOpacity={fillOpacity} />
+          ))}
           <ReferenceLine y={0} stroke="var(--text-muted)" strokeOpacity={0.5} />
           <Line {...DRAW} type="monotone" dataKey="총자산" stroke="var(--text-primary)" strokeWidth={2} dot={false} />
         </ComposedChart>
