@@ -28,7 +28,7 @@ const TYPES: { value: FilterType; label: string }[] = [
   { value: 'SAVINGS', label: '저축' },
 ];
 
-/** 모바일 내역 화면 위쪽: 검색 · 종류 · 걸려 있는 조건. 자주 쓰는 것은 바로, 나머지는 필터 시트에서 */
+/** 내역 화면 위쪽: 검색 · 종류. 나머지 조건은 좁은 화면에선 필터 시트, 넓은 화면에선 바로 아래 펼쳐진 칸(FilterPanel)에서 */
 export default function TransactionsToolbar({
   searchKeyword,
   onSearch,
@@ -38,7 +38,7 @@ export default function TransactionsToolbar({
   onOpenFilters,
 }: TransactionsToolbarProps) {
   return (
-    <div className="flex flex-col gap-3 lg:hidden">
+    <div className="flex flex-col gap-3">
       <div className="flex gap-2">
         <div className="relative min-w-0 flex-1">
           <MdSearch aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xl text-text-muted" />
@@ -61,7 +61,7 @@ export default function TransactionsToolbar({
           onClick={onOpenFilters}
           aria-haspopup="dialog"
           aria-label={activeFilters.length > 0 ? `필터 (${activeFilters.length}개 적용됨)` : '필터'}
-          className={`relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] border text-xl cursor-pointer ${
+          className={`relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] border text-xl cursor-pointer lg:hidden ${
             activeFilters.length > 0
               ? 'border-accent-blue bg-accent-blue/20 text-accent-blue'
               : 'border-[var(--border)] bg-bg-card text-text-secondary'
@@ -74,7 +74,7 @@ export default function TransactionsToolbar({
       <Segmented label="내역 종류" options={TYPES} value={filterType} onChange={onFilterType} />
 
       {activeFilters.length > 0 && (
-        <ul aria-label="적용된 필터" className="flex flex-wrap gap-2">
+        <ul aria-label="적용된 필터" className="flex flex-wrap gap-2 lg:hidden">
           {activeFilters.map((filter) => (
             <li key={filter.key}>
               <button

@@ -8,7 +8,7 @@ import { RECURRING_EXPENSE_LIMITS } from '@/lib/constants';
 import { useModalStore } from '@/stores';
 import type { TransactionWithCategory } from '@/types';
 import ConfirmModal from '@/components/settings/ConfirmModal';
-import { CARD, CardTitle, DisclosureRow, DotList, EmptyState, ListAddButton, LoadError, PageSkeleton, QuietButton, ShareBar, SummaryHero } from '@/components/common';
+import { CARD, CardTitle, DisclosureRow, DotList, EmptyState, ListAddButton, LoadError, PageColumns, PageSkeleton, QuietButton, ShareBar, SummaryHero } from '@/components/common';
 import { formatCurrency } from '@moneger/shared';
 import { useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
@@ -262,24 +262,39 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
 
   return (
     <div className="animate-[fadeIn_0.2s_ease-out]">
-      {!isEmpty && <SummaryHero
-        label="이번 달 남은 고정비"
-        value={activeCount === 0 ? '-' : formatCurrency(remainingTotal)}
-        valueTone={isAllPaid ? 'text-accent-mint' : 'text-text-primary'}
-        progress={activeCount > 0 && dueCount > 0 ? (processedThisMonth / dueCount) * 100 : undefined}
-        sub={
-          activeCount === 0
-            ? '모두 일시정지했습니다'
-            : isAllPaid
-              ? '이번 달 고정비가 모두 나갔습니다'
-              : dueCount === 0
-                ? firstDue ? `다음 지출은 ${nextDueLabel(firstDue)}입니다` : '이번 달에 나갈 것이 없습니다'
-                : `${dueCount}건 중 ${processedThisMonth}건 나갔습니다`
-        }
-        stats={activeCount > 0 ? [{ label: '매월 나가는 돈', value: formatCurrency(totalMonthly) }] : []}
-      />}
-
-      <div className={`grid grid-cols-1 items-start gap-4 ${isEmpty ? '' : 'lg:grid-cols-[3fr_2fr]'}`}>
+      <PageColumns
+        summary={!isEmpty && (
+          <SummaryHero
+            label="이번 달 남은 고정비"
+            value={activeCount === 0 ? '-' : formatCurrency(remainingTotal)}
+            valueTone={isAllPaid ? 'text-accent-mint' : 'text-text-primary'}
+            progress={activeCount > 0 && dueCount > 0 ? (processedThisMonth / dueCount) * 100 : undefined}
+            sub={
+              activeCount === 0
+                ? '모두 일시정지했습니다'
+                : isAllPaid
+                  ? '이번 달 고정비가 모두 나갔습니다'
+                  : dueCount === 0
+                    ? firstDue ? `다음 지출은 ${nextDueLabel(firstDue)}입니다` : '이번 달에 나갈 것이 없습니다'
+                    : `${dueCount}건 중 ${processedThisMonth}건 나갔습니다`
+            }
+            stats={activeCount > 0 ? [{ label: '매월 나가는 돈', value: formatCurrency(totalMonthly) }] : []}
+          />
+        )}
+        aside={activeExpenses.length > 1 && (
+          <section className={CARD}>
+            <CardTitle className="mb-4">항목별 비중</CardTitle>
+            <ShareBar
+              items={activeExpenses.map((e, i) => ({
+                key: e.id,
+                label: e.description,
+                ratio: itemTotal > 0 ? (e.amount / itemTotal) * 100 : 0,
+                color: itemColor(i),
+              }))}
+            />
+          </section>
+        )}
+      >
         <section className={CARD}>
           {!isEmpty && <CardTitle
             count={`${expenses.length}/${RECURRING_EXPENSE_LIMITS.MAX_COUNT}`}
@@ -328,22 +343,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
             </EmptyState>
           )}
         </section>
-
-        {/* 하나뿐이면 나눌 것이 없다 */}
-        {activeExpenses.length > 1 && (
-          <section className={CARD}>
-            <CardTitle className="mb-4">항목별 비중</CardTitle>
-            <ShareBar
-              items={activeExpenses.map((e, i) => ({
-                key: e.id,
-                label: e.description,
-                ratio: itemTotal > 0 ? (e.amount / itemTotal) * 100 : 0,
-                color: itemColor(i),
-              }))}
-            />
-          </section>
-        )}
-      </div>
+      </PageColumns>
 
       <ConfirmModal
         isOpen={deleteTargetExpense !== null}

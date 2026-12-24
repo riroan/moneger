@@ -14,7 +14,7 @@ import { useMutate } from '@/hooks/useMutate';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { brokerName, syncFailure } from '@/lib/utils/broker-name';
 import { itemColor } from '@/lib/utils/item-color';
-import { CARD, EmptyState, CardTitle, DetailRows, LoadError, PageSkeleton, Segmented, ShareBar, SummaryHero, type HeroStat, SwitchRow, saveLabel } from '@/components/common';
+import { CARD, EmptyState, CardTitle, DetailRows, LoadError, PageColumns, PageSkeleton, Segmented, ShareBar, SummaryHero, type HeroStat, SwitchRow, saveLabel } from '@/components/common';
 import { errorText } from '@/lib/client/error-text';
 import { DOT } from '@/lib/utils/dot';
 
@@ -346,19 +346,6 @@ export default function InvestmentsTab({ userId }: InvestmentsTabProps) {
 
   return (
     <div className="flex flex-col gap-4 animate-[fadeIn_0.2s_ease-out]">
-      {/* 연결이 없으면 0만 늘어놓은 요약 대신 무엇을 할 수 있는지부터 */}
-      {(summary.hasConnections || isAddOpen) && <PortfolioHeader
-        data={data}
-        summary={summary}
-        isAddOpen={isAddOpen}
-        canAddBroker={canAddBroker}
-        syncingAll={syncingAll}
-        onSyncAll={handleSyncAll}
-        onToggleAdd={() => {
-          if (isAddOpen || canAddBroker) setIsAddOpen((v) => !v);
-        }}
-      />}
-
       <ConfirmModal
         isOpen={!!deleteTarget}
         title={`${deleteTarget ? brokerName(deleteTarget.broker) : ''} 연결을 삭제할까요?`}
@@ -369,54 +356,59 @@ export default function InvestmentsTab({ userId }: InvestmentsTabProps) {
         onCancel={() => setDeleteConnectionId(null)}
       />
 
-      {error && (
-        <p role="alert" className={`${CARD} text-sm text-accent-coral`}>{error}</p>
-      )}
+      <PageColumns
+        // 연결이 없으면 0만 늘어놓은 요약 대신 무엇을 할 수 있는지부터
+        summary={(summary.hasConnections || isAddOpen) && (
+          <PortfolioHeader
+            data={data}
+            summary={summary}
+            isAddOpen={isAddOpen}
+            canAddBroker={canAddBroker}
+            syncingAll={syncingAll}
+            onSyncAll={handleSyncAll}
+            onToggleAdd={() => {
+              if (isAddOpen || canAddBroker) setIsAddOpen((v) => !v);
+            }}
+          />
+        )}
+        aside={summary.hasConnections && (
+          <>
+            <PositionShares data={data} />
+            <BreakdownPanel data={data} />
+          </>
+        )}
+      >
+        {error && (
+          <p role="alert" className={`${CARD} text-sm text-accent-coral`}>{error}</p>
+        )}
 
-      {isAddOpen && (
-        <AddConnectionForm
-          userId={userId}
-          connectedBrokers={connectedBrokers}
-          onDone={async () => {
-            setIsAddOpen(false);
-            await fetchOverview();
-          }}
-        />
-      )}
+        {isAddOpen && (
+          <AddConnectionForm
+            userId={userId}
+            connectedBrokers={connectedBrokers}
+            onDone={async () => {
+              setIsAddOpen(false);
+              await fetchOverview();
+            }}
+          />
+        )}
 
-      {!summary.hasConnections && !isAddOpen && <section className={CARD}>
-          <EmptyState title="증권 계좌를 연결해보세요" action={{ label: '증권사 연결', onClick: () => setIsAddOpen(true) }}>
-            {brokerName('KIS')}·{brokerName('TOSS')}의 보유 종목과 평가금액을 자동으로 가져와 총자산에 더합니다. 조회만 하고 주문은 하지 않습니다
-          </EmptyState>
-        </section>}
+        {!summary.hasConnections && !isAddOpen && <section className={CARD}>
+            <EmptyState title="증권 계좌를 연결해보세요" action={{ label: '증권사 연결', onClick: () => setIsAddOpen(true) }}>
+              {brokerName('KIS')}·{brokerName('TOSS')}의 보유 종목과 평가금액을 자동으로 가져와 총자산에 더합니다. 조회만 하고 주문은 하지 않습니다
+            </EmptyState>
+          </section>}
 
-      {summary.hasConnections && data && (
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[360px_minmax(0,1fr)]">
-          {/* 좁은 화면은 보유 종목이 먼저, 비중은 그 아래 */}
-          <aside className="flex flex-col gap-4 max-xl:order-2 xl:sticky xl:top-4 xl:self-start">
-            <div className="xl:order-2">
-              <PositionShares data={data} />
-            </div>
-            {data.connections.length > 1 && <div className="hidden xl:block xl:order-1">
-              <BrokerSelector
-                connections={data.connections}
-                selectedConnectionId={selectedConnection?.id ?? null}
-                onSelect={setSelectedConnectionId}
-              />
-            </div>}
-            <div className="empty:hidden xl:order-3">
-              <BreakdownPanel data={data} />
-            </div>
-          </aside>
-          <div className="flex min-w-0 flex-col gap-4">
-            {/* 좁은 화면은 고르기만 — 금액·상태는 바로 아래 카드에 있어 같은 숫자를 두 번 읽게 된다 */}
+        {summary.hasConnections && (
+          <>
+            {/* 고르기만 — 금액·상태는 바로 아래 카드에 있어 같은 숫자를 두 번 읽게 된다 */}
             {data.connections.length > 1 && selectedConnection && (
               <Segmented
                 label="증권사"
                 options={data.connections.map((c) => ({ value: c.id, label: brokerName(c.broker) }))}
                 value={selectedConnection.id}
                 onChange={setSelectedConnectionId}
-                className="xl:hidden"
+                className="sm:max-w-md"
               />
             )}
             {selectedConnection && (
@@ -432,9 +424,9 @@ export default function InvestmentsTab({ userId }: InvestmentsTabProps) {
                 onToggleCurrency={() => setDisplayCurrency((c) => (c === 'KRW' ? 'USD' : 'KRW'))}
               />
             )}
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </PageColumns>
     </div>
   );
 }
@@ -497,8 +489,7 @@ function PortfolioHeader({
   ].filter((stat): stat is HeroStat => stat !== false);
 
   return (
-    <div className="-mb-4">
-      <SummaryHero
+    <SummaryHero
         label="총 평가금액"
         value={formatCurrency(Number(data?.totalEquityKrw ?? 0))}
         sub={
@@ -524,7 +515,6 @@ function PortfolioHeader({
           )}
         </div>
       </SummaryHero>
-    </div>
   );
 }
 
@@ -534,82 +524,6 @@ function connectionTotal(connection: Connection): number {
 
 function connectionPositions(connection: Connection): number {
   return connection.accounts.reduce((sum, account) => sum + account.positions.length, 0);
-}
-
-function connectionLatestAsOf(connection: Connection): string {
-  let latest = 0;
-  for (const account of connection.accounts) {
-    if (!account.asOf) continue;
-    latest = Math.max(latest, new Date(account.asOf).getTime());
-  }
-  return latest ? formatDateTime(new Date(latest).toISOString()) : '동기화 전';
-}
-
-function BrokerSelector({
-  connections,
-  selectedConnectionId,
-  onSelect,
-}: {
-  connections: Connection[];
-  selectedConnectionId: string | null;
-  onSelect: (connectionId: string) => void;
-}) {
-  return (
-    <section className={CARD}>
-      <CardTitle className="mb-2" count={connections.length}>증권사</CardTitle>
-
-      <div className="-mx-2 flex flex-col gap-1">
-        {connections.map((connection) => {
-          const selected = connection.id === selectedConnectionId;
-          const total = connectionTotal(connection);
-          const positions = connectionPositions(connection);
-          let connPnl: number | null = null;
-          let connPnlRate: number | null = null;
-          {
-            let pnl = 0; let cost = 0; let has = false;
-            for (const a of connection.accounts)
-              for (const p of a.positions) {
-                const v = Number(p.unrealizedPnl ?? 'NaN');
-                const mv = Number(p.marketValueKrw);
-                if (Number.isFinite(v) && Number.isFinite(mv)) { pnl += v; cost += mv - v; has = true; }
-              }
-            if (has) { connPnl = pnl; connPnlRate = cost > 0 ? pnl / cost : null; }
-          }
-          return (
-            <button
-              key={connection.id}
-              type="button"
-              aria-pressed={selected}
-              className={`rounded-[12px] px-2 py-2.5 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70 cursor-pointer ${
-                selected ? 'bg-accent-blue/10' : 'hover:bg-bg-card-hover'
-              }`}
-              onClick={() => onSelect(connection.id)}
-            >
-              <span className="flex items-baseline justify-between gap-3">
-                <span className="min-w-0 text-sm font-medium text-text-primary [overflow-wrap:anywhere] sm:text-base">{brokerName(connection.broker)}</span>
-                <span className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-text-primary sm:text-base">{formatCurrency(total)}</span>
-              </span>
-              <span className="mt-0.5 flex flex-wrap items-baseline justify-between gap-x-3 text-xs text-text-muted">
-                <span>
-                  {connection.accounts.length}개 계좌{DOT}{positions}개 종목
-                </span>
-                {connPnl != null && (
-                  <span className={`ml-auto whitespace-nowrap tabular-nums ${pnlClass(connPnl)}`}>
-                    {signedCurrency(connPnl)}
-                    {connPnlRate != null && ` (${signedPercent(connPnlRate)})`}
-                  </span>
-                )}
-              </span>
-              <span className="mt-0.5 flex items-center gap-2 text-xs text-text-muted">
-                {connectionLatestAsOf(connection)}
-                <ConnectionStatus status={connection.status} />
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </section>
-  );
 }
 
 function ConnectionCard({
@@ -703,13 +617,6 @@ function ConnectionCard({
       </div>
     </section>
   );
-}
-
-/** 문제가 있을 때만 말한다. 잘 되고 있는 연결마다 '활성' 배지를 달면 정작 오류가 묻힌다 */
-function ConnectionStatus({ status }: { status: string }) {
-  if (status === 'ERROR') return <span className="whitespace-nowrap text-xs font-medium text-accent-coral">연결 오류</span>;
-  if (status === 'DISABLED') return <span className="whitespace-nowrap text-xs font-medium text-text-muted">사용 안 함</span>;
-  return null;
 }
 
 function AccountBlock({

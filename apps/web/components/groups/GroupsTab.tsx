@@ -8,14 +8,14 @@ import { useModalStore } from '@/stores';
 import TransactionItem from '@/components/transactions/TransactionItem';
 import { MdFolder, MdFlight, MdHome, MdCelebration, MdWork, MdSchool, MdShoppingBag, MdFavorite } from 'react-icons/md';
 import type { TransactionWithCategory } from '@/types';
-import { CARD, CardTitle, DisclosureRow, EmptyState, ListAddButton, ListSkeleton, LoadError, PageSkeleton, QuietButton, StatRows, SummaryHero } from '@/components/common';
+import { CARD, CardTitle, DisclosureRow, EmptyState, ListAddButton, ListSkeleton, LoadError, PageColumns, PageSkeleton, QuietButton, RowText, StatRows, SummaryHero } from '@/components/common';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { peekApi, refreshMountedApi, useApi } from '@/lib/client/api';
 import { useGroupTransactions } from '@/hooks/useGroupTransactions';
 import { useMutate } from '@/hooks/useMutate';
 import { DOT } from '@/lib/utils/dot';
-import PickButton from './PickButton';
+import { GroupHero, GroupTransactions } from './GroupCards';
 
 const GroupFormSheet = lazyClient(() => import('./GroupFormSheet'));
 const PickTransactionsSheet = lazyClient(() => import('./PickTransactionsSheet'));
@@ -173,215 +173,147 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
   if (isLoading) return <PageSkeleton heroRows={0} rows={3} />;
   if (!groupData) return <LoadError message={error ?? ''} onRetry={fetchGroups} />;
 
-  return (
-    <div className="animate-[fadeIn_0.2s_ease-out]">
-      {groups.length > 0 && <SummaryHero
-        label="그룹에서 쓴 돈"
-        value={formatCurrency(totalExpense)}
-        sub={`그룹 ${groups.length}개${DOT}내역 ${totalTransactions}건`}
-        // 수입이 있을 때만 — 대부분의 그룹은 지출뿐이라 '수입 ₩0 · 합계 = 지출'이 같은 말을 세 번 했다
-        stats={
-          totalIncome > 0
-            ? [
-                { label: '수입', value: formatCurrency(totalIncome), tone: 'text-accent-mint' },
-                { label: '합계', value: formatSignedCurrency(totalIncome - totalExpense) },
-              ]
-            : []
-        }
-      />}
+  const groupList = (
+    <div className={CARD}>
+      {groups.length > 0 && <CardTitle
+        count={`${groups.length}/${MAX_GROUPS}`}
+        action={<ListAddButton label="그룹 추가" isFull={!canAddGroup} onClick={() => setIsAddModalOpen(true)} />}
+      >
+        그룹 목록
+      </CardTitle>}
 
-      {/* 마스터-디테일 레이아웃 (데스크톱) / 목록만 (모바일) */}
-      <div className={`grid grid-cols-1 items-start gap-4 ${groups.length > 0 ? 'lg:grid-cols-[340px_1fr]' : ''}`}>
-        {/* 왼쪽: 그룹 목록 */}
-        <div className={CARD}>
-          {groups.length > 0 && <CardTitle
-            count={`${groups.length}/${MAX_GROUPS}`}
-            action={<ListAddButton label="그룹 추가" isFull={!canAddGroup} onClick={() => setIsAddModalOpen(true)} />}
-          >
-            그룹 목록
-          </CardTitle>}
+      {groups.length > 0 ? (
+        isDesktop ? (
+          <ul className="flat-list">
+            {groups.map((group) => (
+              <li key={group.id} className="flat-row">
+                <button
+                  type="button"
+                  onClick={() => handleGroupClick(group)}
+                  aria-current={selectedGroupId === group.id ? 'true' : undefined}
+                  className={`-mx-2 -my-2 flex min-h-11 w-[calc(100%+1rem)] cursor-pointer items-center gap-3 rounded-[12px] px-2 py-2 text-left transition-colors ${
+                    selectedGroupId === group.id ? 'bg-accent-blue/10' : 'hover:bg-bg-card-hover'
+                  }`}
+                >
+                  {groupIcon(group)}
+                  <RowText title={group.name} value={<span className={groupTone(group)}>{groupAmount(group)}</span>} meta={`${group.transactionCount}건`} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <ul className="flat-list">
+            {groups.map((group) => (
+              <DisclosureRow
+                key={group.id}
+                leading={groupIcon(group)}
+                title={group.name}
+                value={<span className={groupTone(group)}>{groupAmount(group)}</span>}
+                meta={`${group.transactionCount}건`}
+                expanded={selectedGroupId === group.id}
+                onToggle={() => handleGroupClick(group)}
+              >
+                <div className="mb-3 flex flex-wrap gap-2">
+                  <QuietButton aria-label={`${group.name}에 내역 추가`} onClick={() => openTransactionModalWith({ groupId: group.id })}>내역 추가</QuietButton>
+                  <QuietButton onClick={() => setIsPickOpen(true)}>적은 내역 넣기</QuietButton>
+                  <QuietButton aria-label="그룹 수정" onClick={() => setIsEditModalOpen(true)}>수정</QuietButton>
+                  <QuietButton danger className="ml-auto" aria-label="그룹 삭제" onClick={() => setShowDeleteConfirm(true)}>삭제</QuietButton>
+                </div>
+                    {/* 요약: 지출뿐이면 바로 위 줄과 같은 말이라 생략 */}
+                    {group.totalIncome > 0 && (
+                      <StatRows
+                        className="mb-3"
+                        items={[
+                          { label: '수입', value: `₩${formatNumber(group.totalIncome)}`, tone: 'text-accent-mint' },
+                          { label: '지출', value: `₩${formatNumber(group.totalExpense)}`, tone: 'text-accent-coral' },
+                          { label: '합계', value: formatSignedCurrency(group.netAmount) },
+                        ]}
+                      />
+                    )}
 
-          {groups.length > 0 ? (
-            isDesktop ? (
-              <ul className="-mx-2 flex flex-col gap-1">
-                {groups.map((group) => (
-                  <li key={group.id}>
-                    <button
-                      type="button"
-                      onClick={() => handleGroupClick(group)}
-                      aria-current={selectedGroupId === group.id ? 'true' : undefined}
-                      className={`flex w-full cursor-pointer items-center gap-3 rounded-[12px] px-2 py-2.5 text-left transition-colors ${
-                        selectedGroupId === group.id ? 'bg-accent-blue/10' : 'hover:bg-bg-card-hover'
-                      }`}
-                    >
-                      {groupIcon(group)}
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-medium text-text-primary [overflow-wrap:anywhere]">{group.name}</span>
-                        <span className="mt-0.5 flex justify-between gap-3 text-sm">
-                          <span className="text-text-muted">{group.transactionCount}건</span>
-                          <span className={`whitespace-nowrap font-semibold tabular-nums ${groupTone(group)}`}>{groupAmount(group)}</span>
-                        </span>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <ul className="flat-list">
-                {groups.map((group) => (
-                  <DisclosureRow
-                    key={group.id}
-                    leading={groupIcon(group)}
-                    title={group.name}
-                    value={<span className={groupTone(group)}>{groupAmount(group)}</span>}
-                    meta={`${group.transactionCount}건`}
-                    expanded={selectedGroupId === group.id}
-                    onToggle={() => handleGroupClick(group)}
-                  >
-                    <div className="mb-3 flex flex-wrap gap-2">
-                      <QuietButton aria-label={`${group.name}에 내역 추가`} onClick={() => openTransactionModalWith({ groupId: group.id })}>내역 추가</QuietButton>
-                      <QuietButton onClick={() => setIsPickOpen(true)}>적은 내역 넣기</QuietButton>
-                      <QuietButton aria-label="그룹 수정" onClick={() => setIsEditModalOpen(true)}>수정</QuietButton>
-                      <QuietButton danger className="ml-auto" aria-label="그룹 삭제" onClick={() => setShowDeleteConfirm(true)}>삭제</QuietButton>
-                    </div>
-                        {/* 요약: 지출뿐이면 바로 위 줄과 같은 말이라 생략 */}
-                        {group.totalIncome > 0 && (
-                          <StatRows
-                            className="mb-3"
-                            items={[
-                              { label: '수입', value: `₩${formatNumber(group.totalIncome)}`, tone: 'text-accent-mint' },
-                              { label: '지출', value: `₩${formatNumber(group.totalExpense)}`, tone: 'text-accent-coral' },
-                              { label: '합계', value: formatSignedCurrency(group.netAmount) },
-                            ]}
-                          />
-                        )}
-
-                        {/* 내역 */}
-                        <div>
-                          {isDetailLoading ? (
-                            <ListSkeleton rows={2} />
-                          ) : detailError && detailTransactions.length === 0 ? (
-                            <DetailError message={detailError} onRetry={refetchDetail} />
-                          ) : detailTransactions.length > 0 ? (
-                            <div className="flex flex-col divide-y divide-[var(--border)]">
-                              {detailTransactions.slice(0, 5).map((tx) => (
-                                <TransactionItem
-                                  key={tx.id}
-                                  transaction={tx}
-                                  onClick={() => handleTransactionClick(tx)}
-                                />
-                              ))}
-                              {detailTransactions.length > 5 && (
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    router.push(`/groups/${group.id}`);
-                                  }}
-                                  className="text-xs text-text-muted hover:text-text-secondary text-center min-h-11 cursor-pointer"
-                                >
-                                  전체 {group.transactionCount}건 보기 →
-                                </button>
-                              )}
-                            </div>
-                          ) : (
-                            <p className="py-2 text-xs text-text-muted">이미 적은 내역을 넣거나, 내역을 적을 때 이 그룹을 고르면 모입니다</p>
+                    {/* 내역 */}
+                    <div>
+                      {isDetailLoading ? (
+                        <ListSkeleton rows={2} />
+                      ) : detailError && detailTransactions.length === 0 ? (
+                        <DetailError message={detailError} onRetry={refetchDetail} />
+                      ) : detailTransactions.length > 0 ? (
+                        <div className="flex flex-col divide-y divide-[var(--border)]">
+                          {detailTransactions.slice(0, 5).map((tx) => (
+                            <TransactionItem
+                              key={tx.id}
+                              transaction={tx}
+                              onClick={() => handleTransactionClick(tx)}
+                            />
+                          ))}
+                          {detailTransactions.length > 5 && (
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                router.push(`/groups/${group.id}`);
+                              }}
+                              className="text-xs text-text-muted hover:text-text-secondary text-center min-h-11 cursor-pointer"
+                            >
+                              전체 {group.transactionCount}건 보기 →
+                            </button>
                           )}
                         </div>
-                  </DisclosureRow>
-                ))}
-              </ul>
-            )
-          ) : (
-            <EmptyState title="한데 묶어 볼 지출을 모아보세요" action={{ label: '그룹 만들기', onClick: () => setIsAddModalOpen(true) }}>
-              여행·이사처럼 여러 번 나눠 쓴 돈이 모두 얼마였는지 보여줍니다
-            </EmptyState>
-          )}
-        </div>
-
-        {/* 오른쪽: 선택된 그룹 상세 (데스크톱만) */}
-        {isDesktop && groups.length > 0 && (
-          <div className="hidden lg:block">
-            {selectedGroup ? (
-              <div className="flex flex-col gap-4">
-                {/* 그룹 헤더 */}
-                <div className={CARD}>
-                  <div className="mb-4 flex items-center gap-3">
-                    {groupIcon(selectedGroup)}
-                    <div className="min-w-0 flex-1">
-                      <h2 className="text-lg font-semibold text-text-primary [overflow-wrap:anywhere]">{selectedGroup.name}</h2>
-                      {selectedGroup.description && (
-                        <p className="text-sm text-text-muted [overflow-wrap:anywhere]">{selectedGroup.description}</p>
+                      ) : (
+                        <p className="py-2 text-xs text-text-muted">이미 적은 내역을 넣거나, 내역을 적을 때 이 그룹을 고르면 모입니다</p>
                       )}
                     </div>
-                    <div className="flex gap-2">
-                      <QuietButton aria-label="그룹 수정" onClick={() => setIsEditModalOpen(true)}>수정</QuietButton>
-                      <QuietButton danger aria-label="그룹 삭제" onClick={() => setShowDeleteConfirm(true)}>삭제</QuietButton>
-                    </div>
-                  </div>
+              </DisclosureRow>
+            ))}
+          </ul>
+        )
+      ) : (
+        <EmptyState title="한데 묶어 볼 지출을 모아보세요" action={{ label: '그룹 만들기', onClick: () => setIsAddModalOpen(true) }}>
+          여행·이사처럼 여러 번 나눠 쓴 돈이 모두 얼마였는지 보여줍니다
+        </EmptyState>
+      )}
+    </div>
+  );
 
-                  {/* 요약 */}
-                  <StatRows
-                    items={[
-                      ...(selectedGroup.totalIncome > 0
-                        ? [{ label: '수입', value: `₩${formatNumber(selectedGroup.totalIncome)}`, tone: 'text-accent-mint' }]
-                        : []),
-                      { label: '지출', value: `₩${formatNumber(selectedGroup.totalExpense)}` },
-                      ...(selectedGroup.totalIncome > 0
-                        ? [{ label: '합계', value: formatSignedCurrency(selectedGroup.netAmount) }]
-                        : []),
-                    ]}
-                  />
-                </div>
-
-                {/* 내역 */}
-                <div className={CARD}>
-                  <CardTitle
-                    count={selectedGroup.transactionCount > 0 ? `${selectedGroup.transactionCount}건` : undefined}
-                    action={
-                      <span className="flex items-center gap-4">
-                        <PickButton onClick={() => setIsPickOpen(true)} />
-                        <ListAddButton
-                          label={`${selectedGroup.name}에 내역 추가`}
-                          onClick={() => openTransactionModalWith({ groupId: selectedGroup.id })}
-                        />
-                      </span>
-                    }
-                  >
-                    내역
-                  </CardTitle>
-
-                  {isDetailLoading ? (
-                    <ListSkeleton rows={5} />
-                  ) : detailError && detailTransactions.length === 0 ? (
-                    <DetailError message={detailError} onRetry={refetchDetail} />
-                  ) : detailTransactions.length > 0 ? (
-                    <div className="flex flex-col divide-y divide-[var(--border)]">
-                      {detailTransactions.map((tx) => (
-                        <TransactionItem
-                          key={tx.id}
-                          transaction={tx}
-                          onClick={() => handleTransactionClick(tx)}
-                        />
-                      ))}
-                      {selectedGroup.transactionCount > detailTransactions.length && (
-                        <QuietButton onClick={loadMore} disabled={isLoadingMore} className="mt-3">
-                          {isLoadingMore ? '불러오는 중…' : `더 보기 (${detailTransactions.length}/${selectedGroup.transactionCount})`}
-                        </QuietButton>
-                      )}
-                    </div>
-                  ) : (
-                    <EmptyState>이미 적은 내역을 넣거나, 내역을 적을 때 이 그룹을 고르면 모입니다</EmptyState>
-                  )}
-                </div>
-              </div>
-            ) : groups.length > 0 ? (
-              <div className={`${CARD} flex items-center justify-center min-h-[300px]`}>
-                <p className="text-text-muted text-sm">왼쪽에서 그룹을 선택해주세요</p>
-              </div>
-            ) : null}
-          </div>
+  return (
+    <div className="animate-[fadeIn_0.2s_ease-out]">
+      {/* 넓은 화면: 왼쪽에서 고르면 오른쪽에 그 그룹. 좁은 화면: 누른 줄 아래로 펼친다 */}
+      <PageColumns
+        summary={groups.length > 0 && (
+          <SummaryHero
+            label="그룹에서 쓴 돈"
+            value={formatCurrency(totalExpense)}
+            sub={`그룹 ${groups.length}개${DOT}내역 ${totalTransactions}건`}
+            // 수입이 있을 때만 — 대부분의 그룹은 지출뿐이라 '수입 ₩0 · 합계 = 지출'이 같은 말을 세 번 했다
+            stats={
+              totalIncome > 0
+                ? [
+                    { label: '수입', value: formatCurrency(totalIncome), tone: 'text-accent-mint' },
+                    { label: '합계', value: formatSignedCurrency(totalIncome - totalExpense) },
+                  ]
+                : []
+            }
+          />
         )}
-      </div>
+        aside={isDesktop && groups.length > 0 ? groupList : undefined}
+      >
+        {!(isDesktop && groups.length > 0) && groupList}
+        {isDesktop && selectedGroup && (
+          <>
+            <GroupHero group={selectedGroup} onEdit={() => setIsEditModalOpen(true)} onDelete={() => setShowDeleteConfirm(true)} />
+            <GroupTransactions
+              group={selectedGroup}
+              transactions={detailTransactions}
+              isLoading={isDetailLoading}
+              isLoadingMore={isLoadingMore}
+              error={detailError && <DetailError message={detailError} onRetry={refetchDetail} />}
+              onLoadMore={loadMore}
+              onPick={() => setIsPickOpen(true)}
+              onAdd={() => openTransactionModalWith({ groupId: selectedGroup.id })}
+              onOpen={handleTransactionClick}
+            />
+          </>
+        )}
+      </PageColumns>
 
       {/* 모달 */}
       {isAddModalOpen && (

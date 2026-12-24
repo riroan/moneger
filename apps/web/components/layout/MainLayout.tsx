@@ -57,7 +57,7 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
   const { userId, userName, userEmail, isLoading: isAuthLoading, fetchSession, logout } = useAuthStore();
 
   // App store
-  const { currentDate, goToPreviousMonth, goToNextMonth, goToMonth, setIsMobile } = useAppStore();
+  const { currentDate, goToMonth, setIsMobile } = useAppStore();
 
   // Transaction store (Header용 최소 데이터만)
   const oldestTransactionDate = useTransactionStore((state) => state.oldestTransactionDate);
@@ -255,8 +255,6 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
           userName={userName}
           userEmail={userEmail}
           currentDate={currentDate}
-          onPreviousMonth={goToPreviousMonth}
-          onNextMonth={goToNextMonth}
           onMonthSelect={goToMonth}
           onLogout={logout}
           onAdd={openTransactionModal}

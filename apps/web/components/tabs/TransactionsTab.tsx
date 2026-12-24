@@ -6,7 +6,7 @@ import { useTransactions } from '@/hooks/useTransactions';
 import FilterPanel from '@/components/transactions/FilterPanel';
 import TransactionsToolbar, { type ActiveFilter } from '@/components/transactions/TransactionsToolbar';
 import TransactionList from '@/components/transactions/TransactionList';
-import { CARD, EmptyState, LoadError, Skeleton } from '@/components/common';
+import { CARD, EmptyState, LoadError, PageColumns, Skeleton } from '@/components/common';
 import { useApi } from '@/lib/client/api';
 import { UNCATEGORIZED_ID } from '@/lib/constants';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
@@ -223,108 +223,114 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] animate-[fadeIn_0.2s_ease-out] gap-4">
-      <TransactionsToolbar
-        searchKeyword={searchKeyword}
-        onSearch={setSearchKeyword}
-        filterType={filterType}
-        onFilterType={(type) => {
-          setFilterType(type);
-          // 종류를 바꾸면 반대편 카테고리 조건은 결과가 늘 0건이다
-          if (type !== 'ALL') setFilterCategories(filterCategories.filter((id) => categories.find((c) => c.id === id)?.type === type));
-        }}
-        activeFilters={activeFilters}
-        onOpenFilters={() => setIsFilterOpen(true)}
-      />
-      <FilterPanel
-        key={filterResetKey}
-        filterType={filterType}
-        setFilterType={setFilterType}
-        filterCategories={filterCategories}
-        setFilterCategories={setFilterCategories}
-        searchKeyword={searchKeyword}
-        setSearchKeyword={setSearchKeyword}
-        sortOrder={sortOrder}
-        setSortOrder={setSortOrder}
-        categories={categories}
-        isFilterOpen={isFilterOpen}
-        setIsFilterOpen={setIsFilterOpen}
-        dateRange={dateRange}
-        setDateRange={setDateRange}
-        oldestDate={oldestDate}
-        amountRange={amountRange}
-        setAmountRange={setAmountRange}
-        recurringFilter={recurringFilter}
-        setRecurringFilter={setRecurringFilter}
-        resultCount={totalCount}
-      />
-
-      <div className={CARD}>
-        {/* 찾은 것이 없으면 ₩0 합계는 알려 주는 게 없다 */}
-        {(isFirstLoad || totalCount > 0) && <>
-        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
-          <h2 className="text-base font-semibold sm:text-lg">
-            합계
-            {totalCount > 0 && <span className="ml-1.5 text-sm font-normal text-text-muted">{totalCount.toLocaleString()}건</span>}
-          </h2>
-          <span className="ml-auto whitespace-nowrap text-lg font-bold tabular-nums sm:text-xl">
-            {isFirstLoad ? <Skeleton className="h-6 w-28" /> : formatSignedCurrency(allTransactionsSummary.balance)}
-          </span>
-        </div>
-
-        {/* 상자 없이 — 모바일은 '라벨 왼쪽 · 금액 오른쪽' 한 줄씩, 넓은 화면은 나란히 */}
-        {breakdown.length > 1 && (
-          <dl className="grid grid-cols-1 gap-y-1.5 sm:flex sm:flex-wrap sm:gap-x-6">
-            {breakdown.map((item) => (
-              <div key={item.label} className="flex items-baseline justify-between gap-2">
-                <dt className="text-xs text-text-muted sm:text-sm">{item.label}</dt>
-                <dd className={`text-sm font-semibold tabular-nums whitespace-nowrap sm:text-base ${item.tone}`}>{item.text}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-        {isFirstLoad && filterType === 'ALL' && (
-          <div aria-hidden className="grid gap-y-1.5 sm:hidden">
-            {['수입', '지출', '저축'].map((label) => (
-              <div key={label} className="flex h-5 items-center justify-between">
-                <Skeleton className="h-3 w-8" />
-                <Skeleton className="h-4 w-20" />
-              </div>
-            ))}
+    <div className="animate-[fadeIn_0.2s_ease-out]">
+      <PageColumns
+        summary={
+          <>
+            <TransactionsToolbar
+              searchKeyword={searchKeyword}
+              onSearch={setSearchKeyword}
+              filterType={filterType}
+              onFilterType={(type) => {
+                setFilterType(type);
+                // 종류를 바꾸면 반대편 카테고리 조건은 결과가 늘 0건이다
+                if (type !== 'ALL') setFilterCategories(filterCategories.filter((id) => categories.find((c) => c.id === id)?.type === type));
+              }}
+              activeFilters={activeFilters}
+              onOpenFilters={() => setIsFilterOpen(true)}
+            />
+            <FilterPanel
+              key={filterResetKey}
+              filterType={filterType}
+              setFilterType={setFilterType}
+              filterCategories={filterCategories}
+              setFilterCategories={setFilterCategories}
+              searchKeyword={searchKeyword}
+              setSearchKeyword={setSearchKeyword}
+              sortOrder={sortOrder}
+              setSortOrder={setSortOrder}
+              categories={categories}
+              isFilterOpen={isFilterOpen}
+              setIsFilterOpen={setIsFilterOpen}
+              dateRange={dateRange}
+              setDateRange={setDateRange}
+              oldestDate={oldestDate}
+              amountRange={amountRange}
+              setAmountRange={setAmountRange}
+              recurringFilter={recurringFilter}
+              setRecurringFilter={setRecurringFilter}
+              resultCount={totalCount}
+            />
+          </>
+        }
+      >
+        <div className={CARD}>
+          {/* 찾은 것이 없으면 ₩0 합계는 알려 주는 게 없다 */}
+          {(isFirstLoad || totalCount > 0) && <>
+          <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
+            <h2 className="text-base font-semibold sm:text-lg">
+              합계
+              {totalCount > 0 && <span className="ml-1.5 text-sm font-normal text-text-muted">{totalCount.toLocaleString()}건</span>}
+            </h2>
+            <span className="ml-auto whitespace-nowrap text-lg font-bold tabular-nums sm:text-xl">
+              {isFirstLoad ? <Skeleton className="h-6 w-28" /> : formatSignedCurrency(allTransactionsSummary.balance)}
+            </span>
           </div>
-        )}
 
-        {/* Divider */}
-        <div className="border-t border-[var(--border)] my-4" />
-        </>}
+          {/* 상자 없이 — 모바일은 '라벨 왼쪽 · 금액 오른쪽' 한 줄씩, 넓은 화면은 나란히 */}
+          {breakdown.length > 1 && (
+            <dl className="grid grid-cols-1 gap-y-1.5 sm:flex sm:flex-wrap sm:gap-x-6">
+              {breakdown.map((item) => (
+                <div key={item.label} className="flex items-baseline justify-between gap-2">
+                  <dt className="text-xs text-text-muted sm:text-sm">{item.label}</dt>
+                  <dd className={`text-sm font-semibold tabular-nums whitespace-nowrap sm:text-base ${item.tone}`}>{item.text}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {isFirstLoad && filterType === 'ALL' && (
+            <div aria-hidden className="grid gap-y-1.5 sm:hidden">
+              {['수입', '지출', '저축'].map((label) => (
+                <div key={label} className="flex h-5 items-center justify-between">
+                  <Skeleton className="h-3 w-8" />
+                  <Skeleton className="h-4 w-20" />
+                </div>
+              ))}
+            </div>
+          )}
 
-        {error && allTransactions.length === 0 ? (
-          <LoadError message={error} onRetry={refreshAllTransactions} />
-        ) : (
-        <div className={isStale && allTransactions.length > 0 ? 'opacity-50 transition-opacity' : undefined} aria-busy={isStale}>
-        <TransactionList
-          ref={transactionsEndRef}
-          transactions={allTransactions}
-          isLoading={isLoadingAllTransactions}
-          hasMore={hasMoreTransactions}
-          emptyMessage={empty.message}
-          emptyAction={empty.action}
-          onTransactionClick={onTransactionClick}
-          // 날짜순일 때만 날짜별로 묶는다(금액순이면 날짜가 섞여 머리글이 의미 없음)
-          showDateHeaders={sortOrder === 'recent' || sortOrder === 'oldest'}
-        />
+          {/* Divider */}
+          <div className="border-t border-[var(--border)] my-4" />
+          </>}
+
+          {error && allTransactions.length === 0 ? (
+            <LoadError message={error} onRetry={refreshAllTransactions} />
+          ) : (
+          <div className={isStale && allTransactions.length > 0 ? 'opacity-50 transition-opacity' : undefined} aria-busy={isStale}>
+          <TransactionList
+            ref={transactionsEndRef}
+            transactions={allTransactions}
+            isLoading={isLoadingAllTransactions}
+            hasMore={hasMoreTransactions}
+            emptyMessage={empty.message}
+            emptyAction={empty.action}
+            onTransactionClick={onTransactionClick}
+            // 날짜순일 때만 날짜별로 묶는다(금액순이면 날짜가 섞여 머리글이 의미 없음)
+            showDateHeaders={sortOrder === 'recent' || sortOrder === 'oldest'}
+          />
+          </div>
+          )}
+          {error && allTransactions.length > 0 && (
+            <button
+              type="button"
+              onClick={refreshAllTransactions}
+              className="min-h-11 w-full text-sm text-text-muted cursor-pointer"
+            >
+              {error} · <span className="font-medium text-text-secondary underline">다시 시도</span>
+            </button>
+          )}
         </div>
-        )}
-        {error && allTransactions.length > 0 && (
-          <button
-            type="button"
-            onClick={refreshAllTransactions}
-            className="min-h-11 w-full text-sm text-text-muted cursor-pointer"
-          >
-            {error} · <span className="font-medium text-text-secondary underline">다시 시도</span>
-          </button>
-        )}
-      </div>
+      </PageColumns>
     </div>
   );
 }

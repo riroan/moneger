@@ -1,6 +1,9 @@
 import HomeHero from './HomeHero';
 import TodaySummaryCard from './TodaySummaryCard';
-import { CARD, ListSkeleton, Skeleton } from '@/components/common';
+import { CARD, ListSkeleton, Skeleton, SIDE_COLUMNS } from '@/components/common';
+
+/** 홈의 배치. 왼쪽 기둥은 PageColumns와 같고, 아주 넓으면 최근 내역이 오른쪽 칸으로 간다 */
+export const HOME_COLUMNS = `grid grid-cols-1 items-start gap-4 ${SIDE_COLUMNS} lg:grid-rows-[auto_1fr] xl:grid-cols-[340px_minmax(0,1fr)_360px]`;
 
 const noop = () => {};
 const EMPTY = {
@@ -24,9 +27,11 @@ export default function HomeSkeleton() {
     <div role="status">
       <span className="sr-only">불러오는 중</span>
       <div aria-hidden inert>
-        <HomeHero isLoading {...EMPTY} budget={0} />
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[270px_1fr_310px] xl:grid-cols-[330px_1fr_380px]">
-          <TodaySummaryCard data={null} isLoading />
+        <div className={HOME_COLUMNS}>
+          <div className="contents lg:row-span-2 lg:flex lg:min-w-0 lg:flex-col lg:gap-4">
+            <HomeHero isLoading {...EMPTY} budget={0} />
+            <TodaySummaryCard data={null} isLoading />
+          </div>
           <div className={CARD}>
             <Skeleton className="mb-5 h-6 w-28" />
             <ListSkeleton rows={5} />

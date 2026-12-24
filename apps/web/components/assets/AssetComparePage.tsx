@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { CARD, CardTitle, EmptyState, LoadError, PageSkeleton, RowText, Skeleton, SummaryHero } from '@/components/common';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { CARD, CardTitle, EmptyState, LoadError, PageBar, PageColumns, PageSkeleton, RowText, Skeleton, SummaryHero } from '@/components/common';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { MdExpandMore } from 'react-icons/md';
@@ -276,16 +276,6 @@ export default function AssetComparePage({ userId }: { userId: string }) {
     void leaveDialogGuard().then(() => router.replace(`/assets/compare?from=${earlier}&to=${later}`));
   };
 
-  // 화면 간 이동은 헤더 메뉴가 이미 담당한다(/assets, /assets/compare, /analytics).
-  // 픽커는 제목과 같은 줄에, 휴대폰에서는 한 줄을 다 쓴다.
-  const headerRow = (right?: ReactNode) => (
-    // 오른쪽에 둘 것이 없으면 모바일에선 줄 자체를 없앤다(빈 줄이 여백만 차지했다)
-    <div className={`${right ? 'flex' : 'hidden lg:flex'} flex-wrap items-center justify-between gap-3`}>
-      <h1 className="hidden text-2xl font-bold tracking-tight text-text-primary lg:block">월 비교</h1>
-      {right}
-    </div>
-  );
-
   const picker = from && to && (
     <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-1 min-[360px]:gap-2 sm:ml-auto sm:w-auto">
       <MonthDropdown
@@ -310,8 +300,8 @@ export default function AssetComparePage({ userId }: { userId: string }) {
 
   if (monthsError) {
     return (
-      <div className="space-y-4 animate-[fadeIn_0.2s_ease-out]">
-        {headerRow()}
+      <div className="animate-[fadeIn_0.2s_ease-out]">
+        <PageBar title="월 비교" />
         <LoadError message="비교할 수 있는 달을 불러오지 못했습니다" onRetry={() => setReloadKey((key) => key + 1)} />
       </div>
     );
@@ -319,8 +309,10 @@ export default function AssetComparePage({ userId }: { userId: string }) {
 
   if (!months) {
     return (
-      <div className="space-y-4 animate-[fadeIn_0.2s_ease-out]">
-        {headerRow(<Skeleton className="h-11 w-full rounded-xl sm:w-72" />)}
+      <div className="animate-[fadeIn_0.2s_ease-out]">
+        <PageBar title="월 비교">
+          <Skeleton className="h-11 w-full rounded-xl sm:w-72" />
+        </PageBar>
         <PageSkeleton />
       </div>
     );
@@ -328,8 +320,8 @@ export default function AssetComparePage({ userId }: { userId: string }) {
 
   if (months.length < 2) {
     return (
-      <div className="space-y-4 animate-[fadeIn_0.2s_ease-out]">
-        {headerRow()}
+      <div className="animate-[fadeIn_0.2s_ease-out]">
+        <PageBar title="월 비교" />
         <section className={CARD}>
           <EmptyState title="비교할 월간 기록이 부족합니다" action={{ label: '연간 자산 보기', href: '/assets/year' }}>
             매달 말일에 저장된 자산이 두 달 이상 쌓이면 두 시점을 나란히 볼 수 있습니다
@@ -340,8 +332,8 @@ export default function AssetComparePage({ userId }: { userId: string }) {
   }
 
   return (
-    <div className="space-y-4 animate-[fadeIn_0.2s_ease-out]">
-      {headerRow(picker)}
+    <div className="animate-[fadeIn_0.2s_ease-out]">
+      <PageBar title="월 비교">{picker}</PageBar>
 
       {error?.code ? (
         <section className={CARD}>
@@ -358,45 +350,49 @@ export default function AssetComparePage({ userId }: { userId: string }) {
         <PageSkeleton />
       ) : (
         // 재조회 중에도 스켈레톤으로 되돌아가지 않는다. 필터를 바꿀 때마다 화면이 무너지면 비교 자체가 불가능하다.
-        <div className={`-mb-4 transition-opacity ${loading ? 'opacity-60' : ''}`} aria-busy={loading}>
-          <SummaryHero
-            label={`${monthGap(data.from.month, data.to.month)}개월 사이 총자산`}
-            value={deltaText(data.totalDeltaKrw)}
-            valueTone={deltaTone(data.totalDeltaKrw)}
-            // 시작 총자산이 0이면 변화율이 무한대다. 숫자 대신 아예 뺀다.
-            // 진행 중인 달은 지출이 준 것이 아니라 아직 덜 쓴 것이다
-            sub={
-              [
-                data.from.totalAssetKrw !== 0 && signedPercent(data.totalDeltaKrw / data.from.totalAssetKrw),
-                data.to.month === currentMonthKey() && `${Number(data.to.month.slice(5, 7))}월은 오늘까지의 기록입니다`,
-              ]
-                .filter(Boolean)
-                .join(' · ') || undefined
+        <div className={`transition-opacity ${loading ? 'opacity-60' : ''}`} aria-busy={loading}>
+          <PageColumns
+            summary={
+              <SummaryHero
+                label={`${monthGap(data.from.month, data.to.month)}개월 사이 총자산`}
+                value={deltaText(data.totalDeltaKrw)}
+                valueTone={deltaTone(data.totalDeltaKrw)}
+                // 시작 총자산이 0이면 변화율이 무한대다. 숫자 대신 아예 뺀다.
+                // 진행 중인 달은 지출이 준 것이 아니라 아직 덜 쓴 것이다
+                sub={
+                  [
+                    data.from.totalAssetKrw !== 0 && signedPercent(data.totalDeltaKrw / data.from.totalAssetKrw),
+                    data.to.month === currentMonthKey() && `${Number(data.to.month.slice(5, 7))}월은 오늘까지의 기록입니다`,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ') || undefined
+                }
+                stats={[
+                  { label: fullMonthLabel(data.from.month), value: formatCurrency(data.from.totalAssetKrw) },
+                  { label: fullMonthLabel(data.to.month), value: formatCurrency(data.to.totalAssetKrw) },
+                ]}
+              />
             }
-            stats={[
-              { label: fullMonthLabel(data.from.month), value: formatCurrency(data.from.totalAssetKrw) },
-              { label: fullMonthLabel(data.to.month), value: formatCurrency(data.to.totalAssetKrw) },
-            ]}
-          />
-
-          {/* 수입·지출·저축은 그 달 한 달치 흐름, 투자·기타는 월말 잔액이다 */}
-          <div className="lg:columns-2 lg:gap-4">
-            <CompareGroup
-              title="자산 종류"
-              showTotal={false}
-              rows={[
-                { key: 'cash', name: '현금', ...data.buckets.cash },
-                { key: 'investment', name: '투자', ...data.buckets.investment },
-                { key: 'savings', name: '저축', ...data.buckets.savings },
-                { key: 'other', name: '기타', ...data.buckets.other },
-              ].filter((row) => row.fromKrw !== 0 || row.toKrw !== 0)}
-            />
-            <CompareGroup title="수입" rows={data.flows.income} />
-            <CompareGroup title="지출" rows={data.flows.expense} goodWhenUp={false} />
-            <CompareGroup title="저축" rows={data.flows.savings} />
-            <CompareGroup title="투자 계좌" rows={data.rankings.investmentAccounts} />
-            <CompareGroup title="기타 자산" rows={data.rankings.otherItems} />
-          </div>
+          >
+            {/* 수입·지출·저축은 그 달 한 달치 흐름, 투자·기타는 월말 잔액이다 */}
+            <div className="-mb-4 xl:columns-2 xl:gap-4">
+              <CompareGroup
+                title="자산 종류"
+                showTotal={false}
+                rows={[
+                  { key: 'cash', name: '현금', ...data.buckets.cash },
+                  { key: 'investment', name: '투자', ...data.buckets.investment },
+                  { key: 'savings', name: '저축', ...data.buckets.savings },
+                  { key: 'other', name: '기타', ...data.buckets.other },
+                ].filter((row) => row.fromKrw !== 0 || row.toKrw !== 0)}
+              />
+              <CompareGroup title="수입" rows={data.flows.income} />
+              <CompareGroup title="지출" rows={data.flows.expense} goodWhenUp={false} />
+              <CompareGroup title="저축" rows={data.flows.savings} />
+              <CompareGroup title="투자 계좌" rows={data.rankings.investmentAccounts} />
+              <CompareGroup title="기타 자산" rows={data.rankings.otherItems} />
+            </div>
+          </PageColumns>
         </div>
       )}
     </div>

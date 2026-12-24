@@ -42,7 +42,7 @@ export default function YearReviewNotice() {
   };
 
   return (
-    <div className="mb-4 flex items-center gap-2 rounded-[16px] border border-[var(--border)] bg-bg-card py-3 pl-4 pr-3 sm:rounded-[20px] sm:pl-5 sm:pr-4">
+    <div className="flex items-center gap-2 rounded-[16px] border border-[var(--border)] bg-bg-card py-3 pl-4 pr-3 sm:rounded-[20px] sm:pl-5 sm:pr-4">
       <Link
         href="/analytics/year"
         onClick={markSeen}

@@ -18,7 +18,7 @@ import {
   type CashOverview,
 } from './types';
 import { ACCOUNT_LIMITS } from '@/lib/constants';
-import { CARD, CardTitle, DisclosureRow, DotList, EmptyState, ListAddButton, LoadError, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
+import { CARD, CardTitle, DisclosureRow, DotList, EmptyState, ListAddButton, LoadError, PageColumns, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
@@ -269,86 +269,90 @@ export default function AccountsTab() {
 
   return (
     <div className="animate-[fadeIn_0.2s_ease-out]">
-      {accounts.length > 0 && <SummaryHero label="계좌 잔액 합계" value={formatCurrency(total)} sub={`계좌 ${accounts.length}개${DOT}자산 현황에 포함됩니다`}>
-        {/* 생활 계좌는 아래 목록 첫 줄에 있다. 여기엔 할 일이 있을 때만(등록·맞추기) */}
-        {living && (livingStale || (cash && cash.cashMonthEnd !== living.balance)) && (
-          <div className="mt-3 border-t border-[var(--border)] pt-3">
-            {cash && cash.cashMonthEnd !== living.balance && (
-              // 홈 '잔액'은 이번 달 말 기준이라 남은 날짜로 넣어 둔 예정 내역까지 반영된다
-              <p className="text-xs text-text-muted tabular-nums">
-                이번 달 예정 내역까지 반영하면 {living.name} 월말 {formatCurrency(cash.cashMonthEnd)} (홈 잔액)
-              </p>
+      <PageColumns
+        summary={accounts.length > 0 && (
+          <SummaryHero label="계좌 잔액 합계" value={formatCurrency(total)} sub={`계좌 ${accounts.length}개${DOT}자산 현황에 포함됩니다`}>
+            {/* 생활 계좌는 아래 목록 첫 줄에 있다. 여기엔 할 일이 있을 때만(등록·맞추기) */}
+            {living && (livingStale || (cash && cash.cashMonthEnd !== living.balance)) && (
+              <div className="mt-3 border-t border-[var(--border)] pt-3">
+                {cash && cash.cashMonthEnd !== living.balance && (
+                  // 홈 '잔액'은 이번 달 말 기준이라 남은 날짜로 넣어 둔 예정 내역까지 반영된다
+                  <p className="text-xs text-text-muted tabular-nums">
+                    이번 달 예정 내역까지 반영하면 {living.name} 월말 {formatCurrency(cash.cashMonthEnd)} (홈 잔액)
+                  </p>
+                )}
+                {livingStale && (
+                  <>
+                    <p className="text-xs text-accent-yellow">
+                      {livingDays === null
+                        ? `${living.name} 잔액을 아직 맞춘 적 없습니다`
+                        : `${living.name} 잔액을 맞춘 지 ${livingDays}일이 지났습니다`}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setSheet({ type: 'balance', account: living })}
+                      className="mt-2 min-h-11 w-full rounded-lg bg-accent-blue/15 text-sm font-medium text-accent-blue cursor-pointer"
+                    >
+                      통장 잔액 맞추기
+                    </button>
+                  </>
+                )}
+              </div>
             )}
-            {livingStale && (
-              <>
-                <p className="text-xs text-accent-yellow">
-                  {livingDays === null
-                    ? `${living.name} 잔액을 아직 맞춘 적 없습니다`
-                    : `${living.name} 잔액을 맞춘 지 ${livingDays}일이 지났습니다`}
+            {!living && (
+              <div className="mt-3 border-t border-[var(--border)] pt-3">
+                <p className="text-sm text-text-muted leading-relaxed">
+                  월급 받고 카드값이 빠지는 통장을 등록하면, Moneger 잔액을 실제 통장 잔액에 맞출 수 있습니다
                 </p>
                 <button
                   type="button"
-                  onClick={() => setSheet({ type: 'balance', account: living })}
-                  className="mt-2 min-h-11 w-full rounded-lg bg-accent-blue/15 text-sm font-medium text-accent-blue cursor-pointer sm:w-auto sm:px-6"
+                  onClick={() => setSheet({ type: 'form', account: null, presetLiving: true })}
+                  className="mt-2 min-h-11 w-full rounded-lg bg-accent-blue/15 text-sm font-medium text-accent-blue cursor-pointer"
                 >
-                  통장 잔액 맞추기
+                  생활 계좌 등록
                 </button>
-              </>
+              </div>
             )}
-          </div>
+          </SummaryHero>
         )}
-        {!living && (
-          <div className="mt-3 border-t border-[var(--border)] pt-3">
-            <p className="text-sm text-text-muted leading-relaxed">
-              월급 받고 카드값이 빠지는 통장을 등록하면, Moneger 잔액을 실제 통장 잔액에 맞출 수 있습니다
-            </p>
-            <button
-              type="button"
-              onClick={() => setSheet({ type: 'form', account: null, presetLiving: true })}
-              className="mt-2 min-h-11 w-full rounded-lg bg-accent-blue/15 text-sm font-medium text-accent-blue cursor-pointer sm:w-auto sm:px-6"
-            >
-              생활 계좌 등록
-            </button>
-          </div>
-        )}
-      </SummaryHero>}
-
-      <div className={CARD}>
-        {accounts.length > 0 && <CardTitle
-          count={accounts.length}
-          action={
-            <>
-              {accounts.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => setSheet({ type: 'transfer' })}
-                  className="tap-target flex cursor-pointer items-center gap-1 text-xs text-text-muted transition-colors hover:text-text-secondary sm:text-sm"
-                >
-                  <MdSwapHoriz className="text-base" /> 이체
-                </button>
-              )}
-              <ListAddButton label="계좌 추가" isFull={accounts.length >= ACCOUNT_LIMITS.MAX_COUNT} onClick={() => setSheet({ type: 'form', account: null })} />
-            </>
-          }
-        >
-          계좌 목록
-        </CardTitle>}
-
-        {accounts.length === 0 ? (
-          <EmptyState
-            title="계좌를 등록해보세요"
-            action={{ label: '월급 통장 등록', onClick: () => setSheet({ type: 'form', account: null, presetLiving: true }) }}
-            secondary={{ label: '예금·적금·파킹통장 등록', onClick: () => setSheet({ type: 'form', account: null }) }}
+      >
+        <div className={CARD}>
+          {accounts.length > 0 && <CardTitle
+            count={accounts.length}
+            action={
+              <>
+                {accounts.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setSheet({ type: 'transfer' })}
+                    className="tap-target flex cursor-pointer items-center gap-1 text-xs text-text-muted transition-colors hover:text-text-secondary sm:text-sm"
+                  >
+                    <MdSwapHoriz className="text-base" /> 이체
+                  </button>
+                )}
+                <ListAddButton label="계좌 추가" isFull={accounts.length >= ACCOUNT_LIMITS.MAX_COUNT} onClick={() => setSheet({ type: 'form', account: null })} />
+              </>
+            }
           >
-            월급 받고 카드값이 빠지는 통장은 Moneger 잔액을 실제 잔액에 맞춰주고, 모아 두는 계좌는 자산 현황에 들어갑니다
-          </EmptyState>
-        ) : (
-          <ul className="flat-list">
-            {living && renderRow(living)}
-            {storage.map(renderRow)}
-          </ul>
-        )}
-      </div>
+            계좌 목록
+          </CardTitle>}
+
+          {accounts.length === 0 ? (
+            <EmptyState
+              title="계좌를 등록해보세요"
+              action={{ label: '월급 통장 등록', onClick: () => setSheet({ type: 'form', account: null, presetLiving: true }) }}
+              secondary={{ label: '예금·적금·파킹통장 등록', onClick: () => setSheet({ type: 'form', account: null }) }}
+            >
+              월급 받고 카드값이 빠지는 통장은 Moneger 잔액을 실제 잔액에 맞춰주고, 모아 두는 계좌는 자산 현황에 들어갑니다
+            </EmptyState>
+          ) : (
+            <ul className="flat-list">
+              {living && renderRow(living)}
+              {storage.map(renderRow)}
+            </ul>
+          )}
+        </div>
+      </PageColumns>
 
       {sheet?.type === 'form' && (
         <AccountFormSheet

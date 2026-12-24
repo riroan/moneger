@@ -10,7 +10,7 @@ import type { TransactionWithCategory } from '@/types';
 import { FaGift, FaHeartbeat } from 'react-icons/fa';
 import { MdSavings, MdHome, MdDirectionsCar, MdSchool, MdFlight, MdDevices } from 'react-icons/md';
 import ConfirmModal from '@/components/settings/ConfirmModal';
-import { CARD, CardTitle, DisclosureRow, EmptyState, ListAddButton, LoadError, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
+import { CARD, CardTitle, DisclosureRow, EmptyState, ListAddButton, LoadError, PageColumns, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
 import { refreshCachedApi, useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
 import { filledPercent } from '@/lib/utils/percent';
@@ -390,27 +390,35 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
 
   return (
     <div className="animate-[fadeIn_0.2s_ease-out]">
-      {!isEmpty && <SummaryHero
-        label="총 저축액"
-        value={formatCurrency(totalSavings)}
-        progress={totalTarget > 0 ? (totalSavings / totalTarget) * 100 : undefined}
-        sub={
-          totalTarget > 0
-            ? `목표 ${formatCurrency(totalTarget)} 중 ${filledPercent(totalSavings, totalTarget)}%`
-            : '만든 목표가 없습니다'
-        }
-        stats={
-          activeGoalCount === 0 || totalSavings >= totalTarget
-            ? []
-            : [
-                totalMonthlyRemaining === 0
-                  ? { label: '이번 달', value: '목표 달성', tone: 'text-accent-mint' }
-                  : { label: '이번 달 더 필요', value: formatCurrency(totalMonthlyRemaining) },
-              ]
-        }
-      />}
-
-      <div className={`grid grid-cols-1 items-start gap-4 ${isEmpty ? '' : 'lg:grid-cols-[3fr_2fr]'}`}>
+      <PageColumns
+        summary={!isEmpty && (
+          <SummaryHero
+            label="총 저축액"
+            value={formatCurrency(totalSavings)}
+            progress={totalTarget > 0 ? (totalSavings / totalTarget) * 100 : undefined}
+            sub={
+              totalTarget > 0
+                ? `목표 ${formatCurrency(totalTarget)} 중 ${filledPercent(totalSavings, totalTarget)}%`
+                : '만든 목표가 없습니다'
+            }
+            stats={
+              activeGoalCount === 0 || totalSavings >= totalTarget
+                ? []
+                : [
+                    totalMonthlyRemaining === 0
+                      ? { label: '이번 달', value: '목표 달성', tone: 'text-accent-mint' }
+                      : { label: '이번 달 더 필요', value: formatCurrency(totalMonthlyRemaining) },
+                  ]
+            }
+          />
+        )}
+        aside={savingsGoals.length > 0 && (
+          <section className={CARD}>
+            <CardTitle className="mb-4">저축 추세</CardTitle>
+            <SavingsTrendChart userId={userId} />
+          </section>
+        )}
+      >
         <section className={CARD}>
           {!isEmpty && <CardTitle
             count={`${savingsGoals.length}/${MAX_GOALS}`}
@@ -455,15 +463,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
             </EmptyState>
           )}
         </section>
-
-        {/* 목표가 없으면 빈 카드를 늘어놓지 않는다 */}
-        {savingsGoals.length > 0 && (
-          <section className={CARD}>
-            <CardTitle className="mb-4">저축 추세</CardTitle>
-            <SavingsTrendChart userId={userId} />
-          </section>
-        )}
-      </div>
+      </PageColumns>
 
       <ConfirmModal
         isOpen={deleteTargetGoal !== null}

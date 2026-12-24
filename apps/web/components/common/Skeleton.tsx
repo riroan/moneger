@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { CARD } from './card';
+import PageColumns from './PageColumns';
 
 
 /** 자리표시 막대. 실제 글자와 같은 높이로 두어야 내용이 들어올 때 화면이 밀리지 않는다. */
@@ -39,12 +40,12 @@ export function ListSkeleton({ rows = 5 }: { rows?: number }) {
 /** SummaryHero 자리 */
 export function HeroSkeleton({ rows = 2 }: { rows?: number }) {
   return (
-    <div className={`mb-4 ${CARD}`}>
+    <div className={CARD}>
       <Skeleton className="h-4 w-20" />
       <Skeleton className="mt-3 h-8 w-44" />
       <Skeleton className="mt-3 h-3 w-32" />
       {rows > 0 && (
-        <div className="mt-4 space-y-4 border-t border-[var(--border)] pt-4 pb-1 sm:hidden">
+        <div className="mt-4 space-y-4 border-t border-[var(--border)] pt-4 pb-1">
           {Array.from({ length: rows }, (_, i) => (
             <div key={i} className="flex justify-between">
               <Skeleton className="h-4 w-14" />
@@ -61,11 +62,12 @@ export function HeroSkeleton({ rows = 2 }: { rows?: number }) {
 export function PageSkeleton({ heroRows = 2, rows = 5 }: { heroRows?: number; rows?: number }) {
   return (
     <Status>
-      <HeroSkeleton rows={heroRows} />
-      <div className={CARD}>
-        <Skeleton className="mb-3 h-5 w-28" />
-        <ListSkeleton rows={rows} />
-      </div>
+      <PageColumns summary={<HeroSkeleton rows={heroRows} />}>
+        <div className={CARD}>
+          <Skeleton className="mb-3 h-5 w-28" />
+          <ListSkeleton rows={rows} />
+        </div>
+      </PageColumns>
     </Status>
   );
 }

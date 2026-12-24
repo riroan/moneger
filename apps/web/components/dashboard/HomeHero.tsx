@@ -3,7 +3,7 @@
 import { memo } from 'react';
 import { MdChevronRight } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
-import { Skeleton } from '@/components/common';
+import { CARD, Skeleton } from '@/components/common';
 import { heroSize } from '@/lib/utils/line-fit';
 import { filledPercent } from '@/lib/utils/percent';
 
@@ -35,7 +35,7 @@ interface HomeHeroProps {
 /**
  * 홈 요약: 잔액이 주인공, 그 아래 예산 진행, 수입·지출·저축은 한 줄씩.
  * 카드 4장을 나란히 두던 때는 네 숫자의 무게가 같아 무엇을 봐야 할지 보이지 않았고, 좁은 칸이라 금액이 잘렸다.
- * 넓은 화면은 왼쪽에 잔액·예산, 오른쪽에 세 줄.
+ * 넓은 화면에서도 같은 카드가 왼쪽 기둥에 들어간다(PageColumns와 같은 짜임).
  */
 function HomeHero(props: HomeHeroProps) {
   const { isLoading = false, reserveBudget = true, balance, monthChange, budget, totalExpense, dailyBudget = null, monthName = '이번 달' } = props;
@@ -54,9 +54,8 @@ function HomeHero(props: HomeHeroProps) {
   return (
     <section
       aria-label={`${monthName} 요약`}
-      className="mb-4 rounded-[16px] border border-[var(--border)] bg-bg-card px-4 pt-4 pb-1.5 animate-[fadeIn_0.2s_ease-out] sm:grid sm:grid-cols-2 sm:items-center sm:gap-8 sm:rounded-[20px] sm:p-5"
+      className={`${CARD} pb-1.5 animate-[fadeIn_0.2s_ease-out] sm:pb-2.5`}
     >
-      <div>
       <button type="button" onClick={props.onBalanceClick} className="block w-full text-left cursor-pointer">
         <span className="block text-sm text-text-secondary">잔액</span>
         <span className={`mt-1 block font-bold leading-tight tracking-tight tabular-nums whitespace-nowrap text-text-primary ${isLoading ? 'py-1' : heroSize(balanceText)}`}>
@@ -107,9 +106,7 @@ function HomeHero(props: HomeHeroProps) {
         </div>
       )}
 
-      </div>
-
-      <ul className="mt-3 divide-y divide-[var(--border)] border-t border-[var(--border)] sm:mt-0 sm:border-l sm:border-t-0 sm:pl-8">
+      <ul className="mt-3 divide-y divide-[var(--border)] border-t border-[var(--border)]">
         {rows.map((row) => (
           <li key={row.label}>
             <button

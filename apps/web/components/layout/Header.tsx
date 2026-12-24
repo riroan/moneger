@@ -1,25 +1,21 @@
 'use client';
 
-import { useRef, useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
-import { MdAdd, MdArrowBackIosNew, MdChevronLeft, MdChevronRight, MdExpandMore } from 'react-icons/md';
-import { formatYearMonth } from '@/utils/formatters';
+import { MdAdd, MdArrowBackIosNew, MdChevronLeft } from 'react-icons/md';
 import type { Plan } from '@prisma/client';
-import { MonthPanel, PlanBadge } from '@/components/common';
+import { PAGE_TITLE, PlanBadge } from '@/components/common';
+import MonthNav from './MonthNav';
 import ProfileMenu from './ProfileMenu';
 import TransactionsMonth from './TransactionsMonth';
-import { useEscapeKey } from '@/hooks/useEscapeKey';
-import { PAGES_WITH_OWN_H1, desktopNav, isInDesktopNav, isRootTab, pageTitle } from './nav';
+import { PAGES_WITH_OWN_H1, desktopNav, isRootTab, pageTitle } from './nav';
 import type { Feature } from '@/lib/entitlements';
 
 interface HeaderProps {
   userName: string | null;
   userEmail: string | null;
   currentDate?: Date;
-  onPreviousMonth?: () => void;
-  onNextMonth?: () => void;
   onMonthSelect?: (year: number, month: number) => void;
   onLogout: () => void;
   /** 데스크톱 머리글의 '내역 추가' */
@@ -36,9 +32,7 @@ export default function Header({
   userName,
   userEmail,
   currentDate = new Date(),
-  onPreviousMonth,
-  onNextMonth,
-  onMonthSelect,
+  onMonthSelect = () => {},
   onLogout,
   onAdd,
   oldestDate,
@@ -49,44 +43,24 @@ export default function Header({
 }: HeaderProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const datePickerRef = useRef<HTMLDivElement>(null);
-  const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
-
-  useEscapeKey(isDatePickerOpen, () => setIsDatePickerOpen(false));
-
-  // Close date picker when clicking outside
-  useEffect(() => {
-    if (!isDatePickerOpen) return;
-    const handleClickOutside = (event: MouseEvent) => {
-      if (datePickerRef.current && !datePickerRef.current.contains(event.target as Node)) {
-        setIsDatePickerOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isDatePickerOpen]);
-
-  const isNextMonthDisabled = () => {
-    const nextMonth = new Date(currentDate);
-    nextMonth.setMonth(currentDate.getMonth() + 1);
-    const now = new Date();
-    return nextMonth.getFullYear() > now.getFullYear() ||
-      (nextMonth.getFullYear() === now.getFullYear() && nextMonth.getMonth() > now.getMonth());
-  };
-
-  const isPreviousMonthDisabled = () => {
-    if (!oldestDate) return false;
-    const oldestMonth = oldestDate.month - 1; // API returns 1-based month
-    return currentDate.getFullYear() < oldestDate.year ||
-      (currentDate.getFullYear() === oldestDate.year && currentDate.getMonth() <= oldestMonth);
-  };
-
   const title = pageTitle(pathname);
   const isHome = pathname === '/';
+  // 그룹 상세는 본문의 그룹 이름이 h1
+  const isGroupDetail = pathname?.startsWith('/groups/') ?? false;
+  const monthControl = showDatePicker ? (
+    <MonthNav
+      currentDate={currentDate}
+      onSelect={onMonthSelect}
+      oldestDate={oldestDate}
+      isBooting={isBooting}
+    />
+  ) : pathname === '/transactions' && !isBooting ? (
+    <TransactionsMonth />
+  ) : null;
   const goBack = () => {
     // 이 앱 안에 앞 화면이 있는지. 모르는 브라우저에서는 기록 수로 어림한다 — 새 탭의 빈 페이지도 하나로 센다
     const canGoBack = (window as { navigation?: { canGoBack: boolean } }).navigation?.canGoBack ?? window.history.length > 1;
-    if (pathname?.startsWith('/groups/')) router.push('/groups');
+    if (isGroupDetail) router.push('/groups');
     else if (canGoBack) {
       const from = window.location.href;
       router.back();
@@ -115,8 +89,7 @@ export default function Header({
               <MdArrowBackIosNew aria-hidden />
             </button>
           )}
-          {/* 그룹 상세는 본문의 그룹 이름이 h1 */}
-          {pathname?.startsWith('/groups/') ? (
+          {isGroupDetail ? (
             <p className="text-2xl font-bold tracking-tight text-text-primary">{title}</p>
           ) : (
             <h1 className="text-2xl font-bold tracking-tight text-text-primary">{title}</h1>
@@ -170,50 +143,8 @@ export default function Header({
       <div className={`flex items-center gap-2 sm:gap-4 lg:gap-3 ${showDatePicker ? 'max-sm:min-w-0' : ''}`}>
         {plan && <span className="hidden sm:block lg:hidden xl:block"><PlanBadge plan={plan} /></span>}
 
-        {showDatePicker && (
-          <div ref={datePickerRef} className="flex items-center bg-bg-card border border-[var(--border)] rounded-xl max-sm:min-w-0 sm:relative select-none">
-            <button aria-label="이전 달"
-              onClick={onPreviousMonth}
-              disabled={isBooting || isPreviousMonthDisabled()}
-              className="inline-flex h-11 w-11 items-center justify-center text-2xl text-text-secondary hover:text-text-primary transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-            >
-              <MdChevronLeft aria-hidden />
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsDatePickerOpen(!isDatePickerOpen)}
-              disabled={isBooting}
-              aria-expanded={isDatePickerOpen}
-              className="inline-flex h-11 items-center justify-center gap-0.5 whitespace-nowrap text-base font-semibold sm:min-w-[120px] cursor-pointer"
-            >
-              {isBooting ? <span className="invisible">0000년 12월</span> : formatYearMonth(currentDate)}
-              <MdExpandMore aria-hidden className="text-lg text-text-muted" />
-            </button>
-            <button aria-label="다음 달"
-              onClick={onNextMonth}
-              disabled={isBooting || isNextMonthDisabled()}
-              className="inline-flex h-11 w-11 items-center justify-center text-2xl text-text-secondary hover:text-text-primary transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-            >
-              <MdChevronRight aria-hidden />
-            </button>
-
-            {/* 모바일은 날짜 버튼 기준으로 정렬하면 화면 밖으로 나간다(가운데: 오른쪽, 오른쪽 끝: '더 큰 텍스트' 320px에서 왼쪽).
-                모바일에선 날짜 묶음을 static으로 두어 헤더 전체 폭(relative)에 맞춰 오른쪽 정렬한다. */}
-            {isDatePickerOpen && (
-              <MonthPanel
-                selected={currentDate}
-                oldest={oldestDate}
-                onSelect={(year, month) => {
-                  onMonthSelect?.(year, month);
-                  setIsDatePickerOpen(false);
-                }}
-                className="right-0 sm:right-auto sm:left-1/2 sm:-translate-x-1/2"
-              />
-            )}
-          </div>
-        )}
-
-        {pathname === '/transactions' && !isBooting && <TransactionsMonth />}
+        {/* 넓은 화면의 달 고르기는 아래 제목 줄에 있다 */}
+        {monthControl && <div className="max-sm:min-w-0 lg:hidden">{monthControl}</div>}
 
         {onAdd && (
           <button
@@ -237,11 +168,17 @@ export default function Header({
         </div>
       </div>
     </header>
-      {/* 데스크톱 화면 제목. 위 메뉴에 불이 켜지는 화면은 같은 말을 되풀이하지 않는다 */}
-      {title && !isHome && !PAGES_WITH_OWN_H1.includes(pathname ?? '') && !pathname?.startsWith('/groups/') && (
-        <h1 className={isInDesktopNav(pathname) ? 'hidden lg:block lg:sr-only' : 'mb-4 hidden text-2xl font-bold tracking-tight text-text-primary lg:block'}>
-          {title}
-        </h1>
+      {/* 넓은 화면의 제목 줄 — 본문에 PageBar를 둔 화면은 거기서 그린다 */}
+      {title && !PAGES_WITH_OWN_H1.includes(pathname ?? '') && (
+        <div className="mb-4 hidden min-h-14 items-center gap-2 lg:flex">
+          {isGroupDetail && (
+            <Link href="/groups" aria-label="그룹 목록으로" className="tap-target -ml-2 rounded-lg p-1 text-2xl text-text-secondary transition-colors hover:text-text-primary">
+              <MdChevronLeft aria-hidden />
+            </Link>
+          )}
+          {isHome || isGroupDetail ? <p className={PAGE_TITLE}>{title}</p> : <h1 className={PAGE_TITLE}>{title}</h1>}
+          {monthControl}
+        </div>
       )}
     </>
   );

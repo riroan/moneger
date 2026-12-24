@@ -5,7 +5,7 @@ import { FcGoogle } from 'react-icons/fc';
 import { MdChevronRight } from 'react-icons/md';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { usePlan } from '@/hooks';
-import { CARD_FRAME, CardTitle, DisclosureRow, PlanBadge } from '@/components/common';
+import { CARD_FRAME, CardTitle, DisclosureRow, PlanBadge, PageColumns } from '@/components/common';
 import { errorText } from '@/lib/client/error-text';
 import { PASSWORD_HINT, passwordProblem } from '@/lib/password-rule';
 import InstallGuide from './InstallGuide';
@@ -96,30 +96,32 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
   ];
 
   return (
-    <div className="flex flex-col gap-4">
-      <section className={`${CARD_FRAME} px-4 sm:px-5 py-2`}>
-        <h2 className="sr-only">프로필 정보</h2>
-        <button
-          type="button"
-          onClick={() => setIsNameOpen(true)}
-          className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-4 border-b border-[var(--border)] py-2 text-left text-sm transition-colors hover:bg-bg-card-hover sm:text-base"
-        >
-          <span className="shrink-0 text-text-muted">닉네임</span>
-          <span className="flex min-w-0 items-center font-medium text-text-primary">
-            <span className="min-w-0 text-right [overflow-wrap:anywhere]">{userName || '닉네임 없음'}</span>
-            <MdChevronRight aria-hidden className="-mr-1.5 shrink-0 text-xl text-text-muted" />
-          </span>
-        </button>
-        <dl className="divide-y divide-[var(--border)]">
-          {profile.map((row) => (
-            <div key={row.label} className="flex min-h-12 items-center justify-between gap-4 py-2">
-              <dt className="shrink-0 text-sm text-text-muted sm:text-base">{row.label}</dt>
-              <dd className="min-w-0 text-right text-sm font-medium text-text-primary [overflow-wrap:anywhere] sm:text-base">{row.value}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-
+    <PageColumns
+      summary={
+        <section className={`${CARD_FRAME} px-4 sm:px-5 py-2`}>
+          <h2 className="sr-only">프로필 정보</h2>
+          <button
+            type="button"
+            onClick={() => setIsNameOpen(true)}
+            className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-4 border-b border-[var(--border)] py-2 text-left text-sm transition-colors hover:bg-bg-card-hover sm:text-base"
+          >
+            <span className="shrink-0 text-text-muted">닉네임</span>
+            <span className="flex min-w-0 items-center font-medium text-text-primary">
+              <span className="min-w-0 text-right [overflow-wrap:anywhere]">{userName || '닉네임 없음'}</span>
+              <MdChevronRight aria-hidden className="-mr-1.5 shrink-0 text-xl text-text-muted" />
+            </span>
+          </button>
+          <dl className="divide-y divide-[var(--border)]">
+            {profile.map((row) => (
+              <div key={row.label} className="flex min-h-12 items-center justify-between gap-4 py-2">
+                <dt className="shrink-0 text-sm text-text-muted sm:text-base">{row.label}</dt>
+                <dd className="min-w-0 text-right text-sm font-medium text-text-primary [overflow-wrap:anywhere] sm:text-base">{row.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      }
+    >
       <section className={`${CARD_FRAME} px-4 sm:px-5 py-4`}>
         <CardTitle>로그인</CardTitle>
         <ul className="flat-list">
@@ -253,6 +255,6 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
         </button>
       </section>
       {isNameOpen && <NameSheet onClose={() => setIsNameOpen(false)} />}
-    </div>
+    </PageColumns>
   );
 }

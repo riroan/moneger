@@ -9,7 +9,7 @@ import { CategoryTrendsChart, MonthlyFlowChart, WeekdayChart } from '@/component
 import { othersLabel } from '@/components/charts/others-label';
 import ChartLegend from './ChartLegend';
 import AssetTrendCard from '@/components/analytics/AssetTrendCard';
-import { CARD, CardTitle, EmptyState, SummaryHero } from '@/components/common';
+import { CARD, CardTitle, EmptyState, PageColumns, SummaryHero } from '@/components/common';
 
 // DESIGN.md accent tokens — CSS 변수라 라이트 모드 재정의를 함께 받는다
 const COLOR_MINT   = 'var(--accent-mint)';
@@ -81,52 +81,96 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
   const peakDay = dowPattern.reduce((max, d) => (d.amount > max.amount ? d : max), dowPattern[0]);
 
   return (
-    <>
-      {hasRecords && <SummaryHero
-        label="이번 달 지출"
-        value={formatCurrency(currentMonth.expense)}
-        sub={
-          expenseMonths === 0 ? (
-            '지출 기록 없음'
-          ) : currentMonth.expense === 0 ? (
-            '이번 달은 아직 쓴 돈이 없습니다'
-          ) : usual === null ? (
-            // 견줄 달이 없는데 '평균과 같습니다'라고 하지 않는다
-            '두 달 이상 쌓이면 평균과 견줘 보여줍니다'
-          ) : usual === 0 ? undefined : expenseDiff === 0 ? (
-            '이맘때 평균과 같습니다'
-          ) : (
-            <>
-              이맘때 평균보다{' '}
-              <span className={expenseDiff > 0 ? 'text-accent-coral' : 'text-accent-mint'}>
-                {percentText(Math.abs(expenseDiff))} {expenseDiff > 0 ? '많습니다' : '적습니다'}
-              </span>
-            </>
-          )
-        }
-        stats={
-          [
-            ...(expenseMonths > 0
-              ? [{ label: '가장 많이 쓴 달', value: `${peakMonth.month}월`, sub: formatCurrency(peakMonth.expense) }]
-              : []),
-            // 수입이 없으면 저축률을 낼 수 없다
-            ...(savingsRate !== null
-              ? [{
-                  label: '저축률',
-                  value: percentText(savingsRate),
-                  sub: savingsRateDelta >= 1 ? '상승 중' : savingsRateDelta <= -1 ? '하락 중' : undefined,
-                }]
-              : []),
-            {
-              label: `${selectedMonths}개월 남은 돈`,
-              value: formatSignedCurrency(totalNet),
-              tone: totalNet >= 0 ? 'text-accent-mint' : 'text-accent-coral',
-            },
-          ]
-        }
-      />}
+    <PageColumns
+      summary={hasRecords && (
+        <SummaryHero
+          label="이번 달 지출"
+          value={formatCurrency(currentMonth.expense)}
+          sub={
+            expenseMonths === 0 ? (
+              '지출 기록 없음'
+            ) : currentMonth.expense === 0 ? (
+              '이번 달은 아직 쓴 돈이 없습니다'
+            ) : usual === null ? (
+              // 견줄 달이 없는데 '평균과 같습니다'라고 하지 않는다
+              '두 달 이상 쌓이면 평균과 견줘 보여줍니다'
+            ) : usual === 0 ? undefined : expenseDiff === 0 ? (
+              '이맘때 평균과 같습니다'
+            ) : (
+              <>
+                이맘때 평균보다{' '}
+                <span className={expenseDiff > 0 ? 'text-accent-coral' : 'text-accent-mint'}>
+                  {percentText(Math.abs(expenseDiff))} {expenseDiff > 0 ? '많습니다' : '적습니다'}
+                </span>
+              </>
+            )
+          }
+          stats={
+            [
+              ...(expenseMonths > 0
+                ? [{ label: '가장 많이 쓴 달', value: `${peakMonth.month}월`, sub: formatCurrency(peakMonth.expense) }]
+                : []),
+              // 수입이 없으면 저축률을 낼 수 없다
+              ...(savingsRate !== null
+                ? [{
+                    label: '저축률',
+                    value: percentText(savingsRate),
+                    sub: savingsRateDelta >= 1 ? '상승 중' : savingsRateDelta <= -1 ? '하락 중' : undefined,
+                  }]
+                : []),
+              {
+                label: `${selectedMonths}개월 남은 돈`,
+                value: formatSignedCurrency(totalNet),
+                tone: totalNet >= 0 ? 'text-accent-mint' : 'text-accent-coral',
+              },
+            ]
+          }
+        />
+      )}
+      aside={hasRecords && (
+        <>
+          {/* ② 요일별 지출 — 쓴 돈이 없으면 눈금만 있는 그래프가 된다 */}
+          {peakDay.amount > 0 && (
+          <div className={CARD}>
+            <CardTitle
+              className="mb-4"
+              sub={dowPattern.filter((d) => d.amount > 0).length > 1 && <>지출의 {percentText((peakDay.amount / dowTotal) * 100)}를 <strong className="font-medium text-text-primary">{peakDay.day}요일</strong>에 썼습니다</>}
+            >
+              요일별 지출
+            </CardTitle>
+            <div className="h-[160px] sm:h-[200px]">
+              <WeekdayChart data={dowPattern} />
+            </div>
+          </div>
+          )}
 
-      <div className="flex flex-col gap-4">
+          {/* ③ 카테고리별 월간 지출 추이 */}
+          {categoryTrends.categories.length > 0 && (
+            <div className={CARD}>
+              <CardTitle
+                className="mb-4"
+                sub={topCategoryShare > 0 && topCategoryShare < 100 && <>지출의 {percentText(topCategoryShare)}를 <strong className="font-medium text-text-primary">{categoryTrends.categories[0].name}</strong>에 썼습니다</>}
+              >
+                카테고리별 지출 추이
+              </CardTitle>
+              <div className="h-[180px] sm:h-[200px]">
+                <CategoryTrendsChart trends={trends} isMobile />
+              </div>
+              <ChartLegend items={[
+                ...categoryTrends.categories.map((cat, i) => ({
+                  label: cat.name,
+                  color: cat.color ?? CATEGORY_FALLBACK_COLORS[i % CATEGORY_FALLBACK_COLORS.length],
+                  type: 'line' as const,
+                })),
+                ...(categoryTrends.data.some((d) => 'others' in d)
+                  ? [{ label: othersLabel(categoryTrends), color: 'var(--text-muted)', type: 'dashed' as const }]
+                  : []),
+              ]} />
+            </div>
+          )}
+        </>
+      )}
+    >
       {!hasRecords && (
         <div className={CARD}>
           <EmptyState title={`최근 ${selectedMonths}개월 기록이 없습니다`} action={{ label: '내역 추가', onClick: openTransactionModal }}>
@@ -164,49 +208,6 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
       )}
 
       {userId && features.includes('ASSETS') && <AssetTrendCard userId={userId} months={selectedMonths} />}
-
-      <div className="grid grid-cols-1 gap-4 empty:hidden lg:grid-cols-2 lg:[&>*:only-child]:col-span-2">
-      {/* ② 요일별 지출 — 쓴 돈이 없으면 눈금만 있는 그래프가 된다 */}
-      {peakDay.amount > 0 && (
-      <div className={CARD}>
-        <CardTitle
-          className="mb-4"
-          sub={dowPattern.filter((d) => d.amount > 0).length > 1 && <>지출의 {percentText((peakDay.amount / dowTotal) * 100)}를 <strong className="font-medium text-text-primary">{peakDay.day}요일</strong>에 썼습니다</>}
-        >
-          요일별 지출
-        </CardTitle>
-        <div className="h-[160px] sm:h-[220px]">
-          <WeekdayChart data={dowPattern} />
-        </div>
-      </div>
-      )}
-
-      {/* ③ 카테고리별 월간 지출 추이 */}
-      {categoryTrends.categories.length > 0 && (
-        <div className={CARD}>
-          <CardTitle
-            className="mb-4"
-            sub={topCategoryShare > 0 && topCategoryShare < 100 && <>지출의 {percentText(topCategoryShare)}를 <strong className="font-medium text-text-primary">{categoryTrends.categories[0].name}</strong>에 썼습니다</>}
-          >
-            카테고리별 지출 추이
-          </CardTitle>
-          <div className="h-[180px] sm:h-[220px]">
-            <CategoryTrendsChart trends={trends} isMobile={isMobile} />
-          </div>
-          <ChartLegend items={[
-            ...categoryTrends.categories.map((cat, i) => ({
-              label: cat.name,
-              color: cat.color ?? CATEGORY_FALLBACK_COLORS[i % CATEGORY_FALLBACK_COLORS.length],
-              type: 'line' as const,
-            })),
-            ...(categoryTrends.data.some((d) => 'others' in d)
-              ? [{ label: othersLabel(categoryTrends), color: 'var(--text-muted)', type: 'dashed' as const }]
-              : []),
-          ]} />
-        </div>
-      )}
-      </div>
-      </div>
-    </>
+    </PageColumns>
   );
 }

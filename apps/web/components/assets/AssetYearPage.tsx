@@ -1,15 +1,12 @@
 'use client';
 
 import { useMemo } from 'react';
-import Link from 'next/link';
 import { AssetDeltaChart } from '@/components/charts';
-import { MdCalendarViewMonth, MdChevronLeft, MdChevronRight } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { percentText } from '@/lib/utils/percent';
 import { useApi } from '@/lib/client/api';
-import { heroSize } from '@/lib/utils/line-fit';
 import { useShownYear } from '@/hooks/useShownYear';
-import { CARD, CardTitle, EmptyState, LoadError, PageSkeleton, StatRows } from '@/components/common';
+import { CARD, CardTitle, EmptyState, LoadError, PageBar, PageColumns, PageLink, PageSkeleton, StatRows, Stepper, SummaryHero } from '@/components/common';
 
 interface YearSnapshot {
   month: string;
@@ -26,9 +23,6 @@ function shortMoney(value: number): string {
   if (abs >= 10000) return `${sign}${Math.round(abs / 10000).toLocaleString('ko-KR')}만`;
   return `${sign}${Math.round(abs).toLocaleString('ko-KR')}`;
 }
-
-const NAV_BTN =
-  'inline-flex h-11 w-11 items-center justify-center rounded-xl text-text-secondary transition-colors hover:bg-bg-card-hover hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70 disabled:cursor-not-allowed disabled:opacity-30 cursor-pointer';
 
 /** 표의 좁은 칸용 부호 축약 금액: +1,206만 / -296만 / 0 */
 function signedShort(value: number): string {
@@ -112,39 +106,11 @@ export default function AssetYearPage({ userId }: { userId: string }) {
   );
 
   return (
-    <div className="space-y-4 animate-[fadeIn_0.2s_ease-out]">
-      {/* 모바일은 두 줄: 제목 / 이동 컨트롤. 한 줄에 몰면 좁은 화면(확대 보기 375px)에서 제목이 '자산 …'으로 잘린다 */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <h1 className="hidden text-2xl font-bold tracking-tight text-text-primary lg:block">연간 자산</h1>
-
-        <div className="flex items-center justify-between gap-2">
-          <Link
-            href="/assets"
-            className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-bg-card px-3 text-sm text-text-secondary transition-colors hover:bg-bg-card-hover hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70"
-          >
-            <MdCalendarViewMonth className="text-lg" />
-            <span className="hidden sm:inline">월간 보기</span>
-            <span className="sm:hidden" aria-hidden>월간</span>
-            <span className="sr-only sm:hidden">월간 보기</span>
-          </Link>
-          <div className="flex h-11 flex-1 items-center justify-between rounded-xl border border-[var(--border)] bg-bg-card px-1 sm:flex-none">
-            <button className={NAV_BTN} aria-label="이전 해" onClick={() => setYear(year - 1)}>
-              <MdChevronLeft aria-hidden className="text-2xl" />
-            </button>
-            <span className="min-w-[64px] text-center text-sm font-semibold text-text-secondary sm:min-w-[80px] sm:text-base">
-              {year}년
-            </span>
-            <button
-              className={NAV_BTN}
-              aria-label="다음 해"
-              disabled={year >= thisYear}
-              onClick={() => setYear(year + 1)}
-            >
-              <MdChevronRight aria-hidden className="text-2xl" />
-            </button>
-          </div>
-        </div>
-      </div>
+    <div className="animate-[fadeIn_0.2s_ease-out]">
+      <PageBar title="연간 자산">
+        <PageLink href="/assets" label="자산 현황" />
+        <Stepper label={`${year}년`} unit="해" onPrevious={() => setYear(year - 1)} onNext={() => setYear(year + 1)} isLast={year >= thisYear} />
+      </PageBar>
 
       {isLoading ? (
         <PageSkeleton />
@@ -157,50 +123,51 @@ export default function AssetYearPage({ userId }: { userId: string }) {
           </EmptyState>
         </section>
       ) : (
-        <>
-          <section className={CARD}>
-            <h2 className="text-sm text-text-secondary">
-              {stats.hasComparison ? `${monthNumber(stats.base.month)}월 대비 ${monthNumber(stats.latest.month)}월` : `${monthNumber(stats.latest.month)}월 자산`}
-            </h2>
-            {!stats.hasComparison && (
-              <>
-                <p className={`mt-1 whitespace-nowrap font-bold leading-tight tracking-tight tabular-nums text-text-primary ${heroSize(formatCurrency(stats.latest.totalAssetKrw))}`}>{formatCurrency(stats.latest.totalAssetKrw)}</p>
-                {year === thisYear && <p className="mt-1 text-sm text-text-muted">다음 달부터 얼마나 늘고 줄었는지 보여줍니다</p>}
-              </>
-            )}
-            {stats.hasComparison && (<>
-            <p
-              className={`mt-1 whitespace-nowrap font-bold leading-tight tracking-tight tabular-nums ${heroSize(formatSignedCurrency(stats.delta))} ${
-                stats.delta > 0 ? 'text-accent-mint' : stats.delta < 0 ? 'text-accent-coral' : 'text-text-primary'
-              }`}
-            >
-              {formatSignedCurrency(stats.delta)}
-            </p>
-            {stats.percent !== null && (
-              <p
-                className={`mt-1 text-sm font-medium tabular-nums ${
-                  stats.delta > 0 ? 'text-accent-mint' : stats.delta < 0 ? 'text-accent-coral' : 'text-text-primary'
-                }`}
-              >
-                {percentText(stats.percent, { signed: true })}
-              </p>
-            )}
-
-            <StatRows
-              className="mt-4 border-t border-[var(--border)] pt-1 sm:pt-4"
-              items={[
-                {
-                  label: `${monthNumber(stats.base.month)}월 자산${monthNumber(stats.base.month) !== 1 ? ' (기록 시작)' : ''}`,
-                  value: formatCurrency(stats.base.totalAssetKrw),
-                },
-                { label: `${monthNumber(stats.latest.month)}월 자산`, value: formatCurrency(stats.latest.totalAssetKrw) },
-                { label: `최고 ${monthNumber(stats.peak.month)}월`, value: formatCurrency(stats.peak.totalAssetKrw) },
-                { label: `최저 ${monthNumber(stats.trough.month)}월`, value: formatCurrency(stats.trough.totalAssetKrw) },
-              ]}
-            />
-            </>)}
-          </section>
-
+        <PageColumns
+          summary={
+            stats.hasComparison ? (
+              <SummaryHero
+                label={`${monthNumber(stats.base.month)}월보다`}
+                value={formatSignedCurrency(stats.delta)}
+                valueTone={stats.delta > 0 ? 'text-accent-mint' : stats.delta < 0 ? 'text-accent-coral' : undefined}
+                sub={stats.percent !== null && percentText(stats.percent, { signed: true })}
+                stats={[
+                  {
+                    label: `${monthNumber(stats.base.month)}월 자산`,
+                    value: formatCurrency(stats.base.totalAssetKrw),
+                    sub: monthNumber(stats.base.month) !== 1 && '기록 시작',
+                  },
+                  { label: `${monthNumber(stats.latest.month)}월 자산`, value: formatCurrency(stats.latest.totalAssetKrw) },
+                  { label: `최고 ${monthNumber(stats.peak.month)}월`, value: formatCurrency(stats.peak.totalAssetKrw) },
+                  { label: `최저 ${monthNumber(stats.trough.month)}월`, value: formatCurrency(stats.trough.totalAssetKrw) },
+                ]}
+              />
+            ) : (
+              <SummaryHero
+                label={`${monthNumber(stats.latest.month)}월 자산`}
+                value={formatCurrency(stats.latest.totalAssetKrw)}
+                sub={year === thisYear && '다음 달부터 얼마나 늘고 줄었는지 보여줍니다'}
+              />
+            )
+          }
+          aside={
+            <section className={CARD}>
+              <CardTitle className="mb-1">연간 현금흐름</CardTitle>
+              <StatRows
+                items={[
+                  { label: '총 수입', value: formatSignedCurrency(stats.income), tone: stats.income === 0 ? 'text-text-muted' : 'text-accent-mint' },
+                  { label: '총 지출', value: formatSignedCurrency(-stats.expense), tone: stats.expense === 0 ? 'text-text-muted' : 'text-accent-coral' },
+                  { label: '저축', value: formatCurrency(stats.savings), tone: stats.savings === 0 ? 'text-text-muted' : 'text-accent-blue' },
+                  {
+                    label: '수입 − 지출',
+                    value: formatSignedCurrency(stats.income - stats.expense),
+                    tone: stats.income === stats.expense ? 'text-text-muted' : stats.income > stats.expense ? 'text-accent-mint' : 'text-accent-coral',
+                  },
+                ]}
+              />
+            </section>
+          }
+        >
           {stats.hasComparison && (
           <section className={CARD}>
             <CardTitle className="mb-4" sub={changeSentence(deltaChart)}>월별 자산 증감</CardTitle>
@@ -209,22 +176,6 @@ export default function AssetYearPage({ userId }: { userId: string }) {
             </div>
           </section>
           )}
-
-          <section className={CARD}>
-            <CardTitle className="mb-1 sm:mb-4">연간 현금흐름</CardTitle>
-            <StatRows
-              items={[
-                { label: '총 수입', value: formatSignedCurrency(stats.income), tone: stats.income === 0 ? 'text-text-muted' : 'text-accent-mint' },
-                { label: '총 지출', value: formatSignedCurrency(-stats.expense), tone: stats.expense === 0 ? 'text-text-muted' : 'text-accent-coral' },
-                { label: '저축', value: formatCurrency(stats.savings), tone: stats.savings === 0 ? 'text-text-muted' : 'text-accent-blue' },
-                {
-                  label: '수입 − 지출',
-                  value: formatSignedCurrency(stats.income - stats.expense),
-                  tone: stats.income === stats.expense ? 'text-text-muted' : stats.income > stats.expense ? 'text-accent-mint' : 'text-accent-coral',
-                },
-              ]}
-            />
-          </section>
 
           <section className={CARD}>
             <CardTitle>월별 자산</CardTitle>
@@ -271,7 +222,7 @@ export default function AssetYearPage({ userId }: { userId: string }) {
               </table>
             </div>
           </section>
-        </>
+        </PageColumns>
       )}
     </div>
   );

@@ -15,7 +15,7 @@ import { useModalStore, useCategoryStore } from '@/stores';
 import { peekApi, useApi } from '@/lib/client/api';
 import { AccountTab, CategoryTab, BudgetTab } from '@/components/settings';
 import type { CategoryFormData } from '@/components/settings';
-import { LoadError, PageSkeleton, Segmented } from '@/components/common';
+import { LoadError, PageBar, PageSkeleton, Segmented } from '@/components/common';
 import { errorText } from '@/lib/client/error-text';
 
 const CategoryFormModal = lazyClient(() => import('@/components/settings/CategoryFormModal'));
@@ -388,36 +388,13 @@ export default function SettingsPage() {
           features={features}
         />
 
-        {/* Main Content with Sidebar */}
-        <main className="flex flex-col gap-4 md:flex-row md:gap-6">
-          {/* Mobile Tab Bar */}
-          <div className="md:hidden">
-            <Segmented label="설정 종류" options={SETTINGS_TABS} value={activeTab} onChange={setActiveTab} />
-          </div>
-
-          {/* Desktop Sidebar */}
-          <aside className="hidden shrink-0 md:block md:w-52">
-            <nav aria-label="설정 종류" className="flex flex-col gap-1">
-              {SETTINGS_TABS.map((tab) => (
-                <button
-                  key={tab.value}
-                  type="button"
-                  onClick={() => setActiveTab(tab.value)}
-                  aria-current={activeTab === tab.value ? 'page' : undefined}
-                  className={`min-h-11 w-full cursor-pointer rounded-[12px] px-4 text-left text-base transition-colors ${
-                    activeTab === tab.value
-                      ? 'bg-bg-card font-semibold text-text-primary'
-                      : 'font-medium text-text-secondary hover:bg-bg-card hover:text-text-primary'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </nav>
-          </aside>
+        <main>
+          <PageBar title="설정">
+            <Segmented label="설정 종류" options={SETTINGS_TABS} value={activeTab} onChange={setActiveTab} className="flex-1 sm:max-w-md" />
+          </PageBar>
 
           {/* Content */}
-          <div className="min-w-0 flex-1 animate-[fadeIn_0.2s_ease-out]">
+          <div className="animate-[fadeIn_0.2s_ease-out]">
             {isBooting && <PageSkeleton heroRows={0} rows={4} />}
 
             {activeTab === 'account' && !isBooting && (

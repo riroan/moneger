@@ -84,9 +84,6 @@ export const fourthTab = (features?: Feature[]) => (!features || features.includ
 export const isRootTab = (pathname: string | null, features?: Feature[]) =>
   pathname === '/' || pathname === '/transactions' || pathname === fourthTab(features);
 
-/** 위 메뉴에 그 화면 이름이 그대로 있는가(계좌·대출처럼 '자산'에 불만 켜지는 화면은 아니다) */
-export const isInDesktopNav = (pathname: string | null) => DESKTOP_NAV.some((item) => item.href === pathname);
-
 export function visibleSections(features: Feature[] = []) {
   return NAV_SECTIONS.map((section) => ({
     ...section,
@@ -118,5 +115,5 @@ export function pageTitle(pathname: string | null): string {
   return PAGE_TITLES[pathname] ?? (pathname.startsWith('/groups/') ? '그룹' : '');
 }
 
-/** 본문에 자기 h1이 있는 화면 — 데스크톱에선 헤더가 제목을 또 내지 않는다 */
-export const PAGES_WITH_OWN_H1 = ['/assets', '/assets/year', '/assets/compare', '/analytics/year', '/investments'];
+/** 본문에 PageBar(제목 + 달·기간·탭)를 둔 화면 — 머리글이 제목을 또 내지 않는다 */
+export const PAGES_WITH_OWN_H1 = ['/assets', '/assets/year', '/assets/compare', '/analytics', '/analytics/year', '/settings'];

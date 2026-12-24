@@ -1,12 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { useAuthStore } from '@/stores';
 import AnalyticsChart from '@/components/analytics/AnalyticsChart';
 import type { AnalyticsResult } from '@/lib/services/analytics.service';
 import { useApi } from '@/lib/client/api';
-import { LoadError, PageSkeleton, Segmented } from '@/components/common';
+import { LoadError, PageBar, PageLink, PageSkeleton, Segmented } from '@/components/common';
 
 const PERIODS = [3, 6, 12].map((value) => ({ value, label: `${value}개월` }));
 
@@ -17,20 +16,11 @@ export default function AnalyticsTab() {
 
   return (
     <div className="animate-[fadeIn_0.2s_ease-out]">
-      <div className="mb-4 flex items-center gap-2">
-        <h1 className="mr-auto hidden text-2xl font-bold tracking-tight text-text-primary lg:block">소비 분석</h1>
-        {/* 기간 선택 */}
+      <PageBar title="소비 분석">
         <Segmented label="기간" options={PERIODS} value={months} onChange={setMonths} className="flex-1 sm:max-w-xs" />
-        <Link
-          href="/analytics/year"
-          className="ml-auto inline-flex min-h-11 lg:ml-0 self-stretch items-center gap-1 whitespace-nowrap rounded-[12px] border border-[var(--border)] bg-bg-card px-3 text-sm font-medium text-text-secondary transition-colors hover:bg-bg-card-hover hover:text-text-primary"
-        >
-          {/* 글자가 큰 좁은 화면에서는 기간 버튼이 눌리지 않게 줄인다 */}
-          <span className="hidden min-[360px]:inline">연말 결산</span>
-          <span className="min-[360px]:hidden" aria-hidden>결산</span>
-          <span className="sr-only min-[360px]:hidden">연말 결산</span>
-        </Link>
-      </div>
+        {/* 글자가 큰 좁은 화면에서는 기간 버튼이 눌리지 않게 줄인다 */}
+        <PageLink href="/analytics/year" label="연말 결산" short="결산" />
+      </PageBar>
 
       {/* 콘텐츠 */}
       {data ? (

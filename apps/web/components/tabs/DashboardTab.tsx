@@ -11,6 +11,7 @@ import { dailyBudget } from '@/lib/utils/daily-budget';
 import { monthWords } from '@/lib/utils/month-words';
 import { CARD, CardTitle, ListSkeleton, LoadError, MoreLink } from '@/components/common';
 import HomeHero from '@/components/dashboard/HomeHero';
+import { HOME_COLUMNS } from '@/components/dashboard/HomeSkeleton';
 import TodaySummaryCard from '@/components/dashboard/TodaySummaryCard';
 import FirstRecordCard from '@/components/dashboard/FirstRecordCard';
 import CommittedSpendingCard from '@/components/dashboard/CommittedSpendingCard';
@@ -146,34 +147,34 @@ export default function DashboardTab({
 
   return (
     <>
-      <HomeHero
-        isLoading={isLoadingSummary}
-        reserveBudget={layout.hasBudget}
-        balance={balance}
-        monthChange={totalIncome - totalExpense - (summary?.savings?.totalAmount || 0)}
-        monthName={monthName}
-        totalIncome={totalIncome}
-        incomeCount={summary?.transactionCount?.income || 0}
-        totalExpense={totalExpense}
-        expenseCount={summary?.transactionCount?.expense || 0}
-        totalSavings={summary?.savings?.totalAmount || 0}
-        savingsCount={summary?.savings?.count || 0}
-        budget={summary?.budget?.amount || 0}
-        dailyBudget={dailyBudget((summary?.budget?.amount || 0) - totalExpense, year, month)}
-        onBalanceClick={handleBalanceClick}
-        onIncomeClick={handleIncomeClick}
-        onExpenseClick={handleExpenseClick}
-        onSavingsClick={onViewSavings}
-      />
+      {/* 왼쪽 기둥은 다른 화면과 같은 폭·같은 요약 카드(PageColumns). 홈만 넓으면 오른쪽에 한 칸이 더 있다 */}
+      <div className={HOME_COLUMNS}>
+        {/* 좁은 화면은 세로 한 줄이라 열 묶음을 풀고(contents) 자주 보는 순서로: 요약 → 오늘 → 최근 내역 → 카테고리 → 고정비 → 저축 → 그룹 → 증권 */}
+        <div className="contents lg:row-span-2 lg:flex lg:min-w-0 lg:flex-col lg:gap-4">
+          <HomeHero
+            isLoading={isLoadingSummary}
+            reserveBudget={layout.hasBudget}
+            balance={balance}
+            monthChange={totalIncome - totalExpense - (summary?.savings?.totalAmount || 0)}
+            monthName={monthName}
+            totalIncome={totalIncome}
+            incomeCount={summary?.transactionCount?.income || 0}
+            totalExpense={totalExpense}
+            expenseCount={summary?.transactionCount?.expense || 0}
+            totalSavings={summary?.savings?.totalAmount || 0}
+            savingsCount={summary?.savings?.count || 0}
+            budget={summary?.budget?.amount || 0}
+            dailyBudget={dailyBudget((summary?.budget?.amount || 0) - totalExpense, year, month)}
+            onBalanceClick={handleBalanceClick}
+            onIncomeClick={handleIncomeClick}
+            onExpenseClick={handleExpenseClick}
+            onSavingsClick={onViewSavings}
+          />
 
-      {/* 곧 나갈 고정비는 지금 이야기다 — 지난 달을 돌아볼 때는 내지 않는다 */}
-      {isThisMonth && features.includes('RECURRING') && <RecurringAlertBanner />}
-      {isThisMonth && features.includes('ANALYTICS') && <YearReviewNotice />}
+          {/* 곧 나갈 고정비는 지금 이야기다 — 지난 달을 돌아볼 때는 내지 않는다 */}
+          {isThisMonth && features.includes('RECURRING') && <RecurringAlertBanner />}
+          {isThisMonth && features.includes('ANALYTICS') && <YearReviewNotice />}
 
-      <div className="grid grid-cols-1 lg:grid-cols-[270px_1fr_310px] xl:grid-cols-[330px_1fr_380px] gap-4">
-        {/* 왼쪽: 요약 카드 */}
-        {/* 모바일은 세로 한 줄이라 열 묶음을 풀고(contents) 자주 보는 순서로: 오늘 → 최근 내역 → 카테고리 → 고정비 → 저축 → 그룹 → 증권 */}
-        <div className="contents lg:flex lg:flex-col lg:order-1 lg:gap-4">
           <div className="order-1 empty:hidden">
             {isBrandNew ? (
               <FirstRecordCard onAdd={openTransactionModal} canUseAccounts={features.includes('ASSETS')} />
@@ -207,7 +208,7 @@ export default function DashboardTab({
 
         {/* 가운데: 차트/캘린더 */}
         <div
-          className={`${CARD} animate-[fadeIn_0.2s_ease-out] order-3 lg:order-2 lg:self-start ${isBrandNew ? 'max-lg:hidden' : ''}`}
+          className={`${CARD} animate-[fadeIn_0.2s_ease-out] order-3 lg:order-none ${isBrandNew ? 'max-lg:hidden' : ''}`}
         >
           <CardTitle
             className="mb-4"
@@ -247,7 +248,7 @@ export default function DashboardTab({
         </div>
 
         {/* 오른쪽: 증권 자산 + 최근 내역 */}
-        <div className="contents lg:flex lg:flex-col lg:gap-4 lg:self-start lg:order-3">
+        <div className="contents lg:col-start-2 lg:flex lg:min-w-0 lg:flex-col lg:gap-4 xl:col-start-3">
           {features.includes('BROKERAGE') && (
             <div className="order-7 grid empty:hidden lg:order-none">
               <InvestmentsSummaryCard userId={userId || ''} />
