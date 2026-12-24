@@ -98,7 +98,9 @@ export function useTransactions({
   // '전체'는 저축하기까지 — 홈 최근 내역에 보이는 저축이 여기엔 없고 합계에서도 빠져 있었다
   else params.append('includeSavings', 'true');
   filterCategories.forEach((id) => params.append('categoryId', id));
-  if (search.trim()) params.append('search', search.trim());
+  // 한글을 치다 멈춘 낱자('스ㅌ')는 떼고 찾는다 — 그대로 보내면 아무것도 안 걸려 '맞는 내역이 없습니다'가 번쩍였다
+  const searchText = search.trim().replace(/(^|[^ㄱ-ㅎㅏ-ㅣ])[ㄱ-ㅎㅏ-ㅣ]$/, '$1').trim();
+  if (searchText) params.append('search', searchText);
   if (dateRange) {
     // 화면은 0부터, 서버는 1부터 센다
     params.append('startYear', String(dateRange.startYear));

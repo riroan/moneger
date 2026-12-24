@@ -6,6 +6,7 @@ import { flushSync } from 'react-dom';
 import { MdAdd, MdClose, MdKeyboardArrowDown } from 'react-icons/md';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { errorText } from '@/lib/client/error-text';
+import { matchesTyping } from '@/lib/utils/hangul';
 
 export interface SelectOption {
   id: string;
@@ -71,8 +72,8 @@ export default function SearchSelect({
 
   const selected = options.find((o) => o.id === selectedId) ?? (missingSelected?.id === selectedId ? missingSelected : undefined);
   const shown = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return q ? options.filter((o) => o.name.toLowerCase().includes(q)) : options;
+    const q = search.trim();
+    return q ? options.filter((o) => matchesTyping(o.name, q)) : options;
   }, [options, search]);
 
   // 목록 끝 줄: 아직 안 쳤으면 이름을 묻고, 똑같은 이름이 없으면 그 이름으로 만든다. 한글을 치는 중간('ㅅ')에는 내지 않는다
