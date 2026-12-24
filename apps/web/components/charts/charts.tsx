@@ -121,19 +121,20 @@ export function MonthlyFlowChart({
       <ComposedChart data={data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }} barGap={3}>
         <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
         <XAxis dataKey="label" tickFormatter={(label, index) => formatXAxisLabel(label, isMobile, index)} minTickGap={1} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
-        <YAxis yAxisId="amount" tickFormatter={axisMoney} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} width={64} />
+        <YAxis interval={0} tickFormatter={axisMoney} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} width={64} />
         <Tooltip
           formatter={(value, name) => [formatCurrency(Number(value) || 0), String(name)]}
           itemSorter={inOrder(['수입', '지출', '저축', '남은 돈'])}
           contentStyle={tooltipStyle}
         />
+        <ReferenceLine y={0} stroke="var(--border)" />
         {monthlyTarget != null && (
-          <ReferenceLine yAxisId="amount" y={monthlyTarget} stroke={COLOR_YELLOW} strokeDasharray="4 3" strokeWidth={1.5} />
+          <ReferenceLine y={monthlyTarget} stroke={COLOR_YELLOW} strokeDasharray="4 3" strokeWidth={1.5} />
         )}
-        <Bar {...DRAW} yAxisId="amount" dataKey="수입"   fill={COLOR_MINT}   radius={[4,4,0,0]} barSize={barSize} />
-        <Bar {...DRAW} yAxisId="amount" dataKey="지출"   fill={COLOR_CORAL}  radius={[4,4,0,0]} barSize={barSize} />
-        <Bar {...DRAW} yAxisId="amount" dataKey="저축"   fill={COLOR_BLUE}   radius={[4,4,0,0]} barSize={barSize} />
-        <Line {...DRAW} yAxisId="amount" type="monotone" dataKey="남은 돈" stroke={COLOR_PURPLE} strokeWidth={2} strokeDasharray="5 4" dot={{ r: 3, fill: COLOR_PURPLE, strokeWidth: 0 }} />
+        <Bar {...DRAW} dataKey="수입"   fill={COLOR_MINT}   radius={[4,4,0,0]} barSize={barSize} />
+        <Bar {...DRAW} dataKey="지출"   fill={COLOR_CORAL}  radius={[4,4,0,0]} barSize={barSize} />
+        <Bar {...DRAW} dataKey="저축"   fill={COLOR_BLUE}   radius={[4,4,0,0]} barSize={barSize} />
+        <Line {...DRAW} type="monotone" dataKey="남은 돈" stroke={COLOR_PURPLE} strokeWidth={2} strokeDasharray="5 4" dot={{ r: 3, fill: COLOR_PURPLE, strokeWidth: 0 }} />
       </ComposedChart>
     </ResponsiveContainer>
   );
@@ -146,7 +147,7 @@ export function WeekdayChart({ data }: { data: AnalyticsResult['dowPattern'] }) 
       <ComposedChart data={data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
         <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
         <XAxis dataKey="day" tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
-        <YAxis tickFormatter={axisMoney} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} width={64} />
+        <YAxis interval={0} tickFormatter={axisMoney} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} width={64} />
         <Tooltip
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           formatter={((v: any, n: string) => [formatCurrency(Number(v) || 0), n]) as any}
@@ -174,7 +175,7 @@ export function CategoryTrendsChart({ trends, isMobile }: { trends: AnalyticsRes
       <ComposedChart data={trends.data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
         <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
         <XAxis dataKey="label" tickFormatter={(label, index) => formatXAxisLabel(label, isMobile, index)} minTickGap={1} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} padding={isMobile ? { left: 10, right: 10 } : { left: 24, right: 24 }} />
-        <YAxis tickFormatter={axisMoney} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} width={64} />
+        <YAxis interval={0} tickFormatter={axisMoney} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} width={64} />
         <Tooltip
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           formatter={((v: any, n: string) => [formatCurrency(Number(v) || 0), n]) as any}
@@ -215,6 +216,7 @@ export function SavingsFlowChart({ data }: { data: { label: string; amount: numb
           tickLine={false}
         />
         <YAxis
+          interval={0}
           width={48}
           tick={{ fontSize: 12, fill: 'var(--text-muted)' }}
           axisLine={false}
@@ -251,6 +253,7 @@ export function YearFlowChart({ data }: { data: object[] }) {
           tickLine={false}
         />
         <YAxis
+          interval={0}
           tickFormatter={axisMoney}
           tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
           axisLine={false}
@@ -298,6 +301,7 @@ export function AssetDeltaChart({ data }: { data: { label: string; delta: number
           interval="equidistantPreserveStart"
         />
         <YAxis
+          interval={0}
           tickFormatter={axisMoney}
           tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
           axisLine={false}
@@ -416,6 +420,7 @@ export function ExpenseCumulativeChart({ data, hasBudget }: { data: DailyExpense
             minTickGap={16}
           />
           <YAxis
+            interval={0}
             tickFormatter={axisMoney}
             tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
             axisLine={false}
@@ -503,6 +508,7 @@ export function InvestmentBalanceChart({ data }: { data: { date: string; totalEq
             minTickGap={16}
           />
           <YAxis
+            interval={0}
             tickFormatter={axisMoney}
             tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
             axisLine={false}
