@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
+import { useApi } from '@/lib/client/api';
 import { useUrlState } from './useUrlState';
 
 const isShownYear = (value: string) => /^20\d{2}$/.test(value) && Number(value) <= new Date().getFullYear();
@@ -20,9 +21,13 @@ export function useShownYear() {
   const [skipLastYear, setSkipLastYear] = useState(now.getMonth() > 0);
   const year = picked ?? (skipLastYear ? thisYear : thisYear - 1);
 
+  const { data: oldest } = useApi<{ year: number | null }>('/api/transactions/oldest-date');
+  /** 이 해보다 앞에는 적은 내역이 없다. 아직 모르면 false — 빈 해로 끝없이 넘어가던 것 */
+  const isFirstYear = oldest != null && year <= (oldest.year ?? thisYear);
+
   /** 그리는 중에 부른다: 받은 답이 이 해의 것이고 비어 있는지 */
   const skipIfEmpty = (isEmpty: boolean) => {
     if (isEmpty && picked === null && !skipLastYear) setSkipLastYear(true);
   };
-  return { year, thisYear, setYear, skipIfEmpty };
+  return { year, thisYear, setYear, skipIfEmpty, isFirstYear };
 }

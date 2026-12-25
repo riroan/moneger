@@ -40,7 +40,7 @@ function changeSentence(points: { label: string; delta: number }[]): string {
 
 export default function AssetYearPage({ userId }: { userId: string }) {
   const router = useRouter();
-  const { year, thisYear, setYear, skipIfEmpty } = useShownYear();
+  const { year, thisYear, setYear, skipIfEmpty, isFirstYear } = useShownYear();
   const range = lastMonthOfYear(year, new Date());
   const { data, isLoading, error, refetch } = useApi<{ snapshots: YearSnapshot[] }>(
     userId ? `/api/assets/monthly-report?month=${year}-${String(range).padStart(2, '0')}&range=${range}` : null,
@@ -49,6 +49,9 @@ export default function AssetYearPage({ userId }: { userId: string }) {
   const snapshots = useMemo(() => data?.snapshots ?? [], [data]);
 
   skipIfEmpty(snapshots.length > 0 && snapshots[0].month.startsWith(String(year)) && snapshots.every((s) => s.totalAssetKrw === 0));
+
+  // 내역보다 자산을 먼저 등록했을 수 있다 — 1월에 이미 자산이 있으면 그 앞 해도 볼 수 있다
+  const isFirst = isFirstYear && snapshots.length > 0 && snapshots[0].totalAssetKrw === 0;
 
   const stats = useMemo(() => {
     if (snapshots.length === 0) return null;
@@ -100,7 +103,7 @@ export default function AssetYearPage({ userId }: { userId: string }) {
     <div className="animate-[fadeIn_0.2s_ease-out]">
       <PageBar title="연간 자산">
         <PageLink href="/assets" label="자산" />
-        <Stepper label={`${year}년`} unit="해" onPrevious={() => setYear(year - 1)} onNext={() => setYear(year + 1)} isLast={year >= thisYear} />
+        <Stepper label={`${year}년`} unit="해" onPrevious={() => setYear(year - 1)} onNext={() => setYear(year + 1)} isFirst={isFirst} isLast={year >= thisYear} />
       </PageBar>
 
       {isLoading ? (

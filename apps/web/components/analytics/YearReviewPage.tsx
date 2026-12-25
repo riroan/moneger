@@ -118,7 +118,7 @@ function highlights(data: YearReviewResult['highlights']): DetailRow[] {
 }
 
 export default function YearReviewPage({ userId }: { userId: string }) {
-  const { year, thisYear, setYear, skipIfEmpty } = useShownYear();
+  const { year, thisYear, setYear, skipIfEmpty, isFirstYear } = useShownYear();
   const openTransactionModal = useModalStore((state) => state.openTransactionModal);
   const { data = null, isLoading, isStale, error, refetch } = useApi<YearReviewResult>(userId ? `/api/analytics/year?year=${year}` : null, { keepPrevious: true });
 
@@ -146,7 +146,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
     <div className="animate-[fadeIn_0.2s_ease-out]">
       <PageBar title="연말 결산">
         <PageLink href="/analytics" label="분석" />
-        <Stepper label={`${year}년`} unit="해" onPrevious={() => setYear(year - 1)} onNext={() => setYear(year + 1)} isLast={year >= thisYear} />
+        <Stepper label={`${year}년`} unit="해" onPrevious={() => setYear(year - 1)} onNext={() => setYear(year + 1)} isFirst={isFirstYear} isLast={year >= thisYear} />
       </PageBar>
 
       {isLoading ? (
