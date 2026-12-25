@@ -25,6 +25,8 @@ describe('needsOwnLine', () => {
     expect(needsOwnLine('금 실물 (골드바 100g)', '+₩420,000', wide)).toBe(true);
     expect(needsOwnLine('금 실물 (골드바 100g)', '+₩420,000', { ...wide, meta: '₩14,220,000 → ₩14,640,000' })).toBe(false);
     expect(needsOwnLine('부모님께 빌려드린 돈', '그대로', { ...wide, meta: '₩20,000,000' })).toBe(false);
+    // 아이콘이 있는 줄은 이름 자리가 좁아 꺾으면 더 길어진다
+    expect(needsOwnLine('아이패드 프로 13인치 M4 1TB 셀룰러', '₩3,890,000', { meta: '₩2,637,000 부족' })).toBe(true);
   });
 
   it('오른쪽에 펼침 화살표가 있으면 이름 자리가 더 좁다', () => {

@@ -32,19 +32,20 @@ interface RowShape {
   hasArrow?: boolean;
   /** 아이콘 칸도 화살표도 없는 줄 */
   isPlain?: boolean;
-  /** 이름 아래 설명. 금액이 내려가면 이 줄을 나눠 쓴다 */
+  /** 이름 아래 설명. 금액이 내려가면 이 줄을 나눠 쓴다. 글자만 있는 줄에서만 따진다 */
   meta?: string;
 }
 
 /**
  * 좁은 화면에서 이름을 금액 옆에 두면 꺾이지만, 한 줄을 다 쓰면 덜 꺾이는지.
  * 그런 줄은 이름이 한 줄을 다 쓰고 금액은 아래 줄 오른쪽으로 내려간다 — '회사 점심'이 두 줄로 쪼개지지 않게.
- * 설명이 길어 금액이 그 옆에도 못 들어가면 세 번째 줄에 혼자 남으므로, 그럴 바에는 이름을 꺾는다.
+ * 글자만 있는 줄은 자리가 넓어, 설명 옆에 금액이 못 들어가면 셋째 줄로 내리지 않고 이름을 꺾는다.
+ * 아이콘이 있는 줄까지 그러면 '아이패드 프로 13인치…'가 세 줄에서 다섯 줄이 된다.
  */
 export function needsOwnLine(name: string, amount: string, { hasArrow = false, isPlain = false, meta = '' }: RowShape = {}): boolean {
   const room = isPlain ? LINE_PLAIN : hasArrow ? LINE_WITH_ARROW : LINE;
   const amountWidth = widthOf(amount);
-  if (widthOf(meta) * META_SCALE + amountWidth > room) return false;
+  if (isPlain && widthOf(meta) * META_SCALE + amountWidth > room) return false;
   return lineCount(name, room) < lineCount(name, Math.max(room - amountWidth, 3));
 }
 
