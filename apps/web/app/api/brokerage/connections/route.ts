@@ -9,7 +9,7 @@ import {
   DuplicateBrokerageConnectionError,
   ensureBrokerageSlotAvailable,
 } from '@/lib/services/brokerage.service';
-import { BrokerageError, type Broker } from '@/lib/services/brokerage/types';
+import { BrokerageError, brokerageErrorText, type Broker } from '@/lib/services/brokerage/types';
 
 const VALID_BROKERS: Broker[] = ['KIS', 'TOSS'];
 
@@ -43,10 +43,7 @@ export const POST = authenticatedHandler('create brokerage connection', async (r
     return successResponse(conn, 201);
   } catch (err) {
     if (err instanceof BrokerageError) {
-      return errorResponse(
-        err.kind === 'auth' ? '증권사 키가 올바르지 않습니다' : '증권사에 연결하지 못했습니다',
-        400
-      );
+      return errorResponse(brokerageErrorText(err, '증권사에 연결하지 못했습니다'), 400);
     }
     if (err instanceof DuplicateBrokerageConnectionError) {
       return errorResponse('이미 연결된 증권사입니다', 409);

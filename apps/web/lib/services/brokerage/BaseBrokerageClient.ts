@@ -26,6 +26,14 @@ const EXPIRY_MARGIN_MS = 60_000;
 const DEFAULT_TIMEOUT_MS = 10_000;
 const DEFAULT_RETRIES = 2;
 
+/**
+ * KIS는 토큰이 만료됐거나(EGW00123) 틀렸다고(EGW00121) 500으로 답한다. 장애로 보면 못 쓰는 토큰을
+ * 캐시 만료 시각까지 계속 써서 그동안 모든 동기화가 실패한다 — 인증 실패로 보고 토큰을 새로 받는다.
+ */
+const TOKEN_REJECTED = new Set(['EGW00121', 'EGW00123']);
+/** 토큰 발급은 1분에 한 번. 403으로 오지만 키가 틀린 것이 아니라 잠시 뒤 다시 하면 된다 */
+const TOKEN_THROTTLED = 'EGW00133';
+
 export abstract class BaseBrokerageClient implements BrokerageClient {
   abstract readonly broker: Broker;
 
@@ -67,7 +75,7 @@ export abstract class BaseBrokerageClient implements BrokerageClient {
   }
 
   /**
-   * 인증이 필요한 JSON 호출. 캐시된 토큰으로 요청을 만들어 보내고, auth(401/403) 실패면
+   * 인증이 필요한 JSON 호출. 캐시된 토큰으로 요청을 만들어 보내고, auth(401/403, KIS는 500+코드) 실패면
    * 토큰을 강제 재발급해 한 번 더 시도한다 — 만료 시각 전에 서버가 토큰을 무효화한 경우 자가 복구.
    * `build`는 매번 호출돼 최신 토큰으로 요청을 다시 만든다.
    */
@@ -103,7 +111,6 @@ export abstract class BaseBrokerageClient implements BrokerageClient {
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
         const res = await fetch(url, { ...init, signal: controller.signal });
-        clearTimeout(timer);
 
         if (res.status === 429) {
           throw new BrokerageError('rate limited', 'rate_limit', this.broker);
@@ -112,9 +119,14 @@ export abstract class BaseBrokerageClient implements BrokerageClient {
           // 5xx는 재시도 대상. 원인 구분용으로 증권사 에러 코드(msg_cd/msg1)만 붙인다 — 본문 전체는 넣지 않음
           const body = (await res.json().catch(() => null)) as { msg_cd?: string; msg1?: string } | null;
           const detail = [body?.msg_cd, body?.msg1].filter(Boolean).join(' ');
-          throw new BrokerageError(`upstream ${res.status}${detail ? ` ${detail}` : ''}`, 'upstream', this.broker);
+          const kind = TOKEN_REJECTED.has(body?.msg_cd ?? '') ? 'auth' : 'upstream';
+          throw new BrokerageError(`upstream ${res.status}${detail ? ` ${detail}` : ''}`, kind, this.broker);
         }
         if (res.status === 401 || res.status === 403) {
+          const body = (await res.json().catch(() => null)) as { error_code?: string; msg_cd?: string } | null;
+          if ((body?.error_code ?? body?.msg_cd) === TOKEN_THROTTLED) {
+            throw new BrokerageError('token issuance throttled', 'rate_limit', this.broker);
+          }
           throw new BrokerageError('unauthorized', 'auth', this.broker);
         }
         if (!res.ok) {
@@ -126,7 +138,6 @@ export abstract class BaseBrokerageClient implements BrokerageClient {
           throw new BrokerageError('invalid json response', 'parse', this.broker);
         }
       } catch (err) {
-        clearTimeout(timer);
         lastErr = err;
         const retriable =
           err instanceof BrokerageError
@@ -140,6 +151,9 @@ export abstract class BaseBrokerageClient implements BrokerageClient {
           continue;
         }
         break;
+      } finally {
+        // 머리말만 오고 본문이 멈춰도 끊기게, 본문까지 읽은 뒤에 푼다
+        clearTimeout(timer);
       }
     }
     logger.error(`[brokerage:${this.broker}] http call failed`, lastErr as Error);

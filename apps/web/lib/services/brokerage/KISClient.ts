@@ -285,7 +285,11 @@ export class KISClient extends BaseBrokerageClient {
         url: `${this.baseUrl}/uapi/overseas-stock/v1/trading/inquire-balance?${query}`,
         init: { method: 'GET', headers: this.headers(token, this.trId('TTTS3012R', 'VTTS3012R')) },
       }));
-      if (data.rt_cd !== '0') continue;
+      if (data.rt_cd !== '0') {
+        // 실전에서 NASD는 '미국 전체'다. 거절됐는데 건너뛰면 해외 주식이 빠진 총액이 정상값으로 남는다
+        if (excg === 'NASD') throw new BrokerageError('overseas balance inquiry rejected', 'upstream', this.broker);
+        continue;
+      }
       for (const h of data.output1 ?? []) {
         if (Number(h.ovrs_cblc_qty) <= 0) continue;
         const evalUsd = Number(h.ovrs_stck_evlu_amt);

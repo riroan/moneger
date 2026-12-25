@@ -9,13 +9,14 @@ jest.mock('@/lib/prisma', () => ({
     brokerageConnection: { findFirst: jest.fn(), update: jest.fn(), findMany: jest.fn() },
     brokerageAccount: { upsert: jest.fn() },
     brokerageSnapshot: {
-      findUnique: jest.fn(),
       findFirst: jest.fn(),
-      create: jest.fn(),
+      createMany: jest.fn(),
+      findUniqueOrThrow: jest.fn(),
       update: jest.fn(),
       findMany: jest.fn(),
     },
-    brokeragePosition: { deleteMany: jest.fn() },
+    brokeragePosition: { deleteMany: jest.fn(), createMany: jest.fn() },
+    $transaction: jest.fn(),
   },
 }));
 jest.mock('../brokerage/factory', () => ({ createBrokerageClient: jest.fn() }));
@@ -25,13 +26,14 @@ const p = prisma as unknown as {
   brokerageConnection: { findFirst: jest.Mock; update: jest.Mock; findMany: jest.Mock };
   brokerageAccount: { upsert: jest.Mock };
   brokerageSnapshot: {
-    findUnique: jest.Mock;
     findFirst: jest.Mock;
-    create: jest.Mock;
+    createMany: jest.Mock;
+    findUniqueOrThrow: jest.Mock;
     update: jest.Mock;
     findMany: jest.Mock;
   };
-  brokeragePosition: { deleteMany: jest.Mock };
+  brokeragePosition: { deleteMany: jest.Mock; createMany: jest.Mock };
+  $transaction: jest.Mock;
 };
 const factoryMock = createBrokerageClient as jest.Mock;
 const decryptMock = decryptCredentialObject as jest.Mock;
@@ -91,6 +93,7 @@ describe('brokerage-snapshot.service syncConnection', () => {
     p.brokerageConnection.findFirst.mockResolvedValue(connRow);
     p.brokerageAccount.upsert.mockResolvedValue({ id: 'acct-db-1' });
     p.brokerageConnection.update.mockResolvedValue({});
+    p.brokerageSnapshot.findUniqueOrThrow.mockResolvedValue({ id: 'snap-1' });
   });
 
   it('연결 없으면 null', async () => {
@@ -100,17 +103,14 @@ describe('brokerage-snapshot.service syncConnection', () => {
 
   it('신규 스냅샷: create + 포지션 + 성공 기록', async () => {
     factoryMock.mockReturnValue(mockClient());
-    p.brokerageSnapshot.findUnique.mockResolvedValue(null);
-    p.brokerageSnapshot.create.mockResolvedValue({ id: 'snap-new' });
 
     const res = await syncConnection('user-1', 'conn-1');
     expect(res).toEqual({ synced: 1 });
-    expect(p.brokerageSnapshot.create).toHaveBeenCalled();
-    const createArg = p.brokerageSnapshot.create.mock.calls[0][0];
-    expect(createArg.data.accountId).toBe('acct-db-1');
-    expect(createArg.data.cashKrw).toBe('500000');
-    expect(createArg.data.cashBalances).toEqual(snapshot.cashBalances);
-    expect(createArg.data.positions.create).toHaveLength(1);
+    const { data } = p.brokerageSnapshot.createMany.mock.calls[0][0];
+    expect(data[0].accountId).toBe('acct-db-1');
+    expect(data[0].cashKrw).toBe('500000');
+    expect(data[0].cashBalances).toEqual(snapshot.cashBalances);
+    expect(p.brokeragePosition.createMany.mock.calls[0][0].data).toHaveLength(1);
     // AAD 컨텍스트 정확히 전달
     expect(decryptMock).toHaveBeenCalledWith(expect.anything(), { userId: 'user-1', broker: 'KIS' });
     expect(p.brokerageConnection.update).toHaveBeenLastCalledWith(
@@ -122,8 +122,6 @@ describe('brokerage-snapshot.service syncConnection', () => {
   // nickname에 따로 있고, upsert가 여기 손대면 동기화 한 번에 조용히 사라진다.
   it('동기화는 계좌 별명(nickname)을 건드리지 않는다', async () => {
     factoryMock.mockReturnValue(mockClient());
-    p.brokerageSnapshot.findUnique.mockResolvedValue(null);
-    p.brokerageSnapshot.create.mockResolvedValue({ id: 'snap-new' });
 
     await syncConnection('user-1', 'conn-1');
 
@@ -134,16 +132,22 @@ describe('brokerage-snapshot.service syncConnection', () => {
     expect(upsertArg.update.displayName).toBe('acc1');
   });
 
-  it('멱등: 같은 날 스냅샷 있으면 포지션 교체 + update(create 아님)', async () => {
+  // 자동 동기화와 버튼이 겹치면 '지우기'와 '넣기' 사이에 끼어들어 종목이 두 번씩 들어갔다
+  it('같은 날 다시 동기화하면 그날 줄을 고치고 종목을 한 묶음으로 갈아 끼운다', async () => {
     factoryMock.mockReturnValue(mockClient());
-    p.brokerageSnapshot.findUnique.mockResolvedValue({ id: 'snap-1' });
-    p.brokeragePosition.deleteMany.mockResolvedValue({ count: 1 });
-    p.brokerageSnapshot.update.mockResolvedValue({ id: 'snap-1' });
 
     await syncConnection('user-1', 'conn-1');
+
+    // 그날 줄이 이미 있어도(겹친 첫 저장 포함) 오류가 나지 않는다
+    expect(p.brokerageSnapshot.createMany).toHaveBeenCalledWith(expect.objectContaining({ skipDuplicates: true }));
+    expect(p.$transaction).toHaveBeenCalledTimes(1);
+    expect(p.$transaction.mock.calls[0][0]).toHaveLength(3);
+    // 순서가 잠금이다: 줄 고치기 → 지우기 → 넣기
+    const order = [p.brokerageSnapshot.update, p.brokeragePosition.deleteMany, p.brokeragePosition.createMany].map(
+      (fn) => fn.mock.invocationCallOrder[0]
+    );
+    expect(order).toEqual([...order].sort((x, y) => x - y));
     expect(p.brokeragePosition.deleteMany).toHaveBeenCalledWith({ where: { snapshotId: 'snap-1' } });
-    expect(p.brokerageSnapshot.update).toHaveBeenCalled();
-    expect(p.brokerageSnapshot.create).not.toHaveBeenCalled();
   });
 
   // 회귀(P0-1): 해외 조회 실패로 국내분만 담긴 partial 스냅샷이 이전 정상값을 덮어쓰면
@@ -155,8 +159,8 @@ describe('brokerage-snapshot.service syncConnection', () => {
     p.brokerageSnapshot.findFirst.mockResolvedValue({ positions: [{ id: 'pos-usd' }] });
 
     await expect(syncConnection('user-1', 'conn-1')).rejects.toBeInstanceOf(BrokerageError);
-    expect(p.brokerageSnapshot.create).not.toHaveBeenCalled();
-    expect(p.brokerageSnapshot.update).not.toHaveBeenCalled();
+    expect(p.brokerageSnapshot.createMany).not.toHaveBeenCalled();
+    expect(p.$transaction).not.toHaveBeenCalled();
     expect(p.brokerageConnection.update).toHaveBeenLastCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ status: 'ERROR' }) })
     );
@@ -167,18 +171,15 @@ describe('brokerage-snapshot.service syncConnection', () => {
     client.getAccountSnapshot.mockResolvedValue({ ...snapshot, partial: true });
     factoryMock.mockReturnValue(client);
     p.brokerageSnapshot.findFirst.mockResolvedValue({ positions: [] });
-    p.brokerageSnapshot.findUnique.mockResolvedValue(null);
-    p.brokerageSnapshot.create.mockResolvedValue({ id: 'snap-new' });
 
     await expect(syncConnection('user-1', 'conn-1')).resolves.toEqual({ synced: 1 });
-    expect(p.brokerageSnapshot.create).toHaveBeenCalled();
+    expect(p.$transaction).toHaveBeenCalled();
   });
 
   it('실패: status=ERROR 기록 후 throw', async () => {
     const client = mockClient();
     client.getAccountSnapshot.mockRejectedValue(new BrokerageError('unauthorized', 'auth', 'KIS'));
     factoryMock.mockReturnValue(client);
-    p.brokerageSnapshot.findUnique.mockResolvedValue(null);
 
     await expect(syncConnection('user-1', 'conn-1')).rejects.toBeInstanceOf(BrokerageError);
     expect(p.brokerageConnection.update).toHaveBeenLastCalledWith(

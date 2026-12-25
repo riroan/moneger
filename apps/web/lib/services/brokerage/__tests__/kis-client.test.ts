@@ -210,6 +210,22 @@ describe('KISClient', () => {
     expect(snap.totalEquityKrw).toBe('1300000'); // 국내분은 그대로
   });
 
+  // 거절된 응답을 건너뛰면 해외 주식이 빠진 총액이 정상값으로 저장됐다
+  it('미국 전체(NASD) 잔고 조회가 거절되면 partial로 표시한다', async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonRes(tokenBody))
+      .mockResolvedValueOnce(jsonRes(balanceBody))
+      .mockResolvedValueOnce(jsonRes({ rt_cd: '0', output2: [{ crcy_cd: 'USD', frst_bltn_exrt: '1300' }] }))
+      .mockResolvedValueOnce(jsonRes({ rt_cd: '1', msg_cd: 'EGW00201' }));
+
+    const client = new KISClient(creds);
+    const [acct] = await client.listAccounts();
+    const snap = await client.getAccountSnapshot(acct);
+
+    expect(snap.partial).toBe(true);
+    expect(snap.totalEquityKrw).toBe('1300000');
+  });
+
   it('해외 조회가 성공하면 partial이 아니다', async () => {
     fetchMock.mockResolvedValueOnce(jsonRes(tokenBody));
     mockSnapshotResponses();
@@ -241,6 +257,29 @@ describe('KISClient', () => {
     await expect(client.getAccountSnapshot(acct)).rejects.toThrow(
       'upstream 500 EGW00123 기간이 만료된 token 입니다.'
     );
+  });
+
+  // 만료를 장애로 보면 못 쓰는 토큰을 캐시 만료 시각까지 계속 써서 그동안 모든 동기화가 실패했다
+  it('토큰이 만료됐다는 500이면 토큰을 새로 받아 한 번 더 시도한다', async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonRes(tokenBody))
+      .mockResolvedValueOnce(jsonRes({ rt_cd: '1', msg_cd: 'EGW00123', msg1: '기간이 만료된 token 입니다.' }, 500))
+      .mockResolvedValueOnce(jsonRes({ ...tokenBody, access_token: 'tok-456' }));
+    mockSnapshotResponses();
+
+    const client = new KISClient(creds);
+    const [acct] = await client.listAccounts();
+    const snap = await client.getAccountSnapshot(acct);
+
+    expect(snap.partial).toBeUndefined();
+    const tokenCalls = fetchMock.mock.calls.filter((c) => String(c[0]).includes('/oauth2/tokenP'));
+    expect(tokenCalls).toHaveLength(2);
+  });
+
+  it('토큰 발급 1분 제한(403)은 키가 틀린 것으로 보지 않는다', async () => {
+    fetchMock.mockResolvedValue(jsonRes({ error_code: 'EGW00133' }, 403));
+    const client = new KISClient(creds);
+    await expect(client.validateCredentials()).rejects.toMatchObject({ kind: 'rate_limit' });
   });
 
   it('토큰 발급 401이면 auth 에러로 정규화', async () => {

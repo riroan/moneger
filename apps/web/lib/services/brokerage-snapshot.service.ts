@@ -142,38 +142,30 @@ export async function syncConnection(userId: string, connectionId: string) {
         );
       }
 
-      // 멱등: 같은 (accountId, date)면 기존 스냅샷의 포지션을 교체.
-      const existing = await prisma.brokerageSnapshot.findUnique({
+      const data = {
+        cashKrw: snap.cashKrw,
+        cashBalances: cashBalancesJson(snap.cashBalances),
+        totalEquityKrw: snap.totalEquityKrw,
+        positionsValueKrw: snap.positionsValueKrw,
+        asOf: snap.asOf,
+      };
+      // 멱등: 같은 (accountId, date)는 한 줄이고 종목을 갈아 끼운다. 자동 동기화와 버튼이 겹쳐도
+      // 종목이 두 번씩 들어가지 않게, 그날 줄을 먼저 고쳐 잠근 뒤 지우고 넣는다(중첩 쓰기로는 막히지 않는다)
+      await prisma.brokerageSnapshot.createMany({
+        data: [{ accountId: account.id, date, ...data }],
+        skipDuplicates: true,
+      });
+      const { id: snapshotId } = await prisma.brokerageSnapshot.findUniqueOrThrow({
         where: { accountId_date: { accountId: account.id, date } },
         select: { id: true },
       });
-      if (existing) {
-        await prisma.brokeragePosition.deleteMany({ where: { snapshotId: existing.id } });
-        await prisma.brokerageSnapshot.update({
-          where: { id: existing.id },
-          data: {
-            cashKrw: snap.cashKrw,
-            cashBalances: cashBalancesJson(snap.cashBalances),
-            totalEquityKrw: snap.totalEquityKrw,
-            positionsValueKrw: snap.positionsValueKrw,
-            asOf: snap.asOf,
-            positions: { create: snap.positions.map(mapPositionCreate) },
-          },
-        });
-      } else {
-        await prisma.brokerageSnapshot.create({
-          data: {
-            accountId: account.id,
-            date,
-            cashKrw: snap.cashKrw,
-            cashBalances: cashBalancesJson(snap.cashBalances),
-            totalEquityKrw: snap.totalEquityKrw,
-            positionsValueKrw: snap.positionsValueKrw,
-            asOf: snap.asOf,
-            positions: { create: snap.positions.map(mapPositionCreate) },
-          },
-        });
-      }
+      await prisma.$transaction([
+        prisma.brokerageSnapshot.update({ where: { id: snapshotId }, data }),
+        prisma.brokeragePosition.deleteMany({ where: { snapshotId } }),
+        prisma.brokeragePosition.createMany({
+          data: snap.positions.map((p) => ({ ...mapPositionCreate(p), snapshotId })),
+        }),
+      ]);
     }
 
     await prisma.brokerageConnection.update({

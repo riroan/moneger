@@ -74,3 +74,11 @@ export class BrokerageError extends Error {
     this.name = 'BrokerageError';
   }
 }
+
+/** 화면에 보일 까닭. 키를 고쳐야 하는 것과 기다리면 되는 것을 가른다. 그 밖의 실패는 부른 곳의 말로 */
+export function brokerageErrorText(err: unknown, fallback: string): string {
+  if (!(err instanceof BrokerageError)) return fallback;
+  if (err.kind === 'auth') return '증권사 키가 올바르지 않습니다';
+  if (err.kind === 'rate_limit') return '증권사가 요청을 잠시 막았습니다. 1분쯤 뒤에 다시 시도해주세요';
+  return fallback;
+}

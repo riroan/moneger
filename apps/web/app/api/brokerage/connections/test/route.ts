@@ -3,7 +3,7 @@ import { authenticatedHandler } from '@/lib/auth-handler';
 import { requireFeature } from '@/lib/entitlements-server';
 import { consume, tooManyRequests } from '@/lib/rate-limit';
 import { testCredentials } from '@/lib/services/brokerage.service';
-import { BrokerageError, type Broker } from '@/lib/services/brokerage/types';
+import { brokerageErrorText, type Broker } from '@/lib/services/brokerage/types';
 
 const VALID_BROKERS: Broker[] = ['KIS', 'TOSS'];
 
@@ -27,9 +27,6 @@ export const POST = authenticatedHandler('test brokerage credentials', async (re
     await testCredentials(broker, credentials);
     return successResponse({ ok: true });
   } catch (err) {
-    if (err instanceof BrokerageError && err.kind === 'auth') {
-      return errorResponse('증권사 키가 올바르지 않습니다', 400);
-    }
-    return errorResponse('증권사에 연결하지 못했습니다', 400);
+    return errorResponse(brokerageErrorText(err, '증권사에 연결하지 못했습니다'), 400);
   }
 });
