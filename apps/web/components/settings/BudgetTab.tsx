@@ -99,7 +99,7 @@ export default function BudgetTab({
                   : hasDefaultExpenseBudget
                     ? '기본 예산'
                     : categoryBudgetTotal > 0
-                      ? `카테고리 예산의 합${DOT}예산을 정한 카테고리만 셉니다`
+                      ? '예산을 정한 카테고리만 셉니다'
                       : undefined
               }
               // 0원으로 정한 것도 정한 것이다
