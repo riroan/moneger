@@ -112,7 +112,9 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
   const [editingBudgetCategory, setEditingBudgetCategory] = useState<Category | null>(null);
   const { data: oldest } = useApi<{ year: number | null; month: number | null }>(isBudgetTab ? '/api/transactions/oldest-date' : null);
   const { data: pastSpending } = useApi<PastSpending>(isBudgetTab ? '/api/budgets/spending' : null);
-  const oldestTransactionDate = oldest?.year && oldest.month ? { year: oldest.year, month: oldest.month } : null;
+  // 하나도 적지 않은 사람은 이번 달부터. 아직 모르면 막지 않는다
+  const now = new Date();
+  const oldestTransactionDate = oldest ? { year: oldest.year ?? now.getFullYear(), month: oldest.month ?? now.getMonth() + 1 } : null;
 
   // 인증 확인
   useEffect(() => {

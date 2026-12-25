@@ -46,6 +46,8 @@ interface MainLayoutProps {
   skeleton?: ReactNode;
 }
 
+const thisMonth = () => ({ year: new Date().getFullYear(), month: new Date().getMonth() + 1 });
+
 /** 화면의 '오늘'이 어느 날인지. 화면을 옮겨도 이어진다 */
 let drawnOn = new Date();
 
@@ -67,6 +69,8 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
 
   // Transaction store (Header용 최소 데이터만)
   const oldestTransactionDate = useTransactionStore((state) => state.oldestTransactionDate);
+  // 아직 하나도 적지 않은 사람은 이번 달이 첫 달이다 — 빈 달로 끝없이 넘어가지 않게(MonthStepper와 같은 규칙)
+  const hasNoRecords = useTransactionStore((state) => !state.isLoadingTransactions && state.summary !== null && state.oldestTransactionDate === null);
 
   // Modal store
   const {
@@ -276,7 +280,7 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
           onMonthSelect={goToMonth}
           onLogout={logout}
           onAdd={openTransactionModal}
-          oldestDate={oldestTransactionDate}
+          oldestDate={hasNoRecords ? thisMonth() : oldestTransactionDate}
           showDatePicker={isHome}
           isBooting={!userId}
           plan={plan}

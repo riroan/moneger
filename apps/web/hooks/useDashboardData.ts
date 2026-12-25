@@ -66,9 +66,9 @@ export function useDashboardData({ load = true }: { load?: boolean } = {}) {
         setCategories(categories);
         const isNewest = claim(order);
         if (isNewest) {
-          if (oldestTransactionDate?.year && oldestTransactionDate?.month) {
-            s.setOldestTransactionDate({ year: oldestTransactionDate.year, month: oldestTransactionDate.month });
-          }
+          s.setOldestTransactionDate(
+            oldestTransactionDate?.year && oldestTransactionDate?.month ? { year: oldestTransactionDate.year, month: oldestTransactionDate.month } : null
+          );
           s.setRecentTransactions(recentTransactions);
           s.setTodaySummary(todaySummary);
           putApi(summaryUrl(year, month), summary);
