@@ -273,6 +273,16 @@ describe('recurring.service', () => {
         expect(await run('2027-01-31', '2026-12-31', true)).toBeUndefined();
       });
 
+      it('기록하지 못한 지난달 몫이 남아 있으면 그달만 건너뛰고, 되돌리면 그달로 돌아온다', async () => {
+        jest.setSystemTime(new Date('2026-12-31T15:30:00Z')); // 1월 1일 0:30 KST
+        expect(await run('2026-12-31', null, true)).toEqual(['2027-01-31', '2026-12-31']);
+        expect(await run('2027-01-31', '2026-12-31', false)).toEqual(['2026-12-31', undefined]);
+      });
+
+      it('건너뛴 다음 달 것까지 나갔으면 되돌리지 않는다', async () => {
+        expect(await run('2027-01-31', '2026-10-31', false)).toBeUndefined();
+      });
+
       it('되돌리면 이번 달 결제일로. 이미 적힌 달은 되돌리지 않는다', async () => {
         expect(await run('2027-01-31', '2026-12-31', false)).toEqual(['2026-12-31', undefined]);
         expect(await run('2027-01-31', '2026-12-31', false, { id: 'tx' })).toBeUndefined();

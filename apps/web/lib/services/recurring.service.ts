@@ -87,6 +87,13 @@ function advanceNextDueDate(currentDueDate: Date, dayOfMonth: number): Date {
   return new Date(Date.UTC(nextYear, actualNextMonth, clampedDay));
 }
 
+/** 그 날이 든 달의 결제일 */
+function dueInMonthOf(date: Date, dayOfMonth: number): Date {
+  const year = date.getUTCFullYear();
+  const month = date.getUTCMonth();
+  return new Date(Date.UTC(year, month, clampDayOfMonth(year, month + 1, dayOfMonth)));
+}
+
 /**
  * 아직 나가지 않은 몫(이번 달이나 그 전)이 있으면 그 달의 새 결제일. 없으면 null.
  * 지난 날로 바꿔도 그 달 몫은 남는다 — 25일에 28일을 20일로 고치면 이번 달 월세가 기록되지 않고 사라졌다.
@@ -96,7 +103,7 @@ function unpaidDueDate(expense: { isActive: boolean; nextDueDate: Date }, dayOfM
   const year = expense.nextDueDate.getUTCFullYear();
   const month = expense.nextDueDate.getUTCMonth();
   if (!expense.isActive || year * 12 + month > kstNow.getUTCFullYear() * 12 + kstNow.getUTCMonth()) return null;
-  return new Date(Date.UTC(year, month, clampDayOfMonth(year, month + 1, dayOfMonth)));
+  return dueInMonthOf(expense.nextDueDate, dayOfMonth);
 }
 
 /** 그 달(due)을 건너뛰었는지. 손으로 적었거나 내지 않은 달이라, 결제일을 고치거나 멈췄다 재개해도 다시 적으면 안 된다 */
@@ -185,13 +192,16 @@ export async function updateRecurringExpense(
       updateData.nextDueDate = isDone ? advanceNextDueDate(next, day) : next;
     }
     if (input.skipMonth !== undefined) {
-      const due = dueThisMonth(existing.dayOfMonth);
-      const skipped = advanceNextDueDate(due, existing.dayOfMonth);
-      // 두 번 눌러도 두 달을 건너뛰지 않는다
+      const day = existing.dayOfMonth;
       if (input.skipMonth) {
-        if (existing.nextDueDate < skipped) Object.assign(updateData, { nextDueDate: skipped, skippedMonth: due });
-      } else if (isSkipped(existing, due) && !(await findProcessedInMonth(tx, id, due))) {
-        Object.assign(updateData, { nextDueDate: due, skippedMonth: null });
+        // 기록하지 못한 지난달 몫이 남아 있으면 그달만 — 이번 달까지 함께 건너뛰면 두 달이 빠진다
+        const due = unpaidDueDate(existing, day);
+        if (due) Object.assign(updateData, { nextDueDate: advanceNextDueDate(due, day), skippedMonth: due });
+      } else if (existing.skippedMonth) {
+        const due = dueInMonthOf(existing.skippedMonth, day);
+        // 건너뛴 바로 다음 결제일을 기다리는 동안만 되돌린다
+        const isWaiting = existing.nextDueDate.getTime() === advanceNextDueDate(due, day).getTime();
+        if (isWaiting && !(await findProcessedInMonth(tx, id, due))) Object.assign(updateData, { nextDueDate: due, skippedMonth: null });
       }
     }
 

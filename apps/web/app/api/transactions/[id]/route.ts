@@ -75,14 +75,9 @@ export const PATCH = authenticatedHandlerWithParams<{ id: string }>('update tran
       groupId,
       date: date ? editedDate(date, existingTransaction.date) : undefined,
     },
-    {
-      date: existingTransaction.date,
-      amount: existingTransaction.amount,
-      savingsGoalId: existingTransaction.savingsGoalId,
-    }
   );
 
-  if (!transaction) return errorResponse('다른 곳에서 방금 바뀐 내역입니다. 닫고 다시 열어 확인해주세요', 409);
+  if (!transaction) return errorResponse('Transaction not found', 404);
 
   // 금액이나 날짜를 고쳤는데 잔액이 그대로인 까닭
   const isMoneyChanged = transaction.amount !== existingTransaction.amount || transaction.date.getTime() !== existingTransaction.date.getTime();
@@ -92,18 +87,9 @@ export const PATCH = authenticatedHandlerWithParams<{ id: string }>('update tran
 
 // DELETE /api/transactions/[id] - 거래 삭제 (Soft Delete)
 export const DELETE = authenticatedHandlerWithParams<{ id: string }>('delete transaction', async (request, { id }, { userId }) => {
-  // 거래가 존재하는지 확인
-  const existingTransaction = await findTransaction(id, userId);
-  if (!existingTransaction) {
+  if (!(await deleteTransaction(id, userId))) {
     return errorResponse('Transaction not found', 404);
   }
-
-  // 거래 삭제
-  await deleteTransaction(id, userId, {
-    date: existingTransaction.date,
-    amount: existingTransaction.amount,
-    savingsGoalId: existingTransaction.savingsGoalId,
-  });
 
   return successResponseWithMessage(null, 'Transaction deleted successfully');
 });

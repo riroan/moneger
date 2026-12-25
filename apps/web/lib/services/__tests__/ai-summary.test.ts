@@ -142,6 +142,14 @@ describe('ai-summary service', () => {
     expect(messages[1].content).toContain('비상금 여력: 데이터 없음');
   });
 
+  it('넣은 돈보다 꺼낸 돈이 많은 달에는 저축률을 말하지 않는다', () => {
+    const report = makeReport();
+    report.report.savingsRate = -12;
+    const facts = buildAiFacts(report);
+    expect(templateSummary(facts)).not.toContain('저축률');
+    expect(buildMessages(facts)[1].content).not.toMatch(/저축률[^\n]*-/);
+  });
+
   it('진행 중인 달은 앞 달의 같은 날까지와 견줬다고 말하고, 미리 적어 둔 돈은 견주지 않는다', () => {
     const report = makeReport();
     // 이 달 전체로는 저축률 60%지만 오늘까지는 30%

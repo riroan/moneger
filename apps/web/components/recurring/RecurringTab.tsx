@@ -48,6 +48,12 @@ function isDueThisMonth({ isActive, nextDueDate }: RecurringExpense): boolean {
   return isActive && nextDueDate.slice(0, 7) <= `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
 }
 
+/** 건너뛸 달. 기록하지 못한 지난달 몫이 남아 있으면 '12월' */
+function dueMonthName({ nextDueDate }: RecurringExpense): string {
+  const month = Number(nextDueDate.slice(5, 7));
+  return month === seoulTime().getMonth() + 1 ? '이번 달' : `${month}월`;
+}
+
 /** 이름 아래 한 마디. 급한 것만 색 */
 function dueStatus(expense: RecurringExpense): { text: string; tone: string } {
   if (!expense.isActive) return { text: '일시정지', tone: '' };
@@ -106,8 +112,8 @@ export default function RecurringTab({ onDataChange }: RecurringTabProps) {
   /** 직접 내고 내역에도 적었거나 이번 달은 안 나갈 때. 그대로 두면 결제일에 한 번 더 적힌다 */
   const skipMonth = (expense: RecurringExpense, isSkip: boolean): Promise<void> =>
     mutate(`/api/recurring/${expense.id}`, 'PUT', { skipMonth: isSkip }, {
-      failure: isSkip ? '이번 달을 건너뛰지 못했습니다' : '되돌리지 못했습니다',
-      done: isSkip ? '이번 달은 건너뜁니다' : '이번 달에도 적습니다',
+      failure: isSkip ? `${dueMonthName(expense)}을 건너뛰지 못했습니다` : '되돌리지 못했습니다',
+      done: isSkip ? `${dueMonthName(expense)}은 건너뜁니다` : `${dueMonthName(expense)}에도 적습니다`,
       action: isSkip ? { label: '되돌리기', onClick: () => void skipMonth(expense, false) } : undefined,
       reload: fetchData,
     });
@@ -147,7 +153,7 @@ export default function RecurringTab({ onDataChange }: RecurringTabProps) {
           </QuietButton>
           {isDueThisMonth(expense) && (
             <QuietButton
-              aria-label={`${expense.description} 이번 달 건너뛰기`}
+              aria-label={`${expense.description} ${dueMonthName(expense)} 건너뛰기`}
               onClick={(event) => {
                 // 건너뛰면 이 버튼이 사라진다. 키보드로 눌렀으면 그 줄에 머문다
                 const row = event.currentTarget.closest('li');
@@ -159,7 +165,7 @@ export default function RecurringTab({ onDataChange }: RecurringTabProps) {
               }}
               disabled={pending === `/api/recurring/${expense.id}`}
             >
-              이번 달 건너뛰기
+              {dueMonthName(expense)} 건너뛰기
             </QuietButton>
           )}
         </RowActions>

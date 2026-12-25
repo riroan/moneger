@@ -22,6 +22,11 @@ describe('createOnce', () => {
     await expect(createOnce(ID, jest.fn().mockRejectedValue(duplicate), find)).resolves.toBe('saved');
   });
 
+  it('먼저 온 것 때문에 거절됐어도 먼저 것을 돌려받는다 — 다 꺼낸 뒤의 재시도', async () => {
+    const find = jest.fn().mockResolvedValueOnce(null).mockResolvedValueOnce('saved');
+    await expect(createOnce(ID, jest.fn().mockRejectedValue(new Error('모은 돈(₩0)보다')), find)).resolves.toBe('saved');
+  });
+
   it('지웠거나 남의 번호면 새 id로 만들고, 다른 오류는 그대로 낸다', async () => {
     const create = jest.fn().mockRejectedValueOnce(duplicate).mockResolvedValue('new');
     await expect(createOnce(ID, create, async () => null)).resolves.toBe('new');

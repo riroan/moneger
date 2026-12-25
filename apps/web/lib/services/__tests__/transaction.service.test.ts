@@ -65,8 +65,8 @@ describe('transaction.service', () => {
       callback({
         transaction: {
           create: write('적기', mockTransaction),
-          update: write('고치기', mockTransaction),
-          updateMany: write('지우기', { count: 1 }),
+          findFirst: write('읽기', mockTransaction),
+          update: jest.fn(async ({ data }) => (order.push(data.deletedAt ? '지우기' : '고치기'), mockTransaction)),
           aggregate: jest.fn().mockResolvedValue({ _sum: { amount: 0 } }),
         },
         dailyBalance: { findUnique: jest.fn(), findFirst: jest.fn(), upsert: jest.fn(), updateMany: jest.fn() },
@@ -74,9 +74,9 @@ describe('transaction.service', () => {
     );
 
     await createTransaction({ userId: 'user-1', type: 'EXPENSE', amount: 10000 });
-    await updateTransaction('tx-1', 'user-1', { amount: 1 }, mockTransaction);
-    await deleteTransaction('tx-1', 'user-1', mockTransaction);
-    expect(order).toEqual(['잠금 user-1', '적기', '잠금 user-1', '고치기', '잠금 user-1', '지우기']);
+    await updateTransaction('tx-1', 'user-1', { amount: 1 });
+    await deleteTransaction('tx-1', 'user-1');
+    expect(order).toEqual(['잠금 user-1', '적기', '잠금 user-1', '읽기', '고치기', '잠금 user-1', '읽기', '지우기']);
   });
 
   describe('createTransaction', () => {
@@ -140,10 +140,16 @@ describe('transaction.service', () => {
 
   describe('updateTransaction', () => {
     it('거래를 수정하고 DailyBalance를 업데이트해야 함', async () => {
+      const existingTransaction = {
+        date: new Date('2024-01-15'),
+        amount: 10000,
+        savingsGoalId: null,
+      };
       const updatedTransaction = { ...mockTransaction, amount: 20000 };
       (prisma.$transaction as jest.Mock).mockImplementation(async (callback) => {
         const tx = {
           transaction: {
+            findFirst: jest.fn().mockResolvedValue(existingTransaction),
             update: jest.fn().mockResolvedValue(updatedTransaction),
             aggregate: jest.fn().mockResolvedValue({ _sum: { amount: 0 } }),
           },
@@ -160,34 +166,42 @@ describe('transaction.service', () => {
         return callback(tx);
       });
 
-      const existingTransaction = {
-        date: new Date('2024-01-15'),
-        amount: 10000,
-        savingsGoalId: null,
-      };
-
-      const result = await updateTransaction('tx-1', 'user-1', { amount: 20000 }, existingTransaction);
+      const result = await updateTransaction('tx-1', 'user-1', { amount: 20000 });
 
       expect(prisma.$transaction).toHaveBeenCalled();
       expect(result?.amount).toBe(20000);
     });
 
-    it('저축 금액을 동시에 고치거나 지우면 목표에는 한 번만 반영한다', async () => {
-      const goalUpdate = jest.fn();
-      const updateMany = jest.fn().mockResolvedValue({ count: 0 }); // 다른 기기가 먼저 바꿨다
-      const update = jest.fn();
-      (prisma.$transaction as jest.Mock).mockImplementation((callback) => callback({ transaction: { update, updateMany }, savingsGoal: { update: goalUpdate } }));
-      const existing = { date: new Date('2024-01-15'), amount: 10000, savingsGoalId: 'goal-1' };
+    it('먼저 읽은 뒤 다른 기기가 금액을 고쳤어도 지금 금액으로 셈한다 — 목표가 음수로 남았다', async () => {
+      const goalUpdate = jest.fn().mockResolvedValue({ currentAmount: 0 });
+      const now = { date: new Date('2024-01-15'), amount: 30000, savingsGoalId: 'goal-1' };
+      const update = jest.fn().mockResolvedValue(mockTransaction);
+      const findFirst = jest.fn().mockResolvedValueOnce(now).mockResolvedValueOnce(now).mockResolvedValue(null);
+      (prisma.$transaction as jest.Mock).mockImplementation((callback) =>
+        callback({
+          transaction: { findFirst, update, aggregate: jest.fn().mockResolvedValue({ _sum: { amount: 0 } }) },
+          dailyBalance: { findUnique: jest.fn(), findFirst: jest.fn(), upsert: jest.fn(), updateMany: jest.fn() },
+          savingsGoal: { update: goalUpdate },
+        })
+      );
+      const added = () => goalUpdate.mock.calls.map(([{ data }]) => data.currentAmount.increment);
 
-      expect(await updateTransaction('tx-1', 'user-1', { amount: 20000 }, existing)).toBeNull();
-      expect(updateMany.mock.calls[0][0].where).toEqual({ id: 'tx-1', userId: 'user-1', amount: 10000, deletedAt: null });
-      await deleteTransaction('tx-1', 'user-1', existing);
-      expect(updateMany.mock.calls[1][0].where).toEqual({ id: 'tx-1', userId: 'user-1', deletedAt: null });
-      expect(update).not.toHaveBeenCalled();
-      expect(goalUpdate).not.toHaveBeenCalled();
+      await updateTransaction('tx-1', 'user-1', { amount: 50000 });
+      expect(await deleteTransaction('tx-1', 'user-1')).toBe(true);
+      expect(added()).toEqual([20000, -30000]);
+      // 그사이 지웠으면 아무것도 바꾸지 않는다
+      expect(await updateTransaction('tx-1', 'user-1', { amount: 50000 })).toBeNull();
+      expect(await deleteTransaction('tx-1', 'user-1')).toBe(false);
+      expect(added()).toHaveLength(2);
+      expect(update).toHaveBeenCalledTimes(2);
     });
 
     it('날짜가 변경되면 두 날짜 모두 DailyBalance를 업데이트해야 함', async () => {
+      const existingTransaction = {
+        date: new Date('2024-01-15'),
+        amount: 10000,
+        savingsGoalId: null,
+      };
       const newDate = new Date('2024-01-20');
       const updatedTransaction = { ...mockTransaction, date: newDate };
       let dailyBalanceUpdateCount = 0;
@@ -195,6 +209,7 @@ describe('transaction.service', () => {
       (prisma.$transaction as jest.Mock).mockImplementation(async (callback) => {
         const tx = {
           transaction: {
+            findFirst: jest.fn().mockResolvedValue(existingTransaction),
             update: jest.fn().mockResolvedValue(updatedTransaction),
             aggregate: jest.fn().mockResolvedValue({ _sum: { amount: 0 } }),
           },
@@ -213,26 +228,25 @@ describe('transaction.service', () => {
         return callback(tx);
       });
 
-      const existingTransaction = {
-        date: new Date('2024-01-15'),
-        amount: 10000,
-        savingsGoalId: null,
-      };
-
-      await updateTransaction('tx-1', 'user-1', { date: newDate }, existingTransaction);
+      await updateTransaction('tx-1', 'user-1', { date: newDate });
 
       // 기존 날짜 + 새 날짜 = 2회
       expect(dailyBalanceUpdateCount).toBe(2);
     });
 
     it('저축 거래 금액이 변경되면 저축 목표도 업데이트해야 함', async () => {
+      const existingTransaction = {
+        date: new Date('2024-01-15'),
+        amount: 10000,
+        savingsGoalId: 'savings-1',
+      };
       let savingsGoalUpdated = false;
 
       (prisma.$transaction as jest.Mock).mockImplementation(async (callback) => {
         const tx = {
           transaction: {
+            findFirst: jest.fn().mockResolvedValue(existingTransaction),
             update: jest.fn().mockResolvedValue(mockTransaction),
-            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
             aggregate: jest.fn().mockResolvedValue({ _sum: { amount: 0 } }),
           },
           dailyBalance: {
@@ -251,13 +265,7 @@ describe('transaction.service', () => {
         return callback(tx);
       });
 
-      const existingTransaction = {
-        date: new Date('2024-01-15'),
-        amount: 10000,
-        savingsGoalId: 'savings-1',
-      };
-
-      await updateTransaction('tx-1', 'user-1', { amount: 15000 }, existingTransaction);
+      await updateTransaction('tx-1', 'user-1', { amount: 15000 });
 
       expect(savingsGoalUpdated).toBe(true);
     });
@@ -265,10 +273,16 @@ describe('transaction.service', () => {
 
   describe('deleteTransaction', () => {
     it('거래를 소프트 삭제하고 DailyBalance를 업데이트해야 함', async () => {
+      const existingTransaction = {
+        date: new Date('2024-01-15'),
+        amount: 10000,
+        savingsGoalId: null,
+      };
       (prisma.$transaction as jest.Mock).mockImplementation(async (callback) => {
         const tx = {
           transaction: {
-            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+            findFirst: jest.fn().mockResolvedValue(existingTransaction),
+            update: jest.fn().mockResolvedValue({}),
             aggregate: jest.fn().mockResolvedValue({ _sum: { amount: 0 } }),
           },
           dailyBalance: {
@@ -284,24 +298,24 @@ describe('transaction.service', () => {
         return callback(tx);
       });
 
-      const existingTransaction = {
-        date: new Date('2024-01-15'),
-        amount: 10000,
-        savingsGoalId: null,
-      };
-
-      await deleteTransaction('tx-1', 'user-1', existingTransaction);
+      await deleteTransaction('tx-1', 'user-1');
 
       expect(prisma.$transaction).toHaveBeenCalled();
     });
 
     it('저축 거래 삭제 시 저축 목표 금액을 차감해야 함', async () => {
+      const existingTransaction = {
+        date: new Date('2024-01-15'),
+        amount: 50000,
+        savingsGoalId: 'savings-1',
+      };
       let savingsGoalDecremented = false;
 
       (prisma.$transaction as jest.Mock).mockImplementation(async (callback) => {
         const tx = {
           transaction: {
-            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+            findFirst: jest.fn().mockResolvedValue(existingTransaction),
+            update: jest.fn().mockResolvedValue({}),
             aggregate: jest.fn().mockResolvedValue({ _sum: { amount: 0 } }),
           },
           dailyBalance: {
@@ -320,13 +334,7 @@ describe('transaction.service', () => {
         return callback(tx);
       });
 
-      const existingTransaction = {
-        date: new Date('2024-01-15'),
-        amount: 50000,
-        savingsGoalId: 'savings-1',
-      };
-
-      await deleteTransaction('tx-1', 'user-1', existingTransaction);
+      await deleteTransaction('tx-1', 'user-1');
 
       expect(savingsGoalDecremented).toBe(true);
     });

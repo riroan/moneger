@@ -910,6 +910,8 @@ export async function getMonthlyAssetReport(
   };
 }
 
+const FIRST_BALANCE_DATE = { balances: { orderBy: { date: 'asc' as const }, take: 1, select: { date: true } } };
+
 async function getCurrentMonthReportDetail(
   userId: string,
   monthKey: Date,
@@ -1018,13 +1020,13 @@ async function getCurrentMonthReportDetail(
         isPrimary: true,
         createdAt: true,
         // 연결한 계좌를 처음 확인한 날 — 그날부터 목표가 아니라 계좌 잔액으로 센다
-        account: { select: { balances: { orderBy: { date: 'asc' }, take: 1, select: { date: true } } } },
+        account: { select: FIRST_BALANCE_DATE },
         brokerageAccounts: { select: { id: true } },
       },
     }),
     prisma.savingsGoal.findMany({
-      where: { userId, deletedAt: { gte: startDate, lte: endDate }, accountId: null },
-      select: { id: true, currentAmount: true, createdAt: true },
+      where: { userId, deletedAt: { gte: startDate, lte: endDate } },
+      select: { id: true, currentAmount: true, createdAt: true, accountId: true, account: { select: FIRST_BALANCE_DATE } },
     }),
     prisma.transaction.groupBy({
       by: ['savingsGoalId'],
@@ -1108,15 +1110,15 @@ async function getCurrentMonthReportDetail(
   });
   // 계좌·증권에 연결한 목표는 그쪽 잔액으로 세므로 뺀다
   const isNew = (goal: { createdAt: Date }) => goal.createdAt >= startDate && goal.createdAt <= endDate;
-  const inAccountSince = (goal: (typeof savingsGoals)[number]) => goal.account?.balances[0]?.date;
+  const inAccountSince = (goal: { account: { balances: { date: Date }[] } | null }) => goal.account?.balances[0]?.date;
   const isInAccount = (goal: (typeof savingsGoals)[number]) => (inAccountSince(goal)?.getTime() ?? Infinity) <= endDate.getTime();
   const newGoals = savingsGoals.filter((goal) => isNew(goal) && !isInAccount(goal) && !goalValuations.has(goal.id));
-  // 이달에 계좌로 옮겨 적은 목표. 새 계좌의 잔액은 '계좌 잔액 맞춤'에 통째로 들어가므로 따로 세던 지난달 몫을 뺀다
-  const movedGoals = savingsGoals.filter((goal) => {
+  // 이달에 계좌로 옮겨 적은 목표(옮긴 뒤 지운 것도). 새 계좌의 잔액은 '계좌 잔액 맞춤'에 통째로 들어가므로 따로 세던 지난달 몫을 뺀다
+  const movedGoals = [...savingsGoals, ...deletedGoals].filter((goal) => {
     const since = inAccountSince(goal);
     return since && since >= startDate && since <= endDate;
   });
-  const goneGoals = deletedGoals.filter((goal) => !goalValuations.has(goal.id));
+  const goneGoals = deletedGoals.filter((goal) => !goal.accountId && !goalValuations.has(goal.id));
   const [allDeposits, lastMonthGoals] = await Promise.all([
     newGoals.length + goneGoals.length > 0 ? depositsByGoal(userId) : new Map<string, number>(),
     previous && movedGoals.length > 0 ? getSavingsBalancesAt(userId, new Date(startDate.getTime() - 1)) : [],

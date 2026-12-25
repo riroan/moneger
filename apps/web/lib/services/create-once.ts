@@ -22,8 +22,11 @@ export async function createOnce<T>(
   try {
     return await create(id);
   } catch (error) {
-    if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')) throw error;
-    // 거의 동시에 온 같은 요청이 먼저 적었거나, 지운 행이 그 번호를 쓰고 있다
-    return (await find(id)) ?? create();
+    // 거의 동시에 온 같은 요청이 먼저 적었다. 그 뒤라서 거절된 것도 있다 — 모은 돈을 다 꺼내고 답을 못 받아 다시 누르면 '모은 돈(₩0)보다 많이'였다
+    const first = await find(id);
+    if (first) return first;
+    // 지운 행이 그 번호를 쓰고 있다
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return create();
+    throw error;
   }
 }

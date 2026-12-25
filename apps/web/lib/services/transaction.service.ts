@@ -100,21 +100,16 @@ export async function createTransaction(input: CreateTransactionInput) {
   return createOnce(input.id, create, (id) => prisma.transaction.findFirst({ where: { id, userId, deletedAt: null }, include }));
 }
 
+/** 잠근 뒤에 읽은 값이어야 한다 — 먼저 읽은 금액으로 셈하면, 다른 기기가 그사이 고친 만큼 저축 목표가 어긋난 채 남는다 */
+const MONEY_SELECT = { date: true, amount: true, savingsGoalId: true } as const;
+
 /**
- * 거래 수정
+ * 거래 수정. 그사이 지웠으면 null
  */
-export async function updateTransaction(
-  id: string,
-  userId: string,
-  input: UpdateTransactionInput,
-  existingTransaction: { date: Date; amount: number; savingsGoalId: string | null }
-) {
+export async function updateTransaction(id: string, userId: string, input: UpdateTransactionInput) {
   const updateData: Prisma.TransactionUpdateInput = {};
-  // 저축 목표에서 꺼낸 내역은 음수다. 고치는 창은 크기만 보낸다
-  const amount = input.amount !== undefined && existingTransaction.amount < 0 ? -input.amount : input.amount;
 
   if (input.type !== undefined) updateData.type = input.type;
-  if (amount !== undefined) updateData.amount = amount;
   if (input.description !== undefined) updateData.description = input.description || null;
   if (input.categoryId !== undefined) {
     updateData.category = input.categoryId ? { connect: { id: input.categoryId } } : { disconnect: true };
@@ -124,18 +119,15 @@ export async function updateTransaction(
   }
   if (input.date !== undefined) updateData.date = input.date;
 
-  const goalChange = existingTransaction.savingsGoalId && amount !== undefined ? amount - existingTransaction.amount : 0;
-
   return prisma.$transaction(async (tx) => {
     await lockUser(tx, userId);
-    // 두 기기에서 동시에 고치면 차액이 목표에 두 번 더해진다 — 읽었던 금액 그대로일 때만 고친다
-    if (goalChange !== 0) {
-      const { count } = await tx.transaction.updateMany({
-        where: { id, userId, amount: existingTransaction.amount, deletedAt: null },
-        data: { amount },
-      });
-      if (count === 0) return null;
-    }
+    const before = await tx.transaction.findFirst({ where: { id, userId, deletedAt: null }, select: MONEY_SELECT });
+    if (!before) return null;
+
+    // 저축 목표에서 꺼낸 내역은 음수다. 고치는 창은 크기만 보낸다
+    const amount = input.amount !== undefined && before.amount < 0 ? -input.amount : input.amount;
+    if (amount !== undefined) updateData.amount = amount;
+    const goalChange = before.savingsGoalId && amount !== undefined ? amount - before.amount : 0;
 
     const transaction = await tx.transaction.update({
       where: { id },
@@ -144,20 +136,20 @@ export async function updateTransaction(
     });
 
     // 기존 날짜 업데이트
-    await updateDailyBalanceInTransaction(tx, userId, existingTransaction.date);
+    await updateDailyBalanceInTransaction(tx, userId, before.date);
 
     // 날짜가 변경된 경우 새 날짜도 업데이트
-    if (input.date && getKSTDayStartUTC(input.date).getTime() !== getKSTDayStartUTC(existingTransaction.date).getTime()) {
+    if (input.date && getKSTDayStartUTC(input.date).getTime() !== getKSTDayStartUTC(before.date).getTime()) {
       await updateDailyBalanceInTransaction(tx, userId, input.date);
     }
 
     // 저축 목표가 연결된 거래인 경우 저축 목표 금액 업데이트
-    if (existingTransaction.savingsGoalId && goalChange !== 0) {
+    if (before.savingsGoalId && goalChange !== 0) {
       // 더 꺼내는 것으로 고칠 때 '꺼낸 내역을 먼저 삭제해주세요'라고 하면 고치던 그 내역을 지우라는 말이 된다
-      if (existingTransaction.amount < 0 && goalChange < 0) {
-        await assertEnoughSaved(tx, existingTransaction.savingsGoalId, Math.abs(amount!), -existingTransaction.amount);
+      if (before.amount < 0 && goalChange < 0) {
+        await assertEnoughSaved(tx, before.savingsGoalId, Math.abs(amount!), -before.amount);
       }
-      await addToGoal(tx, existingTransaction.savingsGoalId, goalChange);
+      await addToGoal(tx, before.savingsGoalId, goalChange);
     }
 
     return transaction;
@@ -165,28 +157,20 @@ export async function updateTransaction(
 }
 
 /**
- * 거래 삭제 (Soft Delete)
+ * 거래 삭제 (Soft Delete). 이미 지웠으면 false — 두 기기에서 동시에 지워도 저축 목표에서 한 번만 뺀다
  */
-export async function deleteTransaction(
-  id: string,
-  userId: string,
-  existingTransaction: { date: Date; amount: number; savingsGoalId: string | null }
-) {
+export async function deleteTransaction(id: string, userId: string): Promise<boolean> {
   return prisma.$transaction(async (tx) => {
     await lockUser(tx, userId);
-    // 두 기기에서 동시에 지워도 저축 목표에서 한 번만 뺀다
-    const { count } = await tx.transaction.updateMany({
-      where: { id, userId, deletedAt: null },
-      data: { deletedAt: new Date() },
-    });
-    if (count === 0) return;
+    const transaction = await tx.transaction.findFirst({ where: { id, userId, deletedAt: null }, select: MONEY_SELECT });
+    if (!transaction) return false;
 
-    await updateDailyBalanceInTransaction(tx, userId, existingTransaction.date);
+    await tx.transaction.update({ where: { id }, data: { deletedAt: new Date() } });
+    await updateDailyBalanceInTransaction(tx, userId, transaction.date);
 
     // 저축 목표가 연결된 거래인 경우 저축 목표 금액 차감
-    if (existingTransaction.savingsGoalId) {
-      await addToGoal(tx, existingTransaction.savingsGoalId, -existingTransaction.amount);
-    }
+    if (transaction.savingsGoalId) await addToGoal(tx, transaction.savingsGoalId, -transaction.amount);
+    return true;
   });
 }
 
@@ -198,27 +182,20 @@ export const RESTORE_WINDOW_MS = 10 * 60 * 1000;
  * RESTORE_WINDOW_MS 안에 삭제된 본인 거래만 대상. 없으면 null.
  */
 export async function restoreTransaction(id: string, userId: string, now: Date = new Date()) {
-  const deleted = await prisma.transaction.findFirst({
-    where: { id, userId, deletedAt: { not: null, gte: new Date(now.getTime() - RESTORE_WINDOW_MS) } },
-    select: { id: true, date: true, amount: true, savingsGoalId: true },
-  });
-  if (!deleted) return null;
-
   return prisma.$transaction(async (tx) => {
     await lockUser(tx, userId);
-    // 두 번 눌러 동시에 들어와도 한 번만 되살린다(저축 목표 금액이 두 번 더해지지 않게)
-    const { count } = await tx.transaction.updateMany({
-      where: { id, userId, deletedAt: { not: null } },
-      data: { deletedAt: null },
+    // 두 번 눌러 동시에 들어와도 나중 것은 이미 되살아난 것을 보고 멈춘다(저축 목표 금액이 두 번 더해지지 않게)
+    const deleted = await tx.transaction.findFirst({
+      where: { id, userId, deletedAt: { not: null, gte: new Date(now.getTime() - RESTORE_WINDOW_MS) } },
+      select: MONEY_SELECT,
     });
-    if (count === 0) return null;
+    if (!deleted) return null;
 
+    await tx.transaction.update({ where: { id }, data: { deletedAt: null } });
     await updateDailyBalanceInTransaction(tx, userId, deleted.date);
 
-    if (deleted.savingsGoalId) {
-      await addToGoal(tx, deleted.savingsGoalId, deleted.amount);
-    }
-    return { id: deleted.id };
+    if (deleted.savingsGoalId) await addToGoal(tx, deleted.savingsGoalId, deleted.amount);
+    return { id };
   });
 }
 

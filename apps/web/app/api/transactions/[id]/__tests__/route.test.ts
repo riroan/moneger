@@ -49,6 +49,7 @@ describe('PATCH /api/transactions/[id]', () => {
     (prisma.$transaction as jest.Mock).mockImplementation(async (callback) => {
       return callback({
         transaction: {
+          findFirst: jest.fn().mockResolvedValue(mockTransaction),
           update: jest.fn().mockResolvedValue(updatedTransaction),
           findMany: jest.fn().mockResolvedValue([]),
           aggregate: jest.fn().mockResolvedValue({ _sum: { amount: 0 } }),
@@ -194,11 +195,11 @@ describe('DELETE /api/transactions/[id]', () => {
   };
 
   it('거래를 성공적으로 삭제해야 함', async () => {
-    (prisma.transaction.findFirst as jest.Mock).mockResolvedValue(mockTransaction);
     (prisma.$transaction as jest.Mock).mockImplementation(async (callback) => {
       return callback({
         transaction: {
-          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+          findFirst: jest.fn().mockResolvedValue(mockTransaction),
+          update: jest.fn().mockResolvedValue({}),
           findMany: jest.fn().mockResolvedValue([]),
           aggregate: jest.fn().mockResolvedValue({ _sum: { amount: 0 } }),
         },
@@ -237,7 +238,7 @@ describe('DELETE /api/transactions/[id]', () => {
   });
 
   it('존재하지 않는 거래면 404 에러를 반환해야 함', async () => {
-    (prisma.transaction.findFirst as jest.Mock).mockResolvedValue(null);
+    (prisma.$transaction as jest.Mock).mockImplementation((callback) => callback({ transaction: { findFirst: jest.fn().mockResolvedValue(null) } }));
 
     const request = new NextRequest('http://localhost:3000/api/transactions/tx-999', {
       method: 'DELETE',
@@ -251,7 +252,7 @@ describe('DELETE /api/transactions/[id]', () => {
   });
 
   it('데이터베이스 에러 시 500 에러를 반환해야 함', async () => {
-    (prisma.transaction.findFirst as jest.Mock).mockRejectedValue(new Error('Database error'));
+    (prisma.$transaction as jest.Mock).mockRejectedValue(new Error('Database error'));
 
     const request = new NextRequest('http://localhost:3000/api/transactions/tx-1', {
       method: 'DELETE',
