@@ -178,7 +178,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
   };
 
   const handleDeposit = async (goalId: string, amount: number, date?: string) => {
-    const saved = await mutate(`/api/savings/${goalId}/deposit`, 'POST', { amount, date }, '저축을 기록하지 못했습니다');
+    const saved = await mutate(`/api/savings/${goalId}/deposit`, 'POST', { amount, date }, '저축을 기록하지 못했습니다', '저축을 기록했습니다');
     if (saved) {
       await fetchSavingsGoals();
       onDataChange?.();
@@ -189,7 +189,8 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
   const handleTogglePrimary = async (e: React.MouseEvent, goalId: string, currentIsPrimary: boolean) => {
     e.stopPropagation();
 
-    const saved = await mutate(`/api/savings/${goalId}`, 'PATCH', { isPrimary: !currentIsPrimary }, '대표 목표를 바꾸지 못했습니다');
+    const saved = await mutate(`/api/savings/${goalId}`, 'PATCH', { isPrimary: !currentIsPrimary }, '대표 목표를 바꾸지 못했습니다',
+      currentIsPrimary ? '대표 목표를 해제했습니다' : '대표 목표로 설정했습니다');
     if (saved) {
       await fetchSavingsGoals();
       onDataChange?.();

@@ -1,14 +1,14 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useEscapeKey, useOutsideClick } from '@/hooks';
 import { MdSettings, MdLogout } from 'react-icons/md';
 import type { Plan } from '@prisma/client';
 import { PlanBadge } from '@/components/common';
 import type { Feature } from '@/lib/entitlements';
 import ThemeSwitch from './ThemeSwitch';
-import { visibleSections } from './nav';
+import NavGrid from './NavGrid';
 
 interface ProfileMenuProps {
   userName?: string | null;
@@ -18,13 +18,13 @@ interface ProfileMenuProps {
   onLogout: () => void;
 }
 
+const ROW = 'flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-[12px] px-2 text-left text-sm text-text-primary transition-colors hover:bg-bg-card-hover';
+
 /**
  * 헤더 우측 프로필 아바타(플랜 테두리 장식) + 드롭다운 메뉴.
  * 메인(Header)과 설정 페이지가 같이 쓴다 — 모바일에선 하단 탭의 '전체' 시트가 대신한다. 항목은 nav.ts에서.
  */
 export default function ProfileMenu({ userName, userEmail, plan, features, onLogout }: ProfileMenuProps) {
-  const router = useRouter();
-  const pathname = usePathname();
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const closeProfileMenu = useCallback(() => setIsProfileMenuOpen(false), []);
   useEscapeKey(isProfileMenuOpen, closeProfileMenu);
@@ -55,55 +55,32 @@ export default function ProfileMenu({ userName, userEmail, plan, features, onLog
       </div>
 
       {isProfileMenuOpen && (
-        <div
-          className="absolute top-full right-0 bg-bg-card border border-[var(--border)] rounded-[12px] overflow-hidden select-none z-[300] mt-2 min-w-[180px] shadow-2xl"
-        >
-          <div className="border-b border-[var(--border)] py-3 px-3.5">
-            <div className="flex items-center gap-2">
-              <div className="font-semibold text-text-primary text-sm">{userName || '사용자'}</div>
+        // 낮은 창에서는 메뉴 안에서 넘긴다 — 맨 아래 '로그아웃'이 화면 밖으로 나가 누를 수 없었다
+        <div className="absolute right-0 top-full z-[300] mt-2 max-h-[calc(100dvh-5.5rem)] w-72 select-none overflow-y-auto overflow-x-hidden overscroll-contain rounded-[12px] border border-[var(--border)] bg-bg-card px-3 py-3 shadow-2xl">
+          <div className="px-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-semibold text-text-primary">{userName || '사용자'}</span>
               {plan && <PlanBadge plan={plan} />}
             </div>
-            <div className="text-text-secondary text-xs mt-0.5">{userEmail}</div>
+            <div className="mt-0.5 break-all text-xs text-text-secondary">{userEmail}</div>
           </div>
-          <div className="py-1.5">
-            <ThemeSwitch />
-            {visibleSections(features).map((section) => (
-              <div key={section.title} className="border-t border-[var(--border)] py-1">
-                {section.items.map((item) => (
-                  <button
-                    key={item.href}
-                    aria-current={pathname === item.href ? 'page' : undefined}
-                    className={`w-full cursor-pointer px-3.5 py-2 text-left text-sm transition-colors ${
-                      pathname === item.href ? 'bg-accent-blue/15 font-semibold text-accent-blue' : 'text-text-primary hover:bg-bg-card-hover'
-                    }`}
-                    onClick={() => {
-                      setIsProfileMenuOpen(false);
-                      router.push(item.href);
-                    }}
-                  >
-                    <span className="flex items-center gap-2"><item.icon className="text-lg" /> {item.label}</span>
-                  </button>
-                ))}
-              </div>
-            ))}
-            <div className="border-t border-[var(--border)]" />
+
+          <NavGrid features={features} onPick={closeProfileMenu} />
+
+          <div className="mt-2 border-t border-[var(--border)] pt-2">
+            <div className="-mx-1.5"><ThemeSwitch /></div>
+            <Link href="/settings" onClick={closeProfileMenu} className={ROW}>
+              <MdSettings aria-hidden className="text-lg text-text-secondary" /> 설정
+            </Link>
             <button
-              className="w-full text-left text-text-primary hover:bg-bg-card-hover transition-colors cursor-pointer py-2.5 px-3.5 text-sm"
+              type="button"
               onClick={() => {
-                setIsProfileMenuOpen(false);
-                router.push('/settings');
-              }}
-            >
-              <span className="flex items-center gap-2"><MdSettings className="text-lg" /> 설정</span>
-            </button>
-            <button
-              className="w-full text-left text-text-primary hover:bg-bg-card-hover transition-colors cursor-pointer py-2.5 px-3.5 text-sm"
-              onClick={() => {
-                setIsProfileMenuOpen(false);
+                closeProfileMenu();
                 onLogout();
               }}
+              className={ROW}
             >
-              <span className="flex items-center gap-2"><MdLogout className="text-lg" /> 로그아웃</span>
+              <MdLogout aria-hidden className="text-lg text-text-secondary" /> 로그아웃
             </button>
           </div>
         </div>

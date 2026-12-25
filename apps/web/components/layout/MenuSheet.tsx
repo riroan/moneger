@@ -1,13 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { MdChevronRight, MdLogout, MdSettings } from 'react-icons/md';
 import type { Plan } from '@prisma/client';
 import { PlanBadge } from '@/components/common';
 import { useBottomSheet, useEscapeKey } from '@/hooks';
 import type { Feature } from '@/lib/entitlements';
-import { visibleSections } from './nav';
+import NavGrid from './NavGrid';
 import ThemeSwitch from './ThemeSwitch';
 
 interface MenuSheetProps {
@@ -21,7 +20,6 @@ interface MenuSheetProps {
 
 /** 모바일 '전체' 시트 — 모든 화면을 묶음별로 보여 준다. 화면을 골라 누르면 닫힌다 */
 export default function MenuSheet({ features, plan, userName, userEmail, onClose, onLogout }: MenuSheetProps) {
-  const pathname = usePathname();
   useEscapeKey(true, onClose);
   const sheetRef = useBottomSheet(onClose);
 
@@ -59,33 +57,7 @@ export default function MenuSheet({ features, plan, userName, userEmail, onClose
           </span>
         </Link>
 
-        {visibleSections(features).map((section) => (
-          <section key={section.title} className="mt-2 border-t border-[var(--border)] pt-2">
-            <h2 className="mb-1 px-2 text-xs font-medium text-text-muted">{section.title}</h2>
-            <ul className="grid grid-cols-2 gap-x-2">
-              {section.items.map((item) => {
-                const active = pathname === item.href;
-                return (
-                  <li key={item.href}>
-                    <Link
-                      href={item.href}
-                      onClick={onClose}
-                      aria-current={active ? 'page' : undefined}
-                      className={`flex min-h-11 items-center gap-3 rounded-[12px] px-2 text-base font-medium transition-colors ${
-                        active
-                          ? 'bg-accent-blue/15 text-accent-blue'
-                          : 'text-text-primary active:bg-bg-card-hover'
-                      }`}
-                    >
-                      <item.icon aria-hidden className={`shrink-0 text-xl ${active ? '' : 'text-text-secondary'}`} />
-                      {item.label}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))}
+        <NavGrid features={features} onPick={onClose} />
 
         <div className="mt-2 border-t border-[var(--border)] px-2 pt-2">
           <div className="-mx-3.5"><ThemeSwitch /></div>

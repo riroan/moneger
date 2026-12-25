@@ -1,9 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import ProfileMenu from '../ProfileMenu';
 
-const push = jest.fn();
-
-jest.mock('next/navigation', () => ({ useRouter: () => ({ push }), usePathname: () => '/loans' }));
+jest.mock('next/navigation', () => ({ usePathname: () => '/loans' }));
 jest.mock('@/contexts/ThemeContext', () => ({
   useTheme: () => ({ theme: 'dark', toggleTheme: jest.fn() }),
 }));
@@ -16,8 +14,6 @@ const ALL = ['ASSETS', 'ANALYTICS', 'WISHLIST'] as const;
 // 이 메뉴는 메인(Header)과 설정 페이지가 같이 쓴다. 설정 페이지가 복사본을 쓰던 때는
 // 새 메뉴가 생길 때마다 설정 쪽만 빠졌으므로, 항목 목록을 한 곳에서 고정해 둔다.
 describe('ProfileMenu', () => {
-  beforeEach(() => push.mockClear());
-
   const open = () => fireEvent.click(screen.getByRole('button', { name: '프로필 메뉴' }));
 
   it('모든 기능이 켜져 있으면 메인과 같은 8개 항목을 보여준다', () => {
@@ -41,12 +37,12 @@ describe('ProfileMenu', () => {
     expect(screen.getByText('로그아웃')).toBeInTheDocument();
   });
 
-  it('항목을 누르면 해당 경로로 이동하고 메뉴가 닫힌다', () => {
+  it('항목은 새 탭으로도 열 수 있는 링크이고, 누르면 메뉴가 닫힌다', () => {
     render(<ProfileMenu userName="관리자" userEmail="a@b.c" features={[...ALL]} onLogout={jest.fn()} />);
     open();
-    fireEvent.click(screen.getByText('연말 결산'));
-
-    expect(push).toHaveBeenCalledWith('/analytics/year');
+    const link = screen.getByRole('link', { name: '연말 결산' });
+    expect(link).toHaveAttribute('href', '/analytics/year');
+    fireEvent.click(link);
     expect(screen.queryByText('연말 결산')).not.toBeInTheDocument();
   });
 
@@ -67,7 +63,7 @@ describe('ProfileMenu', () => {
   it('지금 보는 화면을 표시한다', () => {
     render(<ProfileMenu userName="관리자" userEmail="a@b.c" plan="PRO" features={[...ALL]} onLogout={jest.fn()} />);
     open();
-    expect(screen.getByRole('button', { name: '대출' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('button', { name: '계좌' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: '대출' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: '계좌' })).not.toHaveAttribute('aria-current');
   });
 });
