@@ -98,6 +98,8 @@ export default function CategoryDropdown({ categories, selectedId, current, onSe
                 data-fill
                 onClick={() => onSelect(option.id)}
                 aria-pressed={isSelected}
+                // 같은 것을 바로 위 칸에서 고를 수 있다. Tab은 다음 칸으로 바로 간다
+                tabIndex={-1}
                 className={`flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-sm font-medium whitespace-nowrap transition-colors ${
                   isSelected
                     ? 'border-accent-blue bg-accent-blue/20 text-text-primary'

@@ -14,6 +14,8 @@ export default function QuickAmounts({ amounts, onAdd }: QuickAmountsProps) {
           key={amount}
           data-fill
           type="button"
+          // 숫자는 자판으로 치면 된다. Tab은 다음 칸으로 바로 간다
+          tabIndex={-1}
           onClick={() => onAdd(amount)}
           aria-label={`+${label(amount)} 원 더하기`}
           className="min-h-11 cursor-pointer rounded-lg border border-[var(--border)] bg-bg-secondary text-sm font-medium tabular-nums text-text-secondary transition-colors hover:bg-bg-card-hover active:bg-bg-card-hover"
