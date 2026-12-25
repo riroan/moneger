@@ -74,16 +74,6 @@ export function paginatedResponse<T>(
 }
 
 /**
- * userId 필수 검증
- */
-export function validateUserId(userId: string | null): NextResponse | null {
-  if (!userId) {
-    return errorResponse('userId is required', 400);
-  }
-  return null;
-}
-
-/**
  * 거래 타입 검증
  */
 export function validateTransactionType(type: string | null): NextResponse | null {

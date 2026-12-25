@@ -1,10 +1,8 @@
 import { prisma } from '@/lib/prisma';
 import {
-  updateDailyBalance,
-  saveDailyBalance,
+  updateDailyBalanceInTransaction,
   getRecentDailyBalances,
   getMonthlyDailyBalances,
-  calculateDailyBalancesFromTransactions,
 } from '../daily-balance.service';
 
 // Prisma mock
@@ -30,7 +28,7 @@ describe('daily-balance.service', () => {
     jest.clearAllMocks();
   });
 
-  describe('updateDailyBalance', () => {
+  describe('updateDailyBalanceInTransaction', () => {
     it('과거 날짜 잔액이 바뀌면 이후 날짜 잔액도 같은 폭으로 밀어야 함', async () => {
       // 이전날 잔액 400,000 / 이 날 저장된 잔액 400,000 (거래 없던 날)
       (prisma.dailyBalance.findFirst as jest.Mock).mockResolvedValueOnce({ balance: 400000 }); // 그 전 마지막 기록
@@ -41,7 +39,7 @@ describe('daily-balance.service', () => {
         .mockResolvedValueOnce({ _sum: { amount: 0 } }); // 저축
       (prisma.dailyBalance.upsert as jest.Mock).mockResolvedValue({});
 
-      await updateDailyBalance('user-1', new Date('2024-01-15'));
+      await updateDailyBalanceInTransaction(prisma as never, 'user-1', new Date('2024-01-15'));
 
       expect(prisma.dailyBalance.updateMany).toHaveBeenCalledWith({
         where: { userId: 'user-1', date: { gt: new Date(Date.UTC(2024, 0, 15)) } },
@@ -59,7 +57,7 @@ describe('daily-balance.service', () => {
         .mockResolvedValueOnce({ _sum: { amount: 0 } });
       (prisma.dailyBalance.upsert as jest.Mock).mockResolvedValue({});
 
-      await updateDailyBalance('user-1', new Date('2024-01-15'));
+      await updateDailyBalanceInTransaction(prisma as never, 'user-1', new Date('2024-01-15'));
 
       expect(prisma.dailyBalance.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -79,7 +77,7 @@ describe('daily-balance.service', () => {
         .mockResolvedValue({ _sum: { amount: 0 } });
       (prisma.dailyBalance.upsert as jest.Mock).mockResolvedValue({});
 
-      await updateDailyBalance('user-1', new Date('2024-01-15'));
+      await updateDailyBalanceInTransaction(prisma as never, 'user-1', new Date('2024-01-15'));
 
       expect(prisma.dailyBalance.updateMany).not.toHaveBeenCalled();
     });
@@ -100,7 +98,7 @@ describe('daily-balance.service', () => {
         savings: 0,
       });
 
-      await updateDailyBalance('user-1', new Date('2024-01-15'));
+      await updateDailyBalanceInTransaction(prisma as never, 'user-1', new Date('2024-01-15'));
 
       expect(prisma.dailyBalance.upsert).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -124,7 +122,7 @@ describe('daily-balance.service', () => {
 
       (prisma.dailyBalance.upsert as jest.Mock).mockResolvedValue({});
 
-      await updateDailyBalance('user-1', new Date('2024-01-15'));
+      await updateDailyBalanceInTransaction(prisma as never, 'user-1', new Date('2024-01-15'));
 
       expect(prisma.dailyBalance.upsert).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -142,7 +140,7 @@ describe('daily-balance.service', () => {
         .mockResolvedValueOnce({ _sum: { amount: 10000 } }); // savings
       (prisma.dailyBalance.upsert as jest.Mock).mockResolvedValue({});
 
-      await updateDailyBalance('user-1', new Date('2024-01-15'));
+      await updateDailyBalanceInTransaction(prisma as never, 'user-1', new Date('2024-01-15'));
 
       const aggregateCalls = (prisma.transaction.aggregate as jest.Mock).mock.calls;
       expect(aggregateCalls[1][0]).toEqual(
@@ -170,28 +168,6 @@ describe('daily-balance.service', () => {
           },
         })
       );
-    });
-  });
-
-  describe('saveDailyBalance', () => {
-    it('일별 잔액을 저장해야 함', async () => {
-      const date = new Date('2024-01-15');
-      (prisma.dailyBalance.upsert as jest.Mock).mockResolvedValue({
-        userId: 'user-1',
-        date,
-        balance: 500000,
-        income: 100000,
-        expense: 50000,
-      });
-
-      const result = await saveDailyBalance('user-1', date, 500000, 100000, 50000);
-
-      expect(prisma.dailyBalance.upsert).toHaveBeenCalledWith({
-        where: { userId_date: { userId: 'user-1', date } },
-        update: { balance: 500000, income: 100000, expense: 50000, savings: 0 },
-        create: { userId: 'user-1', date, balance: 500000, income: 100000, expense: 50000, savings: 0 },
-      });
-      expect(result.balance).toBe(500000);
     });
   });
 
@@ -306,47 +282,6 @@ describe('daily-balance.service', () => {
       const result = await getMonthlyDailyBalances('user-1', 2024, 1);
 
       expect(result.every((d) => d.income === 0 && d.expense === 0 && d.balance === 0)).toBe(true);
-    });
-  });
-
-  describe('calculateDailyBalancesFromTransactions', () => {
-    it('최근 N일 일별 잔액을 계산해야 함', async () => {
-      const today = new Date();
-      const yesterday = new Date(today);
-      yesterday.setDate(yesterday.getDate() - 1);
-
-      const mockTransactions = [
-        { date: yesterday, type: 'INCOME', amount: 100000 },
-        { date: today, type: 'EXPENSE', amount: 50000 },
-      ];
-
-      (prisma.transaction.findMany as jest.Mock).mockResolvedValue(mockTransactions);
-      (prisma.dailyBalance.findUnique as jest.Mock).mockResolvedValue(null);
-
-      const result = await calculateDailyBalancesFromTransactions('user-1', 7);
-
-      expect(result).toHaveLength(7);
-      expect(result.every((d) => 'date' in d && 'balance' in d && 'income' in d && 'expense' in d)).toBe(true);
-    });
-
-    it('누적 잔액이 올바르게 계산되어야 함', async () => {
-      jest.useFakeTimers().setSystemTime(new Date('2024-01-07'));
-
-      const mockTransactions = [
-        { date: new Date('2024-01-01'), type: 'INCOME', amount: 100000 },
-        { date: new Date('2024-01-03'), type: 'EXPENSE', amount: 30000 },
-        { date: new Date('2024-01-05'), type: 'INCOME', amount: 50000 },
-      ];
-
-      (prisma.transaction.findMany as jest.Mock).mockResolvedValue(mockTransactions);
-      (prisma.dailyBalance.findUnique as jest.Mock).mockResolvedValue(null);
-
-      const result = await calculateDailyBalancesFromTransactions('user-1', 7);
-
-      // 누적 잔액 검증 (KST 시간대 고려)
-      expect(result[result.length - 1].balance).toBeGreaterThanOrEqual(0);
-
-      jest.useRealTimers();
     });
   });
 });

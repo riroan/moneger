@@ -1,12 +1,9 @@
 import { prisma } from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
-import { logger } from '@/lib/logger';
 import {
   getMonthRangeKST,
   getDaysInMonth,
   getKSTDay,
-  getLastNDaysRange,
-  KST_OFFSET_MS,
   toKST,
   getKSTDayRangeUTC,
 } from '@/lib/date-utils';
@@ -97,37 +94,6 @@ export async function updateDailyBalanceInTransaction(
   date: Date
 ): Promise<void> {
   await computeAndUpsertDailyBalance(tx, userId, date);
-}
-
-/**
- * 일별 잔액 업데이트 (독립적 호출용)
- */
-export async function updateDailyBalance(userId: string, date: Date): Promise<void> {
-  try {
-    const { dateForDB, balance, savings } = await computeAndUpsertDailyBalance(prisma, userId, date);
-    logger.debug(`Daily balance updated for ${dateForDB.toISOString().split('T')[0]}`, { balance, savings });
-  } catch (error) {
-    logger.error('Failed to update daily balance', error);
-    throw error;
-  }
-}
-
-/**
- * 일별 잔액 저장/업데이트
- */
-export async function saveDailyBalance(
-  userId: string,
-  date: Date,
-  balance: number,
-  income: number,
-  expense: number,
-  savings: number = 0
-) {
-  return prisma.dailyBalance.upsert({
-    where: { userId_date: { userId, date } },
-    update: { balance, income, expense, savings },
-    create: { userId, date, balance, income, expense, savings },
-  });
 }
 
 /**
@@ -248,71 +214,4 @@ async function calculateMonthlyDailyBalancesFromTransactions(userId: string, yea
   }
 
   return result;
-}
-
-/**
- * 거래 데이터로부터 일별 잔액 계산 (KST 기준, 최근 N일)
- */
-export async function calculateDailyBalancesFromTransactions(userId: string, days: number) {
-  const { startDate, endDate } = getLastNDaysRange(days);
-
-  const kstNow = toKST(new Date());
-  const previousDay = new Date(Date.UTC(
-    kstNow.getUTCFullYear(),
-    kstNow.getUTCMonth(),
-    kstNow.getUTCDate() - days
-  ));
-
-  const [transactions, previousDailyBalance] = await Promise.all([
-    prisma.transaction.findMany({
-      where: { userId, date: { gte: startDate, lte: endDate }, deletedAt: null },
-      orderBy: { date: 'asc' },
-    }),
-    prisma.dailyBalance.findUnique({
-      where: { userId_date: { userId, date: previousDay } },
-      select: { balance: true },
-    }),
-  ]);
-
-  const previousBalance = previousDailyBalance?.balance || 0;
-
-  // 일별 데이터 초기화 (KST 기준)
-  const dailyData: { [key: string]: { income: number; expense: number; savings: number } } = {};
-
-  for (let i = days - 1; i >= 0; i--) {
-    const d = new Date(Date.UTC(kstNow.getUTCFullYear(), kstNow.getUTCMonth(), kstNow.getUTCDate() - i));
-    const dateKey = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
-    dailyData[dateKey] = { income: 0, expense: 0, savings: 0 };
-  }
-
-  // 거래 데이터 → 일별 매핑
-  transactions.forEach((transaction) => {
-    const kstDate = new Date(new Date(transaction.date).getTime() + KST_OFFSET_MS);
-    const dateKey = `${kstDate.getUTCFullYear()}-${String(kstDate.getUTCMonth() + 1).padStart(2, '0')}-${String(kstDate.getUTCDate()).padStart(2, '0')}`;
-    if (dailyData[dateKey]) {
-      if (transaction.savingsGoalId) {
-        dailyData[dateKey].savings += transaction.amount;
-      } else if (transaction.type === 'INCOME') {
-        dailyData[dateKey].income += transaction.amount;
-      } else {
-        dailyData[dateKey].expense += transaction.amount;
-      }
-    }
-  });
-
-  // 누적 잔액 계산
-  let cumulativeBalance = previousBalance;
-  return Object.keys(dailyData)
-    .sort()
-    .map((dateKey) => {
-      const { income, expense, savings } = dailyData[dateKey];
-      cumulativeBalance += income - expense - savings;
-      return {
-        date: new Date(dateKey),
-        balance: cumulativeBalance,
-        income,
-        expense,
-        savings,
-      };
-    });
 }

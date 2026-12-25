@@ -20,20 +20,6 @@ export function kstDateInputValue(offsetDays = 0, now: Date = new Date()): strin
   return toDateInputValue(new Date(now.getTime() + offsetDays * 86_400_000));
 }
 
-export interface TransactionFormState {
-  type: 'INCOME' | 'EXPENSE';
-  amount: string;
-  description: string;
-  selectedCategory: string;
-  selectedGroup: string;
-  date: string;
-}
-
-export interface TransactionFormErrors {
-  amountError: string;
-  categoryError: string;
-}
-
 export interface TransactionFormData {
   type: 'INCOME' | 'EXPENSE';
   amount: number;

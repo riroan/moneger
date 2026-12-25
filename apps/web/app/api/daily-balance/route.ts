@@ -1,37 +1,14 @@
 import {
   successResponse,
-  successResponseWithMessage,
-  errorResponse,
   intParam,
   parseYearMonth,
   isErrorResponse,
 } from '@/lib/api-utils';
 import { authenticatedHandler } from '@/lib/auth-handler';
 import {
-  saveDailyBalance,
   getRecentDailyBalances,
   getMonthlyDailyBalances,
 } from '@/lib/services/daily-balance.service';
-
-// POST /api/daily-balance - 일별 잔액 스냅샷 저장
-export const POST = authenticatedHandler('save daily balance', async (request, { userId }) => {
-  const body = await request.json();
-  const { date, balance, income, expense } = body;
-
-  if (!date) {
-    return errorResponse('date is required', 400);
-  }
-
-  const dailyBalance = await saveDailyBalance(
-    userId,
-    new Date(date),
-    balance ?? 0,
-    income ?? 0,
-    expense ?? 0
-  );
-
-  return successResponseWithMessage(dailyBalance, '일별 잔액이 저장되었습니다');
-});
 
 // GET /api/daily-balance?days=5 - 최근 N일 잔액 조회
 // GET /api/daily-balance?year=2024&month=1 - 특정 월의 일별 잔액 조회

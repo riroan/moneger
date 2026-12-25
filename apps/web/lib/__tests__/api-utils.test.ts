@@ -4,7 +4,6 @@ import {
   errorResponse,
   listResponse,
   paginatedResponse,
-  validateUserId,
   validateTransactionType,
   validateAmount,
 } from '../api-utils';
@@ -92,27 +91,6 @@ describe('api-utils', () => {
 
       expect(body.nextCursor).toBeNull();
       expect(body.hasMore).toBe(false);
-    });
-  });
-
-  describe('validateUserId', () => {
-    it('userId가 있으면 null을 반환해야 함', () => {
-      const result = validateUserId('user-1');
-      expect(result).toBeNull();
-    });
-
-    it('userId가 없으면 에러 응답을 반환해야 함', async () => {
-      const result = validateUserId(null);
-      expect(result).not.toBeNull();
-
-      const body = await result!.json();
-      expect(result!.status).toBe(400);
-      expect(body.error).toBe('userId is required');
-    });
-
-    it('userId가 빈 문자열이면 에러 응답을 반환해야 함', async () => {
-      const result = validateUserId('');
-      expect(result).not.toBeNull();
     });
   });
 
