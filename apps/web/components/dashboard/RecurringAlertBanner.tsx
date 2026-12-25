@@ -18,6 +18,8 @@ interface AlertItem {
 
 const DISMISSED_KEY = 'moneger.recurringAlert.dismissed';
 
+const alertKey = (a: AlertItem) => `${a.id}:${a.nextDueDate.slice(0, 10)}`;
+
 function readDismissed(): string {
   try {
     return localStorage.getItem(DISMISSED_KEY) ?? '';
@@ -30,11 +32,13 @@ function RecurringAlertBanner() {
   const userId = useAuthStore((state) => state.userId);
   // CommittedSpendingCard와 같은 주소라 요청은 한 번만 나간다
   const { data, isLoading } = useApi<{ alerts?: AlertItem[] }>(userId ? '/api/recurring/summary' : null);
-  const alerts = data?.alerts ?? [];
-  // 닫은 알림은 같은 결제일 동안 다시 띄우지 않는다. 전에는 홈에 돌아올 때마다 되살아났다.
-  const signature = alerts.map((a) => `${a.id}:${a.nextDueDate.slice(0, 10)}`).join(',');
+  const upcoming = data?.alerts ?? [];
+  // 닫은 알림은 같은 결제일 동안 다시 띄우지 않는다. 하나씩 견준다 — 목록째 견주면 닫은 둘 중 하나가 빠져나간 날 남은 것이 되살아난다
   const [dismissed, setDismissed] = useState(readDismissed);
-  const isShown = alerts.length > 0 && dismissed !== signature;
+  const dismissedKeys = dismissed.split(',');
+  const alerts = upcoming.filter((a) => !dismissedKeys.includes(alertKey(a)));
+  const isShown = alerts.length > 0;
+  const signature = alerts.map(alertKey).join(',');
 
   // 첫 로딩에 비워 둘 자리(지난번 높이 — 이름이 길면 두 줄이 되고, 글자 크기 설정도 따라간다)
   const [reservedHeight] = useState(() => readHomeLayout().alertHeight);
@@ -50,9 +54,10 @@ function RecurringAlertBanner() {
   if (!isShown) return null;
 
   const dismiss = () => {
-    setDismissed(signature);
+    const all = upcoming.map(alertKey).join(',');
+    setDismissed(all);
     try {
-      localStorage.setItem(DISMISSED_KEY, signature);
+      localStorage.setItem(DISMISSED_KEY, all);
     } catch {
       // 저장소가 막히면 이번 화면에서만 닫힌다
     }

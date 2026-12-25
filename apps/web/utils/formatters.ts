@@ -79,21 +79,3 @@ export const formatCurrencyDisplay = (amount: string): {
 
   return { sign, currencySymbol, number };
 };
-
-/**
- * 금액 입력값 포맷팅 (콤마 추가)
- */
-export const formatAmountInput = (value: string): string => {
-  const rawValue = value.replace(/,/g, '');
-  if (rawValue === '' || !/^\d+$/.test(rawValue)) {
-    return '';
-  }
-  return parseInt(rawValue).toLocaleString('ko-KR');
-};
-
-/**
- * 포맷된 금액에서 숫자 추출
- */
-export const parseFormattedAmount = (formattedValue: string): number => {
-  return parseInt(formattedValue.replace(/,/g, '')) || 0;
-};

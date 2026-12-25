@@ -189,23 +189,3 @@ export function apiHandler(operationName: string, handler: (request: NextRequest
     }
   };
 }
-
-/**
- * 동적 경로 파라미터가 있는 API 라우트 핸들러 래퍼
- */
-export function apiHandlerWithParams<P extends Record<string, string>>(
-  operationName: string,
-  handler: (request: NextRequest, params: P) => Promise<NextResponse>
-) {
-  return async (request: NextRequest, { params }: { params: Promise<P> }) => {
-    try {
-      const rejected = rejectUnsafeRequest(request);
-      if (rejected) return rejected;
-      const resolvedParams = await params;
-      return await handler(request, resolvedParams);
-    } catch (error) {
-      logger.error(`Failed to ${operationName}`, error);
-      return errorResponse(`Failed to ${operationName}`, 500);
-    }
-  };
-}

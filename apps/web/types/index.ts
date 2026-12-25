@@ -66,10 +66,6 @@ export interface Budget {
   deletedAt: Date | null;
 }
 
-export interface BudgetWithCategory extends Budget {
-  category: CategoryWithSelect | null;
-}
-
 // Summary Types
 export interface CategorySummary {
   id: string;
@@ -158,13 +154,6 @@ export interface DailyBalance {
   balance: number;
   income: number;
   expense: number;
-}
-
-// API Response Types
-export interface ApiResponse<T> {
-  success: boolean;
-  data?: T;
-  error?: string;
 }
 
 // Filter Types
