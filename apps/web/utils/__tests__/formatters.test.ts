@@ -1,4 +1,4 @@
-import { formatListDate, formatListDay } from '../formatters';
+import { aheadLabel, daysAhead, formatListDate, formatListDay } from '../formatters';
 
 describe('목록 날짜', () => {
   // 기기가 어디에 있든 한국 날짜로 읽는다
@@ -20,5 +20,17 @@ describe('목록 날짜', () => {
 
   it('새해 첫날의 어제도 시각까지', () => {
     expect(formatListDate(at(2026, 12, 31), new Date('2027-01-01T09:00:00+09:00'))).toBe('어제 12:34');
+  });
+});
+
+describe('다가오는 날', () => {
+  it('오늘·내일은 말로, 그 뒤는 며칠 후', () => {
+    // 한국은 12월 26일 아침, 세계 표준시로는 아직 25일
+    const now = new Date('2026-12-26T07:30:00+09:00');
+    const ahead = (day: string) => daysAhead(`${day}T00:00:00.000Z`, now);
+    expect(aheadLabel(ahead('2026-12-26'))).toBe('오늘');
+    expect(aheadLabel(ahead('2026-12-27'))).toBe('내일');
+    expect(aheadLabel(ahead('2027-01-01'))).toBe('6일 후');
+    expect(ahead('2026-12-20')).toBe(-6);
   });
 });

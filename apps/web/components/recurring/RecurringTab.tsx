@@ -9,6 +9,7 @@ import type { TransactionWithCategory } from '@/types';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { CARD, CardTitle, DisclosureRow, DotList, EmptyState, HeroSkeleton, History, HistoryRow, IconTile, ListAddButton, LoadError, LoadMore, PageColumns, PageSkeleton, QuietButton, RowActions, ShareBar, SummaryHero } from '@/components/common';
 import { formatCurrency, seoulTime } from '@moneger/shared';
+import { aheadLabel, daysAhead } from '@/utils/formatters';
 import { getIconComponent } from '@/components/settings/constants';
 import { useApi, settle } from '@/lib/client/api';
 import { useMoreHistory } from '@/hooks/useMoreHistory';
@@ -35,18 +36,6 @@ interface RecurringExpense {
   transactionCount: number;
 }
 
-/**
- * nextDueDate 기준 남은 일수 (KST). 음수/0 = 오늘/지남.
- */
-function getDaysUntilDue(nextDueDate: string): number {
-  const kstOffset = 9 * 60 * 60 * 1000;
-  const kstNow = new Date(Date.now() + kstOffset);
-  const todayStr = kstNow.toISOString().split('T')[0];
-  const dueStr = nextDueDate.split('T')[0];
-  const diffMs = new Date(dueStr).getTime() - new Date(todayStr).getTime();
-  return Math.round(diffMs / (1000 * 60 * 60 * 24));
-}
-
 /** 올해면 '12월 20일', 해가 바뀌면 '2027년 1월 1일' */
 function nextDueLabel(nextDueDate: string): string {
   const [year, month, day] = nextDueDate.split('T')[0].split('-').map(Number);
@@ -60,10 +49,10 @@ function dueStatus(expense: RecurringExpense): { text: string; tone: string } {
     const month = seoulTime(expense.lastProcessedDate ? new Date(expense.lastProcessedDate) : undefined).getMonth() + 1;
     return { text: `${month}월 처리됨`, tone: 'text-accent-mint' };
   }
-  const days = getDaysUntilDue(expense.nextDueDate);
+  const days = daysAhead(expense.nextDueDate);
   if (days < 0) return { text: `${-days}일 지남`, tone: 'font-medium text-accent-coral' };
   if (days === 0) return { text: '오늘 예정', tone: 'font-medium text-accent-coral' };
-  return { text: `${days}일 후`, tone: days <= 3 ? 'font-medium text-accent-yellow' : '' };
+  return { text: aheadLabel(days), tone: days <= 3 ? 'font-medium text-accent-yellow' : '' };
 }
 
 interface RecurringSummary {
@@ -145,7 +134,7 @@ export default function RecurringTab({ onDataChange }: RecurringTabProps) {
 
         {expense.isActive && (
           <p className="mt-3 text-xs text-text-muted lg:text-sm">
-            {getDaysUntilDue(expense.nextDueDate) < 0 ? (
+            {daysAhead(expense.nextDueDate) < 0 ? (
               <><span className="whitespace-nowrap">{nextDueLabel(expense.nextDueDate)}</span> 지출을 아직 기록하지 않았습니다</>
             ) : (
               <>다음 지출은 <span className="whitespace-nowrap">{nextDueLabel(expense.nextDueDate)}</span>입니다</>

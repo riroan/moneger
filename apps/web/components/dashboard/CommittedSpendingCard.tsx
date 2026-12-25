@@ -1,7 +1,8 @@
 'use client';
 
 import { memo } from 'react';
-import { formatCurrency, seoulTime } from '@moneger/shared';
+import { formatCurrency } from '@moneger/shared';
+import { aheadLabel, daysAhead } from '@/utils/formatters';
 import { CARD, CardTitle, MoreLink } from '@/components/common';
 import CardPending from './CardPending';
 import CardStat from './CardStat';
@@ -53,15 +54,7 @@ function CommittedSpendingCard({ onManage }: CommittedSpendingCardProps) {
 
   // 가장 가까운 다음 지출
   const nextAlert = data.alerts[0] || null;
-  const nextAlertDays = (() => {
-    if (!nextAlert) return null;
-    const dueDate = seoulTime(new Date(nextAlert.nextDueDate));
-    const today = seoulTime();
-    const dueDateOnly = new Date(dueDate.getFullYear(), dueDate.getMonth(), dueDate.getDate());
-    const todayOnly = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    return Math.round((dueDateOnly.getTime() - todayOnly.getTime()) / (1000 * 60 * 60 * 24));
-  })();
-  const isDueToday = nextAlertDays !== null && nextAlertDays <= 0;
+  const nextDays = nextAlert ? daysAhead(nextAlert.nextDueDate) : 0;
 
   return (
     <div className={`${CARD} animate-[fadeIn_0.2s_ease-out]`}>
@@ -81,8 +74,8 @@ function CommittedSpendingCard({ onManage }: CommittedSpendingCardProps) {
                   <>
                     {nextAlert.description}
                     {DOT}
-                    <span className={`whitespace-nowrap font-medium ${isDueToday ? 'text-accent-coral' : 'text-accent-yellow'}`}>
-                      {isDueToday ? '오늘' : `${nextAlertDays}일 후`}
+                    <span className={`whitespace-nowrap font-medium ${nextDays <= 0 ? 'text-accent-coral' : 'text-accent-yellow'}`}>
+                      {aheadLabel(nextDays)}
                     </span>
                   </>
                 ),

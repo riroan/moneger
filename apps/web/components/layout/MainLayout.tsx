@@ -183,7 +183,7 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
     await Promise.all([fetchSession(), isHome && refreshData()]);
   }, [fetchSession, isHome, refreshData]);
 
-  // 날이 바뀌면 화면을 새로 그린다 — 받은 숫자가 같으면 다시 그리지 않아 '1일 후'·'오늘 20:58'이 어제 기준으로 남았다
+  // 날이 바뀌면 화면을 새로 그린다 — 받은 숫자가 같으면 다시 그리지 않아 '내일'·'오늘 20:58'이 어제 기준으로 남았다
   const [dayKey, setDayKey] = useState('');
 
   // 홈 화면 앱은 며칠씩 떠 있다 — 1분 넘게 숨어 있다가 돌아오거나 끊겼던 인터넷이 이어지면 숫자를 새로 받는다

@@ -40,6 +40,16 @@ export const formatListDay = (dateStr: string, now: Date = new Date()): string =
   return year === today.getFullYear() ? `${month}.${day}` : full;
 };
 
+/** 앞으로 며칠: '오늘'·'내일'·'3일 후'. 지난 날은 음수라 부르는 쪽이 정한다 */
+export const daysAhead = (dateStr: string, now: Date = new Date()): number => {
+  const dayOf = (date: Date) => {
+    const kst = seoulTime(date);
+    return Date.UTC(kst.getFullYear(), kst.getMonth(), kst.getDate());
+  };
+  return Math.round((dayOf(new Date(dateStr)) - dayOf(now)) / 86_400_000);
+};
+export const aheadLabel = (days: number): string => (days <= 0 ? '오늘' : days === 1 ? '내일' : `${days}일 후`);
+
 /** 목록용 날짜와 시각. 지난 해의 것은 날짜만 */
 export const formatListDate = (dateStr: string, now: Date = new Date()): string => {
   const day = formatListDay(dateStr, now);
