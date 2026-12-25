@@ -66,8 +66,10 @@ function money(value: number): string {
 function axisMoney(value: number): string {
   const abs = Math.abs(value);
   const sign = value < 0 ? '-' : '';
-  if (abs >= 100000000) return `${sign}${Number((abs / 100000000).toFixed(abs >= 10000000000 ? 0 : 1)).toLocaleString('ko-KR')}억`;
-  if (abs >= 10000) return `${sign}${Math.round(abs / 10000).toLocaleString('ko-KR')}만`;
+  // 눈금은 어림하지 않는다 — 12,500과 10,000이 둘 다 '1만'이 됐다
+  const short = (unit: number) => Number((abs / unit).toFixed(2)).toLocaleString('ko-KR');
+  if (abs >= 100000000) return `${sign}${short(100000000)}억`;
+  if (abs >= 10000) return `${sign}${short(10000)}만`;
   return `${sign}${Math.round(abs).toLocaleString('ko-KR')}`;
 }
 

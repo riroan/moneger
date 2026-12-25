@@ -96,6 +96,8 @@ export interface TransactionSummary {
   categories: CategorySummary[];
   /** 카테고리를 지난달 1일부터 며칠까지와 견줬는지. 한 달 전체끼리면 null */
   compareDay?: number | null;
+  /** 지난달을 온전히 적었나. 아니면 견주지 않는다 */
+  isPrevRecorded?: boolean;
   transactionCount: {
     income: number;
     expense: number;

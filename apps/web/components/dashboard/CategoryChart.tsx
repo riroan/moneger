@@ -26,6 +26,8 @@ interface CategoryChartProps {
   isLoading: boolean;
   /** 이번 달은 지난달 1일부터 이 날까지와 견준다. 지난 달을 볼 때는 null(한 달 전체끼리) */
   compareDay?: number | null;
+  /** 지난달을 온전히 적었나. 아니면 '지난달엔 없음'도 말하지 않는다 */
+  isPrevRecorded?: boolean;
   /** 견주는 달을 부르는 말. 지난 달을 볼 때는 '10월'처럼 */
   prevMonthName?: string;
   onCategoryClick: (categoryId: string) => void;
@@ -53,6 +55,7 @@ function CategoryChart({
   totalExpense,
   isLoading,
   compareDay,
+  isPrevRecorded = true,
   prevMonthName = '지난달',
   onCategoryClick,
 }: CategoryChartProps) {
@@ -122,7 +125,7 @@ function CategoryChart({
             color={category.color || DEFAULT_COLOR}
             left={`${category.count}건`}
             right={
-              category.prevTotal === undefined ? (
+              !isPrevRecorded ? undefined : category.prevTotal === undefined ? (
                 `${prevMonthName}엔 없음`
               ) : isCompared(category) ? (
                 <>

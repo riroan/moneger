@@ -24,9 +24,12 @@ export default function AssetTrendCard({ userId, months }: { userId: string; mon
     userId ? `/api/assets/monthly-report?month=${currentMonthKey()}&range=${months}` : null,
     { keepPrevious: true }
   );
-  const snapshots = data?.snapshots ?? [];
-  // 등록한 자산이 없으면 0에 붙은 선만 남는다
-  if (data && !snapshots.some((s) => PARTS.some((part) => s[part.key] !== 0))) return null;
+  const all = data?.snapshots ?? [];
+  // 기록을 시작하기 전 달은 그리지 않는다. 0으로 그리면 '자산이 없었다'로 읽힌다
+  const firstRecorded = all.findIndex((s) => PARTS.some((part) => s[part.key] !== 0));
+  const snapshots = firstRecorded < 0 ? [] : all.slice(firstRecorded);
+  // 달이 하나면 이어 볼 것이 없다(금액은 자산 화면에 있다)
+  if (data && snapshots.length < 2) return null;
 
   // 기록이 시작된 달부터 견준다
   const first = snapshots.find((s) => s.totalAssetKrw !== 0);

@@ -15,7 +15,7 @@ import {
 } from '@/lib/utils/asset-month';
 import { latestSnapshotWhere } from './brokerage-latest';
 import { filledPercent } from '@/lib/utils/percent';
-import { partialStartMonth } from '@/lib/utils/partial-start';
+import { isMonthRecorded, recordedFromDay } from '@/lib/utils/recorded-month';
 import { getOldestTransactionDate } from './transaction.service';
 
 const DEFAULT_RANGE = 6;
@@ -133,8 +133,10 @@ export interface MonthlyAssetReport {
     expenseBudgetKrw: number;
     expenseBudgetUsedPercent: number | null;
     expenseMomPercent: number | null;
-    /** 견줄 지난달 값. 진행 중인 달이면 지난달 같은 날까지, 끝난 달이면 한 달 전체 */
+    /** 견줄 지난달 값. 진행 중인 달이면 지난달 같은 날까지, 끝난 달이면 한 달 전체. 지난달을 온전히 적지 않았으면 null */
     previousFlow: { incomeKrw: number; expenseKrw: number; savingsKrw: number } | null;
+    /** 이 달에서 적기 시작한 날. 전부터 적어 왔으면 1 */
+    recordedFromDay: number;
     savingsRate: number | null;
     /** 이 달 계좌 잔액 맞추기·새 계좌 등록으로 바뀐 자산 */
     accountAdjustmentKrw?: number;
@@ -894,6 +896,7 @@ async function getCurrentMonthReportDetail(
 ): Promise<MonthlyAssetReport['report']> {
   const { year, month } = ymFromMonthKey(monthKey);
   const { startDate, endDate } = getMonthRangeKST(year, month);
+  const firstDatePromise = getOldestTransactionDate(userId);
 
   const [
     snapshots,
@@ -910,6 +913,7 @@ async function getCurrentMonthReportDetail(
     savingsDepositRows,
     accountAdjustmentKrw,
     averageExpense,
+    firstDate,
     previousByToday,
     pastGoalBalances,
   ] = await Promise.all([
@@ -1000,17 +1004,18 @@ async function getCurrentMonthReportDetail(
       _sum: { amount: true },
     }),
     getAccountAdjustmentTotal(userId, startDate, endDate),
-    getRecentAverageMonthlyExpense(userId, monthKey, 3),
+    getRecentAverageMonthlyExpense(userId, monthKey, 3, firstDatePromise),
+    firstDatePromise,
     getPreviousFlowByToday(userId, monthKey),
     isThisMonth(monthKey) ? null : getSavingsBalancesAt(userId, endDate),
   ]);
   const { current, previous } = lastTwo(snapshots);
   // 진행 중인 달은 지난달 같은 날까지와, 끝난 달은 한 달 전체끼리 견준다
-  const previousFlow = previous && {
+  const previousFlow = previous && isMonthRecorded(firstDate, ymFromMonthKey(previousMonth(monthKey))) ? {
     incomeKrw: previousByToday?.income ?? previous.monthlyIncomeKrw,
     expenseKrw: previousByToday?.expense ?? previous.monthlyExpenseKrw,
     savingsKrw: previousByToday?.savings ?? previous.monthlySavingsKrw,
-  };
+  } : null;
 
   const categoryMap = new Map(categories.map((category) => [category.id, category]));
   const budgetByCategory = new Map(budgets.map((budget) => [budget.categoryId, budget.amount]));
@@ -1096,6 +1101,7 @@ async function getCurrentMonthReportDetail(
     expenseBudgetUsedPercent: totalBudget > 0 ? filledPercent(current.monthlyExpenseKrw, totalBudget) : null,
     expenseMomPercent: previousFlow ? percentDelta(spentByToday, previousFlow.expenseKrw) : null,
     previousFlow,
+    recordedFromDay: recordedFromDay(firstDate, { year, month }),
     accountAdjustmentKrw,
     newGoalKrw,
     savingsRate: current.monthlyIncomeKrw > 0 ? Number(((current.monthlySavingsKrw / current.monthlyIncomeKrw) * 100).toFixed(1)) : null,
@@ -1141,10 +1147,10 @@ async function getPreviousFlowByToday(userId: string, monthKey: Date) {
  * 최근 몇 달의 한 달 평균 지출. 온전히 적은 달만 센다 — 진행 중인 달과 중간부터 적기 시작한 달을 넣으면
  * 평균이 작아져 '비상금 9개월'처럼 넉넉해 보인다. 그런 달이 아직 없으면 0(말하지 않는다)
  */
-async function getRecentAverageMonthlyExpense(userId: string, endMonthKey: Date, count: number): Promise<number> {
+async function getRecentAverageMonthlyExpense(userId: string, endMonthKey: Date, count: number, firstDate: Promise<Date | null>): Promise<number> {
   const window = buildMonthWindow(endMonthKey, count + 1);
-  const [firstDate, amounts] = await Promise.all([
-    getOldestTransactionDate(userId),
+  const [first, amounts] = await Promise.all([
+    firstDate,
     Promise.all(
       window.map((monthKey) => {
         const { year, month } = ymFromMonthKey(monthKey);
@@ -1153,11 +1159,7 @@ async function getRecentAverageMonthlyExpense(userId: string, endMonthKey: Date,
       })
     ),
   ]);
-  const partial = partialStartMonth(firstDate);
-  const isFull = (i: number) => {
-    const { year, month } = ymFromMonthKey(window[i]);
-    return !isThisMonth(window[i]) && !(partial?.year === year && partial.month === month);
-  };
+  const isFull = (i: number) => !isThisMonth(window[i]) && isMonthRecorded(first, ymFromMonthKey(window[i]));
   const nonZero = amounts.map((amount, i) => (isFull(i) ? amount : 0)).slice(isThisMonth(endMonthKey) ? 0 : 1).filter((expense) => expense > 0);
   if (nonZero.length === 0) return 0;
   return nonZero.reduce((sum, expense) => sum + expense, 0) / nonZero.length;

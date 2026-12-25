@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { getDayRangeKST, getKSTDateParts, getMonthRangeKST, getSameDayInKST, toKST } from '@/lib/date-utils';
 import { thisMonthTarget } from '@/lib/utils/savings-goal';
-import { partialStartMonth } from '@/lib/utils/partial-start';
+import { isMonthRecorded } from '@/lib/utils/recorded-month';
 import { getOldestTransactionDate } from './transaction.service';
 
 /** 카테고리 없이 만든 고정비 등. 상위 카테고리 선으로 그리지 않고 '기타'에 더한다 */
@@ -136,10 +136,7 @@ export async function getAnalytics(userId: string, months: number): Promise<Anal
   const avgExpense = Math.round(nonEmptyMonths.reduce((sum, r) => sum + r.expense, 0) / count);
 
   // 이번 달은 아직 덜 쓴 게 당연하다 — 지난 달들도 같은 날까지만 더해 견준다
-  const partial = partialStartMonth(firstDate);
-  const pastMonths = monthList.slice(0, -1).filter(({ year, month }, i) =>
-    monthlyResults[i].expense > 0 && !(partial?.year === year && partial.month === month)
-  );
+  const pastMonths = monthList.slice(0, -1).filter((ym, i) => monthlyResults[i].expense > 0 && isMonthRecorded(firstDate, ym));
   const sameDayOf = new Map(pastMonths.map(({ year, month }) => [`${year}-${month}`, getSameDayInKST(year, month, now)]));
   const spentByToday = allExpenses.reduce((sum, tx) => {
     const { year, month, day } = getKSTDateParts(tx.date);

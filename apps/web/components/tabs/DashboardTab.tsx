@@ -237,6 +237,7 @@ export default function DashboardTab({
               totalExpense={totalExpense}
               isLoading={isLoadingSummary}
               compareDay={summary?.compareDay}
+              isPrevRecorded={summary?.isPrevRecorded}
               prevMonthName={prevMonthName}
               onCategoryClick={handleCategoryClick}
             />

@@ -244,12 +244,15 @@ describe('getMonthlyAssetReport', () => {
     }));
     try {
       (prisma.transaction.findFirst as jest.Mock).mockResolvedValueOnce({ date: new Date('2026-10-25T03:00:00Z') });
-      const { report, current } = await getMonthlyAssetReport('user-1', kstMonthKey(new Date()), 1);
+      const { report, current } = await getMonthlyAssetReport('user-1', kstMonthKey(new Date()), 2);
+      expect(report.previousFlow?.expenseKrw).toBe(0);
       expect(report.emergencyMonths).toBe(Number((current.cashKrw / 1000000).toFixed(1)));
       // 온전히 적은 달이 아직 없으면 말하지 않는다
       (prisma.transaction.findFirst as jest.Mock).mockResolvedValueOnce({ date: new Date('2026-11-25T03:00:00Z') });
       byMonthEnd['2026-10-31'] = 0;
-      expect((await getMonthlyAssetReport('user-1', kstMonthKey(new Date()), 1)).report.emergencyMonths).toBeNull();
+      const second = await getMonthlyAssetReport('user-1', kstMonthKey(new Date()), 2);
+      expect(second.report.emergencyMonths).toBeNull();
+      expect(second.report.previousFlow).toBeNull();
     } finally {
       jest.useRealTimers();
     }

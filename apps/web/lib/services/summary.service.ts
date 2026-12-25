@@ -5,6 +5,8 @@ import { CATEGORY_WITH_BUDGET_SELECT } from '@/lib/prisma-selects';
 import { calculateEffectiveMonthlyBudget } from './budget-calculation';
 import { getAccountAdjustmentTotal, getLivingOffsetAt } from './account.service';
 import { filledPercent } from '@/lib/utils/percent';
+import { isMonthRecorded } from '@/lib/utils/recorded-month';
+import { getOldestTransactionDate } from './transaction.service';
 
 interface CategorySummary {
   id: string;
@@ -246,6 +248,7 @@ export async function getTransactionSummary(userId: string, year: number, month:
     expenseCategories,
     budgets,
     userBudgetSetting,
+    firstDate,
   ] = await Promise.all([
     aggPromise,
     // 카테고리 통계 + 예산 조합 (이 달에 쓴 카테고리를 알아야 한다)
@@ -270,7 +273,10 @@ export async function getTransactionSummary(userId: string, year: number, month:
       where: { id: userId },
       select: { defaultExpenseBudget: true },
     }),
+    getOldestTransactionDate(userId),
   ]);
+  // 지난달을 온전히 적지 않았으면 견주지 않는다
+  const isPrevRecorded = isMonthRecorded(firstDate, { year: prevYear, month: prevMonth });
 
   // 1. 기본 금액 계산
   const carryOverBalance =
@@ -322,9 +328,10 @@ export async function getTransactionSummary(userId: string, year: number, month:
       remaining: budgetRemaining,
       usagePercent: budgetUsagePercent,
     },
-    categories: categoryList,
+    categories: isPrevRecorded ? categoryList : categoryList.map((category) => ({ ...category, changePercent: undefined })),
     /** 카테고리를 지난달 1일부터 며칠까지와 견줬는지. 한 달 전체끼리면 null */
-    compareDay,
+    compareDay: isPrevRecorded ? compareDay : null,
+    isPrevRecorded,
     transactionCount: {
       income: incomeCount,
       expense: expenseCount,

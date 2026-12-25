@@ -5,6 +5,7 @@ import { getTransactionSummary } from '../summary.service';
 jest.mock('@/lib/prisma', () => ({
   prisma: {
     transaction: {
+      findFirst: jest.fn(async () => ({ date: new Date('2020-01-01') })),
       aggregate: jest.fn(),
       groupBy: jest.fn(),
     },
@@ -205,6 +206,15 @@ describe('summary.service', () => {
         const result = await getTransactionSummary(userId, year, month);
         expect(result.categories[0].prevTotal).toBe(400000);
         expect(result.categories[0].changePercent).toBeUndefined();
+      });
+
+      it('지난달 중간부터 적기 시작했으면 견주지 않는다', async () => {
+        setupDefaultMocks();
+        (prisma.transaction.findFirst as jest.Mock).mockResolvedValueOnce({ date: new Date('2023-12-25T03:00:00Z') });
+        const result = await getTransactionSummary(userId, year, month);
+        expect(result.isPrevRecorded).toBe(false);
+        expect(result.compareDay).toBeNull();
+        expect(result.categories.every((c) => c.changePercent === undefined)).toBe(true);
       });
 
       it('말일이면 한 달 전체끼리', async () => {

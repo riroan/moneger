@@ -67,6 +67,7 @@ function makeReport(overrides: Partial<MonthlyAssetReport['current']> = {}): Mon
       expenseBudgetUsedPercent: 82,
       expenseMomPercent: -5,
       previousFlow: { incomeKrw: 3900000, expenseKrw: 1900000, savingsKrw: 1000000 },
+      recordedFromDay: 1,
       savingsRate: 30,
       emergencyMonths: 5.2,
       dailyExpenses: [],

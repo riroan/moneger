@@ -176,6 +176,8 @@ interface AssetReport {
     expenseMomPercent: number | null;
     /** 견줄 지난달 값. 진행 중인 달이면 지난달 같은 날까지 */
     previousFlow: { incomeKrw: number; expenseKrw: number; savingsKrw: number } | null;
+    /** 이 달에서 적기 시작한 날. 전부터 적어 왔으면 1 */
+    recordedFromDay: number;
     savingsRate: number | null;
     accountAdjustmentKrw?: number;
     newGoalKrw?: number;
@@ -699,7 +701,9 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
   const expenseTrendRows = data.report.dailyExpenses.slice(0, Math.max(1, elapsedDays));
   // 앞날로 미리 적어 둔 내역은 합계에는 들어가지만 '오늘까지 쓴 돈'은 아니다
   const spentByToday = expenseTrendRows[expenseTrendRows.length - 1]?.cumulativeAmount ?? current.monthlyExpenseKrw;
-  const averageDailyExpense = elapsedDays > 0 ? spentByToday / elapsedDays : 0;
+  const recordedFrom = data.report.recordedFromDay;
+  const recordedDays = elapsedDays - recordedFrom + 1;
+  const averageDailyExpense = recordedDays > 0 ? spentByToday / recordedDays : 0;
   const latestExpensePace = expenseTrendRows[expenseTrendRows.length - 1]?.budgetPaceKrw ?? null;
   const expensePaceDelta = latestExpensePace == null ? null : spentByToday - latestExpensePace;
   const [shownYear, shownMonth] = month.split('-').map(Number);
@@ -709,7 +713,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
   const versusName = isOngoing ? '지난달 이맘때' : prevMonthName;
   // 첫 주에는 말하지 않는다 — 1일에 월세가 나가면 '월말 예상 2,000만 원'이 된다. 끝난 달은 위의 합계와 같은 값이다
   const projectedMonthlyExpense =
-    isOngoing && elapsedDays >= 7 ? averageDailyExpense * totalDaysInSelectedMonth + (current.monthlyExpenseKrw - spentByToday) : 0;
+    isOngoing && recordedDays >= 7 ? averageDailyExpense * (totalDaysInSelectedMonth - elapsedDays) + current.monthlyExpenseKrw : 0;
   const projectedBudgetDelta =
     data.report.expenseBudgetKrw > 0 ? projectedMonthlyExpense - data.report.expenseBudgetKrw : null;
   const expenseCategories = data.report.expenseCategories ?? data.report.topExpenseCategories ?? [];
@@ -1096,6 +1100,9 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
               <p className="mb-3 mt-0.5 text-sm text-text-muted tabular-nums">
                 {expensePaceDelta == null ? (
                   '예산을 정하면 얼마나 빠르게 쓰는지 견줘 보여줍니다'
+                ) : recordedFrom > 1 ? (
+                  // 안 적은 날까지 예산과 견주면 늘 '덜 썼습니다'가 된다
+                  `${recordedFrom}일부터 기록했습니다`
                 ) : (
                   <>
                     {/* 위의 '예산 초과'는 한 달 예산과 견준 값이다. 어느 만큼과 견줬는지 밝힌다 */}
