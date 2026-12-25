@@ -172,14 +172,14 @@ export default function AccountsTab() {
             ) : (
               <History title="최근 기록" empty={!entries ? '불러오는 중…' : entries.length === 0 ? '기록이 없습니다' : undefined}>
                 {entries?.map((e) => {
-                  // 잔액 확인은 그때의 잔액, 이체·저축하기는 증감 — 잔액은 '잔액' 머리말로 구분
+                  // 잔액 확인은 그때의 잔액, 이체·저축하기는 증감 — 이름의 '잔액'과 부호 없는 흐린 금액으로 구분
                   if (e.type === 'balance') {
                     const adjusted = account.isLiving && !!e.adjustment;
                     return (
                       <HistoryRow
                         key={`${e.type}-${e.id}`}
                         date={e.date}
-                        amount={`잔액 ${formatCurrency(e.amount)}`}
+                        amount={formatCurrency(e.amount)}
                         amountSub={adjusted && `보정 ${formatSignedCurrency(e.adjustment!)}`}
                         amountTone="text-text-muted"
                         action={slot}

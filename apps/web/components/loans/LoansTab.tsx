@@ -24,7 +24,7 @@ const DUE_SOON_DAYS = 30;
 function maturityStatus({ balance, maturityDate }: Loan): { text: string; tone: string } {
   if (balance === 0) return { text: '다 갚음', tone: '' };
   const days = daysUntilMaturity(maturityDate);
-  if (days < 0) return { text: `만기 ${-days}일 경과`, tone: 'font-medium text-accent-coral' };
+  if (days < 0) return { text: `만기 ${-days}일 지남`, tone: 'font-medium text-accent-coral' };
   if (days === 0) return { text: '오늘 만기', tone: 'font-medium text-accent-coral' };
   return { text: formatRemaining(days), tone: days <= DUE_SOON_DAYS ? 'font-medium text-accent-coral' : '' };
 }

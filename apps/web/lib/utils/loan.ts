@@ -23,7 +23,7 @@ export function termShortcuts(from: string) {
 }
 
 /**
- * 만기까지 남은 일수 (KST 오늘 기준). 0 = 오늘 만기, 음수 = 만기 경과.
+ * 만기까지 남은 일수 (KST 오늘 기준). 0 = 오늘 만기, 음수 = 만기 지남.
  * 만기일은 날짜만 저장되므로 KST 날짜끼리 UTC 자정으로 비교하면 정확히 일수다.
  */
 export function daysUntilMaturity(maturityDate: string | Date, now = new Date()): number {
