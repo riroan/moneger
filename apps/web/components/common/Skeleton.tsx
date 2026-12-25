@@ -79,7 +79,7 @@ const SHAPES: Record<string, PageShape> = {
   '/recurring': { stats: 1, hasBar: true, rows: 4 },
   '/savings': { stats: 1, hasBar: true, rows: 4 },
   '/assets': { stats: 2 },
-  '/investments': { stats: 3, rows: 4 },
+  '/investments': { stats: 3, rows: 4, isTall: true },
   '/analytics': { stats: 3 },
   '/analytics/year': { stats: 3 },
   '/assets/year': { stats: 4, hasSub: false },
