@@ -169,9 +169,9 @@ async function otherItemRanking(userId: string, fromMonthKey: Date, toMonthKey: 
 }
 
 /**
- * 월말 시점의 계좌별 평가액. `getInvestmentAt`과 같은 "계좌별 최신 스냅샷(date <= 월말)" 규칙을
- * 쓰되, 연결 삭제 필터는 `deletedAt: null` 대신 **그 월말 시점 기준**으로 본다. 지금 삭제된
- * 연결을 빼면 이미 freeze된 investmentKrw와 순위합이 어긋나기 때문이다.
+ * 월말 시점의 계좌별 평가액. `getInvestmentAt`과 같은 "계좌별 최신 스냅샷(date <= 월말)" 규칙이고,
+ * 연결 삭제 필터도 같이 **그 월말 시점 기준**으로 본다. 지금 삭제된 연결을 빼면 이미 freeze된
+ * investmentKrw와 순위합이 어긋나기 때문이다.
  */
 async function investmentAccountsAt(userId: string, monthEnd: Date) {
   const latestWhere = await latestSnapshotWhere({

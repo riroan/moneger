@@ -3,6 +3,10 @@ import { getCashBalanceAt } from '../account.service';
 import { getMonthlyAssetReport } from '../monthly-asset.service';
 import { buildMonthWindow, formatMonthKey, kstMonthKey } from '@/lib/utils/asset-month';
 
+// 그달에 끊은 연결을 찾는 질의에는 없다고 답한다
+const mockLatestDates = async ({ where }: { where: { account?: { connection?: { deletedAt?: unknown } } } }) =>
+  where.account?.connection?.deletedAt ? [] : [{ accountId: 'acc-1', _max: { date: new Date('2026-01-31') } }];
+
 jest.mock('@/lib/prisma', () => ({
   prisma: {
     // 저장된 달의 수입·지출·저축(달마다 묶은 합)
@@ -20,7 +24,7 @@ jest.mock('@/lib/prisma', () => ({
     brokerageSnapshot: {
       findMany: jest.fn(),
       // 계좌별 최신 날짜. 어떤 행이 오는지는 각 테스트의 findMany가 정한다
-      groupBy: jest.fn(async () => [{ accountId: 'acc-1', _max: { date: new Date('2026-01-31') } }]),
+      groupBy: jest.fn((args) => mockLatestDates(args)),
     },
     category: { findMany: jest.fn() },
     budget: { findMany: jest.fn() },
@@ -375,7 +379,17 @@ describe('getMonthlyAssetReport', () => {
 
     expect(report.investment.monthlyChangeKrw).toBe(-5000000);
     expect(report.investment.connectedKrw).toBe(-5000000);
-    (prisma.brokerageSnapshot.groupBy as jest.Mock).mockImplementation(async () => [{ accountId: 'acc-1', _max: { date: new Date('2026-01-31') } }]);
+    (prisma.brokerageSnapshot.groupBy as jest.Mock).mockImplementation(mockLatestDates);
+  });
+
+  it('뒤에 끊은 증권 계좌도 그달에는 있던 돈이다', async () => {
+    (prisma.monthlyAssetSnapshot.findMany as jest.Mock).mockResolvedValue([]);
+    await getMonthlyAssetReport('user-1', new Date(Date.UTC(2026, 5, 1)), 1);
+    const juneEnd = new Date('2026-06-30T14:59:59.999Z');
+    const connections = (prisma.brokerageSnapshot.groupBy as jest.Mock).mock.calls.map(([args]) => args.where.account.connection);
+    // 월말 잔고와 하루하루의 잔고. 나머지 하나는 그달에 끊은 계좌를 센다
+    expect(connections.filter((c) => c.OR)).toEqual([0, 1].map(() => ({ userId: 'user-1', OR: [{ deletedAt: null }, { deletedAt: { gt: juneEnd } }] })));
+    expect(connections.filter((c) => c.deletedAt)).toEqual([{ userId: 'user-1', deletedAt: { gte: new Date('2026-05-31T15:00:00.000Z'), lte: juneEnd } }]);
   });
 
   it('고정비만으로 예산을 넘어도 예산보다의 기준은 예산이다', async () => {

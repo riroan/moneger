@@ -331,10 +331,14 @@ async function getOtherAssetsAt(userId: string, monthKey: Date): Promise<number>
   return result._sum.amount ?? 0;
 }
 
+// 그 뒤에 끊은 증권 계좌도 그때는 있던 돈이다(저축 목표·월 비교와 같은 기준). 빼면 저장해 둔 총자산에는 있는 돈이
+// 보유 종목과 평가금액에서만 사라진다
+const heldAt = (userId: string, at: Date) => ({ connection: { userId, OR: [{ deletedAt: null }, { deletedAt: { gt: at } }] } });
+
 async function getInvestmentAt(userId: string, monthEnd: Date) {
   const latestWhere = await latestSnapshotWhere({
     date: { lte: monthEnd },
-    account: { connection: { userId, deletedAt: null } },
+    account: heldAt(userId, monthEnd),
   });
   const rows = latestWhere === null ? [] : await prisma.brokerageSnapshot.findMany({
     where: latestWhere,
@@ -458,7 +462,7 @@ async function getInvestmentDailyBalances(
   startDate: Date,
   endDate: Date
 ): Promise<{ dailyBalances: MonthlyInvestmentDailyBalance[]; openings: Map<string, OpeningBalance> }> {
-  const account = { connection: { userId, deletedAt: null } };
+  const account = heldAt(userId, endDate);
   // 달이 시작할 때의 잔고. 월초에 못 받아온 계좌가 있으면 여기서부터 잇는다
   const openingWhere = await latestSnapshotWhere({ date: { lt: startDate }, account });
   const inMonth = { date: { gte: startDate, lte: endDate }, account };
@@ -523,7 +527,7 @@ async function getInvestmentDailyBalances(
   return { dailyBalances, openings };
 }
 
-/** 이 달에 끊은 증권 계좌의 마지막 잔고. 저장해 둔 지난달 기록에는 남아 있어, 빼지 않으면 그만큼 잃은 달로 보인다 */
+/** 이 달에 끊은 증권 계좌의 마지막 잔고. 지난달에는 있던 돈이라, 빼지 않으면 그만큼 잃은 달로 보인다 */
 async function getDisconnectedInvestment(userId: string, startDate: Date, endDate: Date): Promise<number> {
   const where = await latestSnapshotWhere({
     date: { lt: startDate },
@@ -1078,7 +1082,7 @@ async function getCurrentMonthReportDetail(
     getFlowByToday(userId, monthKey, previousMonth(monthKey)),
     isThisMonth(monthKey) ? null : getSavingsBalancesAt(userId, endDate),
     isThisMonth(monthKey) ? getUpcomingFixed(userId, year, month) : [],
-    snapshotsPromise.then((all) => (lastTwo(all).previous?.stored ? getDisconnectedInvestment(userId, startDate, endDate) : 0)),
+    getDisconnectedInvestment(userId, startDate, endDate),
   ]);
   const { current, previous } = lastTwo(snapshots);
   // 진행 중인 달은 같은 날까지끼리, 끝난 달은 한 달 전체끼리 견준다. 앞날로 미리 적어 둔 내역은 아직 쓴 돈이 아니다

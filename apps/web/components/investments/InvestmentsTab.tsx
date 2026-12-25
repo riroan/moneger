@@ -318,7 +318,7 @@ export default function InvestmentsTab() {
       {deleteTarget && (
         <ConfirmModal
           title={`${brokerName(deleteTarget.broker)} 연결을 삭제할까요?`}
-          message="저장된 연결 정보(앱 키)는 바로 지워집니다. 월말 자산 기록은 남지만, 다시 연결해도 지난 잔고는 이어지지 않습니다. 키만 바뀌었다면 '새 키 입력'으로 바꿔주세요."
+          message="저장된 연결 정보(앱 키)는 바로 지워집니다. 지난달까지의 자산 기록은 남지만, 다시 연결해도 잔고가 이어지지 않습니다. 키만 바뀌었다면 '새 키 입력'으로 바꿔주세요."
           failure="증권사 연결을 삭제하지 못했습니다"
           onConfirm={async () => {
             await unwrap(await send(`/api/brokerage/connections/${deleteTarget.id}`, 'DELETE'));
