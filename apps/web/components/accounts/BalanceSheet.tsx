@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CurrencyInput, DetailRows } from '@/components/common';
+import { CurrencyInput, FieldError, DetailRows } from '@/components/common';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import Sheet from '@/components/common/Sheet';
 import { PRIMARY_BTN, SECONDARY_BTN } from '@/components/common/button-class';
@@ -28,11 +28,13 @@ export default function BalanceSheet({ account, onClose, onSaved, onAddTransacti
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
 
+  const [amountError, setAmountError] = useState('');
+
   const entered = amount === '' ? null : Number(amount);
   const diff = entered === null ? null : entered - account.balance;
 
   const save = async () => {
-    if (entered === null) return setError('잔액을 입력해주세요');
+    if (entered === null) return setAmountError('잔액을 입력해주세요');
     setIsSaving(true);
     setError('');
     try {
@@ -70,7 +72,19 @@ export default function BalanceSheet({ account, onClose, onSaved, onAddTransacti
         <label htmlFor="balance-sheet-amount" className={LABEL}>
           {account.isLiving ? '지금 통장 잔액' : '지금 잔액'}
         </label>
-        <CurrencyInput id="balance-sheet-amount" value={amount} onChange={setAmount} placeholder="은행 앱의 금액" autoFocus allowNegative={account.isLiving} />
+        <CurrencyInput
+          id="balance-sheet-amount"
+          value={amount}
+          onChange={(value) => {
+            setAmount(value);
+            setAmountError('');
+          }}
+          placeholder="은행 앱의 금액"
+          hasError={!!amountError}
+          autoFocus
+          allowNegative={account.isLiving}
+        />
+        {amountError && <FieldError>{amountError}</FieldError>}
         {!account.isLiving && !!diff && (
           <p className="mt-2 text-xs text-text-muted tabular-nums" aria-live="polite">
             지금 잔액보다 {moreOrLessAmount(diff)}

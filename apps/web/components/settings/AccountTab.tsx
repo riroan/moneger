@@ -5,7 +5,7 @@ import { FcGoogle } from 'react-icons/fc';
 import { MdChevronRight } from 'react-icons/md';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { usePlan } from '@/hooks';
-import { CARD_FRAME, CardTitle, DisclosureRow, INPUT, LABEL, PageColumns, PlanBadge, PRIMARY_BTN, QUIET_BTN, StatRows } from '@/components/common';
+import { CARD_FRAME, CardTitle, DisclosureRow, FieldError, INPUT, LABEL, PageColumns, PlanBadge, PRIMARY_BTN, QUIET_BTN, StatRows } from '@/components/common';
 import { errorText } from '@/lib/client/error-text';
 import { SAVE_LIMIT_MS, withTimeLimit } from '@/lib/client/time-limit';
 import { PASSWORD_HINT, passwordProblem } from '@/lib/password-rule';
@@ -31,30 +31,27 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [passwordError, setPasswordError] = useState('');
+  /** current·next·confirm은 그 칸 아래, form은 서버가 거절한 까닭 */
+  const [passwordErrors, setPasswordErrors] = useState<Partial<Record<'current' | 'next' | 'confirm' | 'form', string>>>({});
   const [passwordSuccess, setPasswordSuccess] = useState('');
   const [isChangingPassword, setIsChangingPassword] = useState(false);
 
+  const clearPasswordError = (field: keyof typeof passwordErrors) => setPasswordErrors((prev) => ({ ...prev, [field]: undefined, form: undefined }));
+
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    setPasswordError('');
+    setPasswordErrors({});
     setPasswordSuccess('');
 
     if (!userId) return;
 
-    if ((hasPassword && !currentPassword) || !newPassword || !confirmPassword) {
-      setPasswordError('모든 필드를 입력해주세요');
-      return;
-    }
-
-    const problem = passwordProblem(newPassword);
-    if (problem) {
-      setPasswordError(problem);
-      return;
-    }
-
-    if (newPassword !== confirmPassword) {
-      setPasswordError('새 비밀번호가 일치하지 않습니다');
+    const errors: typeof passwordErrors = {
+      current: hasPassword && !currentPassword ? '현재 비밀번호를 입력해주세요' : undefined,
+      next: newPassword ? passwordProblem(newPassword) || undefined : '새 비밀번호를 입력해주세요',
+      confirm: !confirmPassword ? '새 비밀번호를 한 번 더 입력해주세요' : newPassword !== confirmPassword ? '새 비밀번호가 일치하지 않습니다' : undefined,
+    };
+    if (Object.values(errors).some(Boolean)) {
+      setPasswordErrors(errors);
       return;
     }
 
@@ -86,7 +83,7 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
       setNewPassword('');
       setConfirmPassword('');
     } catch (error) {
-      setPasswordError(errorText(error, '비밀번호를 바꾸지 못했습니다'));
+      setPasswordErrors({ form: errorText(error, '비밀번호를 바꾸지 못했습니다') });
     } finally {
       setIsChangingPassword(false);
     }
@@ -150,12 +147,14 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
                     value={currentPassword}
                     onChange={(e) => {
                       setCurrentPassword(e.target.value);
-                      setPasswordError('');
+                      clearPasswordError('current');
                     }}
+                    aria-invalid={!!passwordErrors.current}
                     className={INPUT}
                     placeholder="현재 비밀번호 입력"
                     autoComplete="current-password"
                   />
+                  {passwordErrors.current && <FieldError>{passwordErrors.current}</FieldError>}
                 </div>
                 )}
                 <div>
@@ -167,14 +166,19 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
                     value={newPassword}
                     onChange={(e) => {
                       setNewPassword(e.target.value);
-                      setPasswordError('');
+                      clearPasswordError('next');
                     }}
+                    aria-invalid={!!passwordErrors.next}
                     className={INPUT}
                     placeholder="새 비밀번호 입력"
                     autoComplete="new-password"
                     aria-describedby="account-tab-2-hint"
                   />
-                  <p id="account-tab-2-hint" className="mt-1.5 text-xs text-text-muted">{PASSWORD_HINT}</p>
+                  {passwordErrors.next ? (
+                    <FieldError id="account-tab-2-hint">{passwordErrors.next}</FieldError>
+                  ) : (
+                    <p id="account-tab-2-hint" className="mt-1.5 text-xs text-text-muted">{PASSWORD_HINT}</p>
+                  )}
                 </div>
                 <div>
                   <label htmlFor="account-tab-3" className={LABEL}>
@@ -185,15 +189,17 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
                     value={confirmPassword}
                     onChange={(e) => {
                       setConfirmPassword(e.target.value);
-                      setPasswordError('');
+                      clearPasswordError('confirm');
                     }}
+                    aria-invalid={!!passwordErrors.confirm}
                     className={INPUT}
                     placeholder="새 비밀번호 다시 입력"
                     autoComplete="new-password"
                   />
+                  {passwordErrors.confirm && <FieldError>{passwordErrors.confirm}</FieldError>}
                 </div>
-                {passwordError && (
-                  <p role="alert" className="text-accent-coral text-sm">{passwordError}</p>
+                {passwordErrors.form && (
+                  <p role="alert" className="text-accent-coral text-sm">{passwordErrors.form}</p>
                 )}
                 <div className="mt-1">
                   <button

@@ -108,7 +108,7 @@ describe('PATCH /api/auth/password', () => {
     const data = await response.json();
 
     expect(response.status).toBe(400);
-    expect(data.error).toBe('비밀번호는 최소 8자 이상이어야 합니다');
+    expect(data.error).toBe('비밀번호는 8자 이상이어야 합니다');
   });
 
   it('사용자를 찾을 수 없으면 404 에러를 반환해야 함', async () => {

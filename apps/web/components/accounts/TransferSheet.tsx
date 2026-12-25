@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CurrencyInput, DateField, SelectBox } from '@/components/common';
+import { CurrencyInput, FieldError, DateField, SelectBox } from '@/components/common';
 import { formatCurrency } from '@moneger/shared';
 import { DATE_REQUIRED, kstDateInputValue } from '@/hooks/useTransactionForm';
 import Sheet from '@/components/common/Sheet';
@@ -73,12 +73,14 @@ export default function TransferSheet({ accounts, defaultToId, onClose, onSaved 
   const [note, setNote] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<{ amount?: string; date?: string }>({});
 
   const save = async () => {
     if (!fromId || !toId) return setError('계좌를 골라주세요');
     if (fromId === toId) return setError('서로 다른 계좌를 골라주세요');
-    if (!(Number(amount) > 0)) return setError('금액을 입력해주세요');
-    if (!date) return setError(DATE_REQUIRED);
+    const errors = { amount: Number(amount) > 0 ? undefined : '금액을 입력해주세요', date: date ? undefined : DATE_REQUIRED };
+    setFieldErrors(errors);
+    if (errors.amount || errors.date) return;
     setIsSaving(true);
     setError('');
     try {
@@ -155,7 +157,16 @@ export default function TransferSheet({ accounts, defaultToId, onClose, onSaved 
 
       <div className="mb-5">
         <label htmlFor="transfer-amount" className={LABEL}>금액</label>
-        <CurrencyInput id="transfer-amount" value={amount} onChange={setAmount} />
+        <CurrencyInput
+          id="transfer-amount"
+          value={amount}
+          onChange={(value) => {
+            setAmount(value);
+            setFieldErrors((prev) => ({ ...prev, amount: undefined }));
+          }}
+          hasError={!!fieldErrors.amount}
+        />
+        {fieldErrors.amount && <FieldError>{fieldErrors.amount}</FieldError>}
       </div>
 
       <div className="mb-5">
@@ -164,7 +175,11 @@ export default function TransferSheet({ accounts, defaultToId, onClose, onSaved 
           label="날짜"
           value={date}
           max={kstDateInputValue(0)}
-          onChange={setDate}
+          onChange={(value) => {
+            setDate(value);
+            setFieldErrors((prev) => ({ ...prev, date: undefined }));
+          }}
+          error={fieldErrors.date}
           shortcuts={[
             { label: '오늘', value: kstDateInputValue(0) },
             { label: '어제', value: kstDateInputValue(-1) },
