@@ -44,11 +44,9 @@ export default function CategoryDropdown({ categories, selectedId, current, onSe
   const { options, frequent } = useMemo(() => {
     const list = categories.filter((c) => c.type === type);
     if (!byUse) return { options: list.map(toOption), frequent: [] };
-    const sorted = byRecentUse(list);
-    return {
-      options: sorted.map(toOption),
-      frequent: sorted.filter((c) => (c.recentCount ?? 0) > 0).slice(0, FREQUENT_LIMIT).map(toOption),
-    };
+    const options = byRecentUse(list).map(toOption);
+    // 쓴 적 없는 것으로도 여섯을 채운다 — 처음 쓰는 사람에게만 버튼이 없어 가장 많이 눌러야 했다
+    return { options, frequent: options.slice(0, FREQUENT_LIMIT) };
   }, [categories, type, byUse]);
 
   // 못 받은 것을 '카테고리 없음'으로 보이면 이미 있는 이름을 또 만든다

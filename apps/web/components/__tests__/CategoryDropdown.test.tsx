@@ -18,7 +18,7 @@ describe('CategoryDropdown', () => {
     render(<CategoryDropdown byUse categories={categories} selectedId="a" onSelect={onSelect} type="EXPENSE" />);
 
     const chips = screen.getByRole('group', { name: '자주 쓰는 카테고리' }).querySelectorAll('button');
-    expect([...chips].map((b) => b.textContent)).toEqual(['식비', '교통비']);
+    expect([...chips].map((b) => b.textContent)).toEqual(['식비', '교통비', '의료']);
     expect(chips[1]).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(chips[0]);
     expect(onSelect).toHaveBeenCalledWith('b');
@@ -47,7 +47,14 @@ describe('CategoryDropdown', () => {
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['교통비', '식비', '의료', '새 카테고리 만들기']);
   });
 
-  it('쓴 적이 하나뿐이면 버튼 줄을 만들지 않는다', () => {
+  it('아직 적은 것이 없으면 흔히 쓰는 것부터 여섯', () => {
+    const fresh = ['교통비', '기타지출', '대출이자', '문화생활', '쇼핑', '식비', '의료', '저축', '주거비', '통신비'].map((name) => cat(name, name, 0));
+    render(<CategoryDropdown byUse categories={fresh} selectedId="" onSelect={jest.fn()} type="EXPENSE" />);
+    const chips = screen.getByRole('group', { name: '자주 쓰는 카테고리' }).querySelectorAll('button');
+    expect([...chips].map((b) => b.textContent)).toEqual(['식비', '교통비', '쇼핑', '문화생활', '의료', '통신비']);
+  });
+
+  it('카테고리가 하나뿐이면 버튼 줄을 만들지 않는다', () => {
     render(<CategoryDropdown byUse categories={categories} selectedId="" onSelect={jest.fn()} type="INCOME" />);
     expect(screen.queryByRole('group', { name: '자주 쓰는 카테고리' })).not.toBeInTheDocument();
   });
