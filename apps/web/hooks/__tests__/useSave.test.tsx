@@ -2,6 +2,8 @@ import { act, fireEvent, render, renderHook, screen } from '@testing-library/rea
 import type { ReactNode } from 'react';
 import { ToastProvider } from '@/contexts/ToastContext';
 import { ToastContainer } from '@/components/Toast';
+import { unwrap } from '@/lib/client/post-once';
+import { onOtherTab } from '@/lib/client/tab-sync';
 import { useSave } from '../useSave';
 
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -64,5 +66,25 @@ describe('useSave', () => {
     expect(screen.queryByText('대출을 추가했습니다')).toBeNull();
     await act(async () => { await result.current.save(async () => {}, FAILED, '대출을 추가했습니다'); });
     expect(screen.getByText('대출을 추가했습니다')).toBeInTheDocument();
+  });
+
+  it('다른 기기에서 지운 것이면 이유를 보여 주고, 창을 닫을 때 뒤의 목록을 새로 받는다', async () => {
+    const refresh = jest.fn();
+    const stop = onOtherTab('changed', refresh);
+    const refused = (status: number, error: string) => () => unwrap({ ok: false, status, json: async () => ({ error }) } as Response);
+    const { result, unmount } = renderHook(() => useSave(), { wrapper });
+
+    await act(async () => { await result.current.save(refused(404, 'Transaction not found'), FAILED); });
+    expect(result.current.error).toBe('이미 삭제된 항목입니다');
+    // 바로 받으면 지운 줄과 함께 창이 사라져 이유를 못 읽는다
+    expect(refresh).not.toHaveBeenCalled();
+    unmount();
+    expect(refresh).toHaveBeenCalledTimes(1);
+
+    const other = renderHook(() => useSave(), { wrapper });
+    await act(async () => { await other.result.current.save(refused(400, '내용이 너무 깁니다'), FAILED); });
+    other.unmount();
+    expect(refresh).toHaveBeenCalledTimes(1);
+    stop();
   });
 });

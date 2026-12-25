@@ -41,7 +41,7 @@ export const PUT = authenticatedHandlerWithParams<{ id: string }>(
     // 남의 카테고리 id로 연결하지 못하게 소유 확인. 지운 카테고리를 그대로 둔 수정은 받는다
     if (categoryId && !(await findCategory(categoryId, userId))) {
       const current = await findRecurringExpense(id, userId);
-      if (current?.categoryId !== categoryId) return errorResponse('Invalid category', 400);
+      if (current?.categoryId !== categoryId) return errorResponse('이미 삭제된 카테고리입니다. 다른 카테고리를 골라주세요', 404);
     }
 
     const result = await updateRecurringExpense(id, userId, {

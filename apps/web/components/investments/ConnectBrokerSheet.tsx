@@ -4,7 +4,7 @@ import { useId, useState } from 'react';
 import { FieldError, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, Segmented, Sheet, SwitchRow, saveLabel } from '@/components/common';
 import { useSave } from '@/hooks/useSave';
 import { postOnce, unwrap } from '@/lib/client/post-once';
-import { LOAD_LIMIT_MS, withTimeLimit } from '@/lib/client/time-limit';
+import { SYNC_LIMIT_MS, withTimeLimit } from '@/lib/client/time-limit';
 import { brokerName } from '@/lib/utils/broker-name';
 
 export type Broker = 'KIS' | 'TOSS';
@@ -69,7 +69,7 @@ export default function ConnectBrokerSheet({ brokers, onClose, onSaved }: Connec
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ broker, credentials }),
-          signal: withTimeLimit(LOAD_LIMIT_MS),
+          signal: withTimeLimit(SYNC_LIMIT_MS),
         })
       );
       setIsVerified(true);
@@ -79,7 +79,10 @@ export default function ConnectBrokerSheet({ brokers, onClose, onSaved }: Connec
   const save = () => {
     if (isBusy || !isReady()) return;
     void saving.save(async () => {
-      const { id } = await unwrap<{ id: string }>(await postOnce('/api/brokerage/connections', { broker, label: label || null, credentials }));
+      const { id } = await unwrap<{ id: string }>(
+        // 서버가 증권사에 키를 확인하고 답한다. 먼저 놓으면 연결됐는데 실패로 보인다
+        await postOnce('/api/brokerage/connections', { broker, label: label || null, credentials }, SYNC_LIMIT_MS)
+      );
       onSaved(id);
     }, '증권사를 연결하지 못했습니다');
   };

@@ -14,6 +14,10 @@ export function tellOtherTabs(event: TabEvent) {
   }
 }
 
+/** 이 탭도 새로 받게 한다 — 고치려던 것이 다른 기기에서 이미 지워졌으면 뒤의 목록에 없는 줄이 남아 있다 */
+export const refreshThisTab = () =>
+  window.dispatchEvent(new StorageEvent('storage', { key: KEYS.changed, newValue: String(Date.now()) }));
+
 /** 다른 탭이 알릴 때마다 부른다. storage 이벤트는 바꾼 탭 자신에게는 오지 않는다 */
 export function onOtherTab(event: TabEvent, listener: () => void): () => void {
   const onStorage = (e: StorageEvent) => {

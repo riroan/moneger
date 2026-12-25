@@ -216,8 +216,8 @@ describe('POST /api/transactions', () => {
     const response = await POST(request);
     const data = await response.json();
 
-    expect(response.status).toBe(400);
-    expect(data.error).toBe('Invalid category or category type mismatch');
+    expect(response.status).toBe(404);
+    expect(data.error).toBe('이미 삭제된 카테고리입니다. 다른 카테고리를 골라주세요');
   });
 });
 

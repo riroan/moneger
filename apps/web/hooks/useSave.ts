@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useToast } from '@/contexts/ToastContext';
 import { errorText } from '@/lib/client/error-text';
+import { isOutdatedError } from '@/lib/client/post-once';
+import { refreshThisTab } from '@/lib/client/tab-sync';
+import { useCategoryStore } from '@/stores';
 
 /**
  * 창의 저장. 실패한 이유는 error로 돌려 버튼 줄 위에 남긴다(Sheet의 error) —
@@ -15,6 +18,8 @@ export function useSave(onClose?: () => void) {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
   const isOpen = useRef(true);
+  // 다른 기기에서 지웠거나 만든 것이라 뒤의 목록이 옛것이다. 바로 새로 받으면 창이 이유와 함께 사라지므로 닫을 때 받는다
+  const isBehind = useRef(false);
   const latestClose = useRef(onClose);
   useEffect(() => {
     latestClose.current = onClose;
@@ -23,6 +28,8 @@ export function useSave(onClose?: () => void) {
     isOpen.current = true;
     return () => {
       isOpen.current = false;
+      if (isBehind.current) refreshThisTab();
+      isBehind.current = false;
     };
   }, []);
 
@@ -38,8 +45,15 @@ export function useSave(onClose?: () => void) {
         return true;
       } catch (e) {
         const reason = errorText(e, failure);
-        if (isOpen.current) setError(reason);
-        else showToast(reason, 'error');
+        if (isOpen.current) {
+          setError(reason);
+          isBehind.current = isOutdatedError(e);
+          // 지운 카테고리를 골랐으면 이 창에서 다른 것을 고를 수 있게
+          if (isOutdatedError(e)) void useCategoryStore.getState().refreshCategories();
+        } else {
+          showToast(reason, 'error');
+          if (isOutdatedError(e)) refreshThisTab();
+        }
         return false;
       } finally {
         setIsSaving(false);

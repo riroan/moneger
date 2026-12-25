@@ -45,13 +45,13 @@ export const PATCH = authenticatedHandlerWithParams<{ id: string }>('update tran
   if (targetCategory && !categoryKept) {
     const category = await validateCategory(targetCategory, userId, targetType);
     if (!category) {
-      return errorResponse('Invalid category or category type mismatch', 400);
+      return errorResponse('이미 삭제된 카테고리입니다. 다른 카테고리를 골라주세요', 404);
     }
   }
 
   // 남의 그룹 id로 연결하지 못하게 소유 확인
   if (groupId && !(await findGroup(groupId, userId))) {
-    return errorResponse('Invalid group', 400);
+    return errorResponse('이미 삭제된 그룹입니다. 다른 그룹을 골라주세요', 404);
   }
 
   if (typeof description === 'string' && description.length > 191) {

@@ -14,7 +14,9 @@ import Footer from '@/components/layout/Footer';
 import Header, { APP_FRAME } from '@/components/layout/Header';
 import BottomNav from '@/components/layout/BottomNav';
 import { useModalStore, useCategoryStore } from '@/stores';
-import { peekApi, useApi, settle } from '@/lib/client/api';
+import { CATEGORIES_URL } from '@/stores/useCategoryStore';
+import { useFollowChanges } from '@/hooks/useFollowChanges';
+import { peekApi, refreshMountedApi, useApi, settle } from '@/lib/client/api';
 import { AccountTab, CategoryTab, BudgetTab } from '@/components/settings';
 import type { CategoryFormData } from '@/components/settings';
 import { LoadError, PageBar, PageSkeleton, Segmented } from '@/components/common';
@@ -31,7 +33,6 @@ const DeleteAccountModal = lazyClient(() => import('@/components/settings/Delete
 
 type SettingTab = 'account' | 'category' | 'budget';
 
-const CATEGORIES_URL = '/api/categories';
 
 const SETTINGS_TABS = [
   { value: 'account', label: '계정' },
@@ -58,6 +59,11 @@ export default function SettingsRoutePage() {
 function SettingsFromUrl() {
   const params = useSearchParams();
   return <SettingsPage tab={params.get('tab')} month={params.get('month')} />;
+}
+
+function followChanges() {
+  refreshMountedApi();
+  void useCategoryStore.getState().refreshCategories();
 }
 
 function SettingsPage({ tab, month }: { tab: string | null; month: string | null }) {
@@ -123,6 +129,7 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
   useEffect(() => {
     void fetchSession();
   }, [fetchSession]);
+  useFollowChanges(followChanges, !!userId);
   useEffect(() => {
     if (isLoading || userId) return;
     // push면 '뒤로'가 이 화면으로 돌아와 또 내보내진다

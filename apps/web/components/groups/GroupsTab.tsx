@@ -89,10 +89,10 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
   };
 
   const handleAddGroup = async (groupData: { name: string; description?: string; icon?: string; color?: string }) => {
-    const created = await unwrap<{ id: string }>(await send('/api/groups', 'POST', groupData));
+    const created = await unwrap<{ id: string } | undefined>(await send('/api/groups', 'POST', groupData));
     await settle(fetchGroups());
     // 만들자마자 펼친다 — 다음에 할 일(내역 넣기)이 그 안에 있다
-    setSelectedGroupId(created.id);
+    if (created) setSelectedGroupId(created.id);
     onDataChange?.();
   };
 

@@ -157,8 +157,8 @@ describe('PATCH /api/transactions/[id]', () => {
     const response = await PATCH(request, { params: Promise.resolve({ id: 'tx-1' }) });
     const data = await response.json();
 
-    expect(response.status).toBe(400);
-    expect(data.error).toBe('Invalid category or category type mismatch');
+    expect(response.status).toBe(404);
+    expect(data.error).toBe('이미 삭제된 카테고리입니다. 다른 카테고리를 골라주세요');
   });
 
   it('데이터베이스 에러 시 500 에러를 반환해야 함', async () => {

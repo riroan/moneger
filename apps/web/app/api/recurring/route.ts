@@ -42,7 +42,7 @@ export const POST = authenticatedHandler('create recurring expense', async (requ
 
   // 남의 카테고리 id로 연결하지 못하게 소유 확인
   if (categoryId && !(await findCategory(categoryId, userId))) {
-    return errorResponse('Invalid category', 400);
+    return errorResponse('이미 삭제된 카테고리입니다. 다른 카테고리를 골라주세요', 404);
   }
 
   if (type !== undefined) {

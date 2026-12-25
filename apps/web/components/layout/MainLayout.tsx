@@ -4,7 +4,7 @@ import { Fragment, useCallback, useEffect, useState, ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { lazyClient } from '@/lib/client/lazy-client';
 import { useAuthStore, useAppStore, useModalStore, useCategoryStore, useTransactionStore } from '@/stores';
-import { onOtherTab } from '@/lib/client/tab-sync';
+import { useFollowChanges } from '@/hooks/useFollowChanges';
 import { useLogout } from '@/hooks/useLogout';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { useTransactionHandlers } from '@/hooks/useTransactionHandlers';
@@ -180,22 +180,21 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
   const refreshScreen = useCallback(async () => {
     // 화면이 보고 있는 것 모두와, 목록을 따로 들고 있는 전체 내역까지
     useModalStore.getState().notifyTransactionChange();
-    await Promise.all([fetchSession(), isHome && refreshData()]);
+    await Promise.all([
+      fetchSession(),
+      isHome && refreshData(),
+      // 다른 기기에서 만든 카테고리가 내역 추가 창에 없었다
+      useCategoryStore.getState().refreshCategories(),
+    ]);
   }, [fetchSession, isHome, refreshData]);
 
   // 날이 바뀌면 화면을 새로 그린다 — 받은 숫자가 같으면 다시 그리지 않아 '내일'·'오늘 20:58'이 어제 기준으로 남았다
   const [dayKey, setDayKey] = useState('');
 
-  // 홈 화면 앱은 며칠씩 떠 있다 — 1분 넘게 숨어 있다가 돌아오거나 끊겼던 인터넷이 이어지면 숫자를 새로 받는다
+  useFollowChanges(refreshScreen, !!userId);
+
   useEffect(() => {
     if (!userId) return;
-    let hiddenAt = 0;
-    let isBehind = false;
-    // 숨은 탭은 돌아왔을 때 한 번만
-    const stopListening = onOtherTab('changed', () => {
-      if (document.visibilityState === 'visible') refreshScreen();
-      else isBehind = true;
-    });
     const followToday = () => {
       const drawn = drawnOn;
       const now = seoulTime();
@@ -211,25 +210,16 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
       setDayKey(now.toDateString());
     };
     const onVisibility = () => {
-      if (document.visibilityState === 'hidden') {
-        hiddenAt = Date.now();
-        return;
-      }
-      if (isBehind || (hiddenAt && Date.now() - hiddenAt > 60_000)) refreshScreen();
-      isBehind = false;
-      followToday();
+      if (document.visibilityState === 'visible') followToday();
     };
     // 이 틀을 쓰지 않는 화면(설정)에서 자정을 넘기고 돌아온 때
     followToday();
     // 켜 둔 채 자정을 넘기는 때
     const timer = setInterval(followToday, 30_000);
     document.addEventListener('visibilitychange', onVisibility);
-    window.addEventListener('online', refreshScreen);
     return () => {
       clearInterval(timer);
-      stopListening();
       document.removeEventListener('visibilitychange', onVisibility);
-      window.removeEventListener('online', refreshScreen);
     };
   }, [userId, refreshScreen, goToMonth]);
 

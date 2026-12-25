@@ -63,7 +63,9 @@ function AccountSelect({ id, label, accounts, value, onChange, delta, at }: Acco
 }
 
 /** 계좌 이체 — 수입·지출이 아니라 통계·예산에 잡히지 않는다 */
-export default function TransferSheet({ accounts, defaultToId, onClose, onSaved }: Props) {
+export default function TransferSheet({ accounts: current, defaultToId, onClose, onSaved }: Props) {
+  // 연 때의 잔액. 저장하고 새 잔액이 오면 미리보기가 옮긴 금액을 한 번 더 뺐다
+  const [accounts] = useState(current);
   const living = accounts.find((a) => a.isLiving);
   const initialTo = defaultToId ?? accounts.find((a) => !a.isLiving)?.id ?? '';
   const initialFrom = (living && living.id !== initialTo ? living.id : accounts.find((a) => a.id !== initialTo)?.id) ?? '';

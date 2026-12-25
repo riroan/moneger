@@ -29,6 +29,8 @@ export default function DeleteAccountModal({ onClose }: { onClose: () => void })
     tellOtherTabs('signedOut');
     clearDeviceData();
     showToast('계정을 삭제했습니다', 'success');
+    // 로그인 화면으로 넘어가는 동안 '계정 삭제'가 다시 눌렸다
+    onClose();
   };
 
   return (
