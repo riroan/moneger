@@ -103,3 +103,36 @@ describe('내역의 날짜를 고친 뒤 알림', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/^내역을 수정했습니다$/);
   });
 });
+
+describe("위시리스트의 '지출로 기록'", () => {
+  const add = async (resolved: boolean) => {
+    useAuthStore.setState({ userId: 'user-1' });
+    useModalStore.setState({ preset: { description: '러닝화', amount: 159000, wishlistItemId: 'w1' } });
+    const calls: string[] = [];
+    (global.fetch as jest.Mock).mockReset().mockImplementation((url: string, init?: RequestInit) => {
+      calls.push(`${init?.method} ${url}`);
+      const ok = !url.includes('/resolve') || resolved;
+      return Promise.resolve({ ok, status: ok ? 200 : 500, json: () => Promise.resolve({ success: ok, data: { id: 't1' } }) });
+    });
+    const { result } = renderHook(() => useTransactionHandlers(), { wrapper });
+    await act(async () => {
+      await result.current.handleSubmitTransaction({ type: 'EXPENSE', amount: 159000, description: '러닝화', categoryId: 'c', groupId: '' });
+    });
+    return calls;
+  };
+  afterEach(() => act(() => useModalStore.setState({ preset: null })));
+
+  it('적은 뒤에 정리하고, 되돌리면 내역과 위시리스트를 함께 되돌린다', async () => {
+    const calls = await add(true);
+    expect(calls).toEqual(['POST /api/transactions', 'POST /api/wishlist/w1/resolve']);
+    expect(screen.getByRole('status')).toHaveTextContent('위시리스트에서도 정리했습니다');
+    await act(async () => screen.getByRole('button', { name: '되돌리기' }).click());
+    expect(calls.slice(2)).toEqual(['DELETE /api/transactions/t1', 'DELETE /api/wishlist/w1/resolve']);
+  });
+
+  it('정리하지 못해도 내역은 적혔다고 알린다 — 실패로 보이면 두 번 적는다', async () => {
+    await add(false);
+    expect(screen.getByRole('status')).toHaveTextContent('내역을 추가했습니다위시리스트에는 그대로 남아 있습니다');
+    expect(screen.queryByRole('button', { name: '되돌리기' })).not.toBeInTheDocument();
+  });
+});

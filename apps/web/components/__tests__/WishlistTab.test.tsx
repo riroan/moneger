@@ -85,6 +85,8 @@ describe("위시리스트 '구매 완료'", () => {
   it('기록하면 이름과 금액을 채운 내역 추가가 열린다', async () => {
     open();
     fireEvent.click(screen.getByRole('button', { name: '지출로 기록' }));
-    await waitFor(() => expect(useModalStore.getState().preset).toMatchObject({ description: '러닝화', amount: 159000 }));
+    await waitFor(() => expect(useModalStore.getState().preset).toMatchObject({ description: '러닝화', amount: 159000, wishlistItemId: '1' }));
+    // 적지 않고 닫을 수도 있다 — 정리는 적은 뒤에
+    expect(global.fetch).not.toHaveBeenCalled();
   });
 });

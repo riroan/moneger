@@ -134,7 +134,7 @@ function CategoryChart({
                 </>
               ) : undefined
             }
-            budget={category.budget ? { spent: category.amount, amount: category.budget } : undefined}
+            budget={category.budget != null ? { spent: category.amount, amount: category.budget } : undefined}
             onClick={() => onCategoryClick(category.id)}
             onHover={(isOver) => setHoveredIndex(isOver ? index : null)}
           />

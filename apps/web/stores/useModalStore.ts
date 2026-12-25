@@ -13,6 +13,8 @@ export interface TransactionPreset {
   /** 산 물건의 이름과 값(위시리스트의 '지출로 기록') */
   description?: string;
   amount?: number;
+  /** 그 물건. 내역을 적은 뒤에 위시리스트에서 정리한다 */
+  wishlistItemId?: string;
   /** 앱이 닫혀 끊긴 내용. 있으면 이것으로 채운다 */
   draft?: TransactionDraft;
 }

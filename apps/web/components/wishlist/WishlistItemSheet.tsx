@@ -53,8 +53,10 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
     run(() => send(`/api/wishlist/${item.id}/resolve`, 'POST', { as }), as === 'BOUGHT' ? '구매 완료로 정리했습니다' : '사지 않기로 정리했습니다', action);
 
   // 산 값과 이름을 이미 안다 — 내역에 처음부터 다시 치게 하지 않는다
-  const buyAndRecord = async () => {
-    if (await resolve('BOUGHT', undo)) openTransactionModalWith({ description: item.name, amount: item.amount });
+  // 정리는 적은 뒤에 한다(useTransactionHandlers) — 먼저 하면 적지 않고 닫았을 때 물건만 사라졌다
+  const buyAndRecord = () => {
+    onClose();
+    openTransactionModalWith({ description: item.name, amount: item.amount, wishlistItemId: item.id });
   };
 
   const remove = async () => {

@@ -167,7 +167,6 @@ export interface MonthlyAssetReport {
       color: string | null;
       amount: number;
       budgetKrw: number | null;
-      usedPercent: number | null;
     }>;
     topExpenseCategories?: Array<{
       categoryId: string;
@@ -176,7 +175,6 @@ export interface MonthlyAssetReport {
       color: string | null;
       amount: number;
       budgetKrw: number | null;
-      usedPercent: number | null;
     }>;
     primarySavingsGoal: {
       id: string;
@@ -1137,7 +1135,7 @@ async function getCurrentMonthReportDetail(
         : categoryMap.get(row.categoryId);
       if (!category) return null;
       const amount = roundWon(row._sum.amount ?? 0);
-      const budget = category.deletedAt ? null : budgetByCategory.get(categoryId) ?? category.defaultBudget ?? null;
+      const budget = category.deletedAt ? null : budgetByCategory.get(categoryId) ?? (category.defaultBudget || null);
       return {
         categoryId,
         name: category.name,
@@ -1145,7 +1143,6 @@ async function getCurrentMonthReportDetail(
         color: category.color,
         amount,
         budgetKrw: budget,
-        usedPercent: budget && budget > 0 ? Math.min(999, filledPercent(amount, budget)) : null,
       };
     })
     .filter((row): row is NonNullable<typeof row> => row !== null)

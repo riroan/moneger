@@ -19,8 +19,8 @@ export async function getCategoryBudgetLeft(userId: string, categoryId: string, 
         _sum: { amount: true },
       }),
     ]);
-    const budget = monthly?.amount ?? category?.defaultBudget;
-    return budget ? budget - (spent._sum.amount ?? 0) : null;
+    const budget = monthly?.amount ?? (category?.defaultBudget || null);
+    return budget != null ? budget - (spent._sum.amount ?? 0) : null;
   } catch {
     return null;
   }

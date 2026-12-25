@@ -182,7 +182,7 @@ export default function DashboardTab({ onTransactionClick }: DashboardTabProps) 
 
           {features.includes('RECURRING') && (
             <div className="order-4 empty:hidden">
-              <CommittedSpendingCard />
+              <CommittedSpendingCard isThisMonth={isThisMonth} />
             </div>
           )}
 

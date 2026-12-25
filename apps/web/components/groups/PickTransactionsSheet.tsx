@@ -9,6 +9,7 @@ import { currentMonthKey } from '@/lib/client/asset-report-url';
 import { useSave } from '@/hooks/useSave';
 import { useToast } from '@/contexts/ToastContext';
 import { send, unwrap } from '@/lib/client/post-once';
+import { errorText } from '@/lib/client/error-text';
 import { formatListDate } from '@/utils/formatters';
 import type { TransactionWithCategory } from '@/types';
 
@@ -78,8 +79,20 @@ export default function PickTransactionsSheet({ group, onClose, onSaved }: PickT
 
   const save = () =>
     runSave(async () => {
-      await unwrap(await send(`/api/groups/${group.id}/transactions`, 'POST', { transactionIds: [...picked.keys()] }));
-      showToast(`내역 ${picked.size}건을 그룹에 넣었습니다`, 'success');
+      const transactionIds = [...picked.keys()];
+      const change = (method: 'POST' | 'DELETE') => send(`/api/groups/${group.id}/transactions`, method, { transactionIds }).then(unwrap);
+      await change('POST');
+      // 잘못 넣으면 하나씩 열어 빼야 했다
+      showToast(`내역 ${picked.size}건을 그룹에 넣었습니다`, 'success', {
+        action: {
+          label: '되돌리기',
+          onClick: () =>
+            void change('DELETE')
+              .then(() => showToast('그룹에서 도로 뺐습니다', 'success'))
+              .catch((e) => showToast(errorText(e, '되돌리지 못했습니다'), 'error'))
+              .then(onSaved),
+        },
+      });
       onSaved();
     }, '그룹에 넣지 못했습니다');
 

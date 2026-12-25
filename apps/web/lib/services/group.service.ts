@@ -187,3 +187,12 @@ export async function addTransactionsToGroup(id: string, userId: string, transac
   });
   return count;
 }
+
+/** 넣은 것을 도로 뺀다. 그사이 다른 그룹으로 옮긴 것은 그대로 */
+export async function removeTransactionsFromGroup(id: string, userId: string, transactionIds: string[]) {
+  const { count } = await prisma.transaction.updateMany({
+    where: { id: { in: transactionIds }, userId, deletedAt: null, groupId: id },
+    data: { groupId: null },
+  });
+  return count;
+}

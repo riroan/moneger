@@ -189,7 +189,7 @@ async function buildCategoryStats(
       // 지운 카테고리의 예산은 전체 예산에서도 빠진다 — 쓴 돈만 남긴다
       const effectiveBudget = category.deletedAt
         ? undefined
-        : hasMonthlyBudget ? monthlyBudget : (category.defaultBudget ?? undefined);
+        : hasMonthlyBudget ? monthlyBudget : (category.defaultBudget || undefined);
       const spent = stat._sum.amount || 0;
 
       const prevTotal = prevMap.has(stat.categoryId) ? prevMap.get(stat.categoryId)! : undefined;

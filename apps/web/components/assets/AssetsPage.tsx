@@ -147,7 +147,6 @@ interface ExpenseCategoryReport {
   color: string | null;
   amount: number;
   budgetKrw: number | null;
-  usedPercent: number | null;
 }
 
 interface SavingsGoalReport {
@@ -886,7 +885,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
   ];
   const hasAiSummary = aiSummary?.month === current.month;
   const expenseTotal = expenseCategories.reduce((sum, category) => sum + category.amount, 0);
-  const hasCategoryBudget = expenseCategories.some((category) => category.usedPercent != null);
+  const hasCategoryBudget = expenseCategories.some((category) => category.budgetKrw != null);
   return (
     // 달을 바꾸는 동안 앞 달 숫자를 새 달 것으로 읽지 않게 흐리게 둔다
     <div className={`animate-[fadeIn_0.2s_ease-out] ${isStale ? '[&>*:not(:first-child)]:opacity-50' : ''}`} aria-busy={isStale}>
@@ -1175,7 +1174,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                 <ul className="flat-list">
                   {expenseCategories.map((category) => {
                     const share = expenseTotal > 0 ? (category.amount / expenseTotal) * 100 : 0;
-                    const budget = category.budgetKrw ?? 0;
+                    const budget = category.budgetKrw;
                     return (
                       <BarRow
                         key={category.categoryId}
@@ -1183,8 +1182,8 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                         value={money(category.amount)}
                         icon={getIconComponent(category.icon)}
                         color={category.color ?? COLORS.expense}
-                        left={budget > 0 ? undefined : shareText(share)}
-                        budget={budget > 0 ? { spent: category.amount, amount: budget } : undefined}
+                        left={budget != null ? undefined : shareText(share)}
+                        budget={budget != null ? { spent: category.amount, amount: budget } : undefined}
                         // 막대의 기준은 하나만 — 예산 막대와 몫 막대를 섞으면 예산 없는 쪽이 더 많이 쓴 것처럼 보인다
                         bar={hasCategoryBudget ? null : share}
                         onClick={() => viewCategory(category.categoryId)}

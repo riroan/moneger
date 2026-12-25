@@ -44,6 +44,8 @@ export default function BudgetEditModal({
   const everyMonthAmount = mode === 'category' ? category?.defaultBudget : null;
   // 처음부터 채워 둔다 — 열린 뒤에 채우면 금액 칸이 빈 줄 알고 전체 선택을 하지 않는다
   const [budgetAmount, setBudgetAmount] = useState(() => (initialAmount ?? everyMonthAmount)?.toString() ?? '');
+  /** 적용할 달에 맞춰 채워 둔 금액. 직접 고치지 않았는지 이것으로 안다 */
+  const [prefilled, setPrefilled] = useState(budgetAmount);
   const [amountError, setAmountError] = useState('');
   const { isSaving: isBusy, error, save: runSave } = useSave(onClose);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -70,6 +72,15 @@ export default function BudgetEditModal({
     if (value) setAmountError('');
   };
 
+  // 이 달만 6만 원으로 정한 것을 '매달'로 바꾸면 매달 40만 원이던 예산이 6만 원으로 덮였다 → 고치지 않았으면 그쪽 금액을 보인다
+  const changeSpan = (next: 'every' | 'month') => {
+    setSpan(next);
+    const amount = next === 'every' ? everyMonthAmount : initialAmount;
+    if (amount == null || budgetAmount !== prefilled) return;
+    fill(String(amount));
+    setPrefilled(String(amount));
+  };
+
   const handleDelete = async () => {
     if (!onDelete) return;
 
@@ -88,7 +99,7 @@ export default function BudgetEditModal({
   return (
     <Sheet
       title={title}
-      sub={isDefaultTotalBudget || (mode === 'category' && span === 'every') ? '모든 달에 적용' : formatYearMonth(budgetDate)}
+      sub={isDefaultTotalBudget || (mode === 'category' && span === 'every') ? '지나간 달까지 모든 달에 적용' : formatYearMonth(budgetDate)}
       onClose={onClose}
       error={error}
       footer={
@@ -131,7 +142,7 @@ export default function BudgetEditModal({
         </p>
       )}
 
-      {mode === 'category' && <Segmented label="적용할 달" options={SPANS} value={span} onChange={setSpan} className="mt-3" />}
+      {mode === 'category' && <Segmented label="적용할 달" options={SPANS} value={span} onChange={changeSpan} className="mt-3" />}
 
       <div className="mt-3 flex flex-wrap gap-2 empty:hidden">
         {hasOverride && onDelete && (

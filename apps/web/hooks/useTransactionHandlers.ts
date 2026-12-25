@@ -26,6 +26,7 @@ function monthMoved(from: Date, to?: string): { month: string; day: number } | n
 export const BEFORE_RECONCILED = '잔액을 맞추기 전 날짜라 잔액에는 반영하지 않습니다';
 
 interface SavedTransaction {
+  id?: string;
   date?: string;
   budgetLeft?: number | null;
   beforeReconciled?: boolean;
@@ -62,13 +63,37 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
     if (onAllTransactionsRefresh) onAllTransactionsRefresh();
   }, [notifyTransactionChange, onSuccess, onAllTransactionsRefresh]);
 
+  /** 위시리스트에서 사서 적은 것을 되돌린다: 내역과 위시리스트를 함께 */
+  const undoPurchase = useCallback(async (transactionId: string, wishlistItemId: string) => {
+    try {
+      await unwrap(await send(`/api/transactions/${transactionId}`, 'DELETE'));
+      await unwrap(await send(`/api/wishlist/${wishlistItemId}/resolve`, 'DELETE'));
+      showToast('내역을 지우고 위시리스트에 다시 담았습니다', 'success');
+    } catch (error) {
+      showToast(errorText(error, '되돌리지 못했습니다'), 'error');
+    }
+    await refresh();
+  }, [refresh, showToast]);
+
   // 실패하면 던진다 — 폼이 입력을 그대로 두고 버튼 위에 이유를 보인다. 됐으면 폼이 제 창을 닫는다(useSave).
   // 새로 받기는 기다리지 않는다 — 기다리면 그만큼 창이 늦게 닫힌다
   const handleSubmitTransaction = useCallback(async (data: TransactionFormData): Promise<void> => {
     if (!userId) throw new Error('Unauthorized');
 
-    const groupId = useModalStore.getState().preset?.groupId;
+    const { groupId, wishlistItemId } = useModalStore.getState().preset ?? {};
     const saved = await unwrap<SavedTransaction | undefined>(await postOnce('/api/transactions', data));
+
+    if (wishlistItemId && saved?.id) {
+      const transactionId = saved.id;
+      // 내역은 이미 적혔다 — 여기서 실패를 던지면 다시 눌러 두 번 적는다
+      const isResolved = await send(`/api/wishlist/${wishlistItemId}/resolve`, 'POST', { as: 'BOUGHT' }).then((res) => res.ok, () => false);
+      showToast('내역을 추가했습니다', 'success', {
+        detail: isResolved ? '위시리스트에서도 정리했습니다' : '위시리스트에는 그대로 남아 있습니다',
+        action: isResolved ? { label: '되돌리기', onClick: () => void undoPurchase(transactionId, wishlistItemId) } : undefined,
+      });
+      void refresh();
+      return;
+    }
 
     // 검색·필터를 걸어 둔 화면에서는 새 내역이 목록에 안 보일 수 있다
     showToast('내역을 추가했습니다', 'success', {
@@ -80,7 +105,7 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
         : undefined,
     });
     void refresh();
-  }, [userId, refresh, showToast]);
+  }, [userId, refresh, showToast, undoPurchase]);
 
   const handleEditTransaction = useCallback(async (data: Partial<TransactionFormData>): Promise<void> => {
     if (!userId || !editingTransaction) throw new Error('Unauthorized');

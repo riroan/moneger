@@ -64,6 +64,8 @@ export default function LoanBalanceSheet({ loan, onClose, onSaved }: Props) {
       {diff !== 0 && (
         <p className="mt-2 text-xs text-text-muted tabular-nums" aria-live="polite">
           지금 잔액보다 {moreOrLessAmount(diff)}
+          {/* 잔액만 줄이면 갚은 만큼 순자산이 늘어 보인다 */}
+          {diff < 0 && <span className="mt-0.5 block">갚은 돈은 내역이나 고정비로 적어야 현금에서 빠집니다</span>}
         </p>
       )}
     </Sheet>

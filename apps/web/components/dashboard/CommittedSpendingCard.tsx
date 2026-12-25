@@ -33,7 +33,8 @@ interface RecurringSummaryData {
   }[];
 }
 
-function CommittedSpendingCard() {
+/** isThisMonth: 지난 달을 보는 중이면 오늘 기준의 '남은 지출'·'다음 지출'을 뺀다 */
+function CommittedSpendingCard({ isThisMonth = true }: { isThisMonth?: boolean }) {
   const userId = useAuthStore((state) => state.userId);
   const { data, isLoading, error, refetch } = useApi<RecurringSummaryData>(userId ? '/api/recurring/summary' : null);
 
@@ -60,7 +61,7 @@ function CommittedSpendingCard() {
         value={formatCurrency(data.totalMonthly)}
         unit="/월"
         sub={`${data.activeCount}건 등록`}
-        rows={[
+        rows={!isThisMonth ? [] : [
           { label: '이번 달 남은 지출', value: formatCurrency(data.remainingTotal) },
           ...(nextAlert
             ? [{

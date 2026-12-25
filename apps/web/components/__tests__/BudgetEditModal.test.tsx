@@ -67,4 +67,31 @@ describe('카테고리 예산 시트', () => {
     await save();
     expect(onSave).toHaveBeenCalledWith(0, true);
   });
+
+  describe("'매달'과 '이 달만'을 오갈 때", () => {
+    const both = { category: category(400000), initialAmount: 60000, hasOverride: true };
+
+    it('고치지 않았으면 그쪽에 정해 둔 금액을 보인다 — 이 달 금액이 매달 예산을 덮었다', async () => {
+      const onSave = open(both);
+      fireEvent.click(screen.getByRole('button', { name: '매달' }));
+      expect(screen.getByLabelText('금액')).toHaveValue('400,000');
+      fireEvent.click(screen.getByRole('button', { name: '이 달만' }));
+      expect(screen.getByLabelText('금액')).toHaveValue('60,000');
+      await save();
+      expect(onSave).toHaveBeenCalledWith(60000, false);
+    });
+
+    it('직접 적은 금액은 그대로 둔다', () => {
+      open(both);
+      fireEvent.change(screen.getByLabelText('금액'), { target: { value: '90000' } });
+      fireEvent.click(screen.getByRole('button', { name: '매달' }));
+      expect(screen.getByLabelText('금액')).toHaveValue('90,000');
+    });
+
+    it('매달 예산이 없으면 이 달 금액을 매달로 옮길 수 있다', () => {
+      open({ ...both, category: category(null) });
+      fireEvent.click(screen.getByRole('button', { name: '매달' }));
+      expect(screen.getByLabelText('금액')).toHaveValue('60,000');
+    });
+  });
 });
