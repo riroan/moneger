@@ -37,7 +37,7 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
   const isMobile = useAppStore((state) => state.isMobile);
   const { features } = usePlan(userId);
   const openTransactionModal = useModalStore((state) => state.openTransactionModal);
-  const { months, averages, monthlyTarget, categoryTrends, dowPattern } = data;
+  const { months, averages, expenseSoFar, monthlyTarget, categoryTrends, dowPattern } = data;
 
   // 기록을 시작하기 전 달은 그리지 않는다 — 12개월을 고르면 빈 달이 반을 차지해 막대가 실처럼 가늘었다
   const isRecorded = (m: AnalyticsResult['months'][number]) => m.income > 0 || m.expense > 0 || m.savingsDeposit > 0;
@@ -56,19 +56,19 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
   // 요약 카드
   const currentMonth = months[months.length - 1];
   const usual = averages.expenseByToday;
-  const expenseDiff = usual ? Math.round(((currentMonth.expense - usual) / usual) * 100) : 0;
+  const expenseDiff = usual ? Math.round(((expenseSoFar - usual) / usual) * 100) : 0;
   const peakMonth = months.reduce((max, m) => (m.expense > max.expense ? m : max), months[0]);
   // 기록이 없는데 '상승 중'·'흑자'라고 하지 않는다
   const recorded = months.filter(isRecorded);
   const hasRecords = recorded.length > 0;
   // 저축률은 '모은 돈 합 ÷ 번 돈 합'. 달마다 낸 비율을 평균하면 이자 몇 원만 들어온 달이 월급날과 같은 무게가 되고,
-  // 연말 결산의 저축률과도 어긋났다. 흐름은 마지막 달과 그 앞 달들을 견준다(수입이 있는 달이 하나면 흐름이 없다)
+  // 연말 결산의 저축률과도 어긋났다. 흐름은 끝난 달끼리 견준다 — 아직 저축하지 않은 이번 달을 넣으면 월초마다 '하락 중'이 된다
   const rateOf = (list: typeof months) => {
     const income = list.reduce((sum, m) => sum + m.income, 0);
     return income > 0 ? (list.reduce((sum, m) => sum + m.savingsDeposit, 0) / income) * 100 : null;
   };
   const savingsRate = rateOf(months);
-  const earnedMonths = months.filter((m) => m.income > 0);
+  const earnedMonths = months.slice(0, -1).filter((m) => m.income > 0);
   const savingsRateDelta = earnedMonths.length >= 2 ? (rateOf(earnedMonths.slice(-1)) ?? 0) - (rateOf(earnedMonths.slice(0, -1)) ?? 0) : 0;
   const expenseMonths = months.filter((m) => m.expense > 0).length;
   const totalNet = months.reduce((sum, m) => sum + m.net, 0);
@@ -93,7 +93,7 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
               '이번 달은 아직 쓴 돈이 없습니다'
             ) : usual === null ? (
               // 견줄 달이 없는데 '평균과 같습니다'라고 하지 않는다
-              '두 달 이상 쌓이면 평균과 견줘 보여줍니다'
+              '한 달을 다 적으면 평균과 견줘 보여줍니다'
             ) : usual === 0 ? undefined : (
               <>
                 {comparedTo('이맘때 평균', expenseDiff)}{' '}

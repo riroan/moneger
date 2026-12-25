@@ -123,8 +123,9 @@ export function buildAiFacts(report: MonthlyAssetReport, now = new Date()): AiFa
           { label: '기타 변동', value: otherAdjustment ?? 0 },
         ].filter((item) => item.value !== 0);
   const strongestDriver = driverItems.sort((a, b) => Math.abs(b.value) - Math.abs(a.value))[0] ?? null;
+  const previousFlow = report.report.previousFlow;
   const previousSavingsRate =
-    previous && previous.monthlyIncomeKrw > 0 ? (previous.monthlySavingsKrw / previous.monthlyIncomeKrw) * 100 : null;
+    previousFlow && previousFlow.incomeKrw > 0 ? (previousFlow.savingsKrw / previousFlow.incomeKrw) * 100 : null;
   const savingsRateChange =
     report.report.savingsRate == null || previousSavingsRate == null
       ? null

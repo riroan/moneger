@@ -74,7 +74,7 @@ function CategoryList({ categories, showYoY, onPick }: { categories: YearReviewC
             icon={getIconComponent(c.icon)}
             color={c.color}
             left={shareText(c.share)}
-            right={showYoY && c.prevAmount !== null && <YoY current={c.amount} prev={c.prevAmount} goodWhenUp={false} compact />}
+            right={showYoY && c.prevAmount !== null && <YoY current={c.amountSoFar} prev={c.prevAmount} goodWhenUp={false} compact />}
             bar={c.share}
             onClick={() => onPick(c.id ?? UNCATEGORIZED_ID)}
           />
@@ -175,13 +175,13 @@ export default function YearReviewPage({ userId }: { userId: string }) {
                     )
                   }
                   stats={[
-                    { label: '총 수입', dot: 'bg-accent-mint', tone: 'text-accent-mint', value: formatSignedCurrency(data.totals.income), now: data.totals.income, prev: data.prevTotals?.income, up: true },
-                    { label: '총 지출', dot: 'bg-accent-coral', tone: 'text-accent-coral', value: formatSignedCurrency(-data.totals.expense), now: data.totals.expense, prev: data.prevTotals?.expense, up: false },
-                    { label: '저축', dot: 'bg-accent-blue', tone: 'text-accent-blue', value: formatCurrency(data.totals.savings), now: data.totals.savings, prev: data.prevTotals?.savings, up: true },
-                  ].map(({ now, prev, up, tone, ...row }) => ({
+                    { label: '총 수입', dot: 'bg-accent-mint', tone: 'text-accent-mint', value: formatSignedCurrency(data.totals.income), now: data.totals.income, soFar: data.totalsSoFar.income, prev: data.prevTotals?.income, up: true },
+                    { label: '총 지출', dot: 'bg-accent-coral', tone: 'text-accent-coral', value: formatSignedCurrency(-data.totals.expense), now: data.totals.expense, soFar: data.totalsSoFar.expense, prev: data.prevTotals?.expense, up: false },
+                    { label: '저축', dot: 'bg-accent-blue', tone: 'text-accent-blue', value: formatCurrency(data.totals.savings), now: data.totals.savings, soFar: data.totalsSoFar.savings, prev: data.prevTotals?.savings, up: true },
+                  ].map(({ now, soFar, prev, up, tone, ...row }) => ({
                     ...row,
                     tone: now === 0 ? 'text-text-muted' : tone,
-                    below: <YoY current={now} prev={prev ?? null} goodWhenUp={up} versus={versus} />,
+                    below: <YoY current={soFar} prev={prev ?? null} goodWhenUp={up} versus={versus} />,
                   }))}
                 />
 

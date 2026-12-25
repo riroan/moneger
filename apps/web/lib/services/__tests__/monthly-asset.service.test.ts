@@ -4,9 +4,12 @@ import { buildMonthWindow, formatMonthKey, kstMonthKey } from '@/lib/utils/asset
 
 jest.mock('@/lib/prisma', () => ({
   prisma: {
+    // 저장된 달의 수입·지출·저축(달마다 묶은 합)
+    $queryRaw: jest.fn(async () => []),
     transaction: {
       aggregate: jest.fn(),
       findMany: jest.fn(),
+      findFirst: jest.fn(async () => ({ date: new Date('2020-01-01') })),
       groupBy: jest.fn(),
     },
     savingsGoal: { findMany: jest.fn() },
@@ -116,13 +119,19 @@ describe('getMonthlyAssetReport', () => {
       if (where.type !== 'EXPENSE' || where.savingsGoalId !== null || !where.date?.gte) return { _sum: { amount: 0 }, _count: 0 };
       const end = where.date.lte.toISOString();
       if (end === '2026-11-03T14:59:59.999Z') return { _sum: { amount: 100000 } };
-      if (end === '2026-12-31T14:59:59.999Z') return { _sum: { amount: 150000 } };
+      if (end === '2026-12-31T14:59:59.999Z') return { _sum: { amount: 1050000 } };
       if (end === '2026-11-30T14:59:59.999Z') return { _sum: { amount: 3000000 } };
       return { _sum: { amount: 0 } };
     });
+    // 150,000 가운데 3일까지 쓴 것은 150,000, 25일로 미리 적어 둔 900,000은 비교에서 빠진다
+    (prisma.transaction.findMany as jest.Mock).mockResolvedValue([
+      { id: 't1', date: new Date('2026-12-02T03:00:00Z'), amount: 150000, description: null, category: null },
+      { id: 't2', date: new Date('2026-12-25T03:00:00Z'), amount: 900000, description: null, category: null },
+    ]);
     try {
       const { report, current } = await getMonthlyAssetReport('user-1', kstMonthKey(new Date()), 2);
-      expect(current.monthlyExpenseKrw).toBe(150000);
+      expect(current.monthlyExpenseKrw).toBe(1050000);
+      expect(report.previousFlow?.expenseKrw).toBe(100000);
       expect(report.expenseMomPercent).toBe(50);
       expect(report.emergencyMonths).toBe(Number((current.cashKrw / 3000000).toFixed(1)));
     } finally {
@@ -199,6 +208,80 @@ describe('getMonthlyAssetReport', () => {
     expect(report.snapshots[0].savingsKrw).toBe(0);
     expect(report.current.savingsKrw).toBe(33000);
     expect(report.report.newGoalKrw).toBe(25000);
+  });
+
+  it('저장된 달도 수입·지출·저축은 내역에서 다시 더한다', async () => {
+    const endMonthKey = kstMonthKey(new Date());
+    const [prevMonth] = buildMonthWindow(endMonthKey, 2);
+    (prisma.monthlyAssetSnapshot.findMany as jest.Mock).mockResolvedValue([{ ...storedRow(prevMonth, 5000), monthlyExpenseKrw: 1000000 }]);
+    // 마감 뒤에 100,000을 더 적었다
+    (prisma.$queryRaw as jest.Mock).mockResolvedValueOnce([{ month: formatMonthKey(prevMonth), income: '0', expense: '1100000', savings: '0' }]);
+
+    const report = await getMonthlyAssetReport('user-1', endMonthKey, 2);
+
+    expect(report.snapshots[0]).toMatchObject({ savingsKrw: 5000, monthlyExpenseKrw: 1100000 });
+  });
+
+  it('지난 달 리포트의 저축 목표는 그달 말 잔액이다', async () => {
+    const [prevMonth] = buildMonthWindow(kstMonthKey(new Date()), 2);
+    (prisma.monthlyAssetSnapshot.findMany as jest.Mock).mockResolvedValue([]);
+    (prisma.transaction.groupBy as jest.Mock).mockImplementation(async ({ where }) =>
+      where.savingsGoalId?.not === null && where.date?.gt ? [{ savingsGoalId: 'g1', _sum: { amount: 8000 } }] : []
+    );
+
+    const { report, current } = await getMonthlyAssetReport('user-1', prevMonth, 1);
+
+    expect(current.savingsKrw).toBe(25000);
+    expect(report.savingsGoals[0].currentAmount).toBe(25000);
+  });
+
+  it('비상금은 온전히 적은 달로만 잰다 — 25일에 시작한 달을 넣으면 두 배로 넉넉해 보인다', async () => {
+    jest.useFakeTimers({ now: new Date('2026-12-10T03:00:00Z'), doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
+    (prisma.monthlyAssetSnapshot.findMany as jest.Mock).mockResolvedValue([]);
+    const byMonthEnd: Record<string, number> = { '2026-10-31': 100000, '2026-11-30': 1000000, '2026-12-31': 50000 };
+    (prisma.transaction.aggregate as jest.Mock).mockImplementation(async ({ where }) => ({
+      _sum: { amount: where.type === 'EXPENSE' && where.date?.gte ? byMonthEnd[where.date.lte.toISOString().slice(0, 10)] ?? 0 : where.type === 'INCOME' && !where.date?.gte ? 5000000 : 0 },
+    }));
+    try {
+      (prisma.transaction.findFirst as jest.Mock).mockResolvedValueOnce({ date: new Date('2026-10-25T03:00:00Z') });
+      const { report, current } = await getMonthlyAssetReport('user-1', kstMonthKey(new Date()), 1);
+      expect(report.emergencyMonths).toBe(Number((current.cashKrw / 1000000).toFixed(1)));
+      // 온전히 적은 달이 아직 없으면 말하지 않는다
+      (prisma.transaction.findFirst as jest.Mock).mockResolvedValueOnce({ date: new Date('2026-11-25T03:00:00Z') });
+      byMonthEnd['2026-10-31'] = 0;
+      expect((await getMonthlyAssetReport('user-1', kstMonthKey(new Date()), 1)).report.emergencyMonths).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('하루 못 받아온 증권 계좌는 직전 잔고를 이어 쓴다', async () => {
+    const row = (accountId: string, date: string, totalEquityKrw: number) => ({
+      accountId, date: new Date(date), asOf: new Date(date), cashKrw: 0, positionsValueKrw: 0, totalEquityKrw, positions: [],
+      account: { displayName: accountId, nickname: null, savingsGoalId: null, connection: { broker: accountId } },
+    });
+    (prisma.monthlyAssetSnapshot.findMany as jest.Mock).mockResolvedValue([]);
+    (prisma.brokerageSnapshot.findMany as jest.Mock).mockResolvedValue([
+      row('KIS', '2026-05-29', 5000000),
+      row('TOSS', '2026-06-01', 10000000),
+      row('KIS', '2026-06-02', 5100000),
+      row('TOSS', '2026-06-02', 10100000),
+      row('TOSS', '2026-06-03', 10200000),
+    ]);
+
+    const { report } = await getMonthlyAssetReport('user-1', new Date(Date.UTC(2026, 5, 1)), 1);
+
+    const total = (date: string) => report.investment.dailyBalances.filter((b) => b.date === date).reduce((sum, b) => sum + b.totalEquityKrw, 0);
+    expect([total('2026-06-01'), total('2026-06-02'), total('2026-06-03')]).toEqual([15000000, 15200000, 15300000]);
+    expect(report.investment.dailyBalances.some((b) => b.date < '2026-06-01')).toBe(false);
+  });
+
+  it('고정비만으로 예산을 넘어도 예산보다의 기준은 예산이다', async () => {
+    (prisma.monthlyAssetSnapshot.findMany as jest.Mock).mockResolvedValue([]);
+    (prisma.user.findUnique as jest.Mock).mockResolvedValue({ defaultExpenseBudget: 500000 });
+    (prisma.recurringExpense.findMany as jest.Mock).mockResolvedValue([{ amount: 800000, dayOfMonth: 10, createdAt: new Date('2026-01-01') }]);
+    const { report } = await getMonthlyAssetReport('user-1', new Date(Date.UTC(2026, 5, 1)), 1);
+    expect(report.dailyExpenses[29].budgetPaceKrw).toBe(500000);
   });
 
   it('소비 예산 페이스는 예정 고정비를 해당 결제일에 반영한다', async () => {

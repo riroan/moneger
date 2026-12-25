@@ -174,6 +174,8 @@ interface AssetReport {
     expenseBudgetKrw: number;
     expenseBudgetUsedPercent: number | null;
     expenseMomPercent: number | null;
+    /** 견줄 지난달 값. 진행 중인 달이면 지난달 같은 날까지 */
+    previousFlow: { incomeKrw: number; expenseKrw: number; savingsKrw: number } | null;
     savingsRate: number | null;
     accountAdjustmentKrw?: number;
     newGoalKrw?: number;
@@ -603,10 +605,11 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
   const hasPreviousAssets = previousSnapshot != null && anyAsset(previousSnapshot);
   // 수입·지출·자산 중 하나라도 있는가
   const hasAnything = hasAssets || current.monthlyIncomeKrw !== 0 || current.monthlyExpenseKrw !== 0;
-  const savingsAmountMomPercent = percentChange(current.monthlySavingsKrw, previousSnapshot?.monthlySavingsKrw);
+  const previousFlow = data.report.previousFlow;
+  const savingsAmountMomPercent = percentChange(current.monthlySavingsKrw, previousFlow?.savingsKrw);
   const previousSavingsRate =
-    previousSnapshot && previousSnapshot.monthlyIncomeKrw > 0
-      ? (previousSnapshot.monthlySavingsKrw / previousSnapshot.monthlyIncomeKrw) * 100
+    previousFlow && previousFlow.incomeKrw > 0
+      ? (previousFlow.savingsKrw / previousFlow.incomeKrw) * 100
       : null;
   const savingsRateDelta =
     data.report.savingsRate != null && previousSavingsRate != null ? data.report.savingsRate - previousSavingsRate : null;
@@ -689,20 +692,24 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
   const elapsedDays = elapsedDaysInMonth(current.month);
   const expenseBudgetRemaining =
     data.report.expenseBudgetKrw > 0 ? data.report.expenseBudgetKrw - current.monthlyExpenseKrw : null;
-  const averageDailyExpense = elapsedDays > 0 ? current.monthlyExpenseKrw / elapsedDays : 0;
   const remainingDailyBudget =
     expenseBudgetRemaining == null
       ? null
       : dailyBudget(expenseBudgetRemaining, Number(current.month.slice(0, 4)), Number(current.month.slice(5, 7)));
   const expenseTrendRows = data.report.dailyExpenses.slice(0, Math.max(1, elapsedDays));
+  // 앞날로 미리 적어 둔 내역은 합계에는 들어가지만 '오늘까지 쓴 돈'은 아니다
+  const spentByToday = expenseTrendRows[expenseTrendRows.length - 1]?.cumulativeAmount ?? current.monthlyExpenseKrw;
+  const averageDailyExpense = elapsedDays > 0 ? spentByToday / elapsedDays : 0;
   const latestExpensePace = expenseTrendRows[expenseTrendRows.length - 1]?.budgetPaceKrw ?? null;
-  const expensePaceDelta = latestExpensePace == null ? null : current.monthlyExpenseKrw - latestExpensePace;
+  const expensePaceDelta = latestExpensePace == null ? null : spentByToday - latestExpensePace;
   const [shownYear, shownMonth] = month.split('-').map(Number);
   const { self: monthName, prev: prevMonthName } = monthWords(shownYear, shownMonth);
   const isOngoing = elapsedDays < totalDaysInSelectedMonth;
+  /** 달 중간에는 지난달 같은 날까지와 견준다 */
+  const versusName = isOngoing ? '지난달 이맘때' : prevMonthName;
   // 첫 주에는 말하지 않는다 — 1일에 월세가 나가면 '월말 예상 2,000만 원'이 된다. 끝난 달은 위의 합계와 같은 값이다
   const projectedMonthlyExpense =
-    isOngoing && elapsedDays >= 7 ? (current.monthlyExpenseKrw / elapsedDays) * totalDaysInSelectedMonth : 0;
+    isOngoing && elapsedDays >= 7 ? averageDailyExpense * totalDaysInSelectedMonth + (current.monthlyExpenseKrw - spentByToday) : 0;
   const projectedBudgetDelta =
     data.report.expenseBudgetKrw > 0 ? projectedMonthlyExpense - data.report.expenseBudgetKrw : null;
   const expenseCategories = data.report.expenseCategories ?? data.report.topExpenseCategories ?? [];
@@ -791,8 +798,8 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
       sub: savingsRateDelta == null
           ? '수입 가운데 저축한 몫'
           : Math.round(Math.abs(savingsRateDelta)) === 0
-            ? `${prevMonthName}과 비슷합니다`
-            : `${prevMonthName}보다 ${percentagePoint(savingsRateDelta)}`,
+            ? `${versusName}${isOngoing ? '와' : '과'} 비슷합니다`
+            : `${versusName}보다 ${percentagePoint(savingsRateDelta)}`,
       tone: savingsRateTone,
     },
     {
@@ -1056,7 +1063,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                     // 아직 한 푼도 안 쓴 날에 '-100%'라고 하지 않는다
                     delta={current.monthlyExpenseKrw > 0 ? data.report.expenseMomPercent : null}
                     deltaClass={expenseChangeClass(data.report.expenseMomPercent)}
-                    versus={isOngoing ? '지난달 이맘때' : prevMonthName}
+                    versus={versusName}
                     extra={`일평균 ${money(averageDailyExpense)}`}
                   />
                 }
@@ -1151,9 +1158,9 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                 value={money(current.monthlySavingsKrw)}
                 sub={
                   <ReportSub
-                    delta={savingsAmountMomPercent}
+                    delta={current.monthlySavingsKrw > 0 || !isOngoing ? savingsAmountMomPercent : null}
                     deltaClass={positiveGoodClass(savingsAmountMomPercent)}
-                    versus={prevMonthName}
+                    versus={versusName}
                     extra={data.report.savingsRate == null ? `${monthName} 수입 기록이 없습니다` : `저축률 ${ratioText(data.report.savingsRate, 0)}`}
                   />
                 }

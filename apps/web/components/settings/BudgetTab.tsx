@@ -102,8 +102,9 @@ export default function BudgetTab({
                       ? '카테고리 예산 합계'
                       : undefined
               }
-              value={effectiveTotalBudget > 0 ? won(effectiveTotalBudget) : '미설정'}
-              isUnset={effectiveTotalBudget <= 0}
+              // 0원으로 정한 것도 정한 것이다
+              value={totalBudget || effectiveTotalBudget > 0 ? won(effectiveTotalBudget) : '미설정'}
+              isUnset={!totalBudget && effectiveTotalBudget <= 0}
               onClick={onOpenTotalBudgetModal}
             />
 

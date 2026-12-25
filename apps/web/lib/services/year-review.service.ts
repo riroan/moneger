@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { getDayRangeKST, getKSTDateParts, getMonthRangeKST, getSameDayInKST } from '@/lib/date-utils';
+import { getOldestTransactionDate } from './transaction.service';
 
 export interface YearReviewMonth {
   month: number;
@@ -21,6 +22,8 @@ export interface YearReviewCategory {
   share: number;
   /** 작년 같은 기간 금액. 수입 카테고리는 비교하지 않는다. */
   prevAmount: number | null;
+  /** 작년과 견줄 금액. 앞날로 미리 적어 둔 내역은 빠진다 */
+  amountSoFar: number;
 }
 
 export interface YearReviewTotals {
@@ -38,7 +41,9 @@ export interface YearReviewResult {
   /** 기록을 시작한 달. 전부터 적어 왔으면 1 */
   startMonth: number;
   totals: YearReviewTotals;
-  /** 작년 1월–endMonth. 작년 거래가 하나도 없으면 null. */
+  /** 작년과 견줄 합계. 앞날로 미리 적어 둔 내역은 빠진다 */
+  totalsSoFar: YearReviewTotals;
+  /** 작년 같은 기간. 작년 거래가 없거나 그 기간을 다 적지 않았으면 null. */
   prevTotals: YearReviewTotals | null;
   /** 저축 ÷ 수입 × 100. 수입이 없으면 null. */
   savingsRate: number | null;
@@ -63,8 +68,20 @@ function elapsedDaysKST(year: number, month: number, day: number): number {
   return Math.round((Date.UTC(year, month - 1, day) - Date.UTC(year, 0, 1)) / 86400000) + 1;
 }
 
+interface CategoryTotal {
+  name: string;
+  icon: string | null;
+  color: string | null;
+  amount: number;
+  /** 앞날로 미리 적어 둔 몫 */
+  later: number;
+}
+
+/** 작년에 이만큼 넘게 빠져 있으면 견주지 않는다 */
+const MAX_MISSING_SHARE = 0.1;
+
 function rankCategories(
-  totals: Map<string | null, { name: string; icon: string | null; color: string | null; amount: number }>,
+  totals: Map<string | null, CategoryTotal>,
   prev: Map<string | null, number> | null
 ): YearReviewCategory[] {
   const sum = [...totals.values()].reduce((s, c) => s + c.amount, 0);
@@ -75,6 +92,7 @@ function rankCategories(
       icon: c.icon,
       color: c.color,
       amount: c.amount,
+      amountSoFar: c.amount - c.later,
       share: sum > 0 ? (c.amount / sum) * 100 : 0,
       prevAmount: prev ? prev.get(id) ?? 0 : null,
     }))
@@ -101,7 +119,7 @@ export async function getYearReview(userId: string, year: number, now: Date = ne
 
   const prevWhere = { userId, deletedAt: null, date: { gte: prevStart, lte: prevEnd } };
 
-  const [transactions, prevIncome, prevExpense, prevSavings, prevCategoryRows, older] = await Promise.all([
+  const [transactions, prevIncome, prevExpense, prevSavings, prevCategoryRows, first] = await Promise.all([
     prisma.transaction.findMany({
       where: { userId, deletedAt: null, date: { gte: startDate, lte: endDate } },
       select: {
@@ -127,12 +145,12 @@ export async function getYearReview(userId: string, year: number, now: Date = ne
       where: { ...prevWhere, type: 'EXPENSE', savingsGoalId: null },
       _sum: { amount: true },
     }),
-    prisma.transaction.findFirst({ where: { userId, deletedAt: null, date: { lt: startDate } }, select: { id: true } }),
+    getOldestTransactionDate(userId),
   ]);
 
   // 이 해에 쓰기 시작했으면 첫 기록부터 센다 — 1월부터 나누면 7월에 시작한 사람의 하루 평균이 절반으로 나왔다
-  const firstDate = older ? null : transactions.reduce<Date | null>((first, tx) => (!first || tx.date < first ? tx.date : first), null);
-  const start = firstDate ? getKSTDateParts(firstDate) : { month: 1, day: 1 };
+  const start = first && first >= startDate && first <= endDate ? getKSTDateParts(first) : { month: 1, day: 1 };
+  const todayEnd = isCurrentYear ? getDayRangeKST(year, today.month, today.day).endDate : endDate;
 
   const months: YearReviewMonth[] = Array.from({ length: 12 }, (_, i) => ({
     month: i + 1,
@@ -143,8 +161,9 @@ export async function getYearReview(userId: string, year: number, now: Date = ne
     isFuture: i + 1 > endMonth,
   }));
 
-  const expenseByCategory = new Map<string | null, { name: string; icon: string | null; color: string | null; amount: number }>();
-  const incomeByCategory = new Map<string | null, { name: string; icon: string | null; color: string | null; amount: number }>();
+  const later: YearReviewTotals = { income: 0, expense: 0, savings: 0, net: 0 };
+  const expenseByCategory = new Map<string | null, CategoryTotal>();
+  const incomeByCategory = new Map<string | null, CategoryTotal>();
   const savingsByGoal = new Map<string, { id: string; name: string; icon: string; amount: number }>();
   const activeDays = new Set<string>();
   let largest: (typeof transactions)[number] | null = null;
@@ -155,6 +174,8 @@ export async function getYearReview(userId: string, year: number, now: Date = ne
     const bucket = months[month - 1];
     activeDays.add(`${month}-${day}`);
     transactionCount += 1;
+    const isLater = tx.date > todayEnd;
+    if (isLater) later[tx.savingsGoalId ? 'savings' : tx.type === 'INCOME' ? 'income' : 'expense'] += tx.amount;
 
     if (tx.savingsGoalId) {
       bucket.savings += tx.amount;
@@ -175,8 +196,10 @@ export async function getYearReview(userId: string, year: number, now: Date = ne
       icon: tx.category?.icon ?? null,
       color: tx.category?.color ?? null,
       amount: 0,
+      later: 0,
     };
     entry.amount += tx.amount;
+    if (isLater) entry.later += tx.amount;
     target.set(tx.categoryId, entry);
 
     if (tx.type === 'INCOME') {
@@ -199,7 +222,19 @@ export async function getYearReview(userId: string, year: number, now: Date = ne
     { income: 0, expense: 0, savings: 0, net: 0 }
   );
 
-  const hasPrev = prevIncome._count + prevExpense._count + prevSavings._count > 0;
+  const totalsSoFar: YearReviewTotals = {
+    income: totals.income - later.income,
+    expense: totals.expense - later.expense,
+    savings: totals.savings - later.savings,
+    net: totals.net - (later.income - later.expense - later.savings),
+  };
+
+  // 작년 중간에 적기 시작했으면 견주지 않는다 — 한 해를 반년과 견줘 늘 '100% 많음'이 된다
+  const firstDay = first ? getKSTDateParts(first) : null;
+  const missingDays = firstDay?.year === year - 1 ? elapsedDaysKST(year - 1, firstDay.month, firstDay.day) - 1 : 0;
+  const prevDay = getKSTDateParts(prevEnd);
+  const isPrevPartial = missingDays / elapsedDaysKST(year - 1, prevDay.month, prevDay.day) > MAX_MISSING_SHARE;
+  const hasPrev = !isPrevPartial && prevIncome._count + prevExpense._count + prevSavings._count > 0;
   const prevTotals: YearReviewTotals | null = hasPrev
     ? (() => {
         const income = prevIncome._sum.amount ?? 0;
@@ -229,6 +264,7 @@ export async function getYearReview(userId: string, year: number, now: Date = ne
     isCurrentYear,
     startMonth: start.month,
     totals,
+    totalsSoFar,
     prevTotals,
     savingsRate: totals.income > 0 ? (totals.savings / totals.income) * 100 : null,
     months,
@@ -249,7 +285,7 @@ export async function getYearReview(userId: string, year: number, now: Date = ne
         : null,
       transactionCount,
       activeDays: activeDays.size,
-      avgDailyExpense: Math.round(totals.expense / daysInPeriod),
+      avgDailyExpense: Math.round(totalsSoFar.expense / daysInPeriod),
     },
   };
 }

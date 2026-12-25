@@ -38,7 +38,7 @@ describe('year-review.service', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     // 전부터 적어 온 사람
-    (prisma.transaction.findFirst as jest.Mock).mockResolvedValue({ id: 'older' });
+    (prisma.transaction.findFirst as jest.Mock).mockResolvedValue({ date: new Date('2020-01-01') });
   });
 
   // 2026-12-07 KST 정오
@@ -166,7 +166,7 @@ describe('year-review.service', () => {
   });
 
   it('이 해에 쓰기 시작했으면 첫 기록부터 센다', async () => {
-    (prisma.transaction.findFirst as jest.Mock).mockResolvedValue(null);
+    (prisma.transaction.findFirst as jest.Mock).mockResolvedValue({ date: new Date('2026-11-27T15:30:00Z') });
     (prisma.transaction.findMany as jest.Mock).mockResolvedValueOnce([
       tx({ amount: 60000, type: 'EXPENSE', date: new Date('2026-12-05T03:00:00Z') }),
       // UTC로는 11월 27일, KST로는 28일
@@ -190,6 +190,37 @@ describe('year-review.service', () => {
     const result = await getYearReview('user-1', 2026, now);
 
     expect(result.startMonth).toBe(1);
+    expect(result.highlights.avgDailyExpense).toBe(1000);
+  });
+
+  it.each([
+    ['7월에 시작했으면 견주지 않는다', '2025-07-01T03:00:00Z', null],
+    ['1월 중순이면 견준다', '2025-01-20T03:00:00Z', 6000000],
+  ])('작년 중간에 적기 시작한 사람: %s', async (_, first, expected) => {
+    (prisma.transaction.findFirst as jest.Mock).mockResolvedValue({ date: new Date(first) });
+    (prisma.transaction.findMany as jest.Mock).mockResolvedValueOnce([
+      tx({ amount: 12000000, type: 'EXPENSE', date: new Date('2026-03-05T03:00:00Z'), categoryId: 'c-food', category: food }),
+    ]);
+    mockPrev({ expense: 6000000, count: 6, categories: [{ categoryId: 'c-food', _sum: { amount: 6000000 } }] });
+
+    const result = await getYearReview('user-1', 2026, now);
+
+    expect(result.prevTotals?.expense ?? null).toBe(expected);
+    expect(result.expenseCategories[0].prevAmount).toBe(expected);
+  });
+
+  it('앞날로 미리 적은 지출은 합계에는 넣고, 하루 평균과 작년 비교에서는 뺀다', async () => {
+    (prisma.transaction.findMany as jest.Mock).mockResolvedValueOnce([
+      tx({ amount: 341000, type: 'EXPENSE', date: new Date('2026-12-07T03:00:00Z'), categoryId: 'c-food', category: food }),
+      tx({ amount: 900000, type: 'EXPENSE', date: new Date('2026-12-25T03:00:00Z'), categoryId: 'c-food', category: food }),
+    ]);
+    mockPrev({ expense: 341000, count: 1 });
+
+    const result = await getYearReview('user-1', 2026, now);
+
+    expect(result.totals.expense).toBe(1241000);
+    expect(result.totalsSoFar.expense).toBe(341000);
+    expect(result.expenseCategories[0]).toMatchObject({ amount: 1241000, amountSoFar: 341000 });
     expect(result.highlights.avgDailyExpense).toBe(1000);
   });
 });

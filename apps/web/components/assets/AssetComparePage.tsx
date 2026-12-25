@@ -361,7 +361,7 @@ export default function AssetComparePage({ userId }: { userId: string }) {
                 // 진행 중인 달은 지출이 준 것이 아니라 아직 덜 쓴 것이다
                 sub={
                   [
-                    data.from.totalAssetKrw !== 0 && signedPercent(data.totalDeltaKrw / data.from.totalAssetKrw),
+                    data.from.totalAssetKrw > 0 && signedPercent(data.totalDeltaKrw / data.from.totalAssetKrw),
                     data.to.month === currentMonthKey() && `${Number(data.to.month.slice(5, 7))}월은 오늘까지의 기록입니다`,
                   ]
                     .filter(Boolean)

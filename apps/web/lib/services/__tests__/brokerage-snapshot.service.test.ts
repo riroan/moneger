@@ -248,6 +248,20 @@ describe('brokerage-snapshot.service getInvestmentsOverview 전일 대비', () =
     expect(pos.prevClose).toBe('76000'); // 전일 스냅샷의 같은 종목 lastPrice
   });
 
+  it('이 달에 못 받아온 계좌를 잃은 돈으로 세지 않는다', async () => {
+    mockOverview([overviewSnapshot('10200000', '80000')]);
+    const row = (accountId: string, date: string, total: string) => ({ accountId, date: new Date(date), cashKrw: '0', totalEquityKrw: total, positionsValueKrw: total });
+    (prisma.brokerageSnapshot.findMany as jest.Mock).mockResolvedValue([
+      row('toss', '2026-11-30', '10000000'),
+      row('kis', '2026-11-30', '5000000'),
+      row('toss', '2026-12-10', '10200000'),
+    ]);
+
+    const { monthlyReport } = await getInvestmentsOverview('user-1');
+
+    expect(monthlyReport.at(-1)).toMatchObject({ month: '2026-12', totalEquityKrw: '15200000', changeKrw: '200000' });
+  });
+
   it('연결 목록은 토스증권을 먼저 노출한다(createdAt 무관)', async () => {
     // createdAt 순서상 KIS가 먼저여도 응답에서는 TOSS가 앞
     p.brokerageConnection.findMany.mockResolvedValue([

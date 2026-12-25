@@ -7,6 +7,7 @@ jest.mock('@/lib/prisma', () => ({
       aggregate: jest.fn(),
       groupBy: jest.fn(),
       findMany: jest.fn(),
+      findFirst: jest.fn(async () => ({ date: new Date('2020-01-01') })),
     },
     savingsGoal: {
       findFirst: jest.fn(),
@@ -50,6 +51,23 @@ describe('analytics.service', () => {
       const result = await getAnalytics('user-1', 6);
       // 지출이 있는 지난 달은 1월·2월 두 달
       expect(result.averages.expenseByToday).toBe(50000);
+    });
+
+    it('첫 주를 넘겨 적기 시작한 달은 이맘때 평균에서 뺀다', async () => {
+      const spent = (amount: number, date: string) => ({ id: date, amount, description: '', date: new Date(date), categoryId: null, category: null });
+      (prisma.transaction.findFirst as jest.Mock).mockResolvedValueOnce({ date: new Date('2024-01-20T03:00:00Z') });
+      byQuery([spent(300000, '2024-03-10T03:00:00Z'), spent(300000, '2024-02-10T03:00:00Z'), spent(80000, '2024-01-20T03:00:00Z')], []);
+      (prisma.savingsGoal.findFirst as jest.Mock).mockResolvedValueOnce(null);
+      expect((await getAnalytics('user-1', 6)).averages.expenseByToday).toBe(300000);
+    });
+
+    it('앞날로 미리 적은 지출은 이번 달 합계에만 든다', async () => {
+      const spent = (amount: number, date: string) => ({ id: date, amount, description: '', date: new Date(date), categoryId: null, category: null });
+      byQuery([spent(300000, '2024-03-15T14:59:00Z'), spent(900000, '2024-03-15T15:00:00Z')], []);
+      (prisma.savingsGoal.findFirst as jest.Mock).mockResolvedValueOnce(null);
+      const result = await getAnalytics('user-1', 3);
+      expect(result.months[2].expense).toBe(1200000);
+      expect(result.expenseSoFar).toBe(300000);
     });
 
     it('지난 달 기록이 없으면 견줄 평균도 없다', async () => {

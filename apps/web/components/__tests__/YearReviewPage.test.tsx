@@ -11,6 +11,7 @@ const review = (year: number, transactionCount: number) => ({
   endMonth: 12,
   isCurrentYear: year === 2027,
   totals: { income: 100, expense: 50, savings: 0, net: 50 },
+  totalsSoFar: { income: 100, expense: 50, savings: 0, net: 50 },
   prevTotals: null,
   savingsRate: 0,
   months: [],
@@ -58,7 +59,7 @@ it('카테고리를 누르면 그 해 그 카테고리의 내역으로 간다', 
   const data = {
     ...review(2025, 5),
     startMonth: 3,
-    expenseCategories: [{ id: 'c1', name: '식비', icon: null, color: null, amount: 1000, share: 100, prevAmount: null }],
+    expenseCategories: [{ id: 'c1', name: '식비', icon: null, color: null, amount: 1000, amountSoFar: 1000, share: 100, prevAmount: null }],
   };
   (global.fetch as jest.Mock).mockResolvedValue({ ok: true, json: () => Promise.resolve({ success: true, data }) });
   render(<YearReviewPage userId="u1" />);

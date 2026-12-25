@@ -468,8 +468,17 @@ function buildMonthlyReport(
     string,
     { totalEquityKrw: number; cashKrw: number; positionsValueKrw: number }
   >();
-  for (const row of latestByMonthAccount.values()) {
-    const key = monthKey(row.date);
+  // 이 달에 못 받아온 계좌는 마지막 잔고를 이어 쓴다. 빼면 그 계좌의 돈을 모두 잃은 달로 보인다
+  const held = new Map<string, (typeof history)[number]>();
+  const accountIds = [...new Set(history.map((row) => row.accountId))];
+  const monthRows = [...new Set(history.map((row) => monthKey(row.date)))].sort().flatMap((key) => {
+    for (const accountId of accountIds) {
+      const row = latestByMonthAccount.get(`${key}:${accountId}`);
+      if (row) held.set(accountId, row);
+    }
+    return [...held.values()].map((row) => [key, row] as const);
+  });
+  for (const [key, row] of monthRows) {
     const prev = monthly.get(key) ?? { totalEquityKrw: 0, cashKrw: 0, positionsValueKrw: 0 };
     prev.totalEquityKrw += decNum(row.totalEquityKrw);
     prev.cashKrw += decNum(row.cashKrw);

@@ -296,7 +296,8 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                 : '만든 목표가 없습니다'
             }
             stats={
-              activeGoalCount === 0 || totalSavings >= totalTarget
+              // 한 목표를 넘치게 모아 합계가 목표를 넘어도, 다른 목표의 이번 달 몫은 남아 있다
+              activeGoalCount === 0 || (totalSavings >= totalTarget && totalMonthlyRemaining === 0)
                 ? []
                 : [
                     totalMonthlyRemaining === 0

@@ -1,6 +1,8 @@
 import { prisma } from '@/lib/prisma';
-import { getKSTDateParts, getMonthRangeKST, getSameDayInKST, toKST } from '@/lib/date-utils';
+import { getDayRangeKST, getKSTDateParts, getMonthRangeKST, getSameDayInKST, toKST } from '@/lib/date-utils';
 import { thisMonthTarget } from '@/lib/utils/savings-goal';
+import { partialStartMonth } from '@/lib/utils/partial-start';
+import { getOldestTransactionDate } from './transaction.service';
 
 /** 카테고리 없이 만든 고정비 등. 상위 카테고리 선으로 그리지 않고 '기타'에 더한다 */
 const UNCATEGORIZED = 'uncategorized';
@@ -25,9 +27,11 @@ export interface AnalyticsResult {
   averages: {
     income: number;
     expense: number;
-    /** 지난 달들이 이맘때까지 쓴 돈의 평균. 지난 달 기록이 없으면 null */
+    /** 지난 달들이 이맘때까지 쓴 돈의 평균. 온전히 적은 지난 달이 없으면 null */
     expenseByToday: number | null;
   };
+  /** 이번 달 오늘까지 쓴 돈. 앞날로 미리 적어 둔 내역은 빠진다 */
+  expenseSoFar: number;
   monthlyTarget: number | null;
   categoryTrends: {
     categories: CategoryTrend[];
@@ -66,7 +70,7 @@ export async function getAnalytics(userId: string, months: number): Promise<Anal
   };
 
   // 월마다 합계를 따로 물으면 12개월에 48번을 오간다 → 기간 내역을 두 번에 받아 여기서 달별로 나눈다
-  const [allExpenses, incomeAndSavings, primaryGoal] = await Promise.all([
+  const [allExpenses, incomeAndSavings, primaryGoal, firstDate] = await Promise.all([
     // 1. 전체 기간 지출 (월별 합계·카테고리 + 요일 패턴 + 상위 건 + 고정/변동용)
     prisma.transaction.findMany({
       where: { ...expenseWhereBase, date: { gte: periodStart, lte: periodEnd } },
@@ -93,6 +97,7 @@ export async function getAnalytics(userId: string, months: number): Promise<Anal
       where: { userId, isPrimary: true, deletedAt: null },
       select: { id: true, targetAmount: true, currentAmount: true, targetYear: true, targetMonth: true },
     }),
+    getOldestTransactionDate(userId),
   ]);
 
   const byMonth = new Map(
@@ -131,12 +136,19 @@ export async function getAnalytics(userId: string, months: number): Promise<Anal
   const avgExpense = Math.round(nonEmptyMonths.reduce((sum, r) => sum + r.expense, 0) / count);
 
   // 이번 달은 아직 덜 쓴 게 당연하다 — 지난 달들도 같은 날까지만 더해 견준다
-  const pastMonths = monthList.slice(0, -1).filter((_, i) => monthlyResults[i].expense > 0);
+  const partial = partialStartMonth(firstDate);
+  const pastMonths = monthList.slice(0, -1).filter(({ year, month }, i) =>
+    monthlyResults[i].expense > 0 && !(partial?.year === year && partial.month === month)
+  );
   const sameDayOf = new Map(pastMonths.map(({ year, month }) => [`${year}-${month}`, getSameDayInKST(year, month, now)]));
   const spentByToday = allExpenses.reduce((sum, tx) => {
     const { year, month, day } = getKSTDateParts(tx.date);
     return day <= (sameDayOf.get(`${year}-${month}`) ?? 0) ? sum + tx.amount : sum;
   }, 0);
+  const { year, month, day } = getKSTDateParts(now);
+  const { endDate: todayEnd } = getDayRangeKST(year, month, day);
+  const laterExpense = allExpenses.reduce((sum, tx) => (tx.date > todayEnd ? sum + tx.amount : sum), 0);
+  const expenseSoFar = monthlyResults[monthlyResults.length - 1].expense - laterExpense;
   const expenseByToday = pastMonths.length > 0 ? Math.round(spentByToday / pastMonths.length) : null;
 
   // 대표 목표의 이번 달 몫(저축 화면과 같은 계산). 다 모았거나 날짜가 지난 목표에는 기준선을 긋지 않는다
@@ -204,6 +216,7 @@ export async function getAnalytics(userId: string, months: number): Promise<Anal
   return {
     months: monthlyResults,
     averages: { income: avgIncome, expense: avgExpense, expenseByToday },
+    expenseSoFar,
     monthlyTarget,
     categoryTrends: { categories: orderedCategories, data: categoryTrendData },
     dowPattern,

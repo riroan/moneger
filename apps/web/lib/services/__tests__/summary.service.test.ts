@@ -188,6 +188,17 @@ describe('summary.service', () => {
         expect(result.categories[0]).toMatchObject({ prevTotal: 400000, changePercent: 100 });
       });
 
+      it('앞날로 미리 적은 지출은 합계에는 넣고 비교에서는 뺀다', async () => {
+        setupDefaultMocks();
+        (prisma.transaction.groupBy as jest.Mock)
+          .mockResolvedValueOnce([{ categoryId: 'cat-1', _sum: { amount: 100000 } }]) // 지난달 이맘때
+          .mockResolvedValueOnce([{ categoryId: 'cat-1', _sum: { amount: 400000 } }]); // 오늘 뒤로 적어 둔 것
+        const result = await getTransactionSummary(userId, year, month);
+        const { date } = (prisma.transaction.groupBy as jest.Mock).mock.calls[4][0].where;
+        expect(date.gt.toISOString()).toBe('2024-01-03T14:59:59.999Z');
+        expect(result.categories[0]).toMatchObject({ total: 500000, changePercent: 0 });
+      });
+
       it('지난달엔 썼지만 이맘때는 아직이면 견주지 않는다', async () => {
         setupDefaultMocks();
         (prisma.transaction.groupBy as jest.Mock).mockResolvedValueOnce([]);

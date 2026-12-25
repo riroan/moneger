@@ -30,6 +30,8 @@ async function fetchMonthlyAggregations(
   prevMonthEnd: Date,
   /** 진행 중인 달이면 지난달의 같은 날 끝. 아니면 null */
   prevSameDayEnd: Date | null,
+  /** 진행 중인 달이면 오늘의 끝. 아니면 null */
+  todayEnd: Date | null,
 ) {
   const whereClause = { userId, deletedAt: null, date: { gte: startDate, lte: endDate } };
 
@@ -37,7 +39,7 @@ async function fetchMonthlyAggregations(
     incomeAgg, expenseAgg, categoryStats, transactionCounts,
     activeSavingsData, monthlySavingsAgg,
     previousIncomeAgg, previousExpenseAgg, previousSavingsAgg,
-    prevCategoryStats, prevSameDayStats,
+    prevCategoryStats, prevSameDayStats, laterStats,
   ] = await Promise.all([
     prisma.transaction.aggregate({
       where: { ...whereClause, type: 'INCOME' },
@@ -113,6 +115,13 @@ async function fetchMonthlyAggregations(
         },
         _sum: { amount: true },
       }),
+    // 앞날로 미리 적어 둔 지출. 지난달 같은 날까지와 견줄 때 뺀다
+    todayEnd &&
+      prisma.transaction.groupBy({
+        by: ['categoryId'],
+        where: { userId, deletedAt: null, type: 'EXPENSE', savingsGoalId: null, date: { gt: todayEnd, lte: endDate } },
+        _sum: { amount: true },
+      }),
   ]);
 
   return {
@@ -122,6 +131,7 @@ async function fetchMonthlyAggregations(
     prevCategoryStats,
     // 견줄 값. 지난 달을 볼 때는 한 달 전체끼리
     prevCompareStats: prevSameDayStats ?? prevCategoryStats,
+    laterStats: laterStats ?? [],
   };
 }
 
@@ -135,9 +145,11 @@ async function buildCategoryStats(
   categoryStats: { categoryId: string | null; _sum: { amount: number | null }; _count: number }[],
   prevCategoryStats: { categoryId: string | null; _sum: { amount: number | null } }[],
   prevCompareStats: { categoryId: string | null; _sum: { amount: number | null } }[],
+  laterStats: { categoryId: string | null; _sum: { amount: number | null } }[],
 ): Promise<CategorySummary[]> {
   const categoryIds = categoryStats.map((s) => s.categoryId).filter((id) => id !== null);
   const prevMap = new Map(prevCategoryStats.map((p) => [p.categoryId, p._sum.amount ?? 0]));
+  const laterMap = new Map(laterStats.map((p) => [p.categoryId, p._sum.amount ?? 0]));
   const compareMap = new Map(prevCompareStats.map((p) => [p.categoryId, p._sum.amount ?? 0]));
 
   const [categories, allBudgets] = await Promise.all([
@@ -179,8 +191,9 @@ async function buildCategoryStats(
 
       const prevTotal = prevMap.has(stat.categoryId) ? prevMap.get(stat.categoryId)! : undefined;
       const compareTotal = compareMap.get(stat.categoryId) ?? 0;
-      const changePercent = compareTotal > 0
-        ? Math.round(((spent - compareTotal) / compareTotal) * 100)
+      const spentSoFar = spent - (laterMap.get(stat.categoryId) ?? 0);
+      const changePercent = compareTotal > 0 && spentSoFar > 0
+        ? Math.round(((spentSoFar - compareTotal) / compareTotal) * 100)
         : undefined;
 
       return {
@@ -220,8 +233,10 @@ export async function getTransactionSummary(userId: string, year: number, month:
   const compareDay = sameDay && sameDay < getDaysInMonth(prevYear, prevMonth) ? sameDay : null;
   const prevSameDayEnd = compareDay ? getDayRangeKST(prevYear, prevMonth, compareDay).endDate : null;
 
+  const todayEnd = isCurrentMonth ? getDayRangeKST(year, month, getKSTDateParts(now).day).endDate : null;
+
   // 서로 기다릴 이유가 없는 조회는 한꺼번에 — 홈을 열고 내역을 저장할 때마다 부르는 곳이라 왕복 한 번이 그대로 보인다
-  const aggPromise = fetchMonthlyAggregations(userId, startDate, endDate, prevMonthStart, prevMonthEnd, prevSameDayEnd);
+  const aggPromise = fetchMonthlyAggregations(userId, startDate, endDate, prevMonthStart, prevMonthEnd, prevSameDayEnd, todayEnd);
   const [
     agg,
     categoryList,
@@ -234,7 +249,7 @@ export async function getTransactionSummary(userId: string, year: number, month:
   ] = await Promise.all([
     aggPromise,
     // 카테고리 통계 + 예산 조합 (이 달에 쓴 카테고리를 알아야 한다)
-    aggPromise.then((rows) => buildCategoryStats(userId, startDate, endDate, rows.categoryStats, rows.prevCategoryStats, rows.prevCompareStats)),
+    aggPromise.then((rows) => buildCategoryStats(userId, startDate, endDate, rows.categoryStats, rows.prevCategoryStats, rows.prevCompareStats, rows.laterStats)),
     // 생활 계좌 잔액을 맞춘 적이 있으면 그 기준점만큼 옮긴다(월초 이월분·월말 잔액 각각 그 시점 기준)
     getLivingOffsetAt(userId, new Date(startDate.getTime() - 1)),
     getLivingOffsetAt(userId, endDate),

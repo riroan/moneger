@@ -16,6 +16,7 @@ jest.mock('@/hooks', () => ({ usePlan: () => ({ features: [] }) }));
 const analytics = (expenses: number[]): AnalyticsResult => ({
   months: expenses.map((expense, i) => ({ year: 2026, month: i + 1, income: 0, expense, savingsDeposit: 0, net: -expense })),
   averages: { income: 0, expense: 0, expenseByToday: null },
+  expenseSoFar: 0,
   monthlyTarget: null,
   categoryTrends: {
     categories: [{ id: 'c1', name: '식비', color: null }],
