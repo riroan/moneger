@@ -92,12 +92,12 @@ export function buildAiFacts(report: MonthlyAssetReport, now = new Date()): AiFa
   // 연결하거나 끊은 증권 계좌에 들어 있던 돈은 벌거나 잃은 돈이 아니다
   const connected = report.report.investment.connectedKrw ?? 0;
   const investmentChange = (report.report.investment.monthlyChangeKrw ?? current.investmentChangeKrw ?? 0) - connected;
-  const registered = connected + (report.report.accountAdjustmentKrw ?? 0) + (report.report.newGoalKrw ?? 0) + (report.report.deletedGoalKrw ?? 0);
+  const registered = (report.report.accountAdjustmentKrw ?? 0) + (report.report.newGoalKrw ?? 0) + (report.report.deletedGoalKrw ?? 0);
   // 자산 화면의 '변화 원인'과 같은 기준. 저축은 자리를 옮긴 돈이라 총자산을 바꾸지 않는다
   const otherAdjustment =
     current.totalMomDelta == null
       ? null
-      : current.totalMomDelta - (netOperatingFlow + investmentChange + registered + report.report.lateEntryKrw);
+      : current.totalMomDelta - (netOperatingFlow + investmentChange + connected + registered + report.report.lateEntryKrw);
   const allocationItems = [
     { label: '현금', ratio: current.cashRatio, previousRatio: previous?.cashRatio, value: current.cashKrw },
     { label: '투자', ratio: current.investmentRatio, previousRatio: previous?.investmentRatio, value: current.investmentKrw },
@@ -121,6 +121,7 @@ export function buildAiFacts(report: MonthlyAssetReport, now = new Date()): AiFa
       : [
           { label: '수입-지출', value: netOperatingFlow },
           { label: '투자 변동', value: investmentChange },
+          { label: '증권 계좌 연결', value: connected },
           { label: '잔액 맞춤·등록·삭제', value: registered },
           { label: '뒤늦게 적은 내역', value: report.report.lateEntryKrw },
           { label: '기타 변동', value: otherAdjustment ?? 0 },

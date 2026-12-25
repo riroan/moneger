@@ -142,6 +142,14 @@ describe('ai-summary service', () => {
     expect(messages[1].content).toContain('비상금 여력: 데이터 없음');
   });
 
+  it('연결한 증권 계좌에 들어 있던 돈을 투자로 번 돈이라고 하지 않는다', () => {
+    const report = makeReport();
+    report.report.investment.connectedKrw = 280000;
+    const facts = buildAiFacts(report);
+    expect(facts.investmentChangeText).toBe(formatSignedCurrency(20000));
+    expect(facts.changeDriversText).toContain(`증권 계좌 연결 ${formatSignedCurrency(280000)}`);
+  });
+
   it('넣은 돈보다 꺼낸 돈이 많은 달에는 저축률을 말하지 않는다', () => {
     const report = makeReport();
     report.report.savingsRate = -12;
