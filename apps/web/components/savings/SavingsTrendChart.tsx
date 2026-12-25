@@ -3,7 +3,7 @@
 import { formatNumber } from '@/utils/formatters';
 import { useApi } from '@/lib/client/api';
 import { SavingsFlowChart } from '@/components/charts';
-import { Skeleton } from '@/components/common';
+import { LoadError, Skeleton } from '@/components/common';
 
 interface TrendData {
   month: string;
@@ -20,7 +20,7 @@ function formatMonth(month: string): string {
 }
 
 export default function SavingsTrendChart({ userId }: SavingsTrendChartProps) {
-  const { data: trend, isLoading, error } = useApi<TrendData[]>(userId ? '/api/savings/trend' : null);
+  const { data: trend, isLoading, error, refetch } = useApi<TrendData[]>(userId ? '/api/savings/trend' : null);
   const data = trend ?? [];
 
   if (isLoading) {
@@ -30,11 +30,7 @@ export default function SavingsTrendChart({ userId }: SavingsTrendChartProps) {
   }
 
   if (error && !trend) {
-    return (
-      <div className="text-center text-text-muted py-8 text-sm">
-        데이터를 불러올 수 없습니다
-      </div>
-    );
+    return <LoadError inCard message={error} onRetry={refetch} />;
   }
 
   if (data.length === 0) {

@@ -70,7 +70,7 @@ export function GroupTransactions({ group, transactions, isLoading, isLoadingMor
         내역
       </CardTitle>
       {isLoading ? (
-        <ListSkeleton rows={5} />
+        <ListSkeleton rows={Math.min(Math.max(group.transactionCount, 1), 15)} />
       ) : error && transactions.length === 0 ? (
         error
       ) : transactions.length > 0 ? (

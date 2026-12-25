@@ -55,7 +55,7 @@ export default function WishlistTab() {
   const projected = disposable - selectedTotal;
   const dropHint = findDropHint(selectedItems, disposable);
 
-  if (isLoading) return <PageSkeleton rows={3} />;
+  if (isLoading) return <PageSkeleton />;
   if (!data) return <LoadError message={error ?? ''} onRetry={fetchData} />;
 
   // 다 사거나 뺀 뒤에도 '안 산 금액'은 남는다 — 한 번도 담은 적 없을 때만 빈 화면

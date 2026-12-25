@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { COLOR_LIST, getIconComponent, ICON_LABELS, ICON_LIST } from '@/components/settings/constants';
 import { refreshCachedApi } from '@/lib/client/api';
 import { createItem } from '@/lib/client/create-item';
-import { useCategoryStore } from '@/stores';
+import { useAuthStore, useCategoryStore } from '@/stores';
 import { byRecentUse } from '@/lib/client/categories';
 import type { Category } from '@/types';
 import SearchSelect, { type SelectOption } from './SearchSelect';
@@ -51,6 +51,15 @@ export default function CategoryDropdown({ categories, selectedId, current, onSe
     };
   }, [categories, type, byUse]);
 
+  // 못 받은 것을 '카테고리 없음'으로 보이면 이미 있는 이름을 또 만든다
+  const { isLoading, hasFailed, fetchCategories } = useCategoryStore();
+  const userId = useAuthStore((state) => state.userId);
+  const pending =
+    categories.length > 0 ? undefined
+      : isLoading ? { text: '불러오는 중…' }
+        : hasFailed && userId ? { text: '카테고리를 불러오지 못했습니다', onRetry: () => void fetchCategories(userId) }
+          : undefined;
+
   // 맞는 것이 없으면 적던 것을 접고 설정까지 가야 했다
   const create = async (name: string) => {
     const look = lookFor(name, categories.filter((c) => c.type === type));
@@ -71,6 +80,7 @@ export default function CategoryDropdown({ categories, selectedId, current, onSe
       onSelect={onSelect}
       onCreate={create}
       error={error}
+      pending={pending}
     >
       {frequent.length > 1 && (
         <div

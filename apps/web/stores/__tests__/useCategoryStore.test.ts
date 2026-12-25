@@ -56,6 +56,17 @@ describe('useCategoryStore', () => {
   });
 
   describe('fetchCategories', () => {
+    it('실패를 남기고, 다시 받으면 지운다', async () => {
+      (global.fetch as jest.Mock).mockResolvedValueOnce({ json: async () => ({ success: false }) });
+      await useCategoryStore.getState().fetchCategories('user-1');
+      expect(useCategoryStore.getState()).toMatchObject({ hasFailed: true, isLoading: false, categories: [] });
+
+      (global.fetch as jest.Mock).mockResolvedValueOnce({ json: async () => ({ success: true, data: [{ id: 'c' }] }) });
+      await useCategoryStore.getState().fetchCategories('user-1');
+      expect(useCategoryStore.getState()).toMatchObject({ hasFailed: false, isLoading: false });
+      expect(useCategoryStore.getState().categories).toHaveLength(1);
+    });
+
     it('should fetch and set categories when API returns data', async () => {
       const mockCategories = [
         { id: 'cat-1', name: '식비', type: 'EXPENSE', color: '#EF4444', icon: '🍽️' },

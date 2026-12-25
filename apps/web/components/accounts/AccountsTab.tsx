@@ -95,7 +95,7 @@ export default function AccountsTab() {
     refresh();
   };
 
-  if (isLoading) return <PageSkeleton heroRows={0} rows={3} />;
+  if (isLoading) return <PageSkeleton />;
   if (!data) return <LoadError message={error ?? ''} onRetry={refetch} />;
 
   const living = accounts.find((a) => a.isLiving) ?? null;

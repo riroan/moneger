@@ -267,13 +267,13 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
         <div className={CARD}>
           {/* 찾은 것이 없으면 ₩0 합계는 알려 주는 게 없다 */}
           {(isFirstLoad || totalCount > 0) && <>
-          <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3">
             <h2 className="text-base font-semibold lg:text-lg">
               합계
               {totalCount > 0 && <span className="ml-1.5 text-sm font-normal text-text-muted">{totalCount.toLocaleString()}건</span>}
             </h2>
             <span className="ml-auto whitespace-nowrap text-lg font-bold tabular-nums lg:text-xl">
-              {isFirstLoad ? <Skeleton className="h-6 w-28" /> : formatSignedCurrency(allTransactionsSummary.balance)}
+              {isFirstLoad ? <Skeleton className="h-6 w-28 lg:h-7" /> : formatSignedCurrency(allTransactionsSummary.balance)}
             </span>
           </div>
 

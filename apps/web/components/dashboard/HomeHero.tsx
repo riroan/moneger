@@ -5,7 +5,6 @@ import { MdChevronRight } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { BudgetMeter, CARD, Skeleton } from '@/components/common';
 import { heroSize } from '@/lib/utils/line-fit';
-import { filledPercent } from '@/lib/utils/percent';
 
 interface HomeHeroProps {
   balance: number;

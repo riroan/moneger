@@ -19,7 +19,7 @@ interface AccountTabProps {
 }
 
 export default function AccountTab({ userName, userEmail, userId, onDeleteAccountOpen }: AccountTabProps) {
-  const { plan, isLoading: isLoadingPlan } = usePlan(userId);
+  const { plan, isLoading: isLoadingPlan, isUnknown: isPlanUnknown } = usePlan(userId);
   const { hasPassword, googleLinked, fetchSession } = useAuthStore();
   // Google 연결 결과: /api/auth/google/callback 이 /settings?google=linked|taken 으로 보낸다
   const [googleResult] = useState(() =>
@@ -92,7 +92,7 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
 
   const profile = [
     { label: '이메일', value: userEmail },
-    { label: '요금제', value: isLoadingPlan ? '불러오는 중…' : plan ? <PlanBadge plan={plan} /> : '-' },
+    { label: '요금제', value: isLoadingPlan ? '불러오는 중…' : isPlanUnknown ? '확인하지 못했습니다' : plan ? <PlanBadge plan={plan} /> : '-' },
   ];
 
   return (

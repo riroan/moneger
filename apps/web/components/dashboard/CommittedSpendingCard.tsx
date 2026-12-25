@@ -2,7 +2,8 @@
 
 import { memo } from 'react';
 import { formatCurrency } from '@moneger/shared';
-import { CARD, CardTitle, MoreLink, Skeleton } from '@/components/common';
+import { CARD, CardTitle, MoreLink } from '@/components/common';
+import CardPending from './CardPending';
 import CardStat from './CardStat';
 import { useAuthStore } from '@/stores';
 import { useApi } from '@/lib/client/api';
@@ -37,19 +38,11 @@ interface CommittedSpendingCardProps {
 
 function CommittedSpendingCard({ onManage }: CommittedSpendingCardProps) {
   const userId = useAuthStore((state) => state.userId);
-  const { data, isLoading } = useApi<RecurringSummaryData>(userId ? '/api/recurring/summary' : null);
+  const { data, isLoading, error, refetch } = useApi<RecurringSummaryData>(userId ? '/api/recurring/summary' : null);
 
-  if (isLoading) {
-    return (
-      <div className={CARD}>
-        <Skeleton className="mb-3 h-5 w-1/3" />
-        <Skeleton className="mb-2 h-8 w-2/3" />
-        <Skeleton className="h-4 w-1/2" />
-      </div>
-    );
-  }
+  if (isLoading || !data) return <CardPending title="고정비" error={error} onRetry={refetch} />;
 
-  if (!data || data.activeCount === 0) {
+  if (data.activeCount === 0) {
     return (
       <div className={CARD}>
         <CardTitle className="mb-1" action={onManage && <MoreLink label="고정비 등록" onClick={onManage}>등록</MoreLink>}>고정비</CardTitle>

@@ -1,16 +1,17 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState } from 'react';
 import { lazyClient, usePreload } from '@/lib/client/lazy-client';
 import { itemColor } from '@/lib/utils/item-color';
 import { RECURRING_EXPENSE_LIMITS } from '@/lib/constants';
 import { useModalStore } from '@/stores';
 import type { TransactionWithCategory } from '@/types';
 import ConfirmModal from '@/components/settings/ConfirmModal';
-import { CARD, CardTitle, DisclosureRow, DotList, EmptyState, History, HistoryRow, IconTile, ListAddButton, LoadError, LoadMore, PageColumns, PageSkeleton, QuietButton, ShareBar, SummaryHero } from '@/components/common';
+import { CARD, CardTitle, DisclosureRow, DotList, EmptyState, HeroSkeleton, History, HistoryRow, IconTile, ListAddButton, LoadError, LoadMore, PageColumns, PageSkeleton, QuietButton, ShareBar, SummaryHero } from '@/components/common';
 import { formatCurrency } from '@moneger/shared';
 import { getIconComponent } from '@/components/settings/constants';
 import { useApi } from '@/lib/client/api';
+import { useMoreHistory } from '@/hooks/useMoreHistory';
 import { useMutate } from '@/hooks/useMutate';
 
 const AddRecurringModal = lazyClient(() => import('./AddRecurringModal'));
@@ -30,13 +31,6 @@ interface RecurringExpense {
   history: { id: string; previousAmount: number; newAmount: number; changedAt: string }[];
   recentTransactions: TransactionWithCategory[];
   transactionCount: number;
-}
-
-interface TxPage {
-  items: TransactionWithCategory[];
-  cursor: string | null;
-  hasMore: boolean;
-  loading: boolean;
 }
 
 /**
@@ -70,7 +64,6 @@ function dueStatus(expense: RecurringExpense): { text: string; tone: string } {
   return { text: `${days}일 후`, tone: days <= 3 ? 'font-medium text-accent-yellow' : '' };
 }
 
-
 interface RecurringSummary {
   balance: number;
   remainingTotal: number;
@@ -83,21 +76,20 @@ interface RecurringSummary {
 }
 
 interface RecurringTabProps {
-  userId: string;
   onDataChange?: () => void;
 }
 
-export default function RecurringTab({ userId, onDataChange }: RecurringTabProps) {
+export default function RecurringTab({ onDataChange }: RecurringTabProps) {
   usePreload([AddRecurringModal, EditRecurringModal]);
   const { data, isLoading, error, refetch } = useApi<RecurringExpense[]>('/api/recurring');
-  const { data: summary, refetch: refetchSummary } = useApi<RecurringSummary>('/api/recurring/summary');
+  const { data: summary, error: summaryError, refetch: refetchSummary } = useApi<RecurringSummary>('/api/recurring/summary');
   const expenses = data ?? [];
   const mutate = useMutate();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedExpense, setSelectedExpense] = useState<RecurringExpense | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [moreByExpense, setMoreByExpense] = useState<Record<string, TxPage>>({});
+  const { historyOf, loadMore } = useMoreHistory('recurringExpenseId');
   const [deleteTargetExpense, setDeleteTargetExpense] = useState<RecurringExpense | null>(null);
   const openEditModal = useModalStore((s) => s.openEditModal);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -122,41 +114,6 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
     onDataChange?.();
   };
 
-  const loadMoreTx = useCallback(
-    async (expenseId: string) => {
-      const prev = moreByExpense[expenseId];
-      if (prev?.loading) return;
-      const cursor = prev?.cursor ?? null;
-      setMoreByExpense((m) => ({
-        ...m,
-        [expenseId]: { items: prev?.items ?? [], cursor, hasMore: prev?.hasMore ?? true, loading: true },
-      }));
-      try {
-        const params = new URLSearchParams({ recurringExpenseId: expenseId, limit: '20' });
-        if (cursor) params.set('cursor', cursor);
-        const res = await fetch(`/api/transactions?${params.toString()}`);
-        if (!res.ok) throw new Error('failed');
-        const json = await res.json();
-        const items = (json.data ?? []) as TransactionWithCategory[];
-        setMoreByExpense((m) => ({
-          ...m,
-          [expenseId]: {
-            items: [...(prev?.items ?? []), ...items],
-            cursor: json.nextCursor ?? null,
-            hasMore: !!json.hasMore,
-            loading: false,
-          },
-        }));
-      } catch {
-        setMoreByExpense((m) => ({
-          ...m,
-          [expenseId]: { items: prev?.items ?? [], cursor, hasMore: false, loading: false },
-        }));
-      }
-    },
-    [moreByExpense, userId]
-  );
-
   // 쓰는 중인 것 먼저, 다음 결제일이 가까운 순
   const sortedExpenses = [...expenses].sort(
     (a, b) => Number(b.isActive) - Number(a.isActive) || a.nextDueDate.localeCompare(b.nextDueDate)
@@ -173,9 +130,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
   const remainingTotal = summary?.remainingTotal || 0;
 
   const renderDetail = (expense: RecurringExpense) => {
-    const more = moreByExpense[expense.id];
-    const items = more?.items ?? expense.recentTransactions;
-    const showLoadMore = more ? more.hasMore : expense.transactionCount > 5;
+    const { items, hasMore, isLoading: isLoadingMore } = historyOf(expense.id, expense.recentTransactions, expense.transactionCount);
     return (
       <>
         <div className="flex flex-wrap gap-2">
@@ -230,14 +185,14 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
                 </HistoryRow>
               ))}
             </History>
-            {showLoadMore && <LoadMore onClick={() => loadMoreTx(expense.id)} isLoading={more?.loading} />}
+            {hasMore && <LoadMore onClick={() => loadMore(expense.id)} isLoading={isLoadingMore} shown={items.length} total={expense.transactionCount} />}
           </div>
         )}
       </>
     );
   };
 
-  if (isLoading) return <PageSkeleton heroRows={1} rows={4} />;
+  if (isLoading) return <PageSkeleton />;
   if (!data) return <LoadError message={error ?? ''} onRetry={fetchData} />;
 
   const isEmpty = expenses.length === 0;
@@ -245,7 +200,10 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
   return (
     <div className="animate-[fadeIn_0.2s_ease-out]">
       <PageColumns
-        summary={!isEmpty && (
+        // 요약을 아직 모르는데 '모두 일시정지했습니다'로 읽지 않는다
+        summary={!isEmpty && (!summary ? (
+          summaryError ? <LoadError message={summaryError} onRetry={refetchSummary} /> : <HeroSkeleton stats={1} hasBar />
+        ) : (
           <SummaryHero
             label="이번 달 남은 고정비"
             value={activeCount === 0 ? '-' : formatCurrency(remainingTotal)}
@@ -262,7 +220,7 @@ export default function RecurringTab({ userId, onDataChange }: RecurringTabProps
             }
             stats={activeCount > 0 ? [{ label: '매월 나가는 돈', value: formatCurrency(totalMonthly) }] : []}
           />
-        )}
+        ))}
         aside={activeExpenses.length > 1 && (
           <section className={CARD}>
             <CardTitle className="mb-4">항목별 비중</CardTitle>

@@ -139,7 +139,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
 
   const selectedGroup = useMemo(() => groups.find((g) => g.id === selectedGroupId), [groups, selectedGroupId]);
 
-  if (isLoading) return <PageSkeleton heroRows={0} rows={3} />;
+  if (isLoading) return <PageSkeleton />;
   if (!groupData) return <LoadError message={error ?? ''} onRetry={fetchGroups} />;
 
   const groupList = (

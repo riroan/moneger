@@ -33,11 +33,12 @@ export default function ProfileMenu({ userName, userEmail, plan, features, onLog
   return (
     <div ref={profileMenuRef} className="relative">
       <div
+        // 요금제는 늦게 알게 된다 — 테두리는 바깥으로 두르고 자리는 차지하지 않아 옆 버튼이 밀리지 않는다
         className={`rounded-[14px] ${
           plan === 'ULTIMATE'
-            ? 'p-[3px] animate-spin-border'
+            ? '-m-[3px] p-[3px] animate-spin-border'
             : plan === 'PRO'
-            ? 'p-[3px] bg-gradient-to-br from-accent-mint to-accent-blue'
+            ? '-m-[3px] p-[3px] bg-gradient-to-br from-accent-mint to-accent-blue'
             : ''
         }`}
         style={plan === 'ULTIMATE' ? {

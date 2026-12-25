@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { lazyClient, usePreload } from '@/lib/client/lazy-client';
 import { formatCurrency } from '@moneger/shared';
 import { pnlClass, signedCurrency, signedPercent } from '@/lib/utils/pnl';
@@ -11,6 +11,7 @@ import { getGoalIcon } from './constants';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { CARD, CardTitle, DisclosureRow, EmptyState, History, HistoryRow, IconTile, ListAddButton, LoadError, LoadMore, PageColumns, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
 import { refreshCachedApi, useApi } from '@/lib/client/api';
+import { useMoreHistory } from '@/hooks/useMoreHistory';
 import { useMutate } from '@/hooks/useMutate';
 import { filledPercent } from '@/lib/utils/percent';
 
@@ -41,15 +42,6 @@ interface SavingsGoal {
   depositCount: number;
   depositTotal: number;
 }
-
-// 아코디언 "더 보기"로 추가 로드된 입금 페이지 상태 (goalId별).
-interface DepositPage {
-  items: TransactionWithCategory[];
-  cursor: string | null;
-  hasMore: boolean;
-  loading: boolean;
-}
-
 
 interface SavingsTabProps {
   userId: string;
@@ -107,22 +99,9 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
   const [depositGoal, setDepositGoal] = useState<SavingsGoal | null>(null);
   const [deleteTargetGoal, setDeleteTargetGoal] = useState<SavingsGoal | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  // 입금 내역 아코디언: 펼친 목표 + "더 보기"로 추가 로드된 페이지(goalId별).
   const [expandedGoals, setExpandedGoals] = useState<Set<string>>(new Set());
-  const [moreByGoal, setMoreByGoal] = useState<Record<string, DepositPage>>({});
+  const { historyOf, loadMore } = useMoreHistory('savingsGoalId');
   const openSavingsTransactionModal = useModalStore((s) => s.openSavingsTransactionModal);
-
-  // 저축 내역 시트는 화면 밖(MainLayout)에 있다. 거기서 고치거나 지우거나 되돌리면 목표도 다시 읽는다.
-  // recentDeposits가 /api/savings에 들어 있어 이 한 번으로 모든 목표의 최근 저축과 합계가 갱신된다.
-  const transactionVersion = useModalStore((s) => s.transactionVersion);
-  const seenVersionRef = useRef(transactionVersion);
-  useEffect(() => {
-    if (seenVersionRef.current === transactionVersion) return;
-    seenVersionRef.current = transactionVersion;
-    setMoreByGoal({}); // 더 불러온 쪽은 버리고 최근 것부터 다시
-    fetchSavingsGoals();
-    fetchGoalValuations();
-  }, [transactionVersion, fetchSavingsGoals, fetchGoalValuations]);
 
   const toggleExpand = useCallback((goalId: string) => {
     setExpandedGoals((prev) => {
@@ -132,41 +111,6 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
       return next;
     });
   }, []);
-
-  // "더 보기": 첫 클릭은 API 1페이지(최근 embed의 상위집합)로 교체, 이후 cursor로 append.
-  const loadMore = useCallback(
-    async (goalId: string) => {
-      const prev = moreByGoal[goalId];
-      if (prev?.loading) return;
-      const cursor = prev?.cursor ?? null;
-      setMoreByGoal((m) => ({
-        ...m,
-        [goalId]: { items: prev?.items ?? [], cursor, hasMore: prev?.hasMore ?? true, loading: true },
-      }));
-      try {
-        const params = new URLSearchParams({ savingsGoalId: goalId, limit: '20' });
-        if (cursor) params.set('cursor', cursor);
-        const res = await fetch(`/api/transactions?${params.toString()}`);
-        if (!res.ok) throw new Error('failed');
-        const json = await res.json();
-        setMoreByGoal((m) => ({
-          ...m,
-          [goalId]: {
-            items: [...(prev?.items ?? []), ...((json.data ?? []) as TransactionWithCategory[])],
-            cursor: json.nextCursor ?? null,
-            hasMore: !!json.hasMore,
-            loading: false,
-          },
-        }));
-      } catch {
-        setMoreByGoal((m) => ({
-          ...m,
-          [goalId]: { items: prev?.items ?? [], cursor, hasMore: false, loading: false },
-        }));
-      }
-    },
-    [moreByGoal]
-  );
 
   const totalSavings = savingsGoals.reduce((sum, goal) => sum + goal.currentAmount, 0);
   const totalTarget = savingsGoals.reduce((sum, goal) => sum + goal.targetAmount, 0);
@@ -283,9 +227,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
   const renderDetail = (goal: SavingsGoal) => {
     const valuation = goalValuations[goal.id];
     const pnl = (valuation?.marketValueKrw ?? 0) - goal.currentAmount;
-    const more = moreByGoal[goal.id];
-    const deposits = more?.items ?? goal.recentDeposits;
-    const showLoadMore = more ? more.hasMore : goal.recentDeposits.length >= 5;
+    const { items: deposits, hasMore, isLoading: isLoadingMore } = historyOf(goal.id, goal.recentDeposits, goal.depositCount);
     return (
       <>
         <div className="flex flex-wrap gap-2">
@@ -326,15 +268,15 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
               </HistoryRow>
             ))}
           </History>
-          {deposits.length > 0 && showLoadMore && (
-            <LoadMore onClick={() => loadMore(goal.id)} isLoading={more?.loading} />
+          {hasMore && (
+            <LoadMore onClick={() => loadMore(goal.id)} isLoading={isLoadingMore} shown={deposits.length} total={goal.depositCount} />
           )}
         </div>
       </>
     );
   };
 
-  if (isLoading) return <PageSkeleton heroRows={1} rows={3} />;
+  if (isLoading) return <PageSkeleton />;
   if (!data) return <LoadError message={error ?? ''} onRetry={fetchSavingsGoals} />;
 
   const isEmpty = savingsGoals.length === 0;

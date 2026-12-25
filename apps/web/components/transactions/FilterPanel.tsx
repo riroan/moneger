@@ -3,10 +3,11 @@
 import { useState, useEffect, useMemo } from 'react';
 import { getIconComponent } from '@/components/settings/constants';
 import { AMOUNT_LIMITS } from '@/lib/constants';
-import { INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, SelectBox, SwitchRow } from '@/components/common';
+import { INPUT, LABEL, LoadError, PRIMARY_BTN, SECONDARY_BTN, SelectBox, Skeleton, SwitchRow } from '@/components/common';
 import { useBodyScrollLock, useBottomSheet, useEscapeKey } from '@/hooks';
 import { useApi } from '@/lib/client/api';
 import { byRecentUse } from '@/lib/client/categories';
+import { useAuthStore, useCategoryStore } from '@/stores';
 
 interface Category {
   id: string;
@@ -206,6 +207,10 @@ export default function FilterPanel({
     };
   }, [maxYear, lastMonth, dateRange]);
 
+  const isLoadingCategories = useCategoryStore((state) => state.isLoading) && categories.length === 0;
+  const hasNoCategories = useCategoryStore((state) => state.hasFailed) && categories.length === 0;
+  const fetchCategories = useCategoryStore((state) => state.fetchCategories);
+  const userId = useAuthStore((state) => state.userId);
   const incomeCategories = useMemo(() => byRecentUse(categories.filter((category) => category.type === 'INCOME')), [categories]);
   const expenseCategories = useMemo(() => byRecentUse(categories.filter((category) => category.type === 'EXPENSE')), [categories]);
 
@@ -245,6 +250,26 @@ export default function FilterPanel({
 
         {/* 필터 내용 */}
         <div>
+
+        {/* 받는 동안에도 자리를 잡아 둔다 — 카테고리가 들어오면서 아래 조건이 400px 밀렸다 */}
+        {isLoadingCategories && filterType !== 'SAVINGS' && (
+          <div aria-hidden>
+            {[10, 4].map((count) => (
+              <div key={count} className="mb-4">
+                <Skeleton className="mb-2 h-5 w-20" />
+                <div className="flex flex-wrap gap-2">
+                  {Array.from({ length: count }, (_, i) => (
+                    <Skeleton key={i} className={`h-11 rounded-lg ${i % 3 === 0 ? 'w-[72px]' : 'w-[88px]'}`} />
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {hasNoCategories && userId && filterType !== 'SAVINGS' && (
+          <LoadError inCard message="카테고리를 불러오지 못했습니다" onRetry={() => void fetchCategories(userId)} />
+        )}
 
         {/* 카테고리 - 저축 필터일 때는 숨김. 가장 자주 쓰는 조건이라 위에 두고, 자주 쓰는 것부터 */}
         {filterType !== 'SAVINGS' &&

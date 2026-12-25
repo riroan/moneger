@@ -1,7 +1,7 @@
 'use client';
 
 import { formatCurrency } from '@moneger/shared';
-import { CARD, CardTitle } from '@/components/common';
+import { CARD, CardTitle, LoadError } from '@/components/common';
 import { AssetTrendChart, type AssetTrendSnapshot } from '@/components/charts';
 import { useApi } from '@/lib/client/api';
 import { currentMonthKey } from '@/lib/client/asset-report-url';
@@ -20,7 +20,7 @@ const PARTS = [
 ] as const;
 
 export default function AssetTrendCard({ userId, months }: { userId: string; months: number }) {
-  const { data, isLoading, error } = useApi<AssetReportResponse>(
+  const { data, isLoading, error, refetch } = useApi<AssetReportResponse>(
     userId ? `/api/assets/monthly-report?month=${currentMonthKey()}&range=${months}` : null,
     { keepPrevious: true }
   );
@@ -59,7 +59,7 @@ export default function AssetTrendCard({ userId, months }: { userId: string; mon
       {isLoading ? (
         <div className="h-[280px] animate-pulse rounded-[12px] bg-bg-secondary lg:h-[340px]" />
       ) : error && !data ? (
-        <div className="flex h-[180px] items-center justify-center text-sm text-text-muted">{error}</div>
+        <LoadError inCard message={error} onRetry={refetch} />
       ) : snapshots.length > 0 ? (
         <>
           <div className="h-[280px] min-w-0 lg:h-[340px]">

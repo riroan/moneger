@@ -2,9 +2,10 @@
 
 import { memo } from 'react';
 import { useApi } from '@/lib/client/api';
-import { CARD, CardTitle, IconTile, MoreLink, RowText, Skeleton } from '@/components/common';
+import { CARD, CardTitle, IconTile, MoreLink, RowText } from '@/components/common';
 import { formatCurrency } from '@moneger/shared';
 import { getGroupIcon } from '@/components/groups/constants';
+import CardPending from './CardPending';
 
 interface GroupSummary {
   id: string;
@@ -21,13 +22,14 @@ interface GroupsCardProps {
 }
 
 function GroupsCard({ userId, onViewAll }: GroupsCardProps) {
-  const { data, isLoading } = useApi<GroupSummary[]>(userId ? '/api/groups' : null);
-  const groups = data ?? [];
+  const { data, error, refetch } = useApi<GroupSummary[]>(userId ? '/api/groups' : null);
+  if (!data) return <CardPending title="그룹" error={error} onRetry={refetch} />;
+  const groups = data;
 
   // 목록은 상위 3개만 (createdAt desc)
   const visible = groups.slice(0, 3);
   const hiddenCount = groups.length - visible.length;
-  const isEmpty = !isLoading && groups.length === 0;
+  const isEmpty = groups.length === 0;
 
   return (
     <div className={`${CARD} animate-[fadeIn_0.2s_ease-out]`}>
@@ -38,12 +40,7 @@ function GroupsCard({ userId, onViewAll }: GroupsCardProps) {
         그룹
       </CardTitle>
 
-      {isLoading ? (
-        <div className="space-y-3 py-1">
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-4/5" />
-        </div>
-      ) : groups.length > 0 ? (
+      {groups.length > 0 ? (
         <>
           <ul className="flat-list">
             {visible.map((group) => (

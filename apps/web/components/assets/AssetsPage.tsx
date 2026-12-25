@@ -566,8 +566,8 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
   if (!data) {
     return (
       <>
-        <PageBar title="자산">{isLoading && <Skeleton className="h-11 w-full rounded-[12px] lg:w-72" />}</PageBar>
-        {isLoading ? <PageSkeleton heroRows={0} /> : <LoadError message={error ?? '자산을 불러오지 못했습니다'} onRetry={fetchReport} />}
+        <PageBar title="자산">{isLoading && <Skeleton className="h-[46px] w-full rounded-[12px] lg:w-72" />}</PageBar>
+        {isLoading ? <PageSkeleton /> : <LoadError message={error ?? '자산을 불러오지 못했습니다'} onRetry={fetchReport} />}
       </>
     );
   }
@@ -833,7 +833,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
     // 달을 바꾸는 동안 앞 달 숫자를 새 달 것으로 읽지 않게 흐리게 둔다
     <div className={`animate-[fadeIn_0.2s_ease-out] ${isStale ? '[&>*:not(:first-child)]:opacity-50' : ''}`} aria-busy={isStale}>
       <PageBar title="자산">
-        <PageLink href="/assets/year" label="연간 자산" />
+        <PageLink href="/assets/year" label="연간 자산" short="연간" />
         <MonthStepper month={month} onChange={setMonth} />
       </PageBar>
 

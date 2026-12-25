@@ -55,7 +55,7 @@ export default function LoansTab() {
     fetchData();
   };
 
-  if (isLoading) return <PageSkeleton heroRows={1} rows={3} />;
+  if (isLoading) return <PageSkeleton />;
   if (!data) return <LoadError message={loadError ?? ''} onRetry={fetchData} />;
 
   const nearest = loans.find((loan) => loan.balance > 0) ?? null; // 서버가 만기 임박순으로 내려준다

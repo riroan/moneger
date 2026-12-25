@@ -3,6 +3,7 @@
 import { createElement, memo } from 'react';
 import { formatCurrency } from '@moneger/shared';
 import { CARD, CardTitle, MoreLink } from '@/components/common';
+import CardPending from './CardPending';
 import CardStat from './CardStat';
 import { getGoalIcon } from '@/components/savings/constants';
 import { filledPercent } from '@/lib/utils/percent';
@@ -21,14 +22,18 @@ interface SavingsCardProps {
   primaryGoal?: PrimaryGoal | null;
   /** 목표 전체의 합 — 대표를 정하지 않았을 때 보여 준다 */
   goals?: { count: number; currentAmount: number; targetAmount: number };
+  isLoading?: boolean;
   onViewAll?: () => void;
 }
 
 function SavingsCard({
   primaryGoal,
   goals,
+  isLoading = false,
   onViewAll,
 }: SavingsCardProps) {
+  if (isLoading) return <CardPending title="저축" />;
+
   const hasGoals = !!primaryGoal || (goals?.count ?? 0) > 0;
   const goalsPercent = goals ? filledPercent(goals.currentAmount, goals.targetAmount) : 0;
 

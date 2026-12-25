@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import CategoryDropdown, { lookFor } from '@/components/forms/CategoryDropdown';
-import { useCategoryStore } from '@/stores';
+import { useAuthStore, useCategoryStore } from '@/stores';
 import type { Category } from '@/types';
 
 const cat = (id: string, name: string, recentCount: number, type: 'INCOME' | 'EXPENSE' = 'EXPENSE') =>
@@ -25,6 +25,19 @@ describe('CategoryDropdown', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '카테고리 목록 열기' }));
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['식비', '교통비', '의료', '새 카테고리 만들기']);
+  });
+
+  it('목록을 못 받았으면 새로 만들기 대신 다시 받기를 보인다', () => {
+    const fetchCategories = jest.fn();
+    useCategoryStore.setState({ hasFailed: true, fetchCategories });
+    useAuthStore.setState({ userId: 'u1' });
+    render(<CategoryDropdown categories={[]} selectedId="" onSelect={jest.fn()} type="EXPENSE" />);
+
+    fireEvent.click(screen.getByRole('button', { name: '카테고리 목록 열기' }));
+    expect(screen.queryByText('새 카테고리 만들기')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /다시 시도/ }));
+    expect(fetchCategories).toHaveBeenCalledWith('u1');
+    useCategoryStore.setState({ hasFailed: false });
   });
 
   it('고정비처럼 직접 적지 않는 곳에서는 가나다순 목록만', () => {

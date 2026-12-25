@@ -5,6 +5,7 @@ import { useApi } from '@/lib/client/api';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { CARD, CardTitle, MoreLink } from '@/components/common';
 import { pnlClass } from '@/lib/utils/pnl';
+import CardPending from './CardPending';
 import CardStat from './CardStat';
 import { DOT } from '@/lib/utils/dot';
 
@@ -51,10 +52,11 @@ function latestAsOf(connections: Overview['connections']): string | null {
 
 export default function InvestmentsSummaryCard({ userId }: Props) {
   const router = useRouter();
-  const { data, isLoading } = useApi<Overview>(userId ? '/api/brokerage/overview' : null);
+  const { data, isLoading, error, refetch } = useApi<Overview>(userId ? '/api/brokerage/overview' : null);
 
   // 로딩 전에는 렌더 안 함(레이아웃 흔들림 방지)
   if (isLoading) return null;
+  if (!data) return <CardPending title="증권" error={error} onRetry={refetch} />;
 
   const hasConnections = (data?.connections.length ?? 0) > 0;
   const hasError = data?.connections.some((c) => c.status === 'ERROR') ?? false;

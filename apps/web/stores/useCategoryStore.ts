@@ -5,6 +5,8 @@ import type { Category } from '@/types';
 interface CategoryState {
   categories: Category[];
   isLoading: boolean;
+  /** 마지막으로 받으려다 실패했다. 빈 목록을 '카테고리 없음'으로 읽지 않게 */
+  hasFailed: boolean;
 }
 
 interface CategoryActions {
@@ -18,17 +20,22 @@ type CategoryStore = CategoryState & CategoryActions;
 export const useCategoryStore = create<CategoryStore>((set) => ({
   categories: [],
   isLoading: false,
+  hasFailed: false,
 
   setCategories: (categories) => set({ categories }),
   setIsLoading: (isLoading) => set({ isLoading }),
 
   fetchCategories: async (userId: string) => {
-    set({ isLoading: true });
+    set({ isLoading: true, hasFailed: false });
     try {
       const response = await bootFetch(`/api/categories?userId=${userId}`);
       const data = await response.json();
 
-      if (!data.success) return; // 불러오기 실패를 '카테고리 없음'으로 읽고 기본값을 만들지 않는다
+      // 불러오기 실패를 '카테고리 없음'으로 읽고 기본값을 만들지 않는다
+      if (!data.success) {
+        set({ hasFailed: true });
+        return;
+      }
       if (data.data.length > 0) {
         set({ categories: data.data });
       } else {
@@ -41,9 +48,12 @@ export const useCategoryStore = create<CategoryStore>((set) => ({
         const seedData = await seedResponse.json();
         if (seedData.success) {
           set({ categories: seedData.data });
+        } else {
+          set({ hasFailed: true });
         }
       }
     } catch (error) {
+      set({ hasFailed: true });
       console.error('Failed to fetch categories:', error instanceof Error ? error.message : 'Unknown error');
     } finally {
       set({ isLoading: false });

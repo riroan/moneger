@@ -7,13 +7,13 @@ import { useAuthStore, useAppStore, useModalStore, useCategoryStore, useTransact
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { useTransactionHandlers } from '@/hooks/useTransactionHandlers';
 import { usePlan } from '@/hooks';
-import { LockedFeature, PageSkeleton } from '@/components/common';
+import { LoadError, LockedFeature, PageSkeleton } from '@/components/common';
 import { loadApi, peekApi } from '@/lib/client/api';
 import { takeDraft } from '@/lib/client/draft';
 import { assetReportUrl, currentMonthKey } from '@/lib/client/asset-report-url';
 import { prefetchTransactions } from '@/hooks/useTransactions';
 import type { Feature } from '@/lib/entitlements';
-import Header from '@/components/layout/Header';
+import Header, { APP_FRAME } from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import BottomNav from './BottomNav';
 import ConnectionNotice from './ConnectionNotice';
@@ -77,17 +77,16 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
 
   // Category store
   const categories = useCategoryStore((state) => state.categories);
-  const isCategoriesLoading = useCategoryStore((state) => state.isLoading);
   const fetchCategories = useCategoryStore((state) => state.fetchCategories);
 
   // Hooks
   const { refreshData } = useDashboardData({ load: isHome });
-  const { plan, features, isLoading: isPlanLoading } = usePlan(userId);
+  const { plan, features, isLoading: isPlanLoading, isUnknown: isPlanUnknown, refetch: refetchPlan } = usePlan(userId);
   // 세션이나 요금제를 아직 모르면 뼈대만 — 머리글과 탭 바는 처음부터 제자리에 있다
   const isBooting = !userId || isPlanLoading;
 
   // 요금제 게이트: requiredFeature가 있고 권한이 없으면 잠금 화면을 보여준다.
-  const isLocked = !!requiredFeature && !isBooting && !features.includes(requiredFeature);
+  const isLocked = !!requiredFeature && !isBooting && !isPlanUnknown && !features.includes(requiredFeature);
   const showChildren = requiredFeature ? !isBooting && features.includes(requiredFeature) : !!userId;
 
   const { handleSubmitTransaction, handleEditTransaction, handleDeleteTransaction, handleDeleteSavingsTransaction } =
@@ -97,11 +96,12 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
 
   // 카테고리는 대시보드 bootstrap에서만 채워진다. 다른 페이지로 바로 들어오면(PWA 재실행·딥링크)
   // 비어 있어 내역 추가가 불가능했다(카테고리 필수) → 추가·수정 시트를 열 때 비어 있으면 불러온다.
+  // 열 때 한 번만. 실패가 끝날 때마다 다시 부르면 서버가 아프거나 인터넷이 끊긴 동안 쉬지 않고 묻는다(3초에 115번) — 그다음은 '다시 시도'로
   useEffect(() => {
-    if (!userId || categories.length > 0 || isCategoriesLoading) return;
+    if (!userId || categories.length > 0 || useCategoryStore.getState().isLoading) return;
     if (!isTransactionModalOpen && !isEditModalOpen) return;
     fetchCategories(userId);
-  }, [userId, categories.length, isCategoriesLoading, isTransactionModalOpen, isEditModalOpen, fetchCategories]);
+  }, [userId, categories.length, isTransactionModalOpen, isEditModalOpen, fetchCategories]);
 
   // 적던 시트를 둔 채 앱이 꺼졌으면(은행 앱을 보고 온 사이) 이어 적게 한다
   useEffect(() => {
@@ -250,7 +250,7 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
       <div className="gradient-orb orb-1" />
       <div className="gradient-orb orb-2" />
 
-      <div className="relative z-10 max-w-[1400px] mx-auto p-4 pb-22 lg:pb-4">
+      <div className={APP_FRAME}>
         <Header
           userName={userName}
           userEmail={userEmail}
@@ -262,9 +262,10 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
           showDatePicker={isHome}
           isBooting={!userId}
           plan={plan}
-          features={features}
+          features={isPlanUnknown ? undefined : features}
         >
           {isBooting && !showChildren && skeleton}
+          {requiredFeature && !isBooting && isPlanUnknown && <LoadError message="요금제를 확인하지 못했습니다" onRetry={refetchPlan} />}
           {isLocked && requiredFeature && <LockedFeature feature={requiredFeature} />}
           {showChildren && <Fragment key={dayKey}>{children}</Fragment>}
         </Header>
@@ -273,7 +274,7 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
       </div>
 
       <BottomNav
-        features={isBooting ? undefined : features}
+        features={isBooting || isPlanUnknown ? undefined : features}
         plan={plan}
         userName={userName}
         userEmail={userEmail}

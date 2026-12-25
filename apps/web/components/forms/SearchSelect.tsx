@@ -29,6 +29,8 @@ interface SearchSelectProps {
   /** 찾는 이름이 없을 때 그 이름으로 만들고 id를 돌려준다. 못 만들면 이유를 담아 던진다 */
   onCreate?: (name: string) => Promise<string>;
   error?: string;
+  /** 목록을 아직 모를 때 목록 자리에 띄우는 한 줄. onRetry가 있으면 눌러서 다시 받는다 */
+  pending?: { text: string; onRetry?: () => void };
   /** 칸 바로 아래, 펼친 목록에 덮이는 자리(자주 쓰는 것 등) */
   children?: ReactNode;
 }
@@ -54,6 +56,7 @@ export default function SearchSelect({
   onClear,
   onCreate,
   error: fieldError,
+  pending,
   children,
 }: SearchSelectProps) {
   const id = useId();
@@ -80,6 +83,7 @@ export default function SearchSelect({
   const newName = search.trim();
   const canCreate =
     !!onCreate &&
+    !pending &&
     newName.length <= NEW_NAME_MAX &&
     !/[ㄱ-ㅎㅏ-ㅣ]/.test(newName) &&
     !options.some((o) => o.name.toLowerCase() === newName.toLowerCase());
@@ -253,8 +257,8 @@ export default function SearchSelect({
           <div
             ref={listRef}
             id={`${id}-list`}
-            role="listbox"
-            aria-label={`${noun} 목록`}
+            role={pending ? undefined : 'listbox'}
+            aria-label={pending ? undefined : `${noun} 목록`}
             className={`absolute left-0 right-0 top-full z-20 mt-2 scroll-mb-2 overflow-y-auto overflow-x-hidden overscroll-contain rounded-[12px] border border-[var(--border)] bg-bg-card shadow-2xl ${
               isTyping ? 'max-h-44' : 'max-h-60'
             }`}
@@ -297,7 +301,19 @@ export default function SearchSelect({
                 </span>
               </button>
             )}
-            {rowCount === 0 && (
+            {pending?.onRetry && (
+              <button
+                type="button"
+                tabIndex={-1}
+                onClick={pending.onRetry}
+                className="flex min-h-12 w-full cursor-pointer flex-wrap items-center justify-between gap-x-3 px-4 py-3 text-left text-sm text-text-muted transition-colors hover:bg-bg-card-hover"
+              >
+                {pending.text}
+                <span className="font-medium text-accent-blue">다시 시도</span>
+              </button>
+            )}
+            {pending && !pending.onRetry && <p className="px-4 py-3 text-center text-sm text-text-muted">{pending.text}</p>}
+            {rowCount === 0 && !pending && (
               <p className="px-4 py-3 text-center text-sm text-text-muted">일치하는 {noun === '카테고리' ? '카테고리가' : `${noun}이`} 없습니다</p>
             )}
           </div>

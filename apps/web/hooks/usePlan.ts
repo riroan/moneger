@@ -11,6 +11,9 @@ interface Entitlements {
 
 interface UsePlanResult extends Entitlements {
   isLoading: boolean;
+  /** 요금제를 받아 오지 못했다. '기능 없음'이 아니다 — 결제한 사람에게 잠금 화면을 보이지 않는다 */
+  isUnknown: boolean;
+  refetch: () => Promise<void>;
 }
 
 const URL = '/api/user/entitlements';
@@ -25,7 +28,7 @@ function primeFromHint(userId: string) {
 
 // 유저의 요금제(만료 반영)와 사용 가능 기능을 가져온다.
 export function usePlan(userId: string | null): UsePlanResult {
-  const { data, isLoading } = useApi<Entitlements>(userId ? URL : null, { maxAge: PLAN_MAX_AGE });
+  const { data, isLoading, error, refetch } = useApi<Entitlements>(userId ? URL : null, { maxAge: PLAN_MAX_AGE });
 
   useEffect(() => {
     if (userId) primeFromHint(userId);
@@ -35,5 +38,5 @@ export function usePlan(userId: string | null): UsePlanResult {
     if (userId && data) writeSessionHint({ userId, userName: readSessionHint()?.userName ?? '', ...data });
   }, [userId, data]);
 
-  return { plan: data?.plan ?? null, features: data?.features ?? NO_FEATURES, isLoading };
+  return { plan: data?.plan ?? null, features: data?.features ?? NO_FEATURES, isLoading, isUnknown: !data && !!error, refetch };
 }

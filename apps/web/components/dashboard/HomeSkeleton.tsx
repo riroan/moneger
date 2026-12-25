@@ -24,7 +24,7 @@ const EMPTY = {
 /** 세션을 확인하는 동안의 홈. 실제 카드의 로딩 모습을 그대로 써서, 숫자가 들어와도 자리가 바뀌지 않는다. */
 export default function HomeSkeleton() {
   return (
-    <div role="status">
+    <div role="status" className="lg:min-h-dvh">
       <span className="sr-only">불러오는 중</span>
       <div aria-hidden inert>
         <div className={HOME_COLUMNS}>

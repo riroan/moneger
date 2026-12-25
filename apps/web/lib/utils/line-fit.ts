@@ -24,11 +24,12 @@ function lineCount(text: string, room: number): number {
 }
 
 /**
- * 좁은 화면에서 이름을 금액 옆에 두면 세 줄 이상으로 늘어나는지.
- * 그런 줄은 이름이 한 줄을 다 쓰고 금액은 아래 줄 오른쪽으로 내려간다 — 이름이 다섯 줄로 쌓이지 않게.
+ * 좁은 화면에서 이름을 금액 옆에 두면 꺾이지만, 한 줄을 다 쓰면 덜 꺾이는지.
+ * 그런 줄은 이름이 한 줄을 다 쓰고 금액은 아래 줄 오른쪽으로 내려간다 — '회사 점심'이 두 줄로 쪼개지지 않게.
  */
 export function needsOwnLine(name: string, amount: string, hasArrow = false): boolean {
-  return lineCount(name, Math.max((hasArrow ? LINE_WITH_ARROW : LINE) - widthOf(amount), 3)) > 2;
+  const room = hasArrow ? LINE_WITH_ARROW : LINE;
+  return lineCount(name, room) < lineCount(name, Math.max(room - widthOf(amount), 3));
 }
 
 /**

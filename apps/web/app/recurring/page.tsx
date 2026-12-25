@@ -11,7 +11,7 @@ export default function RecurringPage() {
 
   return (
     <MainLayout requiredFeature="RECURRING">
-      {userId && <RecurringTab userId={userId} onDataChange={refreshData} />}
+      {userId && <RecurringTab onDataChange={refreshData} />}
     </MainLayout>
   );
 }

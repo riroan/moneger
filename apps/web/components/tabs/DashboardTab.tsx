@@ -148,7 +148,7 @@ export default function DashboardTab({
   return (
     <>
       {/* 왼쪽 기둥은 다른 화면과 같은 폭·같은 요약 카드(PageColumns). 홈만 아주 넓으면 오른쪽에 한 칸이 더 있다 */}
-      <div className={HOME_COLUMNS}>
+      <div className={`${HOME_COLUMNS} ${isLoadingSummary ? 'lg:min-h-dvh' : ''}`}>
         {/* 좁은 화면은 세로 한 줄이라 열 묶음을 풀고(contents) 자주 보는 순서로: 요약 → 오늘 → 최근 내역 → 카테고리 → 고정비 → 저축 → 그룹 → 증권 */}
         <div className="contents lg:row-span-3 lg:flex lg:min-w-0 lg:flex-col lg:gap-4">
           <HomeHero
@@ -194,6 +194,7 @@ export default function DashboardTab({
               <SavingsCard
                 primaryGoal={summary?.savings?.primaryGoal}
                 goals={summary?.savings?.goals}
+                isLoading={summary === null}
                 onViewAll={onViewSavings}
               />
             </div>

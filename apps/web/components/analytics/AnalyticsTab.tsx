@@ -29,7 +29,7 @@ export default function AnalyticsTab() {
           <AnalyticsChart data={data} months={isStale ? data.months.length : months} userId={userId ?? ''} />
         </div>
       ) : isLoading ? (
-        <PageSkeleton heroRows={3} rows={3} />
+        <PageSkeleton />
       ) : error ? (
         <LoadError message={error} onRetry={refetch} />
       ) : null}

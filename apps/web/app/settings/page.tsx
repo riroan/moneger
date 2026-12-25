@@ -9,7 +9,7 @@ import { useAuthStore } from '@/stores/useAuthStore';
 import type { Category, Budget } from '@/types';
 import { CATEGORY_LIMITS } from '@/lib/constants';
 import Footer from '@/components/layout/Footer';
-import Header from '@/components/layout/Header';
+import Header, { APP_FRAME } from '@/components/layout/Header';
 import BottomNav from '@/components/layout/BottomNav';
 import { useModalStore, useCategoryStore } from '@/stores';
 import { peekApi, useApi } from '@/lib/client/api';
@@ -38,7 +38,7 @@ export default function SettingsPage() {
   const router = useRouter();
   const { showToast } = useToast();
   const { userId, userName, userEmail, isLoading, fetchSession, logout } = useAuthStore();
-  const { plan, features } = usePlan(userId);
+  const { plan, features, isUnknown: isPlanUnknown } = usePlan(userId);
   const [activeTab, setActiveTab] = useState<SettingTab>('account');
 
   // 카테고리 관리
@@ -376,7 +376,7 @@ export default function SettingsPage() {
       <div className="gradient-orb orb-1" />
       <div className="gradient-orb orb-2" />
 
-      <div className="relative z-10 max-w-[1400px] mx-auto p-4 pb-22 lg:pb-4">
+      <div className={APP_FRAME}>
         <Header
           userName={userName}
           userEmail={userEmail}
@@ -385,7 +385,7 @@ export default function SettingsPage() {
           showDatePicker={false}
           isBooting={!userId}
           plan={plan}
-          features={features}
+          features={isPlanUnknown ? undefined : features}
         >
           <PageBar title="설정">
             <Segmented label="설정 종류" options={SETTINGS_TABS} value={activeTab} onChange={setActiveTab} className="flex-1 lg:max-w-md" />
@@ -393,7 +393,7 @@ export default function SettingsPage() {
 
           {/* Content */}
           <div className="animate-[fadeIn_0.2s_ease-out]">
-            {isBooting && <PageSkeleton heroRows={0} rows={4} />}
+            {isBooting && <PageSkeleton />}
 
             {activeTab === 'account' && !isBooting && (
               <AccountTab
@@ -437,7 +437,7 @@ export default function SettingsPage() {
       </div>
 
       <BottomNav
-        features={isBooting ? undefined : features}
+        features={isBooting || isPlanUnknown ? undefined : features}
         plan={plan}
         userName={userName}
         userEmail={userEmail}

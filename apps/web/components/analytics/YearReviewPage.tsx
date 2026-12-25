@@ -143,7 +143,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
       </PageBar>
 
       {isLoading ? (
-        <PageSkeleton heroRows={3} rows={3} />
+        <PageSkeleton />
       ) : !data ? (
         <LoadError message={error ?? ''} onRetry={refetch} />
       ) : isEmpty ? (

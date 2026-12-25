@@ -31,6 +31,9 @@ interface HeaderProps {
   children?: React.ReactNode;
 }
 
+/** 로그인한 화면의 바깥 틀. 넓은 화면은 화면 높이를 채워, 짧은 내용이나 불러오는 중에도 바닥글이 맨 아래에 있다 */
+export const APP_FRAME = 'relative z-10 mx-auto max-w-[1400px] p-4 pb-22 lg:flex lg:min-h-dvh lg:flex-col lg:pb-4';
+
 export default function Header({
   userName,
   userEmail,
@@ -183,7 +186,7 @@ export default function Header({
         </div>
       </div>
     </header>
-      <main>
+      <main className="lg:flex-1 lg:pb-12">
         {/* 넓은 화면의 제목 줄 — 본문에 PageBar를 둔 화면은 거기서 그린다 */}
         {title && !PAGES_WITH_OWN_H1.includes(pathname ?? '') && (
           <div className="mb-4 hidden min-h-14 items-center gap-2 lg:flex">
