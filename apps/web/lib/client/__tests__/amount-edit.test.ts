@@ -28,6 +28,12 @@ describe('금액을 가운데서 고칠 때', () => {
     expect(await edit('130,456', '130|456', 'deleteContentForward')).toBe('13,0|56');
   });
 
+  it('쉼표를 지운 것이 아니면 숫자를 지우지 않는다', async () => {
+    // 점을 잘못 쳤다가 지울 때 12,000이 1,200이 됐다
+    expect(await edit('12,000.', '12,000|', 'deleteContentBackward')).toBe('12,000|');
+    expect(await edit('35,100', '35100|', 'insertFromPaste')).toBe('35,100|');
+  });
+
   it('맨 뒤에서 칠 때는 그대로다', async () => {
     expect(await edit('123', '1234|')).toBe('1,234|');
   });

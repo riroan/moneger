@@ -10,6 +10,7 @@ import {
 import { authenticatedHandler } from '@/lib/auth-handler';
 import { requireFeature } from '@/lib/entitlements-server';
 import { RECURRING_EXPENSE_LIMITS } from '@/lib/constants';
+import { onceId } from '@/lib/services/create-once';
 import { findCategory } from '@/lib/services/category.service';
 import {
   createRecurringExpense,
@@ -66,6 +67,7 @@ export const POST = authenticatedHandler('create recurring expense', async (requ
     type: type || 'EXPENSE',
     categoryId: categoryId || null,
     dayOfMonth: parseInt(dayOfMonth),
+    id: onceId(request),
   });
 
   return successResponseWithMessage(result, '고정비를 등록했습니다', 201);

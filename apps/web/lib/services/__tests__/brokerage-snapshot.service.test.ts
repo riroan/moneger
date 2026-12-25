@@ -201,13 +201,14 @@ describe('brokerage-snapshot.service syncConnection', () => {
       jest.restoreAllMocks();
     });
 
-    const alerts = async (kind: 'auth' | 'network', successAgo: number, failureAgo: number | null) => {
+    const alerts = async (kind: 'auth' | 'network', successAgo: number, failureAgo: number | null, failureReason: string | null) => {
       const error = jest.spyOn(logger, 'error').mockImplementation(() => {});
       jest.spyOn(logger, 'warn').mockImplementation(() => {});
       p.brokerageConnection.findFirst.mockResolvedValue({
         ...connRow,
         lastSuccessAt: minutesAgo(successAgo),
         lastFailureAt: failureAgo === null ? null : minutesAgo(failureAgo),
+        failureReason,
       });
       factoryMock.mockReturnValue({ ...mockClient(), getAccountSnapshot: jest.fn().mockRejectedValue(new BrokerageError('x', kind, 'KIS')) });
       await expect(syncConnection('user-1', 'conn-1')).rejects.toBeInstanceOf(BrokerageError);
@@ -215,14 +216,15 @@ describe('brokerage-snapshot.service syncConnection', () => {
     };
 
     it.each([
-      ['키가 틀리면 바로', 'auth', 1, null, 1],
-      ['키가 틀린 채로 이어지면 그만', 'auth', 5, 1, 0],
-      ['증권사가 잠깐 답이 없으면 아직', 'network', 1, null, 0],
-      ['10분째 이어지면 한 번', 'network', 10, 1, 1],
-      ['그 뒤로는 그만', 'network', 12, 1, 0],
-      ['다시 됐다가 끊기면 처음부터', 'network', 1, 300, 0],
-    ] as const)('%s', async (_, kind, successAgo, failureAgo, expected) => {
-      expect(await alerts(kind, successAgo, failureAgo)).toBe(expected);
+      ['키가 틀리면 바로', 'auth', 1, null, null, 1],
+      ['키가 틀린 채로 이어지면 그만', 'auth', 5, 1, 'auth', 0],
+      ['잠깐 끊긴 뒤에 키가 틀어져도 알린다', 'auth', 5, 1, 'network', 1],
+      ['증권사가 잠깐 답이 없으면 아직', 'network', 1, null, null, 0],
+      ['10분째 이어지면 한 번', 'network', 10, 1, 'network', 1],
+      ['그 뒤로는 그만', 'network', 12, 1, 'network', 0],
+      ['다시 됐다가 끊기면 처음부터', 'network', 1, 300, null, 0],
+    ] as const)('%s', async (_, kind, successAgo, failureAgo, failureReason, expected) => {
+      expect(await alerts(kind, successAgo, failureAgo, failureReason)).toBe(expected);
     });
   });
 });

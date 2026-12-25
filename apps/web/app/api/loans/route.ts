@@ -1,7 +1,8 @@
 import { errorResponse, successResponse } from '@/lib/api-utils';
 import { authenticatedHandler } from '@/lib/auth-handler';
 import { requireFeature } from '@/lib/entitlements-server';
-import { createLoan, getLoanBalanceAt, listLoans } from '@/lib/services/loan.service';
+import { createOnce, onceId } from '@/lib/services/create-once';
+import { createLoan, findLoan, getLoanBalanceAt, listLoans } from '@/lib/services/loan.service';
 import { getKSTDateParts, getMonthRangeKST } from '@/lib/date-utils';
 
 // GET /api/loans - 대출 목록(만기 임박순) + 잔액 합
@@ -30,7 +31,11 @@ export const POST = authenticatedHandler('create loan', async (request, { userId
   if (note != null && typeof note !== 'string') return errorResponse('note must be a string', 400);
 
   try {
-    const loan = await createLoan(userId, { name, balance, interestRate, startDate, maturityDate, note });
+    const loan = await createOnce(
+      onceId(request),
+      (id) => createLoan(userId, { name, balance, interestRate, startDate, maturityDate, note }, id),
+      (id) => findLoan(userId, id)
+    );
     return successResponse(loan, 201);
   } catch (err) {
     return errorResponse(err instanceof Error ? err.message : 'failed to create', 400);

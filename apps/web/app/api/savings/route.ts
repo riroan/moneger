@@ -3,6 +3,7 @@ import { authenticatedHandler } from '@/lib/auth-handler';
 import { requireFeature } from '@/lib/entitlements-server';
 import { prisma } from '@/lib/prisma';
 import { SAVINGS_GOAL } from '@/lib/constants';
+import { createOnce, onceId } from '@/lib/services/create-once';
 import { getActiveSavingsGoalsWithProgress } from '@/lib/services/savings.service';
 import { goalAccountError } from './_account';
 
@@ -48,20 +49,26 @@ export const POST = authenticatedHandler('create savings goal', async (request, 
     if (accountError) return accountError;
   }
 
-  const savingsGoal = await prisma.savingsGoal.create({
-    data: {
-      userId,
-      name,
-      icon,
-      targetAmount,
-      currentAmount: currentAmount || 0,
-      startYear: startYear || null,
-      startMonth: startMonth || null,
-      targetYear,
-      targetMonth,
-      accountId: accountId || null,
-    },
-  });
+  const savingsGoal = await createOnce(
+    onceId(request),
+    (id) =>
+      prisma.savingsGoal.create({
+        data: {
+          id,
+          userId,
+          name,
+          icon,
+          targetAmount,
+          currentAmount: currentAmount || 0,
+          startYear: startYear || null,
+          startMonth: startMonth || null,
+          targetYear,
+          targetMonth,
+          accountId: accountId || null,
+        },
+      }),
+    (id) => prisma.savingsGoal.findFirst({ where: { id, userId, deletedAt: null } })
+  );
 
   return successResponse(savingsGoal, 201);
 });

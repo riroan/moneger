@@ -64,8 +64,9 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
     try {
       const response = await postOnce('/api/transactions', data);
 
-      const json = await response.json();
-      if (!response.ok) throw new Error(json.error);
+      // 성공이라는 답이 왔으면 적힌 것이다. 본문을 받다 끊겼다고 실패로 알리면 한 번 더 눌러 두 번 적힌다
+      const json = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(json?.error);
 
       const groupId = useModalStore.getState().preset?.groupId;
       closeTransactionModal();
@@ -73,7 +74,7 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
       tellOtherTabs('changed');
       // 검색·필터를 걸어 둔 화면에서는 새 내역이 목록에 안 보일 수 있다
       showToast('내역을 추가했습니다', 'success', {
-        detail: savedText(json.data),
+        detail: savedText(json?.data),
         // 오늘이 아니면 밀린 날을 몰아 적는 중일 때가 많다. +로 다시 열면 날짜가 오늘로 돌아가 매번 바꿔야 했다
         action: data.date
           ? { label: '이날 하나 더', isShortcut: true, onClick: () => useModalStore.getState().openTransactionModalWith({ date: data.date, groupId }) }

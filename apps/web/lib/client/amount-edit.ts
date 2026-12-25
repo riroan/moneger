@@ -1,4 +1,5 @@
 const digitsIn = (text: string) => text.replace(/\D/g, '');
+const commasIn = (text: string) => text.split(',').length - 1;
 
 /**
  * 쉼표가 있는 금액을 가운데서 고칠 때. change 처리 중에 부르고, 돌려받은 글자로 금액을 읽는다.
@@ -9,7 +10,10 @@ const digitsIn = (text: string) => text.replace(/\D/g, '');
 export function readAmountEdit(input: HTMLInputElement, shown: string, inputType?: string): string {
   let before = input.value.slice(0, input.selectionStart ?? input.value.length);
   let after = input.value.slice(before.length);
-  if (input.value.length === shown.length - 1 && digitsIn(input.value) === digitsIn(shown)) {
+  // 끝의 소수점만 지웠거나('12,000.') 쉼표 없는 같은 금액을 붙여 넣은 것은 쉼표를 지운 것이 아니다
+  const isCommaDeleted =
+    inputType?.startsWith('delete') && input.value.length === shown.length - 1 && commasIn(input.value) < commasIn(shown) && digitsIn(input.value) === digitsIn(shown);
+  if (isCommaDeleted) {
     if (inputType === 'deleteContentForward') after = after.replace(/\d/, '');
     else before = before.replace(/\d$/, '');
   }

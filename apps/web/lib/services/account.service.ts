@@ -300,7 +300,15 @@ export interface AccountInput {
  * 계좌 추가. balance는 지금 실제 잔액(필수) — 첫 '확인한 잔액'으로 남는다.
  * 생활 계좌로 추가하면 그 금액으로 Moneger 잔액을 맞춘다(첫 맞추기).
  */
-export async function createAccount(userId: string, input: AccountInput, now = new Date()) {
+export async function createAccount(userId: string, input: AccountInput, now = new Date(), onceId?: string) {
+  return createOnce(
+    onceId,
+    (id) => addAccount(userId, input, now, id),
+    (id) => prisma.account.findFirst({ where: { id, userId, deletedAt: null } })
+  );
+}
+
+async function addAccount(userId: string, input: AccountInput, now: Date, id?: string) {
   const name = cleanText(input.name, ACCOUNT_LIMITS.NAME_MAX);
   if (!name) throw new AccountError('계좌 이름을 입력해주세요');
   const kind = ACCOUNT_KINDS.includes(input.kind as AccountKind) ? (input.kind as AccountKind) : null;
@@ -318,6 +326,7 @@ export async function createAccount(userId: string, input: AccountInput, now = n
   const computedAmount = isLiving ? Math.round(await getCashBalanceAt(userId, now)) : null;
   return prisma.account.create({
     data: {
+      id,
       userId,
       name,
       institution: cleanText(input.institution, ACCOUNT_LIMITS.INSTITUTION_MAX),

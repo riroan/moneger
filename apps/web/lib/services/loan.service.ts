@@ -46,7 +46,9 @@ export async function listLoans(userId: string) {
   });
 }
 
-export async function createLoan(userId: string, data: LoanInput) {
+export const findLoan = (userId: string, id: string) => prisma.loan.findFirst({ where: { id, userId, deletedAt: null } });
+
+export async function createLoan(userId: string, data: LoanInput, id?: string) {
   const name = data.name.trim();
   if (!name) throw new Error('name is required');
   if (name.length > LOAN_NAME_MAX_LEN) throw new Error(`name must be ${LOAN_NAME_MAX_LEN} chars or fewer`);
@@ -66,6 +68,7 @@ export async function createLoan(userId: string, data: LoanInput) {
 
   return prisma.loan.create({
     data: {
+      id,
       userId,
       name,
       balance: data.balance,

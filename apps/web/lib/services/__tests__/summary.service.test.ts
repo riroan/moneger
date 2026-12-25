@@ -223,14 +223,23 @@ describe('summary.service', () => {
       it('이번 달에 아직 나갈 고정비를 함께 준다', async () => {
         setupDefaultMocks();
         (prisma.recurringExpense.findMany as jest.Mock).mockResolvedValueOnce([
-          { categoryId: 'cat-1', amount: 69000 },
-          { categoryId: null, amount: 128000 },
+          { categoryId: 'cat-1', amount: 69000, user: { plan: 'PRO', planExpiresAt: null } },
+          { categoryId: null, amount: 128000, user: { plan: 'PRO', planExpiresAt: null } },
         ]);
         const result = await getTransactionSummary(userId, year, month);
         const { nextDueDate } = (prisma.recurringExpense.findMany as jest.Mock).mock.calls[0][0].where;
         expect(nextDueDate.lte.toISOString()).toBe('2024-01-31T00:00:00.000Z');
         // 전체 예산이 있으면 카테고리와 상관없이 모두 예산에서 나간다
         expect(result.budget.upcomingFixed).toBe(197000);
+      });
+
+      it('요금제가 끊겨 저절로 적히지 않는 고정비는 빼지 않는다', async () => {
+        setupDefaultMocks();
+        (prisma.recurringExpense.findMany as jest.Mock).mockResolvedValueOnce([
+          { categoryId: null, amount: 500000, user: { plan: 'PRO', planExpiresAt: new Date('2023-12-01') } },
+        ]);
+        const result = await getTransactionSummary(userId, year, month);
+        expect(result.budget.upcomingFixed).toBe(0);
       });
 
       it('말일이면 한 달 전체끼리', async () => {

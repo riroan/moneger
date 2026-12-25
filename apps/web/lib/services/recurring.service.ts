@@ -4,6 +4,7 @@ import { createTransaction } from './transaction.service';
 import { getKSTDayStartUTC, getMonthRangeKST, toKSTDateForDB } from '@/lib/date-utils';
 import { logger } from '@/lib/logger';
 import { CATEGORY_SELECT } from '@/lib/prisma-selects';
+import { createOnce } from './create-once';
 import { hasFeature } from '@/lib/entitlements';
 import { getCashBalanceAt } from './account.service';
 
@@ -14,6 +15,8 @@ interface CreateRecurringExpenseInput {
   type?: TransactionType;
   categoryId?: string | null;
   dayOfMonth: number;
+  /** 앱이 붙인 번호 */
+  id?: string;
 }
 
 interface UpdateRecurringExpenseInput {
@@ -89,22 +92,20 @@ function findProcessedInMonth(db: Pick<typeof prisma, 'transaction'>, recurringE
  * 정기 지출 생성
  */
 export async function createRecurringExpense(input: CreateRecurringExpenseInput) {
-  const { userId, amount, description, type = 'EXPENSE', categoryId, dayOfMonth } = input;
+  const { id: onceId, userId, amount, description, type = 'EXPENSE', categoryId, dayOfMonth } = input;
 
   const nextDueDate = calculateNextDueDate(dayOfMonth);
 
-  return prisma.recurringExpense.create({
-    data: {
-      userId,
-      amount,
-      description,
-      type,
-      categoryId: categoryId || null,
-      dayOfMonth,
-      nextDueDate,
-    },
-    include: { category: { select: CATEGORY_SELECT } },
-  });
+  const include = { category: { select: CATEGORY_SELECT } };
+  return createOnce(
+    onceId,
+    (id) =>
+      prisma.recurringExpense.create({
+        data: { id, userId, amount, description, type, categoryId: categoryId || null, dayOfMonth, nextDueDate },
+        include,
+      }),
+    (id) => prisma.recurringExpense.findFirst({ where: { id, userId, deletedAt: null }, include })
+  );
 }
 
 /**
@@ -364,11 +365,13 @@ export async function getRecurringSummary(userId: string) {
 }
 
 /** 이번 달에 아직 나갈 고정비. 나가면 nextDueDate가 다음 달로 넘어가므로 오늘 나갈 것과 밀린 것도 든다. month는 1~12 */
-export function getUpcomingFixed(userId: string, year: number, month: number) {
-  return prisma.recurringExpense.findMany({
+export async function getUpcomingFixed(userId: string, year: number, month: number) {
+  const rows = await prisma.recurringExpense.findMany({
     where: { userId, isActive: true, deletedAt: null, type: 'EXPENSE', nextDueDate: { lte: new Date(Date.UTC(year, month, 0)) } },
-    select: { categoryId: true, amount: true },
+    select: { categoryId: true, amount: true, user: { select: { plan: true, planExpiresAt: true } } },
   });
+  // 요금제가 끊기면 저절로 적히지 않아 날짜가 멈춰 있다 — 나갈 돈으로 치면 매달 빼고, 직접 적으면 두 번 빠진다
+  return rows.filter((row) => hasFeature(row.user, 'RECURRING'));
 }
 
 /**

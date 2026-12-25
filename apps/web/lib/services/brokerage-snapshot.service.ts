@@ -95,9 +95,13 @@ const OUTAGE_ALERT_MS = 10 * 60_000;
  * 끊긴 한 번에 error 기록도 한 번. 1분마다 도는 동기화가 끊겨 있는 내내 error를 남겨 알림이 쉬지 않고 울렸다.
  * 키가 틀린 것은 사용자가 고쳐야 하므로 바로, 나머지는 10분 넘게 이어질 때 알린다.
  */
-function isWorthAlert(conn: { lastSuccessAt: Date | null; lastFailureAt: Date | null; createdAt: Date }, err: unknown): boolean {
-  const wait = err instanceof BrokerageError && err.kind !== 'auth' ? OUTAGE_ALERT_MS : 0;
-  const alertAt = (conn.lastSuccessAt ?? conn.createdAt).getTime() + wait;
+function isWorthAlert(
+  conn: { lastSuccessAt: Date | null; lastFailureAt: Date | null; failureReason: string | null; createdAt: Date },
+  err: unknown
+): boolean {
+  // 같은 까닭으로 이미 알렸는지만 본다. 잠깐 끊긴 뒤에 키가 틀어지면 '이미 실패 중'이라 끝내 알리지 않았다
+  if (!(err instanceof BrokerageError) || err.kind === 'auth') return conn.failureReason !== failureMessage(err);
+  const alertAt = (conn.lastSuccessAt ?? conn.createdAt).getTime() + OUTAGE_ALERT_MS;
   return Date.now() >= alertAt && (conn.lastFailureAt?.getTime() ?? 0) < alertAt;
 }
 

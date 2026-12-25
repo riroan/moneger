@@ -2,6 +2,7 @@ import { successResponse } from '@/lib/api-utils';
 import { authenticatedHandler } from '@/lib/auth-handler';
 import { requireFeature } from '@/lib/entitlements-server';
 import { createAccount, getCashOverview, listAccounts } from '@/lib/services/account.service';
+import { onceId } from '@/lib/services/create-once';
 import { accountErrorResponse } from './_handle';
 
 // GET /api/accounts - { accounts: 계좌 목록(지금 잔액·마지막 확인일), cash: 지금·월말·기록만 잔액 }
@@ -17,7 +18,7 @@ export const POST = authenticatedHandler('create account', async (request, { use
   const featureError = await requireFeature(userId, 'ASSETS');
   if (featureError) return featureError;
   try {
-    const account = await createAccount(userId, (await request.json()) ?? {});
+    const account = await createAccount(userId, (await request.json()) ?? {}, new Date(), onceId(request));
     return successResponse(account, 201);
   } catch (err) {
     return accountErrorResponse(err);
