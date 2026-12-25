@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import { getMonthRangeKST } from '@/lib/date-utils';
+import { getDayRangeKST, getKSTDateParts, getMonthRangeKST, getSameDayInKST } from '@/lib/date-utils';
 import { formatMonthKey, kstMonthEndUTC, kstMonthKey, ymFromMonthKey } from '@/lib/utils/asset-month';
 import { UNCATEGORIZED_ID } from '@/lib/constants';
 import { accountName } from '@/lib/utils/account-name';
@@ -94,6 +94,8 @@ export interface AssetCompareResult {
     income: CompareCategoryRow[];
     expense: CompareCategoryRow[];
     savings: CompareCategoryRow[];
+    /** 뒤 달이 진행 중이면 두 달 모두 이 날까지만 센 것. 끝난 달이면 null */
+    throughDay: number | null;
   };
 }
 
@@ -223,7 +225,7 @@ async function investmentAccountRanking(userId: string, fromMonthEnd: Date, toMo
   );
 }
 
-type MonthWindow = { year: number; month: number };
+type FlowWindow = { startDate: Date; endDate: Date };
 
 /**
  * 수입·지출·저축 섹션의 공통 계산. 자산 분해(투자·기타)와 달리 **from월 한 달 vs to월 한 달**을
@@ -249,12 +251,11 @@ function flowRows(
 /** 카테고리별 한 달치 수입/지출. 저축 이체(savingsGoalId)는 소비가 아니라 자산 이동이라 뺀다. */
 async function categoryRanking(
   userId: string,
-  fromYm: MonthWindow,
-  toYm: MonthWindow,
+  from: FlowWindow,
+  to: FlowWindow,
   type: 'INCOME' | 'EXPENSE'
 ): Promise<CompareCategoryRow[]> {
-  const monthlyTotals = (ym: MonthWindow) => {
-    const { startDate, endDate } = getMonthRangeKST(ym.year, ym.month);
+  const monthlyTotals = ({ startDate, endDate }: FlowWindow) => {
     return prisma.transaction.groupBy({
       by: ['categoryId'],
       where: {
@@ -268,7 +269,7 @@ async function categoryRanking(
     });
   };
 
-  const [fromRows, toRows] = await Promise.all([monthlyTotals(fromYm), monthlyTotals(toYm)]);
+  const [fromRows, toRows] = await Promise.all([monthlyTotals(from), monthlyTotals(to)]);
   const fromByKey = new Map(fromRows.map((row) => [row.categoryId ?? UNCATEGORIZED_ID, won(row._sum.amount ?? 0)]));
   const toByKey = new Map(toRows.map((row) => [row.categoryId ?? UNCATEGORIZED_ID, won(row._sum.amount ?? 0)]));
   if (fromByKey.size === 0 && toByKey.size === 0) return [];
@@ -285,11 +286,10 @@ async function categoryRanking(
 /** 저축 목표별 한 달치 이체액. getCashAt과 같은 기준(type 무관, savingsGoalId 있는 거래 전부). */
 async function savingsGoalRanking(
   userId: string,
-  fromYm: MonthWindow,
-  toYm: MonthWindow
+  from: FlowWindow,
+  to: FlowWindow
 ): Promise<CompareCategoryRow[]> {
-  const monthlyTotals = (ym: MonthWindow) => {
-    const { startDate, endDate } = getMonthRangeKST(ym.year, ym.month);
+  const monthlyTotals = ({ startDate, endDate }: FlowWindow) => {
     return prisma.transaction.groupBy({
       by: ['savingsGoalId'],
       where: {
@@ -302,7 +302,7 @@ async function savingsGoalRanking(
     });
   };
 
-  const [fromRows, toRows] = await Promise.all([monthlyTotals(fromYm), monthlyTotals(toYm)]);
+  const [fromRows, toRows] = await Promise.all([monthlyTotals(from), monthlyTotals(to)]);
   const fromByKey = new Map(fromRows.map((row) => [row.savingsGoalId!, won(row._sum.amount ?? 0)]));
   const toByKey = new Map(toRows.map((row) => [row.savingsGoalId!, won(row._sum.amount ?? 0)]));
   if (fromByKey.size === 0 && toByKey.size === 0) return [];
@@ -347,6 +347,13 @@ export async function compareMonths(
   const toYm = ymFromMonthKey(toMonthKey);
   const fromMonthEnd = kstMonthEndUTC(fromYm.year, fromYm.month);
   const toMonthEnd = kstMonthEndUTC(toYm.year, toYm.month);
+  // 진행 중인 달의 25일치를 지난달 한 달치와 맞대면 모든 지출이 '줄었음'이 된다 — 다른 화면처럼 같은 날까지만 센다
+  const today = getKSTDateParts(new Date());
+  const isOngoing = toYm.year === today.year && toYm.month === today.month;
+  const [fromWindow, toWindow] = [fromYm, toYm].map(({ year, month }): FlowWindow => {
+    const range = getMonthRangeKST(year, month);
+    return isOngoing ? { ...range, endDate: getDayRangeKST(year, month, getSameDayInKST(year, month)).endDate } : range;
+  });
   // from월 거래는 이미 from 잔액에 반영됐다. 집계는 from 다음 달 1일부터.
   const rangeStart = getMonthRangeKST(fromYm.year, fromYm.month + 1).startDate;
 
@@ -354,9 +361,9 @@ export async function compareMonths(
     getFlowBetween(userId, rangeStart, toMonthEnd),
     otherItemRanking(userId, fromMonthKey, toMonthKey),
     investmentAccountRanking(userId, fromMonthEnd, toMonthEnd),
-    categoryRanking(userId, fromYm, toYm, 'INCOME'),
-    categoryRanking(userId, fromYm, toYm, 'EXPENSE'),
-    savingsGoalRanking(userId, fromYm, toYm),
+    categoryRanking(userId, fromWindow, toWindow, 'INCOME'),
+    categoryRanking(userId, fromWindow, toWindow, 'EXPENSE'),
+    savingsGoalRanking(userId, fromWindow, toWindow),
   ]);
 
   const totalDeltaKrw = toSnapshot.totalAssetKrw - fromSnapshot.totalAssetKrw;
@@ -388,7 +395,7 @@ export async function compareMonths(
         rangeEnd: toMonthEnd.toISOString(),
       },
       rankings: { otherItems, investmentAccounts },
-      flows: { income, expense, savings },
+      flows: { income, expense, savings, throughDay: isOngoing ? today.day : null },
     },
   };
 }

@@ -8,7 +8,6 @@ import { MdExpandMore } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { signedPercent } from '@/lib/utils/pnl';
 import type { AssetCompareResult } from '@/lib/services/asset-compare.service';
-import { currentMonthKey } from '@/lib/client/asset-report-url';
 import { errorText } from '@/lib/client/error-text';
 import { useModalStore } from '@/stores';
 import { leaveDialogGuard } from '@/lib/client/dialog-layers';
@@ -149,7 +148,7 @@ function CompareGroup({ title, rows, goodWhenUp, showTotal = true }: { title: st
   const hasTotal = showTotal && rows.length > 1;
 
   return (
-    <section className={`${CARD} mb-4 break-inside-avoid`}>
+    <section className={CARD}>
       <CardTitle
         className={hasTotal ? 'mb-0.5' : undefined}
         action={
@@ -361,11 +360,10 @@ export default function AssetComparePage({ userId }: { userId: string }) {
                 value={deltaText(data.totalDeltaKrw)}
                 valueTone={deltaTone(data.totalDeltaKrw)}
                 // 시작 총자산이 0이면 변화율이 무한대다. 숫자 대신 아예 뺀다.
-                // 진행 중인 달은 지출이 준 것이 아니라 아직 덜 쓴 것이다
                 sub={
                   [
                     data.from.totalAssetKrw > 0 && signedPercent(data.totalDeltaKrw / data.from.totalAssetKrw),
-                    data.to.month === currentMonthKey() && `${Number(data.to.month.slice(5, 7))}월은 오늘까지의 기록입니다`,
+                    data.flows.throughDay && `수입·지출·저축은 두 달 모두 ${data.flows.throughDay}일까지 셉니다`,
                   ]
                     .filter(Boolean)
                     .join(' · ') || undefined
@@ -377,23 +375,29 @@ export default function AssetComparePage({ userId }: { userId: string }) {
               />
             }
           >
-            {/* 수입·지출·저축은 그 달 한 달치 흐름, 투자·기타는 월말 잔액이다 */}
-            <div className="-mb-4 xl:columns-2 xl:gap-4">
-              <CompareGroup
-                title="자산 종류"
-                showTotal={false}
-                rows={[
-                  { key: 'cash', name: '현금', ...data.buckets.cash },
-                  { key: 'investment', name: '투자', ...data.buckets.investment },
-                  { key: 'savings', name: '저축', ...data.buckets.savings },
-                  { key: 'other', name: '기타', ...data.buckets.other },
-                ].filter((row) => row.fromKrw !== 0 || row.toKrw !== 0)}
-              />
-              <CompareGroup title="수입" rows={data.flows.income} />
-              <CompareGroup title="지출" rows={data.flows.expense} goodWhenUp={false} />
-              <CompareGroup title="저축" rows={data.flows.savings} />
-              <CompareGroup title="투자 계좌" rows={data.rankings.investmentAccounts} />
-              <CompareGroup title="기타 자산" rows={data.rankings.otherItems} />
+            {/* 왼쪽은 월말에 있던 돈, 오른쪽은 그 달에 오간 돈. 한쪽만 있으면 넓게 쓴다 */}
+            <div className="grid items-start gap-4 xl:grid-cols-2">
+              <div className="grid gap-4 empty:hidden xl:only:col-span-2">
+                <CompareGroup
+                  title="자산 종류"
+                  showTotal={false}
+                  rows={[
+                    { key: 'cash', name: '현금', ...data.buckets.cash },
+                    { key: 'investment', name: '투자', ...data.buckets.investment },
+                    { key: 'savings', name: '저축', ...data.buckets.savings },
+                    { key: 'other', name: '기타', ...data.buckets.other },
+                  ].filter((row) => row.fromKrw !== 0 || row.toKrw !== 0)}
+                />
+                <CompareGroup title="투자 계좌" rows={data.rankings.investmentAccounts} />
+                <CompareGroup title="기타 자산" rows={data.rankings.otherItems} />
+              </div>
+              {data.flows.income.length + data.flows.expense.length + data.flows.savings.length > 0 && (
+                <div className="grid gap-4">
+                  <CompareGroup title="수입" rows={data.flows.income} />
+                  <CompareGroup title="지출" rows={data.flows.expense} goodWhenUp={false} />
+                  <CompareGroup title="저축" rows={data.flows.savings} />
+                </div>
+              )}
             </div>
           </PageColumns>
         </div>
