@@ -17,9 +17,9 @@ export function useKeepInput(ref: RefObject<HTMLElement | null>, active: boolean
     const onInput = () => {
       touched = true;
     };
-    // 글자를 치지 않고 고르거나 눌러 채우는 칸
+    // 글자를 치지 않고 고르거나(색·아이콘·날짜·최근 기록) 눌러 채우는 칸. 보기만 바꾸는 버튼(data-view)은 아니다
     const onPick = (e: MouseEvent) => {
-      if ((e.target as Element).closest('[role=option], [data-fill]')) touched = true;
+      if ((e.target as Element).closest('[role=option], [data-fill], [aria-pressed]:not([data-view])')) touched = true;
     };
     const onBackdrop = (e: MouseEvent) => {
       if (!touched || e.target !== backdrop) return;

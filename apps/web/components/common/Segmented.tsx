@@ -37,6 +37,7 @@ export default function Segmented<T extends string | number>({ label, options, v
         <button
           key={option.value}
           type="button"
+          data-view
           aria-pressed={picked === option.value}
           onClick={() => pick(option.value)}
           className={`tap-target min-h-9 whitespace-nowrap rounded-lg px-1 text-sm lg:px-2 transition-colors cursor-pointer ${

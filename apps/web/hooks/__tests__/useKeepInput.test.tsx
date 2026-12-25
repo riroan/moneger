@@ -12,6 +12,12 @@ function Sheet({ onClose, active = true }: { onClose: () => void; active?: boole
         <button type="button" data-fill>
           +1만
         </button>
+        <button type="button" aria-pressed={false}>
+          파란색
+        </button>
+        <button type="button" data-view aria-pressed={false}>
+          수입
+        </button>
         <button type="button" onClick={onClose}>
           취소
         </button>
@@ -40,12 +46,20 @@ describe('useKeepInput', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('눌러 채우는 버튼도 입력으로 본다', () => {
+  it.each(['+1만', '파란색'])('눌러 채우거나 고르는 버튼(%s)도 입력으로 본다', (name) => {
     const onClose = jest.fn();
     render(<Sheet onClose={onClose} />);
-    fireEvent.click(screen.getByText('+1만'));
+    fireEvent.click(screen.getByText(name));
     fireEvent.click(screen.getByTestId('backdrop'));
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('보기만 바꾸는 버튼은 입력이 아니다', () => {
+    const onClose = jest.fn();
+    render(<Sheet onClose={onClose} />);
+    fireEvent.click(screen.getByText('수입'));
+    fireEvent.click(screen.getByTestId('backdrop'));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('꺼 두면 늘 닫는다', () => {

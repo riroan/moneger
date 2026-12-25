@@ -130,7 +130,7 @@ export default function BudgetEditModal({
       {hints.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-2">
           {hints.map((hint) => (
-            <QuietButton key={hint.label} className="gap-1.5" onClick={() => setBudgetAmount(String(hint.amount))}>
+            <QuietButton key={hint.label} data-fill className="gap-1.5" onClick={() => setBudgetAmount(String(hint.amount))}>
               {hint.label} <span className="font-semibold tabular-nums text-text-primary">{formatCurrency(hint.amount)}</span>
             </QuietButton>
           ))}

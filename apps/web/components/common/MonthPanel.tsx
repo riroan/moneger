@@ -49,6 +49,7 @@ export default function MonthPanel({ selected, oldest, latest, onSelect, onClear
               type="button"
               onClick={() => onSelect(year, month)}
               disabled={index > last || index < first}
+              data-view
               aria-pressed={isSelected}
               className={`min-h-11 cursor-pointer rounded-lg text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-30 ${
                 isSelected ? 'bg-accent-blue/20 font-semibold text-accent-blue' : 'text-text-secondary enabled:hover:bg-bg-card-hover'
