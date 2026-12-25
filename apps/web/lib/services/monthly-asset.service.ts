@@ -43,6 +43,8 @@ export interface MonthlyAssetSnapshotData {
   investmentChangeKrw: number | null;
   sourceStatus: string;
   stored: boolean;
+  /** 월말에 저장한 뒤 적거나 고친 수입−지출. 저장된 잔고에는 들어 있지 않다 */
+  enteredLaterKrw?: number;
 }
 
 export interface MonthlyInvestmentPosition {
@@ -135,6 +137,10 @@ export interface MonthlyAssetReport {
     expenseMomPercent: number | null;
     /** 견줄 지난달 값. 진행 중인 달이면 지난달 같은 날까지, 끝난 달이면 한 달 전체. 지난달을 온전히 적지 않았으면 null */
     previousFlow: { incomeKrw: number; expenseKrw: number; savingsKrw: number } | null;
+    /** previousFlow와 견줄 이 달 값. 진행 중인 달이면 오늘까지 */
+    flowSoFar: { incomeKrw: number; expenseKrw: number; savingsKrw: number };
+    /** 저장된 월말 잔고에 들지 못하고 나중에 적은 수입−지출이 이 달의 증감에 준 몫 */
+    lateEntryKrw: number;
     /** 이 달에서 적기 시작한 날. 전부터 적어 왔으면 1 */
     recordedFromDay: number;
     savingsRate: number | null;
@@ -524,7 +530,7 @@ export async function getFlowBetween(userId: string, startDate: Date, endDate: D
 }
 
 /** 여러 달의 수입·지출·저축을 한 번에. 나누는 기준은 getFlowBetween과 같다. 내역이 없는 달은 빠진다 */
-async function getMonthlyFlows(userId: string, monthKeys: Date[]) {
+export async function getMonthlyFlows(userId: string, monthKeys: Date[]) {
   const first = ymFromMonthKey(monthKeys[0]);
   const last = ymFromMonthKey(monthKeys[monthKeys.length - 1]);
   const { startDate } = getMonthRangeKST(first.year, first.month);
@@ -824,12 +830,13 @@ async function loadSnapshots(
   const storedByMonth = new Map(
     storedRows.map((row) => {
       const key = formatMonthKey(row.month);
-      const flow = flows.get(key);
+      const { income, expense, savings } = flows.get(key) ?? { income: 0, expense: 0, savings: 0 };
       return [key, {
         ...snapshotFromRow(row),
-        monthlyIncomeKrw: flow?.income ?? 0,
-        monthlyExpenseKrw: flow?.expense ?? 0,
-        monthlySavingsKrw: flow?.savings ?? 0,
+        monthlyIncomeKrw: income,
+        monthlyExpenseKrw: expense,
+        monthlySavingsKrw: savings,
+        enteredLaterKrw: roundWon(income - expense - (row.monthlyIncomeKrw - row.monthlyExpenseKrw)),
       }];
     })
   );
@@ -914,6 +921,7 @@ async function getCurrentMonthReportDetail(
     accountAdjustmentKrw,
     averageExpense,
     firstDate,
+    currentByToday,
     previousByToday,
     pastGoalBalances,
   ] = await Promise.all([
@@ -1006,11 +1014,17 @@ async function getCurrentMonthReportDetail(
     getAccountAdjustmentTotal(userId, startDate, endDate),
     getRecentAverageMonthlyExpense(userId, monthKey, 3, firstDatePromise),
     firstDatePromise,
-    getPreviousFlowByToday(userId, monthKey),
+    getFlowByToday(userId, monthKey, monthKey),
+    getFlowByToday(userId, monthKey, previousMonth(monthKey)),
     isThisMonth(monthKey) ? null : getSavingsBalancesAt(userId, endDate),
   ]);
   const { current, previous } = lastTwo(snapshots);
-  // 진행 중인 달은 지난달 같은 날까지와, 끝난 달은 한 달 전체끼리 견준다
+  // 진행 중인 달은 같은 날까지끼리, 끝난 달은 한 달 전체끼리 견준다. 앞날로 미리 적어 둔 내역은 아직 쓴 돈이 아니다
+  const flowSoFar = {
+    incomeKrw: currentByToday?.income ?? current.monthlyIncomeKrw,
+    expenseKrw: currentByToday?.expense ?? current.monthlyExpenseKrw,
+    savingsKrw: currentByToday?.savings ?? current.monthlySavingsKrw,
+  };
   const previousFlow = previous && isMonthRecorded(firstDate, ymFromMonthKey(previousMonth(monthKey))) ? {
     incomeKrw: previousByToday?.income ?? previous.monthlyIncomeKrw,
     expenseKrw: previousByToday?.expense ?? previous.monthlyExpenseKrw,
@@ -1021,10 +1035,6 @@ async function getCurrentMonthReportDetail(
   const budgetByCategory = new Map(budgets.map((budget) => [budget.categoryId, budget.amount]));
   const totalBudget = calculateEffectiveMonthlyBudget(categories.filter((c) => !c.deletedAt), budgets, userBudgetSetting?.defaultExpenseBudget);
   const dailyExpenses = buildDailyExpenses(year, month, dailyExpenseAmounts, totalBudget, fixedExpenseByDay);
-  // 앞날로 미리 적어 둔 내역은 아직 쓴 돈이 아니다
-  const spentByToday = isThisMonth(monthKey)
-    ? dailyExpenses[getKSTDateParts(new Date()).day - 1].cumulativeAmount
-    : current.monthlyExpenseKrw;
   const depositByGoal = new Map(
     savingsDepositRows
       .filter((row) => row.savingsGoalId != null)
@@ -1099,8 +1109,12 @@ async function getCurrentMonthReportDetail(
   return {
     expenseBudgetKrw: roundWon(totalBudget),
     expenseBudgetUsedPercent: totalBudget > 0 ? filledPercent(current.monthlyExpenseKrw, totalBudget) : null,
-    expenseMomPercent: previousFlow ? percentDelta(spentByToday, previousFlow.expenseKrw) : null,
+    // 아직 한 푼도 안 쓴 날에 '100% 적음'이라고 하지 않는다
+    expenseMomPercent: previousFlow && flowSoFar.expenseKrw > 0 ? percentDelta(flowSoFar.expenseKrw, previousFlow.expenseKrw) : null,
+    flowSoFar,
     previousFlow,
+    // 두 달이 모두 저장됐으면 앞 달에 뒤늦게 적은 돈이 이 달 잔고에 들었는지 알 수 없다 — '기타'에 남긴다
+    lateEntryKrw: current.stored ? 0 - (current.enteredLaterKrw ?? 0) : (previous?.enteredLaterKrw ?? 0),
     recordedFromDay: recordedFromDay(firstDate, { year, month }),
     accountAdjustmentKrw,
     newGoalKrw,
@@ -1136,10 +1150,10 @@ async function sumExpense(userId: string, startDate: Date, endDate: Date): Promi
   return _sum.amount ?? 0;
 }
 
-/** 진행 중인 달이면 지난달 같은 날까지의 수입·지출·저축. 끝난 달이면 null(한 달 전체끼리 견준다) */
-async function getPreviousFlowByToday(userId: string, monthKey: Date) {
-  if (!isThisMonth(monthKey)) return null;
-  const { year, month } = ymFromMonthKey(previousMonth(monthKey));
+/** 진행 중인 달을 볼 때 그 달(또는 지난달)의 오늘과 같은 날까지의 수입·지출·저축. 끝난 달이면 null(한 달 전체끼리 견준다) */
+async function getFlowByToday(userId: string, shownMonth: Date, monthKey: Date) {
+  if (!isThisMonth(shownMonth)) return null;
+  const { year, month } = ymFromMonthKey(monthKey);
   return getFlowBetween(userId, getMonthRangeKST(year, month).startDate, getDayRangeKST(year, month, getSameDayInKST(year, month)).endDate);
 }
 

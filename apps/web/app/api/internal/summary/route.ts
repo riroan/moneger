@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { hasBearerSecret } from '@/lib/request-guard';
 import { listLoans } from '@/lib/services/loan.service';
-import { upsertMonthlyAssetSnapshot } from '@/lib/services/monthly-asset.service';
-import { kstMonthKey } from '@/lib/utils/asset-month';
+import { getMonthlyFlows, upsertMonthlyAssetSnapshot } from '@/lib/services/monthly-asset.service';
+import { formatMonthKey, kstMonthKey } from '@/lib/utils/asset-month';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,11 +25,14 @@ export async function GET(request: NextRequest) {
       where: { userId: user.id, month: { lt: kstMonthKey(new Date()) } },
       orderBy: { month: 'desc' },
       take: 12,
-      select: { monthlyIncomeKrw: true },
+      select: { month: true },
     }),
     listLoans(user.id),
   ]);
-  const avgIncome = past.length ? past.reduce((s, p) => s + p.monthlyIncomeKrw, 0) / past.length : null;
+  // 저장된 금액이 아니라 내역에서 다시 더한다(마감 뒤에 적은 수입도 자산 화면과 같게)
+  const months = past.map((p) => p.month).reverse();
+  const flows = months.length ? await getMonthlyFlows(user.id, months) : null;
+  const avgIncome = flows ? months.reduce((s, m) => s + (flows.get(formatMonthKey(m))?.income ?? 0), 0) / months.length : null;
 
   return NextResponse.json({
     cashKrw: now.cashKrw,

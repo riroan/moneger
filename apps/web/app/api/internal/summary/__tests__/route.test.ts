@@ -1,13 +1,13 @@
 import { NextRequest } from 'next/server';
 import { GET } from '../route';
 import { prisma } from '@/lib/prisma';
-import { upsertMonthlyAssetSnapshot } from '@/lib/services/monthly-asset.service';
+import { getMonthlyFlows, upsertMonthlyAssetSnapshot } from '@/lib/services/monthly-asset.service';
 import { listLoans } from '@/lib/services/loan.service';
 
 jest.mock('@/lib/prisma', () => ({
   prisma: { user: { findUnique: jest.fn() }, monthlyAssetSnapshot: { findMany: jest.fn() } },
 }));
-jest.mock('@/lib/services/monthly-asset.service', () => ({ upsertMonthlyAssetSnapshot: jest.fn() }));
+jest.mock('@/lib/services/monthly-asset.service', () => ({ getMonthlyFlows: jest.fn(), upsertMonthlyAssetSnapshot: jest.fn() }));
 jest.mock('@/lib/services/loan.service', () => ({ listLoans: jest.fn() }));
 
 const findUser = prisma.user.findUnique as jest.Mock;
@@ -46,7 +46,9 @@ describe('GET /api/internal/summary', () => {
   it('이번 달 자산(저장 안 함) + 끝난 달 평균 수입 + 대출', async () => {
     findUser.mockResolvedValue({ id: 'u1', deletedAt: null });
     (upsertMonthlyAssetSnapshot as jest.Mock).mockResolvedValue({ cashKrw: 100, savingsKrw: 200, investmentKrw: 300, otherKrw: 5 });
-    (prisma.monthlyAssetSnapshot.findMany as jest.Mock).mockResolvedValue([{ monthlyIncomeKrw: 4_000_000 }, { monthlyIncomeKrw: 5_000_000 }]);
+    (prisma.monthlyAssetSnapshot.findMany as jest.Mock).mockResolvedValue([{ month: new Date('2026-11-01') }, { month: new Date('2026-10-01') }]);
+    // 저장된 금액이 아니라 내역에서 다시 더한 값
+    (getMonthlyFlows as jest.Mock).mockResolvedValue(new Map([['2026-10', { income: 4_000_000 }], ['2026-11', { income: 5_000_000 }]]));
     (listLoans as jest.Mock).mockResolvedValue([{ name: '전세대출', balance: 1e8, interestRate: 3.5 }]);
 
     const res = await call('g-1', 'Bearer secret-1');
@@ -61,5 +63,7 @@ describe('GET /api/internal/summary', () => {
       loans: [{ name: '전세대출', balanceKrw: 1e8, interestRatePct: 3.5 }],
     });
     expect(upsertMonthlyAssetSnapshot).toHaveBeenCalledWith('u1', expect.any(Date), 'live', true);
+    // 가장 이른 달부터 넘겨야 그 사이가 다 든다
+    expect((getMonthlyFlows as jest.Mock).mock.calls[0][1]).toEqual([new Date('2026-10-01'), new Date('2026-11-01')]);
   });
 });

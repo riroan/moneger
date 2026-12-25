@@ -176,6 +176,10 @@ interface AssetReport {
     expenseMomPercent: number | null;
     /** 견줄 지난달 값. 진행 중인 달이면 지난달 같은 날까지 */
     previousFlow: { incomeKrw: number; expenseKrw: number; savingsKrw: number } | null;
+    /** previousFlow와 견줄 이 달 값. 진행 중인 달이면 오늘까지 */
+    flowSoFar: { incomeKrw: number; expenseKrw: number; savingsKrw: number };
+    /** 월말 기록 뒤에 적은 내역이 이 달의 증감에 준 몫 */
+    lateEntryKrw: number;
     /** 이 달에서 적기 시작한 날. 전부터 적어 왔으면 1 */
     recordedFromDay: number;
     savingsRate: number | null;
@@ -607,14 +611,15 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
   const hasPreviousAssets = previousSnapshot != null && anyAsset(previousSnapshot);
   // 수입·지출·자산 중 하나라도 있는가
   const hasAnything = hasAssets || current.monthlyIncomeKrw !== 0 || current.monthlyExpenseKrw !== 0;
-  const previousFlow = data.report.previousFlow;
-  const savingsAmountMomPercent = percentChange(current.monthlySavingsKrw, previousFlow?.savingsKrw);
+  // 두 쪽 모두 같은 날까지(끝난 달이면 한 달 전체)
+  const { previousFlow, flowSoFar, lateEntryKrw } = data.report;
+  const savingsAmountMomPercent = percentChange(flowSoFar.savingsKrw, previousFlow?.savingsKrw);
   const previousSavingsRate =
     previousFlow && previousFlow.incomeKrw > 0
       ? (previousFlow.savingsKrw / previousFlow.incomeKrw) * 100
       : null;
   const savingsRateDelta =
-    data.report.savingsRate != null && previousSavingsRate != null ? data.report.savingsRate - previousSavingsRate : null;
+    flowSoFar.incomeKrw > 0 && previousSavingsRate != null ? (flowSoFar.savingsKrw / flowSoFar.incomeKrw) * 100 - previousSavingsRate : null;
   const investmentBalanceMomPercent =
     previousSnapshot && previousSnapshot.investmentKrw > 0 ? (investmentChange / previousSnapshot.investmentKrw) * 100 : null;
   const netOperatingFlow = current.monthlyIncomeKrw - current.monthlyExpenseKrw;
@@ -625,7 +630,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
   const otherAdjustment =
     current.totalMomDelta == null
       ? null
-      : current.totalMomDelta - (netOperatingFlow + investmentChange + accountAdjustment + newGoal);
+      : current.totalMomDelta - (netOperatingFlow + investmentChange + accountAdjustment + newGoal + lateEntryKrw);
   // 이름만으로 아는 것(수입·소비)에는 설명을 붙이지 않는다
   const changeDrivers: { key: string; label: string; description?: string; value: number }[] =
     current.totalMomDelta == null
@@ -662,6 +667,12 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
             label: '새 저축 목표',
             description: '목표를 만들 때 이미 모여 있던 돈',
             value: newGoal,
+          },
+          {
+            key: 'late',
+            label: '뒤늦게 적은 내역',
+            description: '월말 기록이 끝난 뒤에 적거나 고친 수입·지출',
+            value: lateEntryKrw,
           },
           {
             key: 'other',
@@ -1064,8 +1075,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                 value={money(current.monthlyExpenseKrw)}
                 sub={
                   <ReportSub
-                    // 아직 한 푼도 안 쓴 날에 '-100%'라고 하지 않는다
-                    delta={current.monthlyExpenseKrw > 0 ? data.report.expenseMomPercent : null}
+                    delta={data.report.expenseMomPercent}
                     deltaClass={expenseChangeClass(data.report.expenseMomPercent)}
                     versus={versusName}
                     extra={`일평균 ${money(averageDailyExpense)}`}
@@ -1165,7 +1175,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                 value={money(current.monthlySavingsKrw)}
                 sub={
                   <ReportSub
-                    delta={current.monthlySavingsKrw > 0 || !isOngoing ? savingsAmountMomPercent : null}
+                    delta={flowSoFar.savingsKrw > 0 || !isOngoing ? savingsAmountMomPercent : null}
                     deltaClass={positiveGoodClass(savingsAmountMomPercent)}
                     versus={versusName}
                     extra={data.report.savingsRate == null ? `${monthName} 수입 기록이 없습니다` : `저축률 ${ratioText(data.report.savingsRate, 0)}`}

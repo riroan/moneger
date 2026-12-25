@@ -45,10 +45,11 @@ function YoY({
   /** 견준 기간. 올해는 아직 지나지 않은 날이 있어 '작년 이맘때' */
   versus?: string;
 }) {
-  if (prev === null) return null;
+  // 아직 한 푼도 없으면 ₩0이 이미 말해 준다. '100% 적음'은 새해 첫날 모두가 보는 말이 된다
+  if (prev === null || current === 0) return null;
   const pct = changePercent(current, prev);
   if (pct === null) {
-    return current > 0 ? <span className="whitespace-nowrap">작년엔 없음</span> : null;
+    return <span className="whitespace-nowrap">작년엔 없음</span>;
   }
   const words = moreOrLess(pct);
   const tone = words === '비슷' ? '' : (pct > 0) === goodWhenUp ? 'text-accent-mint' : 'text-accent-coral';

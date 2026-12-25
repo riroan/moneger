@@ -67,6 +67,8 @@ function makeReport(overrides: Partial<MonthlyAssetReport['current']> = {}): Mon
       expenseBudgetUsedPercent: 82,
       expenseMomPercent: -5,
       previousFlow: { incomeKrw: 3900000, expenseKrw: 1900000, savingsKrw: 1000000 },
+      flowSoFar: { incomeKrw: 4000000, expenseKrw: 1800000, savingsKrw: 1200000 },
+      lateEntryKrw: 0,
       recordedFromDay: 1,
       savingsRate: 30,
       emergencyMonths: 5.2,
@@ -134,6 +136,16 @@ describe('ai-summary service', () => {
     expect(messages[1].content).toContain('앞 달과 비교: 데이터 없음');
     expect(messages[1].content).toContain('저축률: 데이터 없음');
     expect(messages[1].content).toContain('비상금 여력: 데이터 없음');
+  });
+
+  it('진행 중인 달은 앞 달의 같은 날까지와 견줬다고 말하고, 미리 적어 둔 돈은 견주지 않는다', () => {
+    const report = makeReport();
+    // 이 달 전체로는 저축률 60%지만 오늘까지는 30%
+    report.report.flowSoFar = { incomeKrw: 1000000, expenseKrw: 0, savingsKrw: 300000 };
+    report.report.previousFlow = { incomeKrw: 1000000, expenseKrw: 0, savingsKrw: 100000 };
+    expect(templateSummary(buildAiFacts(report, new Date('2026-06-10T03:00:00Z')))).toContain('5월 이맘때보다 +20%p');
+    // 끝난 달은 한 달 전체끼리
+    expect(templateSummary(buildAiFacts(report, new Date('2026-07-10T03:00:00Z')))).toContain('5월보다 +20%p');
   });
 
   it('creates a deterministic structured template report', () => {

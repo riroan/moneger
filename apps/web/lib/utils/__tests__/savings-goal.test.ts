@@ -27,4 +27,8 @@ describe('저축 목표의 매달 몫', () => {
     expect(thisMonthTarget({ ...goal, currentAmount: 50_000 }, 50_000, now)).toBe(100_000);
     expect(thisMonthTarget({ ...goal, currentAmount: 0 }, 0, now)).toBe(100_000);
   });
+
+  it('이번 달에 다 채운 목표에는 몫이 없다', () => {
+    expect(thisMonthTarget({ ...goal, targetAmount: 1_000_000, currentAmount: 1_000_000 }, 100_000, now)).toBe(0);
+  });
 });

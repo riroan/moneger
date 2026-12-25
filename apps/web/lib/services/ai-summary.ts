@@ -95,7 +95,7 @@ export function buildAiFacts(report: MonthlyAssetReport, now = new Date()): AiFa
   const otherAdjustment =
     current.totalMomDelta == null
       ? null
-      : current.totalMomDelta - (netOperatingFlow + investmentChange + registered);
+      : current.totalMomDelta - (netOperatingFlow + investmentChange + registered + report.report.lateEntryKrw);
   const allocationItems = [
     { label: '현금', ratio: current.cashRatio, previousRatio: previous?.cashRatio, value: current.cashKrw },
     { label: '투자', ratio: current.investmentRatio, previousRatio: previous?.investmentRatio, value: current.investmentKrw },
@@ -120,16 +120,19 @@ export function buildAiFacts(report: MonthlyAssetReport, now = new Date()): AiFa
           { label: '수입-지출', value: netOperatingFlow },
           { label: '투자 변동', value: investmentChange },
           { label: '잔액 맞춤·새 등록', value: registered },
+          { label: '뒤늦게 적은 내역', value: report.report.lateEntryKrw },
           { label: '기타 변동', value: otherAdjustment ?? 0 },
         ].filter((item) => item.value !== 0);
   const strongestDriver = driverItems.sort((a, b) => Math.abs(b.value) - Math.abs(a.value))[0] ?? null;
-  const previousFlow = report.report.previousFlow;
+  // 진행 중인 달은 앞 달의 같은 날까지와 견준 값이다
+  const { previousFlow, flowSoFar } = report.report;
+  const thanSameDay = current.month === currentMonthText(now) ? than.replace('보다', ' 이맘때보다') : than;
   const previousSavingsRate =
     previousFlow && previousFlow.incomeKrw > 0 ? (previousFlow.savingsKrw / previousFlow.incomeKrw) * 100 : null;
   const savingsRateChange =
-    report.report.savingsRate == null || previousSavingsRate == null
+    flowSoFar.incomeKrw <= 0 || previousSavingsRate == null
       ? null
-      : report.report.savingsRate - previousSavingsRate;
+      : (flowSoFar.savingsKrw / flowSoFar.incomeKrw) * 100 - previousSavingsRate;
   const expenseBudgetRemaining =
     report.report.expenseBudgetUsedPercent == null || report.report.expenseBudgetKrw <= 0
       ? null
@@ -178,7 +181,7 @@ export function buildAiFacts(report: MonthlyAssetReport, now = new Date()): AiFa
   }
   if (report.report.savingsRate != null) {
     const savingsRateSignal =
-      savingsRateChange == null || Math.round(Math.abs(savingsRateChange)) === 0 ? '' : `, ${than} ${percentagePoint(savingsRateChange)}`;
+      savingsRateChange == null || Math.round(Math.abs(savingsRateChange)) === 0 ? '' : `, ${thanSameDay} ${percentagePoint(savingsRateChange)}`;
     insightCandidates.push({
       priority: report.report.savingsRate < 15 ? 85 : report.report.savingsRate >= 30 ? 74 : 62,
       text: `저축률은 ${ratio(report.report.savingsRate)}${savingsRateSignal}입니다`,
@@ -235,9 +238,9 @@ export function buildAiFacts(report: MonthlyAssetReport, now = new Date()): AiFa
             expenseBudgetRemaining >= 0 ? `${krw(expenseBudgetRemaining)}이 남았습니다` : `${krw(Math.abs(expenseBudgetRemaining))}을 넘겼습니다`
           }`,
     expenseMomText:
-      report.report.expenseMomPercent == null ? null : `지출은 ${comparedTo(than.slice(0, -2), report.report.expenseMomPercent)} ${moreOrLess(report.report.expenseMomPercent)}`,
+      report.report.expenseMomPercent == null ? null : `지출은 ${comparedTo(thanSameDay.slice(0, -2), report.report.expenseMomPercent)} ${moreOrLess(report.report.expenseMomPercent)}`,
     savingsRateText: report.report.savingsRate == null ? null : ratio(report.report.savingsRate),
-    savingsRateChangeText: savingsRateChange == null ? null : `${than} ${percentagePoint(savingsRateChange)}`,
+    savingsRateChangeText: savingsRateChange == null ? null : `${thanSameDay} ${percentagePoint(savingsRateChange)}`,
     emergencyMonthsText:
       report.report.emergencyMonths == null ? null : `${report.report.emergencyMonths.toFixed(1)}개월`,
     investmentPnlText:

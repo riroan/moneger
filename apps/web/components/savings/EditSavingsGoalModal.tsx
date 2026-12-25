@@ -271,8 +271,8 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
             setTargetMonth(month);
           }}
           targetAmount={parseInt(targetAmount || '0', 10)}
-          // 이번 달을 넣은 개월 수로 나누므로 이번 달에 넣은 돈은 아직 안 넣은 것으로 친다(목록의 이번 달 몫과 같게)
-          currentAmount={parseInt(startAmount || '0', 10) + goal.depositTotal - goal.thisMonthSavings}
+          currentAmount={parseInt(startAmount || '0', 10) + goal.depositTotal}
+          savedThisMonth={goal.thisMonthSavings}
         />
       </div>
 

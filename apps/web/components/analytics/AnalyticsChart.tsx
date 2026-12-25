@@ -89,8 +89,9 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
           sub={
             expenseMonths === 0 ? (
               '지출 기록 없음'
-            ) : currentMonth.expense === 0 ? (
-              '이번 달은 아직 쓴 돈이 없습니다'
+            ) : expenseSoFar === 0 ? (
+              // 앞날로 미리 적어 둔 것만 있으면 '100% 적습니다'가 아니다
+              currentMonth.expense > 0 ? '오늘까지 쓴 돈은 없습니다' : '이번 달은 아직 쓴 돈이 없습니다'
             ) : usual === null ? (
               // 견줄 달이 없는데 '평균과 같습니다'라고 하지 않는다
               '한 달을 다 적으면 평균과 견줘 보여줍니다'
