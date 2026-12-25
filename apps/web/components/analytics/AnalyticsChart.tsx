@@ -7,6 +7,7 @@ import { useAppStore, useModalStore } from '@/stores';
 import { usePlan } from '@/hooks';
 import { CategoryTrendsChart, MonthlyFlowChart, WeekdayChart } from '@/components/charts';
 import { othersLabel } from '@/components/charts/others-label';
+import OngoingMonthNote from '@/components/charts/OngoingMonthNote';
 import ChartLegend from '@/components/charts/ChartLegend';
 import AssetTrendCard from '@/components/analytics/AssetTrendCard';
 import { CARD, CardTitle, EmptyState, PageColumns, SummaryHero } from '@/components/common';
@@ -73,7 +74,9 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
   const expenseMonths = months.filter((m) => m.expense > 0).length;
   const totalNet = months.reduce((sum, m) => sum + m.net, 0);
   const dowTotal = dowPattern.reduce((sum, d) => sum + d.amount, 0);
-  const shortMonths = recorded.filter((m) => m.net < 0).length;
+  // 이번 달은 월급이 아직이면 늘 마이너스다. 끝난 달만 센다
+  const closedMonths = months.slice(0, -1).filter(isRecorded);
+  const shortMonths = closedMonths.filter((m) => m.net < 0).length;
   // 가장 많이 쓴 카테고리(목록은 많이 쓴 순)의 몫. 요일도 카테고리도 하나뿐이면 견줄 것이 없어 말하지 않는다
   const spentOn = (key: string) => categoryTrends.data.reduce((sum, row) => sum + (Number(row[key]) || 0), 0);
   const trendTotal = [...categoryTrends.categories.map((c) => c.id), 'others'].reduce((sum, key) => sum + spentOn(key), 0);
@@ -165,6 +168,7 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
                   ? [{ label: othersLabel(categoryTrends), color: 'var(--text-muted)', type: 'dashed' as const }]
                   : []),
               ]} />
+              <OngoingMonthNote month={currentMonth.month} />
             </div>
           )}
         </>
@@ -183,11 +187,11 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
         <CardTitle
           className="mb-4"
           sub={
-            recorded.length >= 2 &&
+            closedMonths.length >= 2 &&
             (shortMonths === 0 ? (
-              <>기록한 {recorded.length}개월 모두 돈이 남았습니다</>
+              <>지난 {closedMonths.length}개월 모두 돈이 남았습니다</>
             ) : (
-              <>기록한 {recorded.length}개월 중 <strong className="font-medium text-text-primary">{shortMonths}개월</strong>은 남은 돈이 마이너스였습니다</>
+              <>지난 {closedMonths.length}개월 중 <strong className="font-medium text-text-primary">{shortMonths}개월</strong>은 남은 돈이 마이너스였습니다</>
             ))
           }
         >

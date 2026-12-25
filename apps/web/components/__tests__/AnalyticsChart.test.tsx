@@ -40,4 +40,13 @@ describe('분석 그래프', () => {
     show([1000, 0, 3000]);
     expect(mockFlow).toHaveBeenLastCalledWith(['2026년 1월', '2026년 2월', '2026년 3월']);
   });
+
+  it('아직 월급 전인 이번 달은 마이너스 달로 세지 않는다', () => {
+    // 끝난 달 둘 가운데 하나만 마이너스, 이번 달도 지금은 마이너스
+    const data = analytics([1000, 2000, 3000]);
+    data.months[0] = { ...data.months[0], income: 5000, net: 4000 };
+    const { container } = render(<AnalyticsChart data={data} months={3} userId="u1" />);
+    expect(container).toHaveTextContent('지난 2개월 중 1개월은 남은 돈이 마이너스였습니다');
+    expect(container).toHaveTextContent('3월은 아직 진행 중입니다');
+  });
 });

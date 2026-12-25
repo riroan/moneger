@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { YearFlowChart } from '@/components/charts';
+import OngoingMonthNote from '@/components/charts/OngoingMonthNote';
 import ChartLegend from '@/components/charts/ChartLegend';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { comparedTo, moreOrLess, shareText } from '@/lib/utils/percent';
@@ -233,6 +234,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
                     { label: '저축', color: COLOR_SAVINGS, type: 'line' },
                   ]}
                 />
+                {data.isCurrentYear && <OngoingMonthNote month={data.months.findLast((m) => !m.isFuture)?.month ?? endMonth} />}
               </section>
             )}
 
