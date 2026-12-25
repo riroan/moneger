@@ -93,7 +93,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
   // 연결된 증권 계좌의 평가금액은 보조 정보 — 실패해도 목표 카드는 정상 표시
   const { data: brokerage, refetch: fetchGoalValuations } = useApi<BrokerageOverview>('/api/brokerage/overview');
   const goalValuations = useMemo(() => valuationsByGoal(brokerage), [brokerage]);
-  const mutate = useMutate();
+  const { mutate, pending } = useMutate();
   const { showToast } = useToast();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedGoal, setSelectedGoal] = useState<SavingsGoal | null>(null);
@@ -169,16 +169,15 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
     onDataChange?.();
   };
 
-  const handleTogglePrimary = async (e: React.MouseEvent, goalId: string, currentIsPrimary: boolean) => {
-    e.stopPropagation();
-
-    const saved = await mutate(`/api/savings/${goalId}`, 'PATCH', { isPrimary: !currentIsPrimary }, '대표 목표를 바꾸지 못했습니다',
-      currentIsPrimary ? '대표 목표를 해제했습니다' : '대표 목표로 설정했습니다');
-    if (saved) {
-      await fetchSavingsGoals();
-      onDataChange?.();
-    }
-  };
+  const handleTogglePrimary = (goal: SavingsGoal) =>
+    mutate(`/api/savings/${goal.id}`, 'PATCH', { isPrimary: !goal.isPrimary }, {
+      failure: '대표 목표를 바꾸지 못했습니다',
+      done: goal.isPrimary ? '대표 목표를 해제했습니다' : '대표 목표로 설정했습니다',
+      reload: () => {
+        onDataChange?.();
+        return settle(fetchSavingsGoals());
+      },
+    });
 
   const canAddGoal = savingsGoals.length < MAX_GOALS;
 
@@ -217,7 +216,8 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
         <RowActions name={goal.name} onEdit={() => handleGoalClick(goal)} onDelete={() => setDeleteTargetGoal(goal)}>
           <QuietButton
             aria-label={`${goal.name} — ${goal.isPrimary ? '대표 목표 해제' : '대표 목표로 설정'}`}
-            onClick={(e) => handleTogglePrimary(e, goal.id, goal.isPrimary)}
+            onClick={() => handleTogglePrimary(goal)}
+            disabled={pending === `/api/savings/${goal.id}`}
           >
             {goal.isPrimary ? '대표 해제' : '대표 설정'}
           </QuietButton>

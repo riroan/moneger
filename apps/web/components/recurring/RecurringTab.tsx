@@ -86,7 +86,7 @@ export default function RecurringTab({ onDataChange }: RecurringTabProps) {
   const { data, isLoading, error, refetch } = useApi<RecurringExpense[]>('/api/recurring');
   const { data: summary, error: summaryError, refetch: refetchSummary } = useApi<RecurringSummary>('/api/recurring/summary');
   const expenses = data ?? [];
-  const mutate = useMutate();
+  const { mutate, pending } = useMutate();
   const { showToast } = useToast();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedExpense, setSelectedExpense] = useState<RecurringExpense | null>(null);
@@ -100,13 +100,13 @@ export default function RecurringTab({ onDataChange }: RecurringTabProps) {
     return settle(Promise.all([refetch(), refetchSummary()]));
   };
 
-  const handleToggleActive = async (expense: RecurringExpense) => {
-    const saved = await mutate(`/api/recurring/${expense.id}`, 'PUT', { isActive: !expense.isActive }, '고정비 상태를 바꾸지 못했습니다',
+  const handleToggleActive = (expense: RecurringExpense) =>
+    mutate(`/api/recurring/${expense.id}`, 'PUT', { isActive: !expense.isActive }, {
+      failure: '고정비 상태를 바꾸지 못했습니다',
       // 멈춘 것은 목록 끝으로 가서 눌러도 사라진 것처럼 보였다
-      expense.isActive ? '고정비를 일시정지했습니다' : '고정비를 재개했습니다');
-    if (!saved) return;
-    await fetchData();
-  };
+      done: expense.isActive ? '고정비를 일시정지했습니다' : '고정비를 재개했습니다',
+      reload: fetchData,
+    });
 
   // 쓰는 중인 것 먼저, 다음 결제일이 가까운 순
   const sortedExpenses = [...expenses].sort(
@@ -137,6 +137,7 @@ export default function RecurringTab({ onDataChange }: RecurringTabProps) {
           <QuietButton
             aria-label={`${expense.description} ${expense.isActive ? '일시정지' : '재개'}`}
             onClick={() => handleToggleActive(expense)}
+            disabled={pending === `/api/recurring/${expense.id}`}
           >
             {expense.isActive ? '일시정지' : '재개'}
           </QuietButton>

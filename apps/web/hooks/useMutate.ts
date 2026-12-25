@@ -1,33 +1,42 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useToast } from '@/contexts/ToastContext';
-import { errorText, OFFLINE_ERROR } from '@/lib/client/error-text';
-import { send } from '@/lib/client/post-once';
+import { errorText } from '@/lib/client/error-text';
+import { send, unwrap } from '@/lib/client/post-once';
+
+interface MutateOptions {
+  /** 이유를 모를 때의 안내 */
+  failure: string;
+  /** 됐을 때의 알림 */
+  done: string;
+  /** 이어서 새로 받기. 다 받을 때까지 버튼을 잠근다 */
+  reload: () => Promise<unknown>;
+}
 
 /**
- * 저장·수정·삭제 요청. 성공이면 true, 실패하면 이유를 알림으로 띄우고 false.
- * done: 화면에서 사라져 버려 됐는지 알기 어려운 일(삭제)의 알림.
- * 전에는 실패를 콘솔에만 남기고 시트를 닫아, 저장되지 않은 저축을 저장된 줄 알 수 있었다.
+ * 창을 열지 않고 누르면 바로 저장되는 것(일시정지·대표 설정·목표 연결). 결과는 알림으로 말한다.
+ * pending은 답을 기다리는 주소 — 그 버튼을 잠근다. 신호가 약하면 눌러도 아무 일이 없는 것 같아 거듭 눌렀다.
  */
 export function useMutate() {
   const { showToast } = useToast();
+  const [pending, setPending] = useState<string | null>(null);
 
-  return useCallback(
-    async (url: string, method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', body: unknown, failure: string, done?: string): Promise<boolean> => {
+  const mutate = useCallback(
+    async (url: string, method: 'POST' | 'PUT' | 'PATCH', body: unknown, { failure, done, reload }: MutateOptions): Promise<void> => {
+      setPending(url);
       try {
-        const res = await send(url, method, body);
-        if (res.ok) {
-          if (done) showToast(done, 'success');
-          return true;
-        }
-        const json = await res.json().catch(() => null);
-        showToast(errorText(json?.error, failure), 'error');
+        await unwrap(await send(url, method, body));
+        showToast(done, 'success');
+        await reload();
       } catch (error) {
-        showToast(errorText(error, OFFLINE_ERROR), 'error');
+        showToast(errorText(error, failure), 'error');
+      } finally {
+        setPending(null);
       }
-      return false;
     },
     [showToast]
   );
+
+  return { mutate, pending };
 }

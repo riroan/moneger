@@ -51,7 +51,7 @@ export default function AccountsTab() {
   const { data: history, error: historyError, refetch: refetchHistory } = useApi<AccountHistoryEntry[]>(expandedId && `/api/accounts/${expandedId}/history`);
   const openTransactionModal = useModalStore((s) => s.openTransactionModal);
   const { showToast } = useToast();
-  const mutate = useMutate();
+  const { mutate, pending } = useMutate();
 
   const refresh = () => settle(Promise.all([refetch(), refetchGoals(), refetchHistory()]));
 
@@ -77,9 +77,8 @@ export default function AccountsTab() {
     setAccountToDelete(null);
   };
 
-  const linkGoal = async (goalId: string, accountId: string) => {
-    if (await mutate('/api/accounts/goal-link', 'POST', { goalId, accountId }, '연결하지 못했습니다', '저축 목표를 연결했습니다')) void refresh();
-  };
+  const linkGoal = (goalId: string, accountId: string) =>
+    mutate('/api/accounts/goal-link', 'POST', { goalId, accountId }, { failure: '연결하지 못했습니다', done: '저축 목표를 연결했습니다', reload: refresh });
   const unlinkGoal = async (goalId: string) => {
     await unwrap(await send('/api/accounts/goal-link', 'POST', { goalId, accountId: null }));
     showToast('연결을 풀었습니다', 'success');
@@ -144,8 +143,9 @@ export default function AccountsTab() {
                   <SelectBox
                     ariaLabel={`${account.name}에 저축 목표 연결`}
                     value=""
-                    onChange={(goalId) => goalId && linkGoal(goalId, account.id)}
-                    options={[{ value: '', label: '저축 목표 연결' }, ...linkable.map((g) => ({ value: g.id, label: g.name }))]}
+                    onChange={(goalId) => void (goalId && linkGoal(goalId, account.id))}
+                    disabled={pending !== null}
+                    options={[{ value: '', label: pending ? '연결 중…' : '저축 목표 연결' }, ...linkable.map((g) => ({ value: g.id, label: g.name }))]}
                   />
                 ) : (
                   account.linkedGoals.length === 0 && <p className="text-xs text-text-muted">연결할 저축 목표가 없습니다</p>
