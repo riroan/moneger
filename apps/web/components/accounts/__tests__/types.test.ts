@@ -1,4 +1,4 @@
-import { confirmedLabel } from '../types';
+import { confirmedLabel, knownBalance, movedAccountsText, type Account } from '../types';
 
 describe('confirmedLabel', () => {
   const now = new Date('2026-12-22T10:45:00+09:00').getTime();
@@ -14,4 +14,14 @@ describe('confirmedLabel', () => {
     expect(confirmedLabel('2026-10-20T09:00:00+09:00', now)).toBe('2개월 전 확인');
     expect(confirmedLabel(null, now)).toBe('확인 기록 없음');
   });
+});
+
+it('마이너스 잔액은 갱신 칸에 미리 적지 않는다 — 그대로는 저장할 수 없다', () => {
+  expect(knownBalance({ balance: 1000 } as Account)).toBe('1000');
+  expect(knownBalance({ balance: -1000 } as Account)).toBe('');
+});
+
+it('목표의 계좌를 바꿔 달라진 잔액을 한 줄로 말한다', () => {
+  expect(movedAccountsText([{ name: '적금', before: 100, after: 300 }])).toBe('적금 잔액 ₩100 → ₩300');
+  expect(movedAccountsText([])).toBeUndefined();
 });

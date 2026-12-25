@@ -6,7 +6,7 @@ import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import Sheet from '@/components/common/Sheet';
 import { PRIMARY_BTN, SECONDARY_BTN } from '@/components/common/button-class';
 import { LABEL } from '@/components/common/field-class';
-import type { Account } from './types';
+import { knownBalance, type Account } from './types';
 import { useSave } from '@/hooks/useSave';
 import { send, unwrap } from '@/lib/client/post-once';
 import { moreOrLessAmount } from '@/lib/utils/percent';
@@ -26,7 +26,7 @@ interface Props {
  * 생활 계좌: 잔액 맞추기 — 실제 통장 잔액을 넣으면 Moneger 계산과의 차이를 보여 주고, 차액으로 맞춘다.
  */
 export default function BalanceSheet({ account, onClose, onSaved, onAddTransaction, initialAmount = '' }: Props) {
-  const [amount, setAmount] = useState(account.isLiving ? initialAmount : String(account.balance));
+  const [amount, setAmount] = useState(account.isLiving ? initialAmount : knownBalance(account));
   const { isSaving, error, save: runSave } = useSave(onClose);
   const [amountError, setAmountError] = useState('');
 

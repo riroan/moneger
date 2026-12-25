@@ -5,7 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { __setMockSessionUserId } from '@/lib/session';
 
 jest.mock('@/lib/session');
-jest.mock('@/lib/prisma', () => ({ prisma: { account: { findFirst: jest.fn() } } }));
+jest.mock('@/lib/prisma', () => ({ prisma: { account: { findFirst: jest.fn(), findMany: jest.fn(async () => []) } } }));
 
 jest.mock('@/lib/entitlements-server', () => ({
   requireFeature: jest.fn(async () => null),

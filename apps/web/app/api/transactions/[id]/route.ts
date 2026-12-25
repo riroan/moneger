@@ -8,6 +8,7 @@ import { editedDate, isValidDateInput } from '@/lib/date-utils';
 import { authenticatedHandlerWithParams } from '@/lib/auth-handler';
 import { isBeforeReconciled } from '@/lib/services/account.service';
 import { findGroup } from '@/lib/services/group.service';
+import { FUTURE_SAVING } from '@/lib/services/savings.service';
 import {
   findTransaction,
   updateTransaction,
@@ -63,6 +64,11 @@ export const PATCH = authenticatedHandlerWithParams<{ id: string }>('update tran
     return errorResponse('날짜를 확인해주세요', 400);
   }
 
+  const newDate = date ? editedDate(date, existingTransaction.date) : undefined;
+  if (newDate && existingTransaction.savingsGoalId && newDate > new Date() && newDate.getTime() !== existingTransaction.date.getTime()) {
+    return errorResponse(FUTURE_SAVING, 400);
+  }
+
   // 거래 수정
   const transaction = await updateTransaction(
     id,
@@ -73,7 +79,7 @@ export const PATCH = authenticatedHandlerWithParams<{ id: string }>('update tran
       description: typeof description === 'string' ? description.trim() : description,
       categoryId,
       groupId,
-      date: date ? editedDate(date, existingTransaction.date) : undefined,
+      date: newDate,
     },
   );
 

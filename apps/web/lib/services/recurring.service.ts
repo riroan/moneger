@@ -6,7 +6,7 @@ import { logger } from '@/lib/logger';
 import { CATEGORY_SELECT } from '@/lib/prisma-selects';
 import { createOnce } from './create-once';
 import { hasFeature } from '@/lib/entitlements';
-import { getCashBalanceAt } from './account.service';
+import { getCashBalanceAt, isBeforeReconciled } from './account.service';
 
 interface CreateRecurringExpenseInput {
   userId: string;
@@ -142,9 +142,10 @@ export async function createRecurringExpense(input: CreateRecurringExpenseInput)
       }),
     (id) => prisma.recurringExpense.findFirst({ where: { id, userId, deletedAt: null }, include })
   );
+  if (!includeThisMonth || !created) return created;
   // 예약 실행을 기다리면 내일까지 '25일 지남'으로 보인다
-  if (includeThisMonth && created) await recordDue(created, toKSTDateForDB(new Date()));
-  return created;
+  await recordDue(created, toKSTDateForDB(new Date()));
+  return { ...created, beforeReconciled: await isBeforeReconciled(userId, getKSTDayStartUTC(nextDueDate)) };
 }
 
 /**
@@ -368,7 +369,8 @@ export async function getRecurringSummary(userId: string) {
     prisma.transaction.count({
       where: {
         userId,
-        recurringExpenseId: { not: null },
+        // 지운 고정비는 '남은 것'에도 없으므로 나간 것에서도 뺀다
+        recurringExpense: { deletedAt: null },
         date: { gte: monthStart, lte: monthEndKST },
         createdAt: { gte: monthStart },
         deletedAt: null,

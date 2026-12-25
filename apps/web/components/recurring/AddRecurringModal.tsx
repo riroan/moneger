@@ -5,7 +5,9 @@ import { seoulTime } from '@moneger/shared';
 import { CurrencyInput, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, SelectBox, Sheet, SwitchRow, FieldError } from '@/components/common';
 import CategoryDropdown from '@/components/forms/CategoryDropdown';
 import { useCategoryStore } from '@/stores';
+import { useToast } from '@/contexts/ToastContext';
 import { useSave } from '@/hooks/useSave';
+import { BEFORE_RECONCILED } from '@/hooks/useTransactionHandlers';
 import { postOnce, unwrap } from '@/lib/client/post-once';
 
 const DAYS = Array.from({ length: 31 }, (_, i) => ({ value: i + 1, label: `매월 ${i + 1}일` }));
@@ -35,6 +37,7 @@ export default function AddRecurringModal({ onClose, onSave }: AddRecurringModal
   // 앞서 받아 둔 목록이 있으면 여는 즉시 보인다
   const categories = useCategoryStore((state) => state.categories);
   const { isSaving, error, save: runSave } = useSave(onClose);
+  const { showToast } = useToast();
 
   const [descriptionError, setDescriptionError] = useState('');
   const [amountError, setAmountError] = useState('');
@@ -61,15 +64,16 @@ export default function AddRecurringModal({ onClose, onSave }: AddRecurringModal
     if (hasError) return;
 
     await runSave(async () => {
-      await unwrap(await postOnce('/api/recurring', {
+      const saved = await unwrap<{ beforeReconciled?: boolean } | undefined>(await postOnce('/api/recurring', {
         amount: parsedAmount,
         description: description.trim(),
         categoryId: categoryId || null,
         dayOfMonth,
         includeThisMonth: !!passed && includeThisMonth,
       }));
+      showToast('고정비를 추가했습니다', 'success', { detail: saved?.beforeReconciled ? BEFORE_RECONCILED : undefined });
       await onSave();
-    }, '고정비를 추가하지 못했습니다', '고정비를 추가했습니다');
+    }, '고정비를 추가하지 못했습니다');
   };
 
   return (

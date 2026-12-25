@@ -11,6 +11,7 @@ import { getGoalIcon } from './constants';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { CARD, CardTitle, DisclosureRow, DotList, EmptyState, History, HistoryRow, IconTile, ListAddButton, LoadError, LoadMore, PageColumns, PageSkeleton, QuietButton, RowActions, SummaryHero } from '@/components/common';
 import { loadApi, refreshCachedApi, useApi, settle } from '@/lib/client/api';
+import { movedAccountsText, type MovedAccount } from '@/components/accounts/types';
 import { BEFORE_RECONCILED } from '@/hooks/useTransactionHandlers';
 import { useMoreHistory } from '@/hooks/useMoreHistory';
 import { useMutate } from '@/hooks/useMutate';
@@ -149,7 +150,9 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
     accountId?: string | null;
     brokerageAccountIds?: string[];
   }) => {
-    await unwrap(await send(`/api/savings/${goalData.id}`, 'PUT', goalData));
+    const saved = await unwrap<{ movedAccounts?: MovedAccount[] } | undefined>(await send(`/api/savings/${goalData.id}`, 'PUT', goalData));
+    const detail = movedAccountsText(saved?.movedAccounts);
+    if (detail) showToast('저축 목표를 수정했습니다', 'success', { detail });
     await settle(Promise.all([fetchSavingsGoals(), fetchGoalValuations()]));
     onDataChange?.();
   };

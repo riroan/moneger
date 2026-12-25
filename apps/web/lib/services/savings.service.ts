@@ -8,6 +8,7 @@ import { Refusal } from '@/lib/refusal';
 
 type TransactionClient = Prisma.TransactionClient;
 
+export const FUTURE_SAVING = '미래 날짜로는 저축을 기록할 수 없습니다';
 const ALREADY_TAKEN = '이미 꺼낸 돈이 있어 이만큼 줄일 수 없습니다. 꺼낸 내역을 먼저 삭제해주세요';
 
 /**

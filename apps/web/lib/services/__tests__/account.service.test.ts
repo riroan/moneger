@@ -11,6 +11,7 @@ import {
   getLivingOffsetAt,
   getStorageBalanceAt,
   getStorageTotalsAt,
+  assertGoalAccountHolds,
   linkGoalToAccount,
   recordBalance,
   recordBalances,
@@ -293,6 +294,8 @@ describe('쓰기', () => {
       ]) {
         await expect(recordBalances('u1', input, now)).rejects.toBeInstanceOf(AccountError);
       }
+      accountFind.mockResolvedValue({ id: 'a', name: '적금', isLiving: false });
+      await expect(recordBalances('u1', [{ accountId: 'a', amount: -1 }], now)).rejects.toThrow('적금 금액은 0 이상이어야 합니다');
       expect(createMany()).not.toHaveBeenCalled();
     });
   });
@@ -301,6 +304,34 @@ describe('쓰기', () => {
     (prisma.savingsGoal.findFirst as jest.Mock).mockResolvedValueOnce({ id: 'g1' });
     accountFind.mockResolvedValueOnce(living);
     await expect(linkGoalToAccount('u1', 'g1', 'living')).rejects.toThrow('생활 계좌에는');
+  });
+
+  it('목표를 연결해 계좌 잔액이 달라지면 얼마에서 얼마가 됐는지 알려 준다', async () => {
+    (prisma.savingsGoal.findFirst as jest.Mock).mockResolvedValueOnce({ id: 'g1', accountId: null });
+    accountFind.mockResolvedValueOnce({ id: 'park', isLiving: false });
+    (prisma.account.findMany as jest.Mock).mockResolvedValue([{ id: 'park', name: '파킹' }]);
+    balanceFind.mockResolvedValue({ amount: 1_000_000, date: new Date('2026-12-01') });
+    // 잔액을 확인한 뒤 이 목표에 저축한 20만 원이 연결하는 순간 이 계좌의 돈이 된다
+    let linked = false;
+    tx.mockImplementation(async () => ({ _sum: { amount: linked ? 200_000 : 0 } }));
+    (prisma.savingsGoal.update as jest.Mock).mockImplementation(async () => {
+      linked = true;
+      return { id: 'g1', accountId: 'park' };
+    });
+    await expect(linkGoalToAccount('u1', 'g1', 'park')).resolves.toEqual({
+      id: 'g1',
+      accountId: 'park',
+      movedAccounts: [{ name: '파킹', before: 1_000_000, after: 1_200_000 }],
+    });
+  });
+
+  it('연결한 계좌에 있는 돈보다 많이 꺼내지 못한다 — 잔액이 마이너스가 되면 갱신도 막혔다', async () => {
+    accountFind.mockResolvedValue({ id: 'park', name: '파킹' });
+    balanceFind.mockResolvedValue({ amount: 100_000, date: new Date('2026-12-01') });
+    tx.mockResolvedValue({ _sum: { amount: 0 } });
+    await expect(assertGoalAccountHolds('u1', { accountId: 'park' }, 150_000, now, now)).rejects.toThrow('파킹 잔액(₩100,000)보다 많이 꺼낼 수 없습니다');
+    await expect(assertGoalAccountHolds('u1', { accountId: 'park' }, 100_000, now, now)).resolves.toBeUndefined();
+    await expect(assertGoalAccountHolds('u1', { accountId: null }, 150_000, now, now)).resolves.toBeUndefined();
   });
 });
 

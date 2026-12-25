@@ -14,12 +14,14 @@ import {
   STALE_DAYS,
   confirmedLabel,
   daysSince,
+  movedAccountsText,
   type Account,
   type AccountHistoryEntry,
   type CashOverview,
+  type MovedAccount,
 } from './types';
 import { ACCOUNT_LIMITS } from '@/lib/constants';
-import { CARD, CardAction, CardTitle, DisclosureRow, DotList, EmptyState, History, HistoryRow, ListAddButton, LoadError, PageColumns, PageSkeleton, QuietButton, RowActions, SelectBox, SummaryHero } from '@/components/common';
+import { CARD, CardAction, CardTitle, DisclosureRow, DotList, EmptyState, History, HistoryRow, ListAddButton, LoadError, LoadMore, PageColumns, PageSkeleton, QuietButton, RowActions, SelectBox, SummaryHero } from '@/components/common';
 import { formatListDay } from '@/utils/formatters';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { useApi, settle } from '@/lib/client/api';
@@ -33,6 +35,12 @@ type SheetState =
   | { type: 'balances' }
   | { type: 'transfer'; toId?: string }
   | null;
+
+type Moved = { movedAccounts?: MovedAccount[] } | undefined;
+
+/** 펼치면 먼저 보이는 기록 수와 '더 보기'에 늘어나는 수 */
+const HISTORY_FIRST = 8;
+const HISTORY_MORE = 20;
 
 interface Goal {
   id: string;
@@ -64,7 +72,11 @@ export default function AccountsTab() {
 
   const refresh = () => settle(Promise.all([refetch(), refetchGoals(), refetchHistory()]));
 
-  const toggle = (id: string) => setExpandedId(expandedId === id ? null : id);
+  const [historyCount, setHistoryCount] = useState(HISTORY_FIRST);
+  const toggle = (id: string) => {
+    setExpandedId(expandedId === id ? null : id);
+    setHistoryCount(HISTORY_FIRST);
+  };
 
   const [confirmUnlink, setConfirmUnlink] = useState<{ id: string; name: string } | null>(null);
 
@@ -87,10 +99,15 @@ export default function AccountsTab() {
   };
 
   const linkGoal = (goalId: string, accountId: string) =>
-    mutate('/api/accounts/goal-link', 'POST', { goalId, accountId }, { failure: '연결하지 못했습니다', done: '저축 목표를 연결했습니다', reload: refresh });
+    mutate<Moved>('/api/accounts/goal-link', 'POST', { goalId, accountId }, {
+      failure: '연결하지 못했습니다',
+      done: '저축 목표를 연결했습니다',
+      detail: (saved) => movedAccountsText(saved?.movedAccounts),
+      reload: refresh,
+    });
   const unlinkGoal = async (goalId: string) => {
-    await unwrap(await send('/api/accounts/goal-link', 'POST', { goalId, accountId: null }));
-    showToast('연결을 풀었습니다', 'success');
+    const saved = await unwrap<Moved>(await send('/api/accounts/goal-link', 'POST', { goalId, accountId: null }));
+    showToast('연결을 풀었습니다', 'success', { detail: movedAccountsText(saved?.movedAccounts) });
     await refresh();
     setConfirmUnlink(null);
   };
@@ -100,13 +117,15 @@ export default function AccountsTab() {
 
   const living = accounts.find((a) => a.isLiving) ?? null;
   const storage = accounts.filter((a) => !a.isLiving);
+  // 이번 달 남은 날짜로 넣어 둔 예정 내역. 홈 '잔액'은 이만큼 더한 월말 금액이다
+  const scheduled = cash ? cash.cashMonthEnd - cash.cashNow : 0;
   const total = accounts.reduce((sum, a) => sum + a.balance, 0);
   const livingDays = living ? daysSince(living.confirmedAt) : null;
   const livingStale = living !== null && (livingDays === null || livingDays >= STALE_DAYS);
 
   const renderRow = (account: Account) => {
     const expanded = expandedId === account.id;
-    const entries = expanded ? history?.slice(0, 8) : undefined;
+    const entries = expanded ? history?.slice(0, historyCount) : undefined;
     // 지우기(×)가 있는 이체와 섞이면 없는 줄도 그 자리를 비워 금액 끝을 맞춘다
     const slot = entries?.some((e) => e.type === 'transfer') ? null : undefined;
     const linkable = goals.filter((g) => g.accountId === null);
@@ -207,11 +226,14 @@ export default function AccountsTab() {
                         ) : slot
                       }
                     >
-                      {e.type === 'deposit' ? `${change > 0 ? '저축하기' : '꺼내기'}${DOT}${e.goalName}` : `${e.direction === 'in' ? '←' : '→'} ${e.counterpart}${e.note ? `${DOT}${e.note}` : ''}`}
+                      {e.type === 'deposit' ? `${change > 0 ? '저축하기' : '꺼내기'}${DOT}${e.goalName}` : `${e.direction === 'in' ? '←' : '→'}\u00a0${e.counterpart}${e.note ? `${DOT}${e.note}` : ''}`}
                     </HistoryRow>
                   );
                 })}
               </History>
+            )}
+            {history && entries && history.length > entries.length && (
+              <LoadMore shown={entries.length} total={history.length} onClick={() => setHistoryCount(entries.length + HISTORY_MORE)} />
             )}
       </DisclosureRow>
     );
@@ -303,6 +325,7 @@ export default function AccountsTab() {
           presetLiving={sheet.presetLiving}
           hasLiving={living !== null}
           recordedNow={cash?.recordedNow ?? null}
+          scheduled={scheduled}
           onClose={() => setSheet(null)}
           onSaved={refresh}
         />
@@ -340,11 +363,11 @@ export default function AccountsTab() {
           }
         />
       )}
-      {/* 연결을 풀면 목표 금액이 다시 따로 자산에 잡히고, 연결 뒤 저축하기는 이 계좌 잔액에서 빠진다 */}
+      {/* 연결을 풀면 목표 금액이 다시 따로 자산에 잡히고, 잔액을 확인한 뒤의 저축하기는 이 계좌 잔액에서 빠진다 */}
       {confirmUnlink && (
         <ConfirmModal
           title={`'${confirmUnlink.name}' 목표의 연결을 풀까요?`}
-          message="목표 금액이 이 계좌와 따로 자산에 다시 더해지고, 연결한 뒤의 저축하기는 이 계좌 잔액에서 빠집니다. 돈이 실제로 이 계좌에 있다면 연결을 유지해주세요."
+          message="목표 금액이 이 계좌와 따로 자산에 다시 더해지고, 마지막으로 잔액을 확인한 뒤의 저축하기는 이 계좌 잔액에서 빠집니다. 돈이 실제로 이 계좌에 있다면 연결을 유지해주세요."
           confirmText="연결 풀기"
           failure="연결을 풀지 못했습니다"
           onConfirm={() => unlinkGoal(confirmUnlink.id)}
@@ -358,7 +381,7 @@ export default function AccountsTab() {
             accountToDelete.isLiving
               ? `잔액이 다시 내역 기록만으로 계산됩니다${
                   cash
-                    ? ` (홈 잔액 ${formatCurrency(accountToDelete.balance)} → ${formatCurrency(cash.recordedNow)}). 다른 계좌로 옮긴 돈은 그 계좌에 그대로 남습니다.`
+                    ? ` (홈 잔액 ${formatCurrency(cash.cashMonthEnd)} → ${formatCurrency(cash.recordedNow + scheduled)}). 다른 계좌로 옮긴 돈은 그 계좌에 그대로 남습니다.`
                     : '.'
                 }`
               : storageDeleteMessage(accountToDelete.linkedGoals)

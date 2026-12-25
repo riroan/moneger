@@ -367,6 +367,7 @@ describe('recurring.service', () => {
       expect(result.disposableAmount).toBe(2400000);
       expect(result.categoryBreakdown).toHaveLength(2);
       expect(result.processedThisMonth).toBe(1);
+      expect((mockPrisma.transaction.count as jest.Mock).mock.calls[0][0].where.recurringExpense).toEqual({ deletedAt: null });
       expect(result.remainingCount).toBe(2);
       // 오늘이 결제일인데 아직 처리 전인 것도 '남은 지출' — 하한(gt 오늘)이 없어야 한다
       const { where } = (mockPrisma.recurringExpense.findMany as jest.Mock).mock.calls[0][0];

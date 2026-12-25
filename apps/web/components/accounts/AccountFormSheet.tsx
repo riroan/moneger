@@ -19,11 +19,13 @@ interface Props {
   hasLiving: boolean;
   /** 내역 기록만으로 쌓은 지금 잔액 — 생활 계좌를 등록할 때 바뀌는 폭을 미리 보여 준다 */
   recordedNow: number | null;
+  /** 이번 달 남은 날짜로 넣어 둔 예정 내역. 홈 잔액은 월말 기준이라 이만큼 다르다 */
+  scheduled: number;
   onClose: () => void;
   onSaved: () => Promise<unknown>;
 }
 
-export default function AccountFormSheet({ account, presetLiving = false, hasLiving, recordedNow, onClose, onSaved }: Props) {
+export default function AccountFormSheet({ account, presetLiving = false, hasLiving, recordedNow, scheduled, onClose, onSaved }: Props) {
   const isEdit = account !== null;
   const [name, setName] = useState(account?.name ?? '');
   const [institution, setInstitution] = useState(account?.institution ?? '');
@@ -194,7 +196,7 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
                 <span className="tabular-nums text-text-primary">{formatSignedCurrency(Number(balance) - recordedNow)}</span>
               </div>
               <p className="mt-2 text-text-muted leading-relaxed">
-                저장하면 홈 잔액이 {formatCurrency(Number(balance))}이 됩니다. 차이는 수입·지출 통계에 잡히지 않습니다.
+                저장하면 홈 잔액이 {scheduled === 0 ? formatCurrency(Number(balance)) : `이번 달 예정 내역까지 반영해 ${formatCurrency(Number(balance) + scheduled)}`}이 됩니다. 차이는 수입·지출 통계에 잡히지 않습니다.
               </p>
             </div>
           )}

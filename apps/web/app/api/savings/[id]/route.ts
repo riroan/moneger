@@ -1,6 +1,7 @@
 import { successResponse, errorResponse, isErrorResponse, isNonNegativeAmount, isShortText, isYearMonth, parseRequiredText } from '@/lib/api-utils';
 import { authenticatedHandlerWithParams } from '@/lib/auth-handler';
 import { requireFeature } from '@/lib/entitlements-server';
+import { trackLinkedBalances } from '@/lib/services/account.service';
 import { goalAccountError } from '../_account';
 import {
   findSavingsGoal,
@@ -49,15 +50,17 @@ export const PUT = authenticatedHandlerWithParams<{ id: string }>('update saving
     }
   }
 
-  const updatedGoal = await updateSavingsGoalWithPrimary(id, userId, {
-    name, icon, isPrimary, startAmount,
-    targetAmount: targetAmount === undefined ? undefined : Number(targetAmount),
-    targetYear: targetYear === undefined ? undefined : Number(targetYear),
-    targetMonth: targetMonth === undefined ? undefined : Number(targetMonth),
-    ...(accountId !== undefined && { accountId: accountId || null }),
-  });
-
-  return successResponse(updatedGoal);
+  const save = () =>
+    updateSavingsGoalWithPrimary(id, userId, {
+      name, icon, isPrimary, startAmount,
+      targetAmount: targetAmount === undefined ? undefined : Number(targetAmount),
+      targetYear: targetYear === undefined ? undefined : Number(targetYear),
+      targetMonth: targetMonth === undefined ? undefined : Number(targetMonth),
+      ...(accountId !== undefined && { accountId: accountId || null }),
+    });
+  if (accountId === undefined) return successResponse(await save());
+  const { result, movedAccounts } = await trackLinkedBalances(userId, [existingGoal.accountId, accountId], save);
+  return successResponse({ ...result, movedAccounts });
 });
 
 // PATCH /api/savings/[id] - 대표 저축 목표 설정/해제

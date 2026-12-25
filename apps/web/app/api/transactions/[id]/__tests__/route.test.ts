@@ -42,6 +42,19 @@ describe('PATCH /api/transactions/[id]', () => {
     category: { id: 'cat-1', name: '식비', type: 'EXPENSE', color: '#EF4444', icon: '🍽️' },
   };
 
+  it('저축 내역을 앞날로 옮기지 못한다. 저축이 아니면 예정 내역으로 적을 수 있다', async () => {
+    const patch = (savingsGoalId: string | null) => {
+      (prisma.transaction.findFirst as jest.Mock).mockResolvedValue({ ...mockTransaction, savingsGoalId });
+      (prisma.$transaction as jest.Mock).mockResolvedValue(mockTransaction);
+      return PATCH(new NextRequest('http://localhost:3000/api/transactions/tx-1', { method: 'PATCH', body: JSON.stringify({ date: new Date(Date.now() + 40 * 86_400_000).toISOString().slice(0, 10) }) }), {
+        params: Promise.resolve({ id: 'tx-1' }),
+      });
+    };
+    expect((await patch('goal-1')).status).toBe(400);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect((await patch(null)).status).toBe(200);
+  });
+
   it('거래를 성공적으로 수정해야 함', async () => {
     const updatedTransaction = { ...mockTransaction, amount: 60000, description: '저녁' };
 

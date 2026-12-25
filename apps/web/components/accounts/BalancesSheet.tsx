@@ -6,7 +6,7 @@ import { CurrencyInput, DetailRows, FieldError, PRIMARY_BTN, SECONDARY_BTN, save
 import { useSave } from '@/hooks/useSave';
 import { send, unwrap } from '@/lib/client/post-once';
 import { moreOrLessAmount } from '@/lib/utils/percent';
-import type { Account } from './types';
+import { knownBalance, type Account } from './types';
 
 interface Props {
   /** 생활 계좌는 빼고 준다 — 차이를 보고 맞춰야 해서 따로 '잔액 맞추기'로 */
@@ -17,7 +17,7 @@ interface Props {
 
 /** 모으는 계좌의 잔액을 은행 앱을 보며 한 번에 적는다. 계좌마다 펼치고 저장하면 네 개에 열여섯 번을 눌러야 했다 */
 export default function BalancesSheet({ accounts, onClose, onSaved }: Props) {
-  const [amounts, setAmounts] = useState<Record<string, string>>(() => Object.fromEntries(accounts.map((a) => [a.id, String(a.balance)])));
+  const [amounts, setAmounts] = useState<Record<string, string>>(() => Object.fromEntries(accounts.map((a) => [a.id, knownBalance(a)])));
   const [isChecked, setIsChecked] = useState(false);
   const { isSaving, error, save: runSave } = useSave(onClose);
 

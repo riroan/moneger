@@ -13,7 +13,7 @@ export const POST = authenticatedHandler('link savings goal to account', async (
   if (accountId !== null && typeof accountId !== 'string') return errorResponse('accountId must be a string or null', 400);
   try {
     const goal = await linkGoalToAccount(userId, goalId, accountId);
-    return successResponse({ id: goal.id, accountId: goal.accountId });
+    return successResponse({ id: goal.id, accountId: goal.accountId, movedAccounts: goal.movedAccounts });
   } catch (err) {
     return accountErrorResponse(err);
   }

@@ -1,7 +1,9 @@
 import type { AccountKind, Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { formatCurrency } from '@moneger/shared';
 import { ACCOUNT_LIMITS } from '@/lib/constants';
 import { dateFromInput, getKSTDateParts, getMonthRangeKST, isValidDateInput } from '@/lib/date-utils';
+import { Refusal } from '@/lib/refusal';
 import { lockUser } from '@/lib/user-lock';
 import { createOnce } from './create-once';
 
@@ -296,7 +298,7 @@ export async function getCashOverview(userId: string, now = new Date()) {
   };
 }
 
-export class AccountError extends Error {}
+export class AccountError extends Refusal {}
 
 function cleanText(value: unknown, max: number): string | null {
   if (typeof value !== 'string') return null;
@@ -305,14 +307,15 @@ function cleanText(value: unknown, max: number): string | null {
   return trimmed.slice(0, max);
 }
 
-function validAmount(value: unknown, { allowNegative = false } = {}): number {
+/** of — 여러 계좌를 한 번에 적을 때 어느 계좌의 금액인지 */
+function validAmount(value: unknown, { allowNegative = false, of = '' } = {}): number {
   // Number('')·Number(null)은 0이라 빈 값이 0원으로 저장되던 것을 막는다
-  if (typeof value === 'string' && value.trim() === '') throw new AccountError('금액을 확인해주세요');
-  if (typeof value !== 'number' && typeof value !== 'string') throw new AccountError('금액을 확인해주세요');
+  if (typeof value === 'string' && value.trim() === '') throw new AccountError(`${of}금액을 확인해주세요`);
+  if (typeof value !== 'number' && typeof value !== 'string') throw new AccountError(`${of}금액을 확인해주세요`);
   const n = typeof value === 'number' ? value : Number(value);
-  if (!Number.isFinite(n)) throw new AccountError('금액을 확인해주세요');
-  if (!allowNegative && n < 0) throw new AccountError('금액은 0 이상이어야 합니다');
-  if (Math.abs(n) > ACCOUNT_LIMITS.MAX_AMOUNT) throw new AccountError('금액이 너무 큽니다');
+  if (!Number.isFinite(n)) throw new AccountError(`${of}금액을 확인해주세요`);
+  if (!allowNegative && n < 0) throw new AccountError(`${of}금액은 0 이상이어야 합니다`);
+  if (Math.abs(n) > ACCOUNT_LIMITS.MAX_AMOUNT) throw new AccountError(`${of}금액이 너무 큽니다`);
   return Math.round(n);
 }
 
@@ -400,13 +403,10 @@ export async function deleteAccount(userId: string, accountId: string, now = new
   return account;
 }
 
-/**
- * 실제 잔액 입력. 생활 계좌면 '잔액 맞추기' — 그때 Moneger가 계산한 잔액을 같이 남겨 차이(보정액)를 보여 준다.
- */
-/** 확인한 잔액 한 줄. 그때 Moneger가 계산하던 금액도 같이 남겨 보정액을 알 수 있게 한다 */
+/** 확인한 잔액 한 줄. 그때 Moneger가 계산하던 금액도 같이 남겨 차이(보정액)를 알 수 있게 한다. 생활 계좌면 '잔액 맞추기'다 */
 async function balanceRow(userId: string, accountId: string, input: { amount?: unknown; note?: unknown }, now: Date) {
   const account = await ownedAccount(userId, accountId);
-  const amount = validAmount(input.amount, { allowNegative: account.isLiving });
+  const amount = validAmount(input.amount, { allowNegative: account.isLiving, of: `${account.name} ` });
   const computed = account.isLiving
     ? await getCashBalanceAt(userId, now)
     : ((await getStorageBalanceAt(account.id, now)) ?? 0);
@@ -460,6 +460,28 @@ export async function createTransfer(userId: string, input: TransferInput, onceI
   );
 }
 
+/** 보관 계좌에 그만한 돈이 있는가. 모자라면 얼마 있는지와 함께 던진다 */
+async function assertAccountHolds(account: { id: string; name: string }, amount: number, date: Date, now: Date, verb: '보낼' | '꺼낼') {
+  const anchor = await latestBalanceAt(account.id, now);
+  const balances = await Promise.all([
+    getStorageBalanceAt(account.id, date),
+    // 마지막으로 확인한 뒤에 나간 돈은 지금 잔액에서도 빠진다. 그날 뒤에 이미 나간 돈까지 본다
+    anchor && date > anchor.date ? getStorageBalanceAt(account.id, now) : null,
+  ]);
+  // 처음 확인하기 전 날짜면 견줄 잔액이 없다 — 그 돈은 나중에 확인한 잔액에 이미 들어 있다
+  const known = balances.filter((balance) => balance !== null);
+  const available = known.length > 0 ? Math.min(...known) : Infinity;
+  if (amount > available) {
+    throw new AccountError(`${account.name} 잔액(${formatCurrency(Math.round(available))})보다 많이 ${verb} 수 없습니다. 이자가 붙었으면 잔액을 먼저 갱신해주세요`);
+  }
+}
+
+/** 저축 목표에서 꺼내면 연결한 계좌에서도 빠진다. 계좌에 그만한 돈이 없으면 마이너스 잔액이 된다 */
+export async function assertGoalAccountHolds(userId: string, goal: { accountId: string | null }, amount: number, date: Date, now = new Date()) {
+  const account = goal.accountId && (await prisma.account.findFirst({ where: { id: goal.accountId, userId, deletedAt: null } }));
+  if (account) await assertAccountHolds(account, amount, date, now, '꺼낼');
+}
+
 async function recordTransfer(userId: string, input: TransferInput, now: Date, id?: string) {
   if (typeof input.fromAccountId !== 'string' || typeof input.toAccountId !== 'string') {
     throw new AccountError('보내는 계좌와 받는 계좌를 골라주세요');
@@ -479,20 +501,7 @@ async function recordTransfer(userId: string, input: TransferInput, now: Date, i
     date = parsed;
   }
   // 보관 계좌는 마이너스가 될 수 없다(생활 계좌는 기록이 늦어 잠깐 음수일 수 있어 막지 않는다)
-  if (!from.isLiving) {
-    const anchor = await latestBalanceAt(from.id, now);
-    const balances = await Promise.all([
-      getStorageBalanceAt(from.id, date),
-      // 마지막으로 확인한 뒤의 이체는 지금 잔액에서도 빠진다. 그날 뒤에 이미 나간 돈까지 본다
-      anchor && date > anchor.date ? getStorageBalanceAt(from.id, now) : null,
-    ]);
-    // 처음 확인하기 전 날짜면 견줄 잔액이 없다 — 그 이체는 나중에 확인한 잔액에 이미 들어 있다
-    const known = balances.filter((balance) => balance !== null);
-    const available = known.length > 0 ? Math.min(...known) : Infinity;
-    if (amount > available) {
-      throw new AccountError(`${from.name} 잔액(₩${Math.round(available).toLocaleString('ko-KR')})보다 많이 보낼 수 없습니다. 이자가 붙었으면 잔액을 먼저 갱신해주세요`);
-    }
-  }
+  if (!from.isLiving) await assertAccountHolds(from, amount, date, now, '보낼');
   return prisma.accountTransfer.create({
     data: {
       ...(id && { id }),
@@ -565,7 +574,7 @@ export type AccountHistoryEntry =
   | { type: 'deposit'; id: string; date: string; amount: number; goalName: string };
 
 /** 계좌 기록(확인한 잔액·이체) 최근순 */
-export async function getAccountHistory(userId: string, accountId: string, limit = 20): Promise<AccountHistoryEntry[]> {
+export async function getAccountHistory(userId: string, accountId: string, limit = 200): Promise<AccountHistoryEntry[]> {
   const account = await ownedAccount(userId, accountId);
   const [balances, transfers, deposits] = await Promise.all([
     prisma.accountBalance.findMany({
@@ -621,16 +630,43 @@ export async function getAccountHistory(userId: string, accountId: string, limit
   return entries.sort((a, b) => b.date.localeCompare(a.date)).slice(0, limit);
 }
 
-/** 저축 목표를 보관 계좌에 연결(또는 accountId=null로 해제) */
 /** 저축 목표를 연결할 수 있는 계좌인지 */
 export async function assertGoalAccount(userId: string, accountId: string) {
   const account = await ownedAccount(userId, accountId);
   if (account.isLiving) throw new AccountError('생활 계좌에는 연결할 수 없습니다 — 예금·적금 같은 보관 계좌를 골라주세요');
 }
 
+/** 연결이 바뀌어 잔액이 달라진 계좌 */
+export interface MovedAccount {
+  name: string;
+  before: number;
+  after: number;
+}
+
+/**
+ * 목표의 계좌를 바꾸면(save) 두 계좌의 잔액이 얼마에서 얼마가 되는지. 마지막으로 잔액을 확인한 뒤의 저축하기가 이 계좌의 돈이 되거나
+ * 계좌에서 빠지는데, 말해 주지 않으면 연결만 했는데 잔액이 저절로 바뀐 것으로 보인다.
+ */
+export async function trackLinkedBalances<T>(userId: string, accountIds: (string | null | undefined)[], save: () => Promise<T>, now = new Date()) {
+  const accounts = await prisma.account.findMany({
+    where: { userId, deletedAt: null, isLiving: false, id: { in: accountIds.filter((id): id is string => !!id) } },
+    select: { id: true, name: true },
+  });
+  const balances = () => Promise.all(accounts.map(async ({ id }) => Math.round((await getStorageBalanceAt(id, now)) ?? 0)));
+  const before = await balances();
+  const result = await save();
+  const after = await balances();
+  const movedAccounts: MovedAccount[] = accounts.flatMap(({ name }, i) => (before[i] === after[i] ? [] : [{ name, before: before[i], after: after[i] }]));
+  return { result, movedAccounts };
+}
+
+/** 저축 목표를 보관 계좌에 연결(또는 accountId=null로 해제) */
 export async function linkGoalToAccount(userId: string, goalId: string, accountId: string | null) {
   const goal = await prisma.savingsGoal.findFirst({ where: { id: goalId, userId, deletedAt: null } });
   if (!goal) throw new AccountError('저축 목표를 찾을 수 없습니다');
   if (accountId !== null) await assertGoalAccount(userId, accountId);
-  return prisma.savingsGoal.update({ where: { id: goal.id }, data: { accountId } });
+  const { result, movedAccounts } = await trackLinkedBalances(userId, [goal.accountId, accountId], () =>
+    prisma.savingsGoal.update({ where: { id: goal.id }, data: { accountId } })
+  );
+  return { ...result, movedAccounts };
 }

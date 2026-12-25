@@ -154,6 +154,7 @@ export default function DepositModal({ goal, withdraw = false, onClose, onSave }
           }}
           error={dateError}
           shortcuts={recentDays}
+          max={recentDays[0].value}
         />
       </div>
     </Sheet>

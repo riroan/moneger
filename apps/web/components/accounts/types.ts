@@ -1,3 +1,5 @@
+import { formatCurrency } from '@moneger/shared';
+
 export type AccountKind = 'CHECKING' | 'PARKING' | 'DEPOSIT' | 'INSTALLMENT' | 'OTHER';
 
 export interface Account {
@@ -34,6 +36,21 @@ export const KIND_LABELS: Record<AccountKind, string> = {
 };
 
 export const KIND_ORDER: AccountKind[] = ['CHECKING', 'PARKING', 'DEPOSIT', 'INSTALLMENT', 'OTHER'];
+
+/** 잔액 갱신 칸에 미리 적어 둘 금액. 모으는 계좌에 0보다 작은 잔액은 저장할 수 없으니 비워 두고 은행 앱의 금액을 묻는다 */
+export const knownBalance = ({ balance }: Account): string => (balance < 0 ? '' : String(balance));
+
+export interface MovedAccount {
+  name: string;
+  before: number;
+  after: number;
+}
+
+/** 저축 목표의 계좌를 바꿔 잔액이 달라진 계좌를 알림 한 줄로. 없으면 undefined */
+export function movedAccountsText(moved: MovedAccount[] | undefined): string | undefined {
+  if (!moved?.length) return undefined;
+  return moved.map(({ name, before, after }) => `${name} 잔액 ${formatCurrency(before)} → ${formatCurrency(after)}`).join(', ');
+}
 
 /** 마지막 확인이 이 일수보다 오래되면 '맞춰 보세요'를 띄운다 */
 export const STALE_DAYS = 30;

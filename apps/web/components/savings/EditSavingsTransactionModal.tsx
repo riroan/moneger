@@ -119,6 +119,7 @@ function Content({
         }}
         error={dateError}
         shortcuts={recentDays}
+        max={recentDays[0].value}
       />
     </Sheet>
   );

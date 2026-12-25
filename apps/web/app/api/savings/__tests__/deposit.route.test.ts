@@ -24,6 +24,7 @@ jest.mock('@/lib/prisma', () => ({
 jest.mock('@/lib/services/savings.service', () => ({
   findSavingsGoal: jest.fn(),
   depositToSavingsGoal: jest.fn(),
+  FUTURE_SAVING: jest.requireActual('@/lib/services/savings.service').FUTURE_SAVING,
 }));
 
 jest.mock('@/lib/services/daily-balance.service', () => ({
@@ -87,12 +88,23 @@ describe('POST /api/savings/[id]/deposit', () => {
         { params: mockParams }
       );
 
-    expect((await send('2026-12-20')).status).toBe(200);
-    const day = new Date('2026-12-20T18:00:00+09:00');
+    expect((await send('2024-12-20')).status).toBe(200);
+    const day = new Date('2024-12-20T18:00:00+09:00');
     expect((savingsService.depositToSavingsGoal as jest.Mock).mock.calls[0][5]).toEqual(day);
     expect((dailyBalanceService.updateDailyBalanceInTransaction as jest.Mock).mock.calls[0][2]).toEqual(day);
 
-    expect((await send('2026-02-31')).status).toBe(400);
+    expect((await send('2024-02-31')).status).toBe(400);
+  });
+
+  it('앞날로는 저축하지 못한다 — 목표는 오늘 늘고 잔액은 그날 줄어 같은 돈이 두 번 잡힌다', async () => {
+    (savingsService.findSavingsGoal as jest.Mock).mockResolvedValue(mockSavingsGoal);
+    const response = await POST(
+      new NextRequest('http://localhost:3000/api/savings/savings-1/deposit', { method: 'POST', body: JSON.stringify({ amount: 1000, date: new Date(Date.now() + 40 * 86_400_000).toISOString().slice(0, 10) }) }),
+      { params: mockParams }
+    );
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toBe('미래 날짜로는 저축을 기록할 수 없습니다');
+    expect(savingsService.depositToSavingsGoal).not.toHaveBeenCalled();
   });
 
   it('세션이 없으면 401 에러를 반환해야 함', async () => {
