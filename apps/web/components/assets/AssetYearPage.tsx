@@ -77,7 +77,7 @@ export default function AssetYearPage({ userId }: { userId: string }) {
     // 기록이 이번 달뿐이면 견줄 달이 없다 — '12월 대비 12월 ₩0'이라고 하지 않는다
     const hasComparison = base !== latest;
 
-    return { base, latest, delta, percent, peak, trough, income, expense, savings, hasComparison };
+    return { base, latest, delta, percent, peak, trough, income, expense, savings, left: income - expense - savings, hasComparison };
   }, [snapshots]);
 
   // 기록을 시작한 달부터. 그 전 달의 ₩0은 자산이 0원이었다는 뜻이 아니다(마이너스인 달은 기록이 있는 달이다)
@@ -153,10 +153,10 @@ export default function AssetYearPage({ userId }: { userId: string }) {
                   { label: '총 지출', value: formatSignedCurrency(-stats.expense), tone: stats.expense === 0 ? 'text-text-muted' : 'text-accent-coral' },
                   { label: '저축', value: formatCurrency(stats.savings), tone: stats.savings === 0 ? 'text-text-muted' : 'text-accent-blue' },
                   {
-                    // 자산 화면의 월간 결산과 같은 말
-                    label: stats.savings === 0 ? '남은 돈' : '저축 전 남은 돈',
-                    value: formatSignedCurrency(stats.income - stats.expense),
-                    tone: stats.income === stats.expense ? 'text-text-muted' : stats.income > stats.expense ? 'text-accent-mint' : 'text-accent-coral',
+                    // 연말 결산·분석과 같은 값
+                    label: '남은 돈',
+                    value: formatSignedCurrency(stats.left),
+                    tone: stats.left === 0 ? 'text-text-muted' : stats.left > 0 ? 'text-accent-mint' : 'text-accent-coral',
                   },
                 ]}
               />

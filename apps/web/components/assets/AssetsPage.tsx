@@ -856,21 +856,17 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
   const monthlyStatusItems = [
     {
       key: 'netFlow',
-      // 저축이 없으면 '저축 후'도 같은 금액이라 한 줄로 끝낸다
-      label: current.monthlySavingsKrw === 0 ? '남은 돈' : '저축 전 남은 돈',
-      value: formatSignedCurrency(netOperatingFlow),
-      sub: `수입 ${money(current.monthlyIncomeKrw)}${DOT}지출 ${money(current.monthlyExpenseKrw)}`,
-      tone: positiveGoodClass(netOperatingFlow),
+      // '남은 돈'은 어느 화면에서나 수입에서 지출과 저축을 뺀 값이다
+      label: '남은 돈',
+      value: formatSignedCurrency(afterSavingsCashFlow),
+      sub: [
+        // 줄이 바뀌어도 이름과 금액은 떨어지지 않게
+        `수입\u00a0${money(current.monthlyIncomeKrw)}`,
+        `지출\u00a0${money(current.monthlyExpenseKrw)}`,
+        ...(current.monthlySavingsKrw === 0 ? [] : [`저축\u00a0${money(current.monthlySavingsKrw)}`]),
+      ].join(DOT),
+      tone: positiveGoodClass(afterSavingsCashFlow),
     },
-    ...(current.monthlySavingsKrw !== 0
-      ? [{
-          key: 'afterSavings',
-          label: '저축 후 남은 돈',
-          value: formatSignedCurrency(afterSavingsCashFlow),
-          sub: `저축 ${money(current.monthlySavingsKrw)}`,
-          tone: positiveGoodClass(afterSavingsCashFlow),
-        }]
-      : []),
     ...(hasInvestment
       ? [{
           key: 'investmentEffect',
@@ -1202,7 +1198,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                   />
                 }
                 stats={[
-                  { label: '저축 후 남은 돈', value: money(afterSavingsCashFlow), tone: afterSavingsCashFlow < 0 ? 'text-accent-coral' : undefined },
+                  { label: `${monthName} 남은 돈`, value: money(afterSavingsCashFlow), tone: afterSavingsCashFlow < 0 ? 'text-accent-coral' : undefined },
                   { label: '목표까지 남은 돈', value: data.report.savingsGoals.length === 0 ? UNKNOWN : money(totalSavingsGoalRemaining) },
                   ...(data.report.primarySavingsGoal
                     ? [{ label: '대표 목표까지', value: savingsGoalMonthsLeft == null ? UNKNOWN : `지금 속도로 ${savingsGoalMonthsLeft}개월` }]
