@@ -3,7 +3,7 @@ import { TransactionType, Prisma } from '@prisma/client';
 import { lockUser } from '@/lib/user-lock';
 import { updateDailyBalanceInTransaction } from './daily-balance.service';
 import { createOnce } from './create-once';
-import { addToGoal } from './savings.service';
+import { addToGoal, assertEnoughSaved } from './savings.service';
 import { CATEGORY_SELECT } from '@/lib/prisma-selects';
 import { getDayRangeKST, getMonthRangeKST, getKSTDayStartUTC, getKSTDayEndUTC, getKSTDateParts } from '@/lib/date-utils';
 import { PAGINATION, UNCATEGORIZED_ID } from '@/lib/constants';
@@ -153,6 +153,10 @@ export async function updateTransaction(
 
     // 저축 목표가 연결된 거래인 경우 저축 목표 금액 업데이트
     if (existingTransaction.savingsGoalId && goalChange !== 0) {
+      // 더 꺼내는 것으로 고칠 때 '꺼낸 내역을 먼저 삭제해주세요'라고 하면 고치던 그 내역을 지우라는 말이 된다
+      if (existingTransaction.amount < 0 && goalChange < 0) {
+        await assertEnoughSaved(tx, existingTransaction.savingsGoalId, Math.abs(amount!), -existingTransaction.amount);
+      }
       await addToGoal(tx, existingTransaction.savingsGoalId, goalChange);
     }
 

@@ -327,6 +327,8 @@ export async function getTransactionSummary(userId: string, year: number, month:
     budget: {
       amount: monthlyBudget,
       used: budgetUsed,
+      /** 카테고리에만 정해 그 카테고리에서 쓴 돈만 견주는지 */
+      isCategoryOnly: budget.categoryIds !== null,
       remaining: budgetRemaining,
       usagePercent: budgetUsagePercent,
       /** 이번 달에 아직 나갈 고정비. '하루 쓸 돈'은 이것을 뺀 나머지다 */

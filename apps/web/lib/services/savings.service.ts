@@ -23,6 +23,15 @@ export async function addToGoal(tx: TransactionClient, goalId: string, amount: n
   return goal;
 }
 
+/** 모은 돈보다 많이 꺼내지 못하게. returning은 고치는 내역이 이미 꺼내 간 돈 — 그만큼은 다시 꺼낼 수 있다 */
+export async function assertEnoughSaved(tx: TransactionClient, goalId: string, take: number, returning = 0) {
+  const { currentAmount } = await tx.savingsGoal.findUniqueOrThrow({ where: { id: goalId }, select: { currentAmount: true } });
+  const saved = currentAmount + returning;
+  if (take > saved) {
+    throw new Refusal(`모은 돈(${formatCurrency(Math.round(saved))})보다 많이 꺼낼 수 없습니다. 이자까지 받았으면 이자는 수입으로 적어주세요`);
+  }
+}
+
 /**
  * 저축 목표 조회 (soft delete 제외)
  */
@@ -119,12 +128,7 @@ export async function depositToSavingsGoal(
   /** 앱이 붙인 번호(createOnce) */
   transactionId?: string
 ) {
-  if (amount < 0) {
-    const { currentAmount } = await tx.savingsGoal.findUniqueOrThrow({ where: { id: goalId }, select: { currentAmount: true } });
-    if (currentAmount + amount < 0) {
-      throw new Refusal(`모은 돈(${formatCurrency(Math.round(currentAmount))})보다 많이 꺼낼 수 없습니다. 이자까지 받았으면 이자는 수입으로 적어주세요`);
-    }
-  }
+  if (amount < 0) await assertEnoughSaved(tx, goalId, -amount);
   const updatedGoal = await addToGoal(tx, goalId, amount);
 
   const transaction = await tx.transaction.create({

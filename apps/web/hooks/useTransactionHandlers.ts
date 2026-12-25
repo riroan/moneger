@@ -7,6 +7,7 @@ import { useToast } from '@/contexts/ToastContext';
 import { postOnce, send, unwrap } from '@/lib/client/post-once';
 import type { TransactionFormData } from './useTransactionForm';
 import { errorText } from '@/lib/client/error-text';
+import type { TransactionWithCategory } from '@/types';
 
 interface UseTransactionHandlersOptions {
   onSuccess?: () => Promise<void>;
@@ -20,6 +21,22 @@ function monthMoved(from: Date, to?: string): { month: string; day: number } | n
   if (a.year === b.year && a.month === b.month) return null;
   const thisYear = getKSTDateParts(new Date()).year;
   return { month: `${b.year === thisYear ? '' : `${b.year}년 `}${b.month}월`, day: b.day };
+}
+
+/**
+ * 창을 연 뒤 바꾼 것만. 다 보내면 휴대폰에서 방금 고친 금액을, 내용만 바꾼 컴퓨터 화면이 옛 금액으로 되돌렸다.
+ * 종류와 카테고리는 서로 맞아야 해서 종류를 바꿨으면 함께 보낸다. 꺼낸 내역은 음수인데 창에서는 크기만 고친다
+ */
+export function changedOnly(before: TransactionWithCategory, data: Partial<TransactionFormData>): Partial<TransactionFormData> {
+  const isTypeChanged = data.type !== undefined && data.type !== before.type;
+  return {
+    type: isTypeChanged ? data.type : undefined,
+    amount: data.amount !== Math.abs(before.amount) ? data.amount : undefined,
+    description: data.description !== (before.description ?? '') ? data.description : undefined,
+    categoryId: isTypeChanged || data.categoryId !== (before.categoryId ?? '') ? data.categoryId : undefined,
+    groupId: data.groupId !== (before.groupId ?? '') ? data.groupId : undefined,
+    date: data.date,
+  };
 }
 
 /** 잔액만 안 움직이면 고장처럼 보인다 */
@@ -110,7 +127,7 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
   const handleEditTransaction = useCallback(async (data: Partial<TransactionFormData>): Promise<void> => {
     if (!userId || !editingTransaction) throw new Error('Unauthorized');
 
-    const saved = await unwrap<SavedTransaction | undefined>(await send(`/api/transactions/${editingTransaction.id}`, 'PATCH', data));
+    const saved = await unwrap<SavedTransaction | undefined>(await send(`/api/transactions/${editingTransaction.id}`, 'PATCH', changedOnly(editingTransaction, data)));
 
     // 날짜를 다른 달로 옮기면 보고 있던 목록에서 사라진다
     const moved = monthMoved(new Date(editingTransaction.date), data.date);

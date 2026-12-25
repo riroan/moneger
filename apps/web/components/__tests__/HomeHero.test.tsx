@@ -47,9 +47,19 @@ describe('HomeHero (홈 요약)', () => {
   });
 
   it('식비에만 예산을 정했으면 월세를 내도 예산은 남아 있다', () => {
-    render(<HomeHero {...base} totalExpense={812_800} budget={200_000} budgetSpent={12_800} />);
-    expect(screen.getByText('예산 ₩187,200 남음')).toBeInTheDocument();
+    render(<HomeHero {...base} totalExpense={812_800} budget={200_000} budgetSpent={12_800} isCategoryBudget />);
+    // 무슨 예산인지 말한다 — 옆의 총 지출을 뺀 돈으로 읽힌다
+    expect(screen.getByText('카테고리 예산 ₩187,200 남음')).toBeInTheDocument();
     expect(screen.getByText(formatSignedCurrency(-812_800))).toBeInTheDocument();
+  });
+
+  it('저축을 못 쓰는 요금제에서는 저축 줄이 눌리지 않는다 — 따라가면 잠긴 화면이다', () => {
+    const noop = jest.fn();
+    const { rerender } = render(<HomeHero {...base} onIncomeClick={noop} onExpenseClick={noop} />);
+    expect(screen.getByText('저축').closest('button')).toBeNull();
+    expect(screen.getByText('지출').closest('button')).not.toBeNull();
+    rerender(<HomeHero {...base} onSavingsClick={noop} />);
+    expect(screen.getByText('저축').closest('button')).not.toBeNull();
   });
 
   it('수입·지출·저축의 금액과 건수', () => {

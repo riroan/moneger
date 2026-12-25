@@ -16,6 +16,9 @@ interface ConnectBrokerSheetProps {
   onSaved: (connectionId: string) => void;
 }
 
+/** 한국투자증권 계좌번호: 종합계좌 8자리와 상품코드 2자리. 상품코드를 빼면 01로 본다 */
+const ACCOUNT_NO = /^\d{8}(-?\d{2})?$/;
+
 /** 증권사 연결. 키를 적고, 저장하기 전에 맞는 키인지 확인해 볼 수 있다 */
 export default function ConnectBrokerSheet({ brokers, onClose, onSaved }: ConnectBrokerSheetProps) {
   const [broker, setBroker] = useState<Broker>(brokers[0]);
@@ -41,9 +44,12 @@ export default function ConnectBrokerSheet({ brokers, onClose, onSaved }: Connec
 
   const credentials =
     broker === 'KIS'
-      ? { appKey, appSecret, accountNo, paper }
+      ? { appKey, appSecret, accountNo: accountNo.trim(), paper }
       : { clientId, clientSecret, accountSeq: accountSeq || undefined };
   const isFilled = broker === 'KIS' ? !!(appKey && appSecret && accountNo) : !!(clientId && clientSecret);
+  // 증권사는 열쇠만 확인해서, 계좌번호가 틀려도 '연결을 확인했습니다' 뒤에 잔고만 오지 않았다
+  const accountNoError = !accountNo ? '계좌번호를 입력해주세요' : ACCOUNT_NO.test(accountNo.trim()) ? undefined : '숫자 8자리와 2자리로 입력해주세요 (예: 12345678-01)';
+  const isReadyToSend = isFilled && (broker !== 'KIS' || !accountNoError);
   const missing = (value: string, message: string) => (isMissingShown && !value ? message : undefined);
 
   /** 키를 고치면 앞의 확인 결과는 더 맞지 않는다 */
@@ -54,10 +60,10 @@ export default function ConnectBrokerSheet({ brokers, onClose, onSaved }: Connec
   };
 
   const isReady = () => {
-    setIsMissingShown(!isFilled);
+    setIsMissingShown(!isReadyToSend);
     setIsVerified(false);
     clearErrors();
-    return isFilled;
+    return isReadyToSend;
   };
 
   const test = () => {
@@ -127,7 +133,7 @@ export default function ConnectBrokerSheet({ brokers, onClose, onSaved }: Connec
           <>
             <Field label="앱 키" note="App Key" value={appKey} onChange={edit(setAppKey)} error={missing(appKey, '앱 키를 입력해주세요')} />
             <Field label="앱 시크릿" note="App Secret" value={appSecret} onChange={edit(setAppSecret)} error={missing(appSecret, '앱 시크릿을 입력해주세요')} type="password" />
-            <Field label="계좌번호" value={accountNo} onChange={edit(setAccountNo)} error={missing(accountNo, '계좌번호를 입력해주세요')} placeholder="12345678-01" />
+            <Field label="계좌번호" value={accountNo} onChange={edit(setAccountNo)} error={isMissingShown ? accountNoError : undefined} placeholder="12345678-01" />
             <SwitchRow
               label="모의투자 계좌"
               checked={paper}

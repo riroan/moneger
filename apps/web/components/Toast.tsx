@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import type { IconType } from 'react-icons';
 import { MdCheckCircle, MdClose, MdError, MdInfo, MdWarning } from 'react-icons/md';
-import { useToast, ToastType, toastDurationMs, type ToastAction } from '@/contexts/ToastContext';
+import { isLastChance, useToast, ToastType, toastDurationMs, type ToastAction } from '@/contexts/ToastContext';
 
 // Tailwind `dark:`는 OS 설정을 따라 앱의 data-theme 토글을 무시하므로 토큰만 쓴다.
 const toastStyles: Record<ToastType, { border: string; icon: string }> = {
@@ -33,35 +33,76 @@ const toastIcons: Record<ToastType, IconType> = {
   info: MdInfo,
 };
 
+/** 퇴장 애니메이션(300ms)이 끝나기 전에 지우지 않도록 두는 여유 */
+const REMOVE_GRACE_MS = 600;
+
+const isTyping = (target: EventTarget | null) => target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+
 interface ToastItemProps {
   id: string;
   message: string;
   detail?: string;
   type: ToastType;
   action?: ToastAction;
+  /** Ctrl+Z로 되돌릴 것(되돌리기가 달린 알림 가운데 가장 나중 것) */
+  isUndo: boolean;
   onRemove: (id: string) => void;
 }
 
-function ToastItem({ id, message, detail, type, action, onRemove }: ToastItemProps) {
+function ToastItem({ id, message, detail, type, action, isUndo, onRemove }: ToastItemProps) {
   const [isVisible, setIsVisible] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
+  /** 알림으로 들어오기 전에 있던 곳. 알림이 사라지면 돌아간다 */
+  const cameFrom = useRef<Element | null>(null);
   const style = toastStyles[type];
   const Icon = toastIcons[type];
 
   useEffect(() => {
     // 마운트 후 애니메이션 시작
     const showTimer = setTimeout(() => setIsVisible(true), 10);
+    return () => clearTimeout(showTimer);
+  }, []);
 
-    // 유형별 노출 시간 뒤 사라지는 애니메이션 시작 (정보 2.5초, 오류·경고 4초)
-    const hideTimer = setTimeout(() => {
-      setIsLeaving(true);
-    }, toastDurationMs(type, !!action, !!detail));
+  // 유형별 노출 시간 뒤 사라진다(정보 2.5초, 오류·경고 4초). 마우스를 올렸거나 키보드로 들어와 있으면 기다린다 — 누르려는 순간 사라졌다
+  const isHeld = isHovered || isFocused;
+  useEffect(() => {
+    if (isHeld || isLeaving) return;
+    const hideTimer = setTimeout(() => setIsLeaving(true), toastDurationMs(type, !!action, !!detail));
+    return () => clearTimeout(hideTimer);
+  }, [type, action, detail, isHeld, isLeaving]);
 
-    return () => {
-      clearTimeout(showTimer);
-      clearTimeout(hideTimer);
-    };
-  }, [type, action, detail]);
+  // 보통은 퇴장 애니메이션 끝에 지운다. 탭이 뒤에 있어 transitionend가 안 오는 경우의 안전장치
+  useEffect(() => {
+    if (!isLeaving) return;
+    const timer = setTimeout(() => onRemove(id), REMOVE_GRACE_MS);
+    return () => clearTimeout(timer);
+  }, [isLeaving, id, onRemove]);
+
+  const leave = () => {
+    if (isFocused && cameFrom.current instanceof HTMLElement && cameFrom.current.isConnected) cameFrom.current.focus({ preventScroll: true });
+    setIsLeaving(true);
+  };
+
+  const act = () => {
+    if (!action || isLeaving) return; // 사라지는 동안 두 번 눌러도 한 번만
+    action.onClick(action.ids ?? []);
+    leave();
+  };
+
+  // 알림은 화면 맨 끝에 있어 키보드로는 6초 안에 닿을 수 없었다. 글을 치는 중이면 그 칸의 되돌리기다
+  const onUndoKey = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key.toLowerCase() !== 'z' || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;
+    if (isTyping(event.target)) return;
+    event.preventDefault();
+    act();
+  });
+  useEffect(() => {
+    if (!isUndo) return;
+    window.addEventListener('keydown', onUndoKey);
+    return () => window.removeEventListener('keydown', onUndoKey);
+  }, [isUndo]);
 
   const handleAnimationEnd = () => {
     if (isLeaving) {
@@ -78,6 +119,18 @@ function ToastItem({ id, message, detail, type, action, onRemove }: ToastItemPro
         ${isVisible && !isLeaving ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}
       `}
       onTransitionEnd={handleAnimationEnd}
+      // 손가락으로 누르면 '올렸다'만 오고 '벗어났다'가 오지 않아, 마우스일 때만 센다
+      onPointerEnter={(event) => event.pointerType === 'mouse' && setIsHovered(true)}
+      onPointerLeave={() => setIsHovered(false)}
+      onFocus={(event) => {
+        if (event.currentTarget.contains(event.relatedTarget)) return;
+        cameFrom.current = event.relatedTarget;
+        // 손가락·마우스로 누른 것은 붙잡지 않는다
+        setIsFocused(event.target.matches(':focus-visible'));
+      }}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setIsFocused(false);
+      }}
       // 오류만 즉시 끼어들어 읽는다. 저장 완료 같은 정보는 하던 안내를 끊지 않게 polite.
       role={type === 'error' ? 'alert' : 'status'}
     >
@@ -91,11 +144,9 @@ function ToastItem({ id, message, detail, type, action, onRemove }: ToastItemPro
         {action && (
           <button
             type="button"
-            onClick={() => {
-              if (isLeaving) return; // 사라지는 동안 두 번 눌러도 한 번만
-              action.onClick(action.ids ?? []);
-              setIsLeaving(true);
-            }}
+            onClick={act}
+            aria-keyshortcuts={isUndo ? 'Control+Z Meta+Z' : undefined}
+            title={isUndo ? 'Ctrl+Z 또는 ⌘Z' : undefined}
             className="-mx-2 -my-2 min-h-11 shrink-0 cursor-pointer px-2 text-sm font-semibold text-accent-blue hover:underline"
           >
             {action.label}
@@ -103,9 +154,7 @@ function ToastItem({ id, message, detail, type, action, onRemove }: ToastItemPro
         )}
       </div>
       <button
-        onClick={() => {
-          setIsLeaving(true);
-        }}
+        onClick={leave}
         className="-my-2 -mr-2 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center text-text-muted transition-colors hover:text-text-secondary"
         aria-label="알림 닫기"
       >
@@ -134,6 +183,7 @@ export function ToastContainer() {
   }, [isShown]);
 
   if (!isShown) return null;
+  const undoId = toasts.findLast(isLastChance)?.id;
 
   return (
     // KRDS 토스트: 화면 중앙 하단. 모바일은 하단 탭 바(56px) 위로 올린다.
@@ -147,6 +197,7 @@ export function ToastContainer() {
           detail={toast.detail}
           type={toast.type}
           action={toast.action}
+          isUndo={toast.id === undoId}
           onRemove={removeToast}
         />
       ))}

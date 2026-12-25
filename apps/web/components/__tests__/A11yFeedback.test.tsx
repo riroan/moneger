@@ -60,7 +60,8 @@ describe('Toast (KRDS 토스트)', () => {
     act(() => jest.advanceTimersByTime(3200));
     expect(screen.getByRole('alert')).toBeInTheDocument();
 
-    act(() => jest.advanceTimersByTime(2000));
+    act(() => jest.advanceTimersByTime(1000));
+    act(() => jest.advanceTimersByTime(600));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
@@ -115,13 +116,54 @@ describe('Toast (KRDS 토스트)', () => {
 
   it('정보형은 3초 안에 사라진다', () => {
     renderToast('info');
-    act(() => jest.advanceTimersByTime(3200));
+    act(() => jest.advanceTimersByTime(2500));
+    act(() => jest.advanceTimersByTime(600));
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
   it('닫기 버튼에 이름이 있다', () => {
     renderToast('info');
     expect(screen.getByRole('button', { name: '알림 닫기' })).toBeInTheDocument();
+  });
+
+  it('마우스를 올려 두면 사라지지 않고, 벗어나면 다시 센다. 손가락은 세지 않는다', () => {
+    renderToast('info');
+    const toast = screen.getByRole('status');
+    // jsdom에는 PointerEvent가 없다
+    const point = (type: string, pointerType: string) =>
+      act(() => void toast.dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true }), { pointerType })));
+    point('pointerover', 'mouse');
+    act(() => jest.advanceTimersByTime(10_000));
+    act(() => jest.advanceTimersByTime(600));
+    expect(toast).toBeInTheDocument();
+    point('pointerout', 'mouse');
+    point('pointerover', 'touch');
+    act(() => jest.advanceTimersByTime(2500));
+    act(() => jest.advanceTimersByTime(600));
+    expect(toast).not.toBeInTheDocument();
+  });
+
+  it('Ctrl+Z로 되돌린다. 글을 치는 중이거나 되돌리기가 아닌 버튼이면 건드리지 않는다', () => {
+    const undo = jest.fn();
+    const shortcut = jest.fn();
+    render(
+      <ToastProvider>
+        <input aria-label="내용" />
+        <Trigger message="추가했습니다" type="success" onAction={shortcut} isShortcut />
+        <Trigger message="삭제했습니다" type="info" onAction={undo} />
+        <ToastContainer />
+      </ToastProvider>
+    );
+    const [add, remove] = screen.getAllByText('show');
+    fireEvent.click(add);
+    fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true });
+    expect(shortcut).not.toHaveBeenCalled();
+    fireEvent.click(remove);
+    fireEvent.keyDown(screen.getByLabelText('내용'), { key: 'z', ctrlKey: true });
+    expect(undo).not.toHaveBeenCalled();
+    fireEvent.keyDown(document.body, { key: 'z', metaKey: true });
+    fireEvent.keyDown(document.body, { key: 'z', metaKey: true });
+    expect(undo).toHaveBeenCalledTimes(1);
   });
 
   it('행동 버튼(되돌리기)이 있으면 누를 수 있고, 읽고 누를 시간만큼 더 오래 남는다', () => {

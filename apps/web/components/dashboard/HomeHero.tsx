@@ -1,6 +1,6 @@
 'use client';
 
-import { memo } from 'react';
+import { memo, type ReactNode } from 'react';
 import Link from 'next/link';
 import { MdChevronRight } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
@@ -28,9 +28,12 @@ interface HomeHeroProps {
   /** 예산과 견줄 쓴 돈. 카테고리에만 예산을 정했으면 그 카테고리 것만 */
   budgetSpent: number;
   dailyBudget?: number | null;
+  /** 전체 예산 없이 카테고리에만 정한 예산인지. 말하지 않으면 90만 원을 쓰고도 '예산 20만 원 남음'으로 읽힌다 */
+  isCategoryBudget?: boolean;
   onBalanceClick?: () => void;
   onIncomeClick?: () => void;
   onExpenseClick?: () => void;
+  /** 없으면 줄만 보이고 눌리지 않는다(저축을 못 쓰는 요금제) — 화살표를 따라가면 잠긴 화면이었다 */
   onSavingsClick?: () => void;
   /** 예산 정하는 곳. 지난 달을 보고 있었으면 그 달 */
   budgetHref?: string;
@@ -42,7 +45,7 @@ interface HomeHeroProps {
  * 넓은 화면에서도 같은 카드가 왼쪽 기둥에 들어간다(PageColumns와 같은 짜임).
  */
 function HomeHero(props: HomeHeroProps) {
-  const { isLoading = false, reserveBudget = true, balance, monthChange, budget, budgetSpent, dailyBudget = null, monthName = '이번 달', budgetHref = '/settings?tab=budget' } = props;
+  const { isLoading = false, reserveBudget = true, balance, monthChange, budget, budgetSpent, dailyBudget = null, isCategoryBudget = false, monthName = '이번 달', budgetHref = '/settings?tab=budget' } = props;
   const balanceText = formatCurrency(balance);
 
   const rows = [
@@ -90,6 +93,7 @@ function HomeHero(props: HomeHeroProps) {
           <BudgetMeter
             spent={budgetSpent}
             budget={budget}
+            label={isCategoryBudget ? '카테고리 예산' : undefined}
             // 얼마나 썼는지는 막대가 말한다. 오늘 쓸 수 있는 돈이 매일 보는 숫자다
             right={
               dailyBudget !== null && dailyBudget > 0 && dailyBudget < budget - budgetSpent ? (
@@ -105,11 +109,7 @@ function HomeHero(props: HomeHeroProps) {
       <ul className="mt-3 divide-y divide-[var(--border)] border-t border-[var(--border)]">
         {rows.map((row) => (
           <li key={row.label}>
-            <button
-              type="button"
-              onClick={row.onClick}
-              className="flex min-h-11 w-full items-center gap-2 text-left cursor-pointer active:opacity-70"
-            >
+            <HeroRow onClick={row.onClick}>
               <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${row.dot}`} />
               <span className="text-sm text-text-secondary">{row.label}</span>
               {!isLoading && (
@@ -120,13 +120,19 @@ function HomeHero(props: HomeHeroProps) {
               <span className={`${isLoading ? 'hidden' : 'ml-auto'} whitespace-nowrap font-semibold tabular-nums ${row.amount >= 10_000_000_000 ? 'text-sm' : 'text-[min(1rem,5.8vw)]'} ${row.amount === 0 ? 'text-text-muted' : row.tone}`}>
                 {row.sign === 0 ? formatCurrency(row.amount) : formatSignedCurrency(row.sign * row.amount)}
               </span>
-              <MdChevronRight aria-hidden className="-mr-1 shrink-0 text-lg text-text-muted" />
-            </button>
+              {row.onClick && <MdChevronRight aria-hidden className="-mr-1 shrink-0 text-lg text-text-muted" />}
+            </HeroRow>
           </li>
         ))}
       </ul>
     </section>
   );
+}
+
+function HeroRow({ onClick, children }: { onClick?: () => void; children: ReactNode }) {
+  const className = 'flex min-h-11 w-full items-center gap-2 text-left';
+  if (!onClick) return <div className={className}>{children}</div>;
+  return <button type="button" onClick={onClick} className={`${className} cursor-pointer active:opacity-70`}>{children}</button>;
 }
 
 export default memo(HomeHero);

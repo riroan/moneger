@@ -4,7 +4,7 @@ import { ToastProvider } from '@/contexts/ToastContext';
 import { ToastContainer } from '@/components/Toast';
 import { useAuthStore, useModalStore } from '@/stores';
 import type { TransactionWithCategory } from '@/types';
-import { useTransactionHandlers } from '../useTransactionHandlers';
+import { changedOnly, useTransactionHandlers } from '../useTransactionHandlers';
 
 const wrapper = ({ children }: { children: ReactNode }) => (
   <ToastProvider>
@@ -134,5 +134,29 @@ describe("위시리스트의 '지출로 기록'", () => {
     await add(false);
     expect(screen.getByRole('status')).toHaveTextContent('내역을 추가했습니다위시리스트에는 그대로 남아 있습니다');
     expect(screen.queryByRole('button', { name: '되돌리기' })).not.toBeInTheDocument();
+  });
+});
+
+describe('수정할 때 보내는 것', () => {
+  const before = { id: 't1', type: 'EXPENSE', amount: 7000, description: '점심', categoryId: 'c1', groupId: null } as unknown as TransactionWithCategory;
+  const form = { type: 'EXPENSE' as const, amount: 7000, description: '점심', categoryId: 'c1', groupId: '', date: undefined };
+  const sent = (data: object, from = before) => JSON.parse(JSON.stringify(changedOnly(from, { ...form, ...data })));
+
+  it('바꾼 것만 보낸다 — 다 보내면 다른 기기에서 방금 고친 금액을 옛 금액으로 되돌린다', () => {
+    expect(sent({ description: '저녁' })).toEqual({ description: '저녁' });
+    expect(sent({})).toEqual({});
+  });
+
+  it('지운 값도 바꾼 것이다', () => {
+    expect(sent({ description: '' })).toEqual({ description: '' });
+    expect(sent({}, { ...before, groupId: 'g1' })).toEqual({ groupId: '' });
+  });
+
+  it('종류를 바꿨으면 카테고리도 함께 보낸다', () => {
+    expect(sent({ type: 'INCOME' })).toEqual({ type: 'INCOME', categoryId: 'c1' });
+  });
+
+  it('저축에서 꺼낸 내역은 크기로 견준다. 폼에 없는 값은 보내지 않는다', () => {
+    expect(JSON.parse(JSON.stringify(changedOnly({ ...before, amount: -5000 }, { amount: 5000, date: '2026-12-01' })))).toEqual({ date: '2026-12-01' });
   });
 });

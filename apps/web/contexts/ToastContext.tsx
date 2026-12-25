@@ -48,14 +48,11 @@ export function toastDurationMs(type: ToastType, hasAction = false, hasDetail = 
   return type === 'error' || type === 'warning' || hasDetail ? 4000 : 2500;
 }
 
-/** 퇴장 애니메이션(300ms)이 끝나기 전에 지우지 않도록 두는 여유 */
-const REMOVE_GRACE_MS = 600;
-
 /** 이만큼 지난 완료 알림은 새 창이 열리면 거둔다. 창과 함께 띄운 알림('적던 내용을 불러왔습니다')은 남는다 */
 const READ_MS = 500;
 
 /** 이때가 아니면 다시 할 수 없는 것(되돌리기)이 달린 알림 */
-const isLastChance = (toast: Toast) => !!toast.action && !toast.action.isShortcut;
+export const isLastChance = (toast: Pick<Toast, 'action'>) => !!toast.action && !toast.action.isShortcut;
 
 /** 잇달아 지우면 '되돌리기'가 지운 수만큼 쌓여 화면 절반과 다음 확인 창의 버튼을 덮었다 */
 function mergeInto(waiting: Toast[], next: Toast): Toast[] {
@@ -96,12 +93,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
     // 새 알림이 앞 알림을 갈아 끼운다 — 두 장이 쌓이면 작은 화면의 3분의 1을 덮었다. 되돌리기가 있는 것만 제 시간을 채운다
     setToasts((prev) => mergeInto(prev.filter(isLastChance), newToast));
-
-    // 보통은 ToastItem이 퇴장 애니메이션 끝에 지운다. 탭이 백그라운드라 transitionend가 안 오는 경우의 안전장치.
-    setTimeout(() => {
-      removeToast(id);
-    }, toastDurationMs(type, !!options?.action, !!options?.detail) + REMOVE_GRACE_MS);
-  }, [removeToast]);
+  }, []);
 
   return (
     <ToastContext.Provider value={{ toasts, showToast, removeToast }}>

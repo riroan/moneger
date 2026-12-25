@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useRouter } from 'next/navigation';
 import LoginPage from '../page';
+import SignupPage from '../../signup/page';
 import { useAuthStore } from '@/stores/useAuthStore';
 
 // Mock useRouter
@@ -319,6 +320,36 @@ describe('LoginPage', () => {
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/'));
     const urls = mockFetch.mock.calls.map(([url]) => url);
     expect(urls.slice(-2)).toEqual(['/api/auth/signup', '/api/auth/login']);
+  });
+
+  describe('가입은 됐는데 답이 끊겨 다시 누르면', () => {
+    const signupAgain = async (login: object) => {
+      const user = userEvent.setup({ delay: null });
+      render(<SignupPage />);
+      await waitFor(() => expect(screen.getByText('새로운 계정을 만드세요')).toBeInTheDocument());
+      mockFetch
+        .mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({ error: '이미 사용 중인 이메일입니다' }) })
+        .mockResolvedValueOnce(login);
+      await user.type(screen.getByPlaceholderText('example@email.com'), 'a@b.co');
+      await user.type(screen.getByPlaceholderText('홍길동'), '이름');
+      const [pw, confirm] = screen.getAllByPlaceholderText(/^비밀번호/);
+      await user.type(pw, 'Password-123');
+      await user.type(confirm, 'Password-123');
+      for (const box of screen.getAllByRole('checkbox')) await user.click(box);
+      await user.click(screen.getByRole('button', { name: '회원가입' }));
+    };
+
+    it('같은 비밀번호로 들어가지면 그대로 들어간다', async () => {
+      await signupAgain({ ok: true, status: 200, json: async () => ({ data: { user: { id: '1', email: 'a@b.co', name: '이름' } } }) });
+      await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/'));
+    });
+
+    it('남의 이메일이면 이미 사용 중이라고만 한다', async () => {
+      await signupAgain({ ok: false, status: 401, json: async () => ({ error: '이메일 또는 비밀번호가 올바르지 않습니다' }) });
+      expect(await screen.findByText('이미 사용 중인 이메일입니다')).toBeInTheDocument();
+      expect(screen.queryByText(/올바르지 않습니다/)).not.toBeInTheDocument();
+      expect(mockPush).not.toHaveBeenCalled();
+    });
   });
 
   it('빠뜨린 칸이 있으면 맨 위의 그 칸으로 옮긴다', async () => {

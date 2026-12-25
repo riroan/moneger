@@ -84,7 +84,7 @@ export const PATCH = authenticatedHandlerWithParams<{ id: string }>('update tran
 
   if (!transaction) return errorResponse('다른 곳에서 방금 바뀐 내역입니다. 닫고 다시 열어 확인해주세요', 409);
 
-  // 금액이나 날짜를 고쳤는데 잔액이 그대로인 까닭. 수정 창은 고치지 않은 값도 함께 보낸다
+  // 금액이나 날짜를 고쳤는데 잔액이 그대로인 까닭
   const isMoneyChanged = transaction.amount !== existingTransaction.amount || transaction.date.getTime() !== existingTransaction.date.getTime();
   const beforeReconciled = isMoneyChanged && (await isBeforeReconciled(userId, transaction.date));
   return successResponseWithMessage({ ...transaction, beforeReconciled }, 'Transaction updated successfully');

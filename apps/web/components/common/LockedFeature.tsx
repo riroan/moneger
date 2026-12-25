@@ -9,7 +9,7 @@ import PlanBadge from './PlanBadge';
 export default function LockedFeature({ feature }: { feature: Feature }) {
   return (
     <section className={`${CARD} animate-[fadeIn_0.2s_ease-out]`}>
-      <EmptyState title={`${FEATURE_LABELS[feature]} 기능은 잠겨 있습니다`}>
+      <EmptyState title={`${FEATURE_LABELS[feature]} 기능은 잠겨 있습니다`} action={{ label: '홈으로', href: '/' }}>
         <PlanBadge plan={FEATURE_MIN_PLAN[feature]} className="mr-1.5 align-middle" />
         {FEATURE_MIN_PLAN[feature] === 'ULTIMATE' ? '' : '이상 '}요금제에서 사용할 수 있습니다
       </EmptyState>

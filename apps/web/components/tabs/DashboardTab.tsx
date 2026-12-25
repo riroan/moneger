@@ -53,7 +53,7 @@ export default function DashboardTab({ onTransactionClick }: DashboardTabProps) 
   const openTransactionModal = useModalStore((state) => state.openTransactionModal);
   const openTransactionModalWith = useModalStore((state) => state.openTransactionModalWith);
   const addOn = useCallback((date: string) => openTransactionModalWith({ date }), [openTransactionModalWith]);
-  const { features } = usePlan(userId);
+  const { features, plan } = usePlan(userId);
 
   // 개별 selector로 불필요한 리렌더 방지
   const summary = useTransactionStore((state) => state.summary);
@@ -159,12 +159,13 @@ export default function DashboardTab({ onTransactionClick }: DashboardTabProps) 
             savingsCount={summary?.savings?.count || 0}
             budget={summary?.budget?.amount || 0}
             budgetSpent={summary?.budget?.used ?? 0}
+            isCategoryBudget={summary?.budget?.isCategoryOnly}
             dailyBudget={dailyBudget((summary?.budget?.amount ?? 0) - (summary?.budget?.used ?? 0) - (summary?.budget?.upcomingFixed ?? 0), year, month)}
             onBalanceClick={handleBalanceClick}
             onIncomeClick={handleIncomeClick}
             onExpenseClick={handleExpenseClick}
             // 아직 저축한 적이 없으면 볼 내역이 없다 — 목표를 만드는 곳으로
-            onSavingsClick={summary?.savings?.count ? handleSavingsClick : () => router.push('/savings')}
+            onSavingsClick={summary?.savings?.count ? handleSavingsClick : plan && !features.includes('SAVINGS') ? undefined : () => router.push('/savings')}
             budgetHref={`/settings?tab=budget${isThisMonth ? '' : `&month=${year}-${String(month).padStart(2, '0')}`}`}
           />
 

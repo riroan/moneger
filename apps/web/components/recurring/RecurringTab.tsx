@@ -120,7 +120,7 @@ export default function RecurringTab({ onDataChange }: RecurringTabProps) {
   const itemTotal = activeExpenses.reduce((sum, e) => sum + e.amount, 0);
   const totalMonthly = summary?.totalMonthly || 0;
   const activeCount = summary?.activeCount || 0;
-  // 이번 달 몫만 센다. 다음 달에 처음 나갈 것까지 세면 하나도 안 나갔는데 '모두 나갔습니다'가 됐다
+  // 이번 달 몫만 센다. 다음 달에 처음 나갈 것까지 세면 하나도 안 나갔는데 다 나갔다고 했다
   const dueCount = (summary?.processedThisMonth ?? 0) + (summary?.remainingCount ?? 0);
   const isAllPaid = activeCount > 0 && dueCount > 0 && summary?.remainingCount === 0;
   const firstDue = activeExpenses.map((e) => e.nextDueDate).sort()[0];
@@ -148,7 +148,15 @@ export default function RecurringTab({ onDataChange }: RecurringTabProps) {
           {isDueThisMonth(expense) && (
             <QuietButton
               aria-label={`${expense.description} 이번 달 건너뛰기`}
-              onClick={() => skipMonth(expense, true)}
+              onClick={(event) => {
+                // 건너뛰면 이 버튼이 사라진다. 키보드로 눌렀으면 그 줄에 머문다
+                const row = event.currentTarget.closest('li');
+                void skipMonth(expense, true).then(() =>
+                  requestAnimationFrame(() => {
+                    if (document.activeElement === document.body) row?.querySelector('button')?.focus({ preventScroll: true });
+                  })
+                );
+              }}
               disabled={pending === `/api/recurring/${expense.id}`}
             >
               이번 달 건너뛰기
@@ -215,7 +223,8 @@ export default function RecurringTab({ onDataChange }: RecurringTabProps) {
               activeCount === 0
                 ? '모두 일시정지했습니다'
                 : isAllPaid
-                  ? '이번 달 고정비가 모두 나갔습니다'
+                  // '모두 나갔습니다'라고 하지 않는다 — 남은 하나를 건너뛰거나 멈춰도 여기로 온다
+                  ? '이번 달에 더 나갈 고정비가 없습니다'
                   : dueCount === 0
                     ? firstDue ? `다음 지출은 ${nextDueLabel(firstDue)}입니다` : '이번 달에 나갈 것이 없습니다'
                     : `${dueCount}건 중 ${processedThisMonth}건 나갔습니다`

@@ -59,6 +59,7 @@ export abstract class BaseBrokerageClient implements BrokerageClient {
    * "연결 테스트" 직후 "저장"이 토큰을 강제 재발급하면 throttle(403)에 걸린다.
    */
   async validateCredentials(): Promise<void> {
+    // 열쇠만 본다. 계좌번호가 맞는지는 잔고를 받아 봐야 안다
     await this.getToken();
   }
 

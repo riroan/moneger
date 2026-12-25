@@ -65,6 +65,7 @@ function makeReport(overrides: Partial<MonthlyAssetReport['current']> = {}): Mon
     report: {
       expenseBudgetKrw: 2200000,
       expenseBudgetSpentKrw: 1800000,
+      isCategoryBudget: false,
       upcomingFixedKrw: 0,
       fixedKrw: { paid: 0, upcoming: 0 },
       expenseBudgetUsedPercent: 82,

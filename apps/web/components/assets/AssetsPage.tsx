@@ -174,6 +174,8 @@ interface AssetReport {
     expenseBudgetKrw: number;
     /** 예산과 견줄 쓴 돈. 카테고리에만 예산을 정했으면 지출 합계보다 적다 */
     expenseBudgetSpentKrw: number;
+    /** 카테고리에만 정한 예산인지 */
+    isCategoryBudget: boolean;
     upcomingFixedKrw: number;
     fixedKrw: { paid: number; upcoming: number };
     expenseBudgetUsedPercent: number | null;
@@ -498,6 +500,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
     };
   }, [data?.report.investment, selectedInvestmentBroker]);
 
+  const [aiRetry, setAiRetry] = useState(0);
   // 달을 옮기면 앞 달에서 부탁한 한 줄 평은 이 화면 것이 아니다(서버에는 남아 돌아가면 보인다)
   const aiTurn = useRef(0);
   useEffect(() => {
@@ -550,7 +553,15 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
       ignore = true;
       controller.abort();
     };
-  }, [canUseAiSummary, isPlanLoading, month, userId]);
+  }, [canUseAiSummary, isPlanLoading, month, userId, aiRetry]);
+
+  // 화면의 다른 칸은 연결되면 저절로 새로 받는다. 이 칸만 '인터넷 연결을 확인해주세요'로 남아 있었다
+  useEffect(() => {
+    if (!aiError) return;
+    const retry = () => setAiRetry((n) => n + 1);
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, [aiError]);
 
   const fetchAiSummary = useCallback(
     async (regenerate = false) => {
@@ -1115,6 +1126,8 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                     label: expenseBudgetRemaining != null && expenseBudgetRemaining < 0 ? '예산 초과' : '남은 예산',
                     value: expenseBudgetRemaining == null ? UNKNOWN : money(Math.abs(expenseBudgetRemaining)),
                     tone: expenseBudgetRemaining != null && expenseBudgetRemaining < 0 ? 'text-accent-coral' : undefined,
+                    // 총 지출 바로 아래 있어, 말하지 않으면 그 지출을 뺀 돈으로 읽힌다
+                    below: expenseBudgetRemaining != null && data.report.isCategoryBudget ? '예산을 정한 카테고리만 셉니다' : undefined,
                     go: { label: '예산 보기', href: `/settings?tab=budget&month=${current.month}` },
                   },
                   {

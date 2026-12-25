@@ -106,7 +106,7 @@ export default function LandingPage() {
               수입과 지출을 한눈에 파악하고, 카테고리별 예산을 설정하여 체계적인 자산 관리를 시작하세요.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/login" className={`${CTA} max-sm:w-full`}>
+              <Link href="/signup" className={`${CTA} max-sm:w-full`}>
                 무료로 시작하기 <MdArrowForward aria-hidden />
               </Link>
               <a
@@ -149,7 +149,7 @@ export default function LandingPage() {
         <section className="py-12 text-center sm:py-20">
           <h2 className="text-[1.75rem] font-bold leading-tight [word-break:keep-all] sm:text-4xl">내 돈의 흐름을 한눈에</h2>
           <p className="mt-3 text-text-secondary [word-break:keep-all]">30초 회원가입. 카드 등록 없이 무료로 시작하세요.</p>
-          <Link href="/login" className={`${CTA} mt-8 max-sm:w-full`}>
+          <Link href="/signup" className={`${CTA} mt-8 max-sm:w-full`}>
             시작하기
           </Link>
         </section>

@@ -136,6 +136,7 @@ export interface MonthlyAssetReport {
     expenseBudgetKrw: number;
     /** 예산과 견줄 쓴 돈. 카테고리에만 예산을 정했으면 그 카테고리 것만이라 지출 합계보다 적다 */
     expenseBudgetSpentKrw: number;
+    isCategoryBudget: boolean;
     /** 이번 달에 아직 나갈 고정비 중 예산에 드는 것 */
     upcomingFixedKrw: number;
     /** 이번 달에 나갔거나 나갈 고정비 전체. 하루하루 쓰는 돈이 아니라 월말 예상에서 따로 센다 */
@@ -1159,6 +1160,8 @@ async function getCurrentMonthReportDetail(
   return {
     expenseBudgetKrw: roundWon(budget.amount),
     expenseBudgetSpentKrw: roundWon(budgetSpent),
+    /** 카테고리에만 정한 예산인지 */
+    isCategoryBudget: budget.categoryIds !== null,
     expenseBudgetUsedPercent: budget.amount > 0 ? filledPercent(budgetSpent, budget.amount) : null,
     upcomingFixedKrw: roundWon(amountInBudget(budget, upcomingFixed)),
     fixedKrw: {

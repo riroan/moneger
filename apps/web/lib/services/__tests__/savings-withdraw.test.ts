@@ -1,4 +1,4 @@
-import { addToGoal, depositToSavingsGoal } from '../savings.service';
+import { addToGoal, assertEnoughSaved, depositToSavingsGoal } from '../savings.service';
 import { thisMonthTarget } from '@/lib/utils/savings-goal';
 
 jest.mock('@/lib/prisma', () => ({ prisma: {} }));
@@ -29,6 +29,12 @@ describe('저축 꺼내기', () => {
     const { tx, create } = goalWith(300_000, { taken: true });
     await expect(depositToSavingsGoal(tx, 'g1', 'u1', -300_001, '비상금', new Date())).rejects.toThrow('모은 돈(₩300,000)보다');
     expect(create).not.toHaveBeenCalled();
+  });
+
+  it('꺼낸 내역을 고칠 때는 그 내역이 꺼내 간 돈까지 다시 꺼낼 수 있다', async () => {
+    const { tx } = goalWith(300_000, { taken: true });
+    await expect(assertEnoughSaved(tx, 'g1', 400_000, 100_000)).resolves.toBeUndefined();
+    await expect(assertEnoughSaved(tx, 'g1', 400_001, 100_000)).rejects.toThrow('모은 돈(₩400,000)보다');
   });
 
   it('이미 꺼낸 돈의 저축 내역은 지우지 못한다. 꺼낸 적이 없으면 옛 데이터라 막지 않는다', async () => {

@@ -7,6 +7,7 @@ import type { TransactionWithCategory } from '@/types';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { useRecentDays } from '@/hooks/useRecentDays';
 import { useSave } from '@/hooks/useSave';
+import { useApi } from '@/lib/client/api';
 import { DATE_REQUIRED, toDateInputValue } from '@/hooks/useTransactionForm';
 
 interface EditSavingsTransactionModalProps {
@@ -41,6 +42,15 @@ function Content({
   const { isSaving, error, save: runSave } = useSave(onClose);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
 
+  // 지운 목표의 내역을 지우면 돈은 목표로 돌아가지 않고 잔액만 달라진다. 목록을 모르면(요금제·오류) 보통 때처럼 말한다
+  const { data: goals } = useApi<{ id: string }[]>('/api/savings');
+  const isGoalGone = !!goals && !!transaction.savingsGoalId && !goals.some((goal) => goal.id === transaction.savingsGoalId);
+  const deleteMessage = isGoalGone
+    ? `이 저축 목표는 이미 삭제했습니다. 내역을 삭제하면 잔액이 ${formatCurrency(size)} ${isWithdrawal ? '줄어듭니다' : '늘어납니다'}.`
+    : isWithdrawal
+      ? `${formatCurrency(size)}이 저축 목표로 돌아갑니다.`
+      : `저축 목표의 금액에서 ${formatCurrency(size)}이 빠집니다.`;
+
   const save = () => {
     const parsed = parseInt(amount || '0', 10);
     if (parsed <= 0) setAmountError(`${amountLabel}을 입력해주세요`);
@@ -73,7 +83,7 @@ function Content({
       after={
         isDeleteConfirmOpen && <ConfirmModal
           title={isWithdrawal ? '꺼낸 내역을 삭제할까요?' : '이 저축 내역을 삭제할까요?'}
-          message={isWithdrawal ? `${formatCurrency(size)}이 저축 목표로 돌아갑니다.` : `저축 목표의 금액에서 ${formatCurrency(size)}이 빠집니다.`}
+          message={deleteMessage}
           failure="저축 내역을 삭제하지 못했습니다"
           onCancel={() => setIsDeleteConfirmOpen(false)}
           onConfirm={onDelete}
@@ -94,7 +104,9 @@ function Content({
         {amountError ? (
           <FieldError>{amountError}</FieldError>
         ) : (
-          <p className="mt-2 text-xs text-text-muted">바꾼 만큼 저축 목표의 금액도 달라집니다</p>
+          <p className="mt-2 text-xs text-text-muted">
+            {isGoalGone ? '이미 삭제한 저축 목표라 바꾼 만큼 잔액만 달라집니다' : '바꾼 만큼 저축 목표의 금액도 달라집니다'}
+          </p>
         )}
       </div>
       <DateField

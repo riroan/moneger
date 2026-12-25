@@ -93,6 +93,8 @@ export interface TransactionSummary {
     amount: number;
     /** 예산과 견줄 쓴 돈. 카테고리에만 예산을 정했으면 그 카테고리 것만이라 총 지출보다 적다 */
     used: number;
+    /** 전체·기본 예산 없이 카테고리에만 정했는지 */
+    isCategoryOnly: boolean;
     remaining: number;
     usagePercent: number;
     /** 이번 달에 아직 나갈 고정비 */
