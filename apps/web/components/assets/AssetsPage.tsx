@@ -579,11 +579,11 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           body: JSON.stringify({ month: requestedMonth, regenerate }),
         });
         const json = await res.json();
-        if (!res.ok || !json.success) throw new Error(errorText(json.error, 'AI 한 줄 평을 불러오지 못했습니다'));
+        if (!res.ok || !json.success) throw new Error(errorText(json.error, 'AI 한 줄 평을 생성하지 못했습니다'));
         if (turn !== aiTurn.current) return;
         setAiSummary({ month: requestedMonth, ...(json.data as Omit<AiSummaryResult, 'month'>) });
       } catch (err) {
-        if (turn === aiTurn.current) setAiError(errorText(err, 'AI 한 줄 평을 불러오지 못했습니다'));
+        if (turn === aiTurn.current) setAiError(errorText(err, 'AI 한 줄 평을 생성하지 못했습니다'));
       } finally {
         if (turn === aiTurn.current) setAiLoading(false);
       }
@@ -1012,7 +1012,13 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
               ) : aiError ? (
                 <p role="alert" className="mt-3 text-sm font-medium text-accent-coral">{aiError}</p>
               ) : hasAiSummary ? (
-                <AiSummaryText text={aiSummary?.text ?? ''} />
+                <>
+                  <AiSummaryText text={aiSummary?.text ?? ''} />
+                  {/* AI가 답하지 못하면 서버가 정해진 문장으로 채운다. AI가 쓴 글로 읽히지 않게 */}
+                  {aiSummary?.source === 'template' && (
+                    <p className="mt-3 text-xs text-text-muted">AI가 답하지 않아 정해진 문장으로 요약했습니다</p>
+                  )}
+                </>
               ) : !isPlanLoading && !canUseAiSummary ? (
                 <p className="mt-3 text-sm text-text-muted">현재 요금제에서는 사용할 수 없습니다</p>
               ) : null}
