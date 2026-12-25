@@ -12,7 +12,7 @@ import { useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { monthChangeLabel } from '@/lib/utils/month-key';
-import { brokerName, syncFailure } from '@/lib/utils/broker-name';
+import { brokerName, brokersBehind, syncFailure } from '@/lib/utils/broker-name';
 import { itemColor } from '@/lib/utils/item-color';
 import { CARD, CardAction, EmptyState, CardTitle, DetailRows, LoadError, PageColumns, PageSkeleton, QuietButton, RenameSheet, Segmented, ShareBar, SummaryHero, type HeroStat } from '@/components/common';
 import { errorText } from '@/lib/client/error-text';
@@ -180,6 +180,9 @@ function formatCashBalance(cash: Account['cashBalances'][number]): string {
   const krw = cash.amountKrw ? ` · ${formatCurrency(money(cash.amountKrw))}` : '';
   return `${cash.currency} ${amount}${krw}`;
 }
+/** 끊긴 곳이 있으면 그 이유와 할 일부터 보인다 */
+const firstToShow = (connections: Connection[]) => connections.find((c) => c.status === 'ERROR') ?? connections[0];
+
 function latestAsOf(connections: Connection[]): string | null {
   let latest = 0;
   for (const conn of connections) {
@@ -276,12 +279,11 @@ export default function InvestmentsTab() {
   const summary = useMemo(() => {
     const connections = data?.connections ?? [];
     const accountCount = connections.reduce((sum, c) => sum + c.accounts.length, 0);
-    const errorCount = connections.filter((c) => c.status === 'ERROR').length;
     return {
       hasConnections: connections.length > 0,
       connectionCount: connections.length,
       accountCount,
-      errorCount,
+      behind: brokersBehind(connections),
       latest: latestAsOf(connections),
       positions: data?.analysis.positionCount ?? 0,
     };
@@ -293,7 +295,7 @@ export default function InvestmentsTab() {
   const selectedConnection = useMemo(
     () => {
       const connections = data?.connections ?? [];
-      return connections.find((conn) => conn.id === selectedConnectionId) ?? connections[0] ?? null;
+      return connections.find((conn) => conn.id === selectedConnectionId) ?? firstToShow(connections) ?? null;
     },
     [data?.connections, selectedConnectionId]
   );
@@ -305,7 +307,7 @@ export default function InvestmentsTab() {
       return;
     }
     if (!selectedConnectionId || !connections.some((conn) => conn.id === selectedConnectionId)) {
-      setSelectedConnectionId(connections[0].id);
+      setSelectedConnectionId(firstToShow(connections).id);
     }
   }, [data?.connections, selectedConnectionId]);
 
@@ -413,7 +415,7 @@ function PortfolioHeader({
     hasConnections: boolean;
     connectionCount: number;
     accountCount: number;
-    errorCount: number;
+    behind: ReturnType<typeof brokersBehind>;
     latest: string | null;
     positions: number;
   };
@@ -462,7 +464,12 @@ function PortfolioHeader({
       sub={
         <>
           {summary.latest ? `${formatDateTime(summary.latest)} 기준${DOT}${summary.positions}개 종목` : '아직 동기화하지 않았습니다'}
-          {summary.errorCount > 0 && <span className="block text-accent-coral">연결 오류{(data?.connections.length ?? 0) > 1 && ` ${summary.errorCount}곳`}</span>}
+          {/* 어디가 언제 값인지 — '연결 오류 1곳'만으로는 탭을 하나씩 눌러 봐야 했다 */}
+          {summary.behind.map((c) => (
+            <span key={c.name} className={`block ${c.failed ? 'text-accent-coral' : ''}`}>
+              {c.day ? `${c.name}은 ${c.day} 값입니다` : `${summary.connectionCount > 1 ? `${c.name}을 ` : ''}동기화하지 못했습니다`}
+            </span>
+          ))}
         </>
       }
       stats={stats}

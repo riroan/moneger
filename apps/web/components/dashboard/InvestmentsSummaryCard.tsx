@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useApi } from '@/lib/client/api';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { CARD, CardTitle, MoreLink } from '@/components/common';
+import { brokersBehind } from '@/lib/utils/broker-name';
 import { monthChangeLabel } from '@/lib/utils/month-key';
 import { pnlClass } from '@/lib/utils/pnl';
 import CardPending from './CardPending';
@@ -96,6 +97,8 @@ export default function InvestmentsSummaryCard({ userId }: Props) {
             ? []
             : [{ label: monthChangeLabel(latestReport?.month ?? ''), value: [formatSignedCurrency(monthChange), monthChangeRate].filter(Boolean).join(DOT), tone: pnlClass(monthChange) }]),
           { label: `증권사 ${data?.connections.length ?? 0}곳`, value: latestSync ? `${latestSync} 기준` : '동기화 전', tone: 'text-text-muted' },
+          // 묵은 잔고가 섞인 합계를 오늘 값으로 읽지 않게
+          ...brokersBehind(data?.connections ?? []).filter((c) => c.day).map((c) => ({ label: c.name, value: `${c.day} 값`, tone: 'text-text-muted' })),
         ]}
       />
     </div>

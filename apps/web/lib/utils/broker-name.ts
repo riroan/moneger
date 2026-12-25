@@ -20,3 +20,26 @@ export function syncFailure(reason: string | null): { what: string; todo: string
       return { what: '마지막 동기화를 하지 못했습니다', todo: '잠시 뒤 다시 동기화해주세요' };
   }
 }
+
+interface SyncedConnection {
+  broker: string;
+  status: string;
+  accounts?: Array<{ asOf: string | null }>;
+}
+
+/**
+ * 다른 곳보다 묵은 값이거나 동기화하지 못한 증권사. 합계 옆의 기준 시각은 가장 최근 것이라,
+ * 말하지 않으면 며칠 끊긴 곳의 잔고도 오늘 값으로 읽힌다. day는 묵었을 때만.
+ */
+export function brokersBehind(connections: SyncedConnection[]): { name: string; day: string | null; failed: boolean }[] {
+  const dayOf = (at: number) => new Date(at).toLocaleDateString('ko-KR', { month: 'short', day: 'numeric' });
+  const synced = connections.map((c) => Math.max(0, ...(c.accounts ?? []).map((a) => (a.asOf ? new Date(a.asOf).getTime() : 0))));
+  const latest = Math.max(0, ...synced);
+  return connections
+    .map((c, i) => ({
+      name: brokerName(c.broker),
+      day: synced[i] > 0 && dayOf(synced[i]) !== dayOf(latest) ? dayOf(synced[i]) : null,
+      failed: c.status === 'ERROR',
+    }))
+    .filter((c) => c.day !== null || c.failed);
+}
