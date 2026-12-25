@@ -1,9 +1,10 @@
 'use client';
 
 import { useCallback, useMemo, useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { lazyClient } from '@/lib/client/lazy-client';
 import { useAppStore, useTransactionStore, useCategoryStore, useAuthStore, useModalStore } from '@/stores';
-import { useFilterHandlers } from '@/hooks/useFilterHandlers';
+import { filterTransactions, useFilterHandlers } from '@/hooks/useFilterHandlers';
 import { usePlan } from '@/hooks';
 import { useApi } from '@/lib/client/api';
 import { readHomeLayout, writeHomeLayout } from '@/lib/client/homeLayout';
@@ -42,22 +43,10 @@ type DailyBalanceResponse = Omit<DailyBalanceData, 'date'> & { date: string };
 
 interface DashboardTabProps {
   onTransactionClick: (tx: TransactionWithCategory) => void;
-  onViewAllTransactions: () => void;
-  onViewSavings: () => void;
-  /** 예산 정하기. 지난 달을 보고 있었으면 그 달(YYYY-MM) */
-  onViewBudget: (month?: string) => void;
-  onViewGroups: () => void;
-  onViewRecurring?: () => void;
 }
 
-export default function DashboardTab({
-  onTransactionClick,
-  onViewAllTransactions,
-  onViewSavings,
-  onViewBudget,
-  onViewGroups,
-  onViewRecurring,
-}: DashboardTabProps) {
+export default function DashboardTab({ onTransactionClick }: DashboardTabProps) {
+  const router = useRouter();
   const isMobile = useAppStore((state) => state.isMobile);
   const currentDate = useAppStore((state) => state.currentDate);
   const userId = useAuthStore((state) => state.userId);
@@ -68,6 +57,7 @@ export default function DashboardTab({
 
   // 개별 selector로 불필요한 리렌더 방지
   const summary = useTransactionStore((state) => state.summary);
+  const resetFilters = useTransactionStore((state) => state.resetFilters);
   const todaySummary = useTransactionStore((state) => state.todaySummary);
   const recentTransactions = useTransactionStore((state) => state.recentTransactions);
   const oldestTransactionDate = useTransactionStore((state) => state.oldestTransactionDate);
@@ -78,7 +68,7 @@ export default function DashboardTab({
   // 잔액 맞추기 보정은 기준점을 옮긴 것이라 이 달의 증감에 넣지 않는다(첫 등록 때 수천만 원씩 튄다)
   const { balance = 0 } = summary?.summary ?? {};
 
-  const { handleCategoryClick, handleIncomeClick, handleExpenseClick, handleBalanceClick } = useFilterHandlers();
+  const { handleCategoryClick, handleIncomeClick, handleExpenseClick, handleSavingsClick, handleBalanceClick } = useFilterHandlers();
 
   const [layout] = useState(readHomeLayout);
   const [chartViewMode, setChartViewMode] = useState<ChartViewMode>(layout.chartView);
@@ -111,8 +101,6 @@ export default function DashboardTab({
   const { data: monthTransactions, isLoading: isLoadingMonth, error: monthError, refetch: refetchMonth } = useApi<TransactionWithCategory[]>(
     userId && !isThisMonth ? `/api/transactions?year=${year}&month=${month}&limit=10&includeSavings=true` : null
   );
-  const budgetMonth = isThisMonth ? undefined : `${year}-${String(month).padStart(2, '0')}`;
-  const handleBudgetClick = useCallback(() => onViewBudget(budgetMonth), [onViewBudget, budgetMonth]);
   const listed = isThisMonth ? recentTransactions : monthTransactions ?? [];
   const isLoadingList = isThisMonth ? isLoadingTransactions : isLoadingMonth;
 
@@ -175,8 +163,9 @@ export default function DashboardTab({
             onBalanceClick={handleBalanceClick}
             onIncomeClick={handleIncomeClick}
             onExpenseClick={handleExpenseClick}
-            onSavingsClick={onViewSavings}
-            onBudgetClick={handleBudgetClick}
+            // 아직 저축한 적이 없으면 볼 내역이 없다 — 목표를 만드는 곳으로
+            onSavingsClick={summary?.savings?.count ? handleSavingsClick : () => router.push('/savings')}
+            budgetHref={`/settings?tab=budget${isThisMonth ? '' : `&month=${year}-${String(month).padStart(2, '0')}`}`}
           />
 
           {/* 곧 나갈 고정비는 지금 이야기다 — 지난 달을 돌아볼 때는 내지 않는다 */}
@@ -193,7 +182,7 @@ export default function DashboardTab({
 
           {features.includes('RECURRING') && (
             <div className="order-4 empty:hidden">
-              <CommittedSpendingCard onManage={onViewRecurring} />
+              <CommittedSpendingCard />
             </div>
           )}
 
@@ -203,14 +192,13 @@ export default function DashboardTab({
                 primaryGoal={summary?.savings?.primaryGoal}
                 goals={summary?.savings?.goals}
                 isLoading={summary === null}
-                onViewAll={onViewSavings}
               />
             </div>
           )}
 
           {features.includes('GROUPS') && (
             <div className="order-6 empty:hidden">
-              <GroupsCard userId={userId || ''} onViewAll={onViewGroups} />
+              <GroupsCard userId={userId || ''} />
             </div>
           )}
         </div>
@@ -266,8 +254,10 @@ export default function DashboardTab({
               className="mb-1"
               action={
                 <MoreLink
+                  href="/transactions"
                   label={isThisMonth ? '내역 전체 보기' : `${month}월 내역 전체 보기`}
-                  onClick={isThisMonth ? onViewAllTransactions : handleBalanceClick}
+                  // '전체 보기'인데 전에 걸어 둔 조건이 남아 있으면 일부만 보인다
+                  onClick={() => (isThisMonth ? resetFilters() : filterTransactions('ALL', [], { year, month }))}
                 />
               }
             >

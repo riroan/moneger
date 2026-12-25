@@ -1,13 +1,13 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { lazyClient, usePreload } from '@/lib/client/lazy-client';
 import { useModalStore } from '@/stores';
 import TransactionItem from '@/components/transactions/TransactionItem';
 import { getGroupIcon } from './constants';
 import type { TransactionWithCategory } from '@/types';
-import { CARD, CardTitle, DisclosureRow, EmptyState, IconTile, ListAddButton, ListSkeleton, LoadError, LoadMore, PageColumns, PageSkeleton, QuietButton, RowActions, RowText, StatRows, SummaryHero } from '@/components/common';
+import { CARD, CardTitle, DisclosureRow, EmptyState, IconTile, ListAddButton, ListSkeleton, LoadError, PageColumns, PageSkeleton, QUIET_BTN, QuietButton, RowActions, RowText, StatRows, SummaryHero } from '@/components/common';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { refreshMountedApi, useApi, settle } from '@/lib/client/api';
@@ -46,7 +46,6 @@ const isId = (value: string) => value.length > 0;
 
 export default function GroupsTab({ onDataChange }: GroupsTabProps) {
   usePreload([GroupFormSheet, PickTransactionsSheet]);
-  const router = useRouter();
   const { openEditModal, openSavingsTransactionModal, openTransactionModalWith } = useModalStore();
   const [isDesktop, setIsDesktop] = useState(false);
 
@@ -210,7 +209,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
                             ))}
                           </div>
                           {detailTransactions.length > 5 && (
-                            <LoadMore onClick={() => router.push(`/groups/${group.id}`)}>{`전체 ${group.transactionCount.toLocaleString()}건 보기`}</LoadMore>
+                            <Link href={`/groups/${group.id}`} className={`${QUIET_BTN.plain} mt-3 w-full tabular-nums`}>{`전체 ${group.transactionCount.toLocaleString()}건 보기`}</Link>
                           )}
                         </>
                       ) : (

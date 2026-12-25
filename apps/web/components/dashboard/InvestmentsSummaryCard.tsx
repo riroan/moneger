@@ -1,6 +1,5 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useApi } from '@/lib/client/api';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { CARD, CardTitle, MoreLink } from '@/components/common';
@@ -53,7 +52,6 @@ function latestAsOf(connections: Overview['connections']): string | null {
 }
 
 export default function InvestmentsSummaryCard({ userId }: Props) {
-  const router = useRouter();
   const { data, isLoading, error, refetch } = useApi<Overview>(userId ? '/api/brokerage/overview' : null);
 
   // 로딩 전에는 렌더 안 함(레이아웃 흔들림 방지)
@@ -63,12 +61,10 @@ export default function InvestmentsSummaryCard({ userId }: Props) {
   const hasConnections = (data?.connections.length ?? 0) > 0;
   const hasError = data?.connections.some((c) => c.status === 'ERROR') ?? false;
 
-  const open = () => router.push('/investments');
-
   if (!hasConnections) {
     return (
       <div className={`${CARD} animate-[fadeIn_0.2s_ease-out]`}>
-        <CardTitle className="mb-1" action={<MoreLink label="증권사 연결" onClick={open}>연결</MoreLink>}>증권</CardTitle>
+        <CardTitle className="mb-1" action={<MoreLink href="/investments" label="증권사 연결">연결</MoreLink>}>증권</CardTitle>
         <p className="text-sm text-text-muted">토스증권·한국투자증권 잔고를 자동으로 가져옵니다</p>
       </div>
     );
@@ -83,7 +79,7 @@ export default function InvestmentsSummaryCard({ userId }: Props) {
 
   return (
     <div className={`${CARD} animate-[fadeIn_0.2s_ease-out]`}>
-      <CardTitle action={<MoreLink label="증권 전체 보기" onClick={open} />}>
+      <CardTitle action={<MoreLink href="/investments" label="증권 전체 보기" />}>
         증권
         {hasError && <span className="ml-2 whitespace-nowrap text-xs font-medium text-accent-coral">확인 필요</span>}
       </CardTitle>

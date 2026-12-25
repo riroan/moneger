@@ -24,14 +24,12 @@ interface SavingsCardProps {
   /** 목표 전체의 합 — 대표를 정하지 않았을 때 보여 준다 */
   goals?: { count: number; currentAmount: number; targetAmount: number };
   isLoading?: boolean;
-  onViewAll?: () => void;
 }
 
 function SavingsCard({
   primaryGoal,
   goals,
   isLoading = false,
-  onViewAll,
 }: SavingsCardProps) {
   if (isLoading) return <CardPending title="저축" />;
 
@@ -44,7 +42,7 @@ function SavingsCard({
     >
       <CardTitle
         className={hasGoals ? undefined : 'mb-1'}
-        action={onViewAll && <MoreLink label={hasGoals ? '저축 전체 보기' : '저축 목표 정하기'} onClick={onViewAll}>{hasGoals ? '전체 보기' : '정하기'}</MoreLink>}
+        action={<MoreLink href="/savings" label={hasGoals ? '저축 전체 보기' : '저축 목표 정하기'}>{hasGoals ? '전체 보기' : '정하기'}</MoreLink>}
       >
         저축
       </CardTitle>

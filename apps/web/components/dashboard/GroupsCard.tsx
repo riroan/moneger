@@ -1,6 +1,7 @@
 'use client';
 
 import { memo } from 'react';
+import Link from 'next/link';
 import { useApi } from '@/lib/client/api';
 import { CARD, CardTitle, IconTile, MoreLink, RowText } from '@/components/common';
 import { getGroupIcon } from '@/components/groups/constants';
@@ -19,10 +20,9 @@ interface GroupSummary {
 
 interface GroupsCardProps {
   userId: string;
-  onViewAll?: () => void;
 }
 
-function GroupsCard({ userId, onViewAll }: GroupsCardProps) {
+function GroupsCard({ userId }: GroupsCardProps) {
   const { data, error, refetch } = useApi<GroupSummary[]>(userId ? '/api/groups' : null);
   if (!data) return <CardPending title="그룹" error={error} onRetry={refetch} />;
   const groups = data;
@@ -36,7 +36,7 @@ function GroupsCard({ userId, onViewAll }: GroupsCardProps) {
     <div className={`${CARD} animate-[fadeIn_0.2s_ease-out]`}>
       <CardTitle
         className={isEmpty ? 'mb-1' : undefined}
-        action={onViewAll && <MoreLink label={isEmpty ? '그룹 만들기' : '그룹 전체 보기'} onClick={onViewAll}>{isEmpty ? '만들기' : '전체 보기'}</MoreLink>}
+        action={<MoreLink href="/groups" label={isEmpty ? '그룹 만들기' : '그룹 전체 보기'}>{isEmpty ? '만들기' : '전체 보기'}</MoreLink>}
       >
         그룹
       </CardTitle>
@@ -46,9 +46,11 @@ function GroupsCard({ userId, onViewAll }: GroupsCardProps) {
           <ul className="flat-list">
             {visible.map((group) => (
               // 그룹 화면의 줄과 같은 모양
-              <li key={group.id} className="flat-row flex items-center gap-3">
-                <IconTile icon={getGroupIcon(group.icon)} color={group.color || 'var(--accent-purple)'} />
-                <RowText title={group.name} value={<span className={groupAmount(group).tone}>{groupAmount(group).text}</span>} meta={`${group.transactionCount.toLocaleString()}건`} />
+              <li key={group.id} className="flat-row">
+                <Link href={`/groups/${group.id}`} className="tap-target flex items-center gap-3 transition-opacity active:opacity-70">
+                  <IconTile icon={getGroupIcon(group.icon)} color={group.color || 'var(--accent-purple)'} />
+                  <RowText title={group.name} value={<span className={groupAmount(group).tone}>{groupAmount(group).text}</span>} meta={`${group.transactionCount.toLocaleString()}건`} />
+                </Link>
               </li>
             ))}
           </ul>

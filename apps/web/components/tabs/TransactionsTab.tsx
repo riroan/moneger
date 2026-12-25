@@ -140,6 +140,8 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
     { label: '지출', amount: allTransactionsSummary.totalExpense, value: formatSignedCurrency(-allTransactionsSummary.totalExpense), tone: 'text-accent-coral', dot: 'bg-accent-coral' },
     { label: '저축', amount: allTransactionsSummary.totalSavings, value: formatCurrency(allTransactionsSummary.totalSavings), tone: 'text-accent-blue', dot: 'bg-accent-blue' },
   ].filter((item) => item.amount > 0);
+  // 한 가지뿐이면 그 값 그대로 — 저축만 모아 보면 홈과 날짜 머리글은 부호가 없는데 합계만 마이너스였다
+  const total = breakdown.length === 1 ? breakdown[0].value : formatSignedCurrency(allTransactionsSummary.balance);
   /** 목록이 한 번도 오지 않았다 — ₩0이라고 말하지 않는다 */
   const isFirstLoad = isLoadingAllTransactions && allTransactions.length === 0 && serverTotals === null;
   const totalCount = serverTotals?.count ?? allTransactions.length;
@@ -273,7 +275,7 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
               {totalCount > 0 && <span className="ml-1.5 text-sm font-normal text-text-muted">{totalCount.toLocaleString()}건</span>}
             </h2>
             <span className="ml-auto whitespace-nowrap text-lg font-bold tabular-nums lg:text-xl">
-              {isFirstLoad ? <Skeleton className="h-6 w-28 lg:h-7" /> : formatSignedCurrency(allTransactionsSummary.balance)}
+              {isFirstLoad ? <Skeleton className="h-6 w-28 lg:h-7" /> : total}
             </span>
           </div>
 

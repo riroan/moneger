@@ -1,6 +1,7 @@
 'use client';
 
 import { memo } from 'react';
+import Link from 'next/link';
 import { MdChevronRight } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { BudgetMeter, CARD, Skeleton } from '@/components/common';
@@ -31,8 +32,8 @@ interface HomeHeroProps {
   onIncomeClick?: () => void;
   onExpenseClick?: () => void;
   onSavingsClick?: () => void;
-  /** 예산 정하기로 */
-  onBudgetClick?: () => void;
+  /** 예산 정하는 곳. 지난 달을 보고 있었으면 그 달 */
+  budgetHref?: string;
 }
 
 /**
@@ -41,7 +42,7 @@ interface HomeHeroProps {
  * 넓은 화면에서도 같은 카드가 왼쪽 기둥에 들어간다(PageColumns와 같은 짜임).
  */
 function HomeHero(props: HomeHeroProps) {
-  const { isLoading = false, reserveBudget = true, balance, monthChange, budget, budgetSpent, dailyBudget = null, monthName = '이번 달' } = props;
+  const { isLoading = false, reserveBudget = true, balance, monthChange, budget, budgetSpent, dailyBudget = null, monthName = '이번 달', budgetHref = '/settings?tab=budget' } = props;
   const balanceText = formatCurrency(balance);
 
   const rows = [
@@ -85,7 +86,7 @@ function HomeHero(props: HomeHeroProps) {
         </div>
       )}
       {!isLoading && budget > 0 && (
-        <button type="button" onClick={props.onBudgetClick} className="-mb-2 mt-2 block w-full cursor-pointer py-2 text-left active:opacity-70">
+        <Link href={budgetHref} className="-mb-2 mt-2 block py-2 active:opacity-70">
           <BudgetMeter
             spent={budgetSpent}
             budget={budget}
@@ -98,7 +99,7 @@ function HomeHero(props: HomeHeroProps) {
               ) : undefined
             }
           />
-        </button>
+        </Link>
       )}
 
       <ul className="mt-3 divide-y divide-[var(--border)] border-t border-[var(--border)]">

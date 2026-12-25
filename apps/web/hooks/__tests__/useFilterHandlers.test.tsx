@@ -18,3 +18,11 @@ it('홈에서 누르면 앞서 걸어 둔 금액 범위·고정비 조건이 남
     filterType: 'EXPENSE', filterCategories: ['c1'], searchKeyword: '', amountRange: null, recurringFilter: 'all',
   });
 });
+
+it("홈의 '저축 N건'도 수입·지출처럼 그 달 내역으로 간다", () => {
+  const { result } = renderHook(() => useFilterHandlers());
+  act(() => result.current.handleSavingsClick());
+  const { filterType, dateRange } = useTransactionStore.getState();
+  expect(filterType).toBe('SAVINGS');
+  expect(dateRange?.startMonth).toBe(dateRange?.endMonth);
+});
