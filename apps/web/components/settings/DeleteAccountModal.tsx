@@ -2,17 +2,17 @@
 
 import { INPUT, LABEL } from '@/components/common';
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { unwrap } from '@/lib/client/post-once';
+import { useToast } from '@/contexts/ToastContext';
 import { clearDeviceData } from '@/lib/client/session';
 import { tellOtherTabs } from '@/lib/client/tab-sync';
 import { SAVE_LIMIT_MS, withTimeLimit } from '@/lib/client/time-limit';
 import ConfirmModal from './ConfirmModal';
 
 export default function DeleteAccountModal({ onClose }: { onClose: () => void }) {
-  const router = useRouter();
   const { setAuth, hasPassword } = useAuthStore();
+  const { showToast } = useToast();
   const [password, setPassword] = useState('');
 
   const deleteAccount = async () => {
@@ -28,7 +28,7 @@ export default function DeleteAccountModal({ onClose }: { onClose: () => void })
     setAuth({ userId: null, userName: '', userEmail: '' });
     tellOtherTabs('signedOut');
     clearDeviceData();
-    router.push('/login');
+    showToast('계정을 삭제했습니다', 'success');
   };
 
   return (

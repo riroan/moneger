@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { lazyClient, usePreload } from '@/lib/client/lazy-client';
 import { useToast } from '@/contexts/ToastContext';
 import { useLogout } from '@/hooks/useLogout';
+import { useSignedOutNotice } from '@/hooks/useSignedOutNotice';
 import { useBodyScrollLock, usePlan } from '@/hooks';
 import { useAuthStore } from '@/stores/useAuthStore';
 import type { Category, Budget } from '@/types';
@@ -116,12 +117,16 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
   const now = seoulTime();
   const oldestTransactionDate = oldest ? { year: oldest.year ?? now.getFullYear(), month: oldest.month ?? now.getMonth() + 1 } : null;
 
-  // 인증 확인
+  // 인증 확인. 켜 둔 채 풀려도 내보낸다
+  useSignedOutNotice();
   useEffect(() => {
-    fetchSession().then((ok) => {
-      if (!ok) router.push('/login');
-    });
-  }, [fetchSession, router]);
+    void fetchSession();
+  }, [fetchSession]);
+  useEffect(() => {
+    if (isLoading || userId) return;
+    // push면 '뒤로'가 이 화면으로 돌아와 또 내보내진다
+    void leaveDialogGuard().then(() => router.replace('/login'));
+  }, [isLoading, userId, router]);
 
   // 모달이 열렸을 때 body 스크롤 비활성화
   useBodyScrollLock(
@@ -137,10 +142,6 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
   const handleAddTransaction = () => {
     useModalStore.getState().openTransactionModal();
     router.push('/');
-  };
-
-  const handleLogout = async () => {
-    if (await logout()) router.push('/login');
   };
 
   // 카테고리 모달 열기
@@ -322,7 +323,7 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
         <Header
           userName={userName}
           userEmail={userEmail}
-          onLogout={handleLogout}
+          onLogout={logout}
           onAdd={handleAddTransaction}
           showDatePicker={false}
           isBooting={!userId}
@@ -384,7 +385,7 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
         userName={userName}
         userEmail={userEmail}
         onAdd={handleAddTransaction}
-        onLogout={handleLogout}
+        onLogout={logout}
       />
 
       {/* Category Form Modal */}

@@ -22,10 +22,9 @@ import ConnectionNotice from './ConnectionNotice';
 import PullToRefresh from './PullToRefresh';
 import { DESCRIPTIONS_URL, QUICK_PICKS_URL } from '@/lib/client/quick-picks-url';
 import { preloadCharts } from '@/components/charts/load';
-import { syncDialogGuard } from '@/lib/client/dialog-layers';
-import { onSignedOut } from '@/lib/client/signed-out';
-import { SIGNED_OUT_ERROR } from '@/lib/client/error-text';
+import { leaveDialogGuard, syncDialogGuard } from '@/lib/client/dialog-layers';
 import { useToast } from '@/contexts/ToastContext';
+import { useSignedOutNotice } from '@/hooks/useSignedOutNotice';
 import { seoulTime } from '@moneger/shared';
 
 const TransactionModal = lazyClient(() => import('@/components/modals/TransactionModal'));
@@ -171,22 +170,12 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
   }, [fetchSession]);
 
   useEffect(() => {
-    if (!isAuthLoading && !userId && !isHome) router.push('/');
+    if (isAuthLoading || userId || isHome) return;
+    // push면 '뒤로'가 이 화면으로 돌아와 또 내보내진다
+    void leaveDialogGuard().then(() => router.replace('/'));
   }, [isAuthLoading, userId, isHome, router]);
 
-  // 로그인이 풀렸는데 '다시 시도'만 보이던 것 — 세션을 다시 확인하고, 정말 풀렸으면 이유와 함께 첫 화면으로.
-  // 시트에 적던 것이 있으면 내보내지 않는다(저장할 때 시트 안에서 알려 준다)
-  useEffect(() => {
-    let checking = false;
-    return onSignedOut(() => {
-      if (checking || document.querySelector('[role=dialog]')) return;
-      checking = true;
-      void fetchSession({ force: true }).then((isSignedIn) => {
-        checking = false;
-        if (!isSignedIn) showToast(SIGNED_OUT_ERROR, 'error');
-      });
-    });
-  }, [fetchSession, showToast]);
+  useSignedOutNotice();
 
   const refreshScreen = useCallback(async () => {
     // 화면이 보고 있는 것 모두와, 목록을 따로 들고 있는 전체 내역까지
