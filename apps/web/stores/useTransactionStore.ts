@@ -25,6 +25,8 @@ interface TransactionState {
   // 로딩 상태
   isLoadingTransactions: boolean;
   isLoadingSummary: boolean;
+  /** 홈의 숫자를 새로 받지 못해 옛 값을 보여 주는 중 */
+  isOutdated: boolean;
   isLoadingTodaySummary: boolean;
 }
 
@@ -52,6 +54,7 @@ interface TransactionActions {
   // 로딩 상태 설정
   setIsLoadingTransactions: (isLoading: boolean) => void;
   setIsLoadingSummary: (isLoading: boolean) => void;
+  setIsOutdated: (isOutdated: boolean) => void;
   setIsLoadingTodaySummary: (isLoading: boolean) => void;
 }
 
@@ -72,6 +75,7 @@ const initialLoadingState = {
   isLoadingTransactions: true,
   isLoadingSummary: true,
   isLoadingTodaySummary: true,
+  isOutdated: false,
 };
 
 export const useTransactionStore = create<TransactionStore>((set) => ({
@@ -114,4 +118,5 @@ export const useTransactionStore = create<TransactionStore>((set) => ({
   setIsLoadingTransactions: (isLoading) => set({ isLoadingTransactions: isLoading }),
   setIsLoadingSummary: (isLoading) => set({ isLoadingSummary: isLoading }),
   setIsLoadingTodaySummary: (isLoading) => set({ isLoadingTodaySummary: isLoading }),
+  setIsOutdated: (isOutdated) => set({ isOutdated }),
 }));

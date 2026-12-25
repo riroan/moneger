@@ -1,5 +1,5 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
-import { clearApiCache, loadApi, peekApi, primeApi, refreshMountedApi, useApi } from '../api';
+import { clearApiCache, loadApi, peekApi, primeApi, refreshMountedApi, useApi, useOutdated } from '../api';
 
 const ok = (data: unknown) => ({ ok: true, status: 200, json: async () => ({ success: true, data }) });
 const mockFetch = jest.fn();
@@ -31,6 +31,31 @@ describe('useApi', () => {
     render(<View url="/a" />);
     expect(screen.getByText('1')).toBeInTheDocument();
     expect(await screen.findByText('2')).toBeInTheDocument();
+  });
+
+  it('지워진 것은 옛 값도 버린다', async () => {
+    mockFetch.mockResolvedValueOnce(ok({ n: 1 })).mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({ success: false, error: '그룹을 찾을 수 없습니다' }) });
+    const { unmount } = render(<View url="/a" />);
+    await screen.findByText('1');
+    unmount();
+    render(<View url="/a" />);
+    expect(await screen.findByText('그룹을 찾을 수 없습니다')).toBeInTheDocument();
+    expect(peekApi('/a')).toBeUndefined();
+  });
+
+  it('보고 있는 값을 새로 받지 못하면 알리고, 다시 받는 동안과 받은 뒤에는 거둔다', async () => {
+    const Notice = () => <p>{useOutdated() ? '옛 값' : '최신'}</p>;
+    mockFetch.mockResolvedValueOnce(ok({ n: 1 })).mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) }).mockResolvedValueOnce(ok({ n: 2 }));
+    render(<><View url="/a" /><Notice /></>);
+    await screen.findByText('1');
+    expect(screen.getByText('최신')).toBeInTheDocument();
+    await act(() => loadApi('/a', { force: true }));
+    expect(screen.getByText('옛 값')).toBeInTheDocument();
+    let done: Promise<void> = Promise.resolve();
+    act(() => void (done = loadApi('/a', { force: true })));
+    expect(screen.getByText('최신')).toBeInTheDocument();
+    await act(() => done);
+    expect(screen.getByText('2')).toBeInTheDocument();
   });
 
   it('실패는 0이나 빈 목록이 아니라 실패로 보인다. 이미 본 데이터는 지우지 않는다', async () => {

@@ -10,7 +10,7 @@ import GoalAmount from './GoalAmount';
 import { getGoalIcon } from './constants';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { CARD, CardTitle, DisclosureRow, EmptyState, History, HistoryRow, IconTile, ListAddButton, LoadError, LoadMore, PageColumns, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
-import { refreshCachedApi, useApi } from '@/lib/client/api';
+import { loadApi, refreshCachedApi, useApi } from '@/lib/client/api';
 import { useMoreHistory } from '@/hooks/useMoreHistory';
 import { useMutate } from '@/hooks/useMutate';
 import { filledPercent } from '@/lib/utils/percent';
@@ -180,7 +180,9 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
   const handleDeposit = async (goalId: string, amount: number, date?: string) => {
     const saved = await mutate(`/api/savings/${goalId}/deposit`, 'POST', { amount, date }, '저축을 기록하지 못했습니다', '저축을 기록했습니다');
     if (saved) {
-      await fetchSavingsGoals();
+      // 펼쳐 둔 저축 내역까지 다시 받는다 — 회차만 밀리고 방금 저축한 것이 빠져 있었다
+      useModalStore.getState().notifyTransactionChange();
+      await loadApi('/api/savings');
       onDataChange?.();
     }
     return saved;

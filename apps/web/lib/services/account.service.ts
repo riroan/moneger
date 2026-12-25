@@ -425,7 +425,15 @@ async function recordTransfer(userId: string, input: TransferInput, now: Date, i
   }
   // 보관 계좌는 마이너스가 될 수 없다(생활 계좌는 기록이 늦어 잠깐 음수일 수 있어 막지 않는다)
   if (!from.isLiving) {
-    const available = (await getStorageBalanceAt(from.id, date)) ?? 0;
+    const anchor = await latestBalanceAt(from.id, now);
+    const balances = await Promise.all([
+      getStorageBalanceAt(from.id, date),
+      // 마지막으로 확인한 뒤의 이체는 지금 잔액에서도 빠진다. 그날 뒤에 이미 나간 돈까지 본다
+      anchor && date > anchor.date ? getStorageBalanceAt(from.id, now) : null,
+    ]);
+    // 처음 확인하기 전 날짜면 견줄 잔액이 없다 — 그 이체는 나중에 확인한 잔액에 이미 들어 있다
+    const known = balances.filter((balance) => balance !== null);
+    const available = known.length > 0 ? Math.min(...known) : Infinity;
     if (amount > available) {
       throw new AccountError(`${from.name} 잔액(₩${Math.round(available).toLocaleString('ko-KR')})보다 많이 보낼 수 없습니다`);
     }

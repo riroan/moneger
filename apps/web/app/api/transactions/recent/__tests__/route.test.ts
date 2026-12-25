@@ -21,6 +21,17 @@ describe('GET /api/transactions/recent', () => {
     __setMockSessionUserId('user-1');
   });
 
+  it('앞날로 적어 둔 내역은 빼고, 시각이 같으면 순서를 정해 둔다', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-12-25T03:00:00Z'));
+    (prisma.transaction.count as jest.Mock).mockResolvedValue(0);
+    (prisma.transaction.findMany as jest.Mock).mockResolvedValue([]);
+    await GET(new NextRequest('http://localhost:3000/api/transactions/recent'));
+    jest.useRealTimers();
+    const { where, orderBy } = (prisma.transaction.findMany as jest.Mock).mock.calls[0][0];
+    expect(where.date.lte).toEqual(new Date('2026-12-25T14:59:59.999Z'));
+    expect(orderBy).toEqual([{ date: 'desc' }, { id: 'desc' }]);
+  });
+
   it('최근 거래를 성공적으로 반환해야 함', async () => {
     const mockTransactions = [
       {
@@ -79,6 +90,7 @@ describe('GET /api/transactions/recent', () => {
       where: {
         userId: 'user-1',
         deletedAt: null,
+        date: { lte: expect.any(Date) },
       },
       include: {
         category: {
@@ -91,9 +103,7 @@ describe('GET /api/transactions/recent', () => {
           },
         },
       },
-      orderBy: {
-        date: 'desc',
-      },
+      orderBy: [{ date: 'desc' }, { id: 'desc' }],
       take: 10,
       skip: 0,
     });

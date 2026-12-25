@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { lazyClient, usePreload } from '@/lib/client/lazy-client';
 import { formatCurrency } from '@moneger/shared';
 import { dateText, daysUntilMaturity, formatRemaining } from '@/lib/utils/loan';
+import { formatDateOnly } from '@/utils/formatters';
 import type { Loan } from './types';
 import { LOAN_LIMITS } from '@/lib/constants';
 import { CARD, CardTitle, DisclosureRow, DotList, EmptyState, ListAddButton, LoadError, PageColumns, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
@@ -58,6 +59,8 @@ export default function LoansTab() {
   if (isLoading) return <PageSkeleton />;
   if (!data) return <LoadError message={loadError ?? ''} onRetry={fetchData} />;
 
+  // 다음 달 이후에 시작하는 대출은 자산 화면의 부채에도 아직 없다
+  const hasLater = loans.reduce((sum, loan) => sum + loan.balance, 0) !== totalBalance;
   const nearest = loans.find((loan) => loan.balance > 0) ?? null; // 서버가 만기 임박순으로 내려준다
 
   return (
@@ -67,7 +70,7 @@ export default function LoansTab() {
           <SummaryHero
             label="총 대출 잔액"
             value={formatCurrency(totalBalance)}
-            sub={`대출 ${loans.length}건${DOT}순자산 계산에서 차감됩니다`}
+            sub={`대출 ${loans.length}건${DOT}${hasLater ? '다음 달부터 시작하는 것은 뺐습니다' : '순자산 계산에서 차감됩니다'}`}
             stats={
               nearest
                 ? [
@@ -106,6 +109,7 @@ export default function LoansTab() {
                     meta={
                       <DotList
                         items={[
+                          daysUntilMaturity(loan.startDate) > 0 && `${dateText(loan.startDate)} 시작`,
                           <span key="due" className={due.tone}>{due.text}</span>,
                           `연 ${loan.interestRate}%`,
                           loan.extensionCount > 0 && `연장 ${loan.extensionCount}회`,
@@ -133,7 +137,7 @@ export default function LoansTab() {
                         <ul className="flex flex-col gap-1">
                           {loan.extensions.slice(0, 3).map((ext) => (
                             <li key={ext.id} className="text-xs text-text-muted tabular-nums">
-                              {dateText(ext.createdAt)} 연장{DOT}만기 {dateText(ext.previousMaturityDate)} → {dateText(ext.newMaturityDate)}
+                              {formatDateOnly(ext.createdAt)} 연장{DOT}만기 {dateText(ext.previousMaturityDate)} → {dateText(ext.newMaturityDate)}
                               {ext.previousRate !== ext.newRate && `${DOT}금리 ${ext.previousRate}% → ${ext.newRate}%`}
                             </li>
                           ))}

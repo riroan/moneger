@@ -79,6 +79,8 @@ export const PATCH = authenticatedHandlerWithParams<{ id: string }>('update tran
     }
   );
 
+  if (!transaction) return errorResponse('다른 곳에서 방금 바뀐 내역입니다. 닫고 다시 열어 확인해주세요', 409);
+
   return successResponseWithMessage(transaction, 'Transaction updated successfully');
 });
 

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { TransactionType, Prisma } from '@prisma/client';
 import { authenticatedHandler } from '@/lib/auth-handler';
+import { getKSTDayEndUTC } from '@/lib/date-utils';
 
 // GET /api/transactions/recent - 최근 거래 목록 조회
 export const GET = authenticatedHandler('fetch recent transactions', async (request, { userId }) => {
@@ -18,6 +19,8 @@ export const GET = authenticatedHandler('fetch recent transactions', async (requ
   const where: Prisma.TransactionWhereInput = {
     userId,
     deletedAt: null,
+    // '최근'이라 앞날로 미리 적어 둔 내역은 뺀다 — 홈의 첫 로딩(getRecentTransactions)과 같은 기준
+    date: { lte: getKSTDayEndUTC(new Date()) },
   };
 
   // 타입 필터링 (선택사항)
@@ -41,9 +44,7 @@ export const GET = authenticatedHandler('fetch recent transactions', async (requ
         },
       },
     },
-    orderBy: {
-      date: 'desc',
-    },
+    orderBy: [{ date: 'desc' }, { id: 'desc' }],
     take: limit,
     skip: offset,
   });

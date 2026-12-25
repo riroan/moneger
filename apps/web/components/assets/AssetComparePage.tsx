@@ -10,6 +10,7 @@ import { signedPercent } from '@/lib/utils/pnl';
 import type { AssetCompareResult } from '@/lib/services/asset-compare.service';
 import { currentMonthKey } from '@/lib/client/asset-report-url';
 import { errorText } from '@/lib/client/error-text';
+import { useModalStore } from '@/stores';
 import { leaveDialogGuard } from '@/lib/client/dialog-layers';
 
 // h-11(44px)은 최소 터치 타겟이라 더 줄이지 않는다.
@@ -194,6 +195,8 @@ export default function AssetComparePage({ userId }: { userId: string }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<CompareError | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  // 이번 달과 견주는 중에 내역을 적거나 당겨서 새로 고치면 다시 받는다
+  const transactionVersion = useModalStore((state) => state.transactionVersion);
 
   useEffect(() => {
     if (!userId) return;
@@ -215,7 +218,7 @@ export default function AssetComparePage({ userId }: { userId: string }) {
     return () => {
       cancelled = true;
     };
-  }, [userId, reloadKey]);
+  }, [userId, reloadKey, transactionVersion]);
 
   // 쿼리 없이 진입하면 저장된 마지막 두 달로 채운다. "6개월 전"처럼 계산하면 저장 안 된 달을 가리킬 수 있다.
   useEffect(() => {
@@ -255,7 +258,7 @@ export default function AssetComparePage({ userId }: { userId: string }) {
     return () => {
       cancelled = true;
     };
-  }, [from, to, reloadKey]);
+  }, [from, to, reloadKey, transactionVersion]);
 
   /** 오래된 링크의 미저장 달도 옵션에 넣는다. 빼면 select가 URL과 다른 달을 표시한다(= 거짓말). */
   const optionMonths = useMemo(() => {

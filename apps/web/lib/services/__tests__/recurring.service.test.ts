@@ -384,8 +384,11 @@ describe('recurring.service', () => {
 
         await processRecurringExpenses();
 
-        expect(create.mock.calls[0][0].data.date).toEqual(new Date('2026-12-30T00:00:00Z'));
-        const { date } = (mockPrisma.transaction.findFirst as jest.Mock).mock.calls[0][0].where;
+        // 그날 0시(KST) — 아침 일찍 맞춘 계좌 잔액에서 이미 나간 돈을 또 빼지 않게
+        expect(create.mock.calls[0][0].data.date).toEqual(new Date('2026-12-29T15:00:00Z'));
+        const { date, createdAt } = (mockPrisma.transaction.findFirst as jest.Mock).mock.calls[0][0].where;
+        // 지난달 몫을 이 달 날짜로 옮긴 내역은 이 달 몫으로 세지 않는다
+        expect(createdAt.gte).toEqual(new Date('2026-11-30T15:00:00Z'));
         expect(date.gte).toEqual(new Date('2026-11-30T15:00:00Z'));
         expect(date.lte.getTime()).toBeLessThan(new Date('2026-12-31T15:00:00Z').getTime());
       } finally {

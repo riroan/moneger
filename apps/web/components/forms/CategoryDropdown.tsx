@@ -62,8 +62,9 @@ export default function CategoryDropdown({ categories, selectedId, current, onSe
 
   // 맞는 것이 없으면 적던 것을 접고 설정까지 가야 했다
   const create = async (name: string) => {
+    // 예산은 비운다 — 예전에 지운 같은 이름이면 되살리는데, 그때 예산까지 말없이 돌아왔다
     const look = lookFor(name, categories.filter((c) => c.type === type));
-    const created = await createItem<Category>('/api/categories', { name, type, ...look }, '카테고리를 만들지 못했습니다');
+    const created = await createItem<Category>('/api/categories', { name, type, ...look, defaultBudget: null }, '카테고리를 만들지 못했습니다');
     const store = useCategoryStore.getState();
     store.setCategories([...store.categories, created]);
     refreshCachedApi('/api/categories');

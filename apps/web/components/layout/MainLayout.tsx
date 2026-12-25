@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useCallback, useEffect, useRef, useState, ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useState, ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { lazyClient } from '@/lib/client/lazy-client';
 import { useAuthStore, useAppStore, useModalStore, useCategoryStore, useTransactionStore } from '@/stores';
@@ -8,7 +8,7 @@ import { useDashboardData } from '@/hooks/useDashboardData';
 import { useTransactionHandlers } from '@/hooks/useTransactionHandlers';
 import { usePlan } from '@/hooks';
 import { LoadError, LockedFeature, PageSkeleton } from '@/components/common';
-import { loadApi, peekApi } from '@/lib/client/api';
+import { loadApi, peekApi, useOutdated } from '@/lib/client/api';
 import { takeDraft } from '@/lib/client/draft';
 import { assetReportUrl, currentMonthKey } from '@/lib/client/asset-report-url';
 import { prefetchTransactions } from '@/hooks/useTransactions';
@@ -43,6 +43,9 @@ interface MainLayoutProps {
   /** 세션·요금제를 확인하는 동안의 모습 */
   skeleton?: ReactNode;
 }
+
+/** 화면의 '오늘'이 어느 날인지. 화면을 옮겨도 이어진다 */
+let drawnOn = new Date();
 
 export default function MainLayout({ children, requiredFeature, skeleton = <PageSkeleton /> }: MainLayoutProps) {
   const pathname = usePathname();
@@ -81,6 +84,9 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
 
   // Hooks
   const { refreshData } = useDashboardData({ load: isHome });
+  const isApiOutdated = useOutdated();
+  const isHomeOutdated = useTransactionStore((state) => state.isOutdated && state.summary !== null);
+  const isOutdated = isApiOutdated || (isHome && isHomeOutdated);
   const { plan, features, isLoading: isPlanLoading, isUnknown: isPlanUnknown, refetch: refetchPlan } = usePlan(userId);
   // 세션이나 요금제를 아직 모르면 뼈대만 — 머리글과 탭 바는 처음부터 제자리에 있다
   const isBooting = !userId || isPlanLoading;
@@ -184,14 +190,13 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
 
   // 날이 바뀌면 화면을 새로 그린다 — 받은 숫자가 같으면 다시 그리지 않아 '1일 후'·'오늘 20:58'이 어제 기준으로 남았다
   const [dayKey, setDayKey] = useState('');
-  const drawnOn = useRef(new Date());
 
   // 홈 화면 앱은 며칠씩 떠 있다 — 1분 넘게 숨어 있다가 돌아오거나 끊겼던 인터넷이 이어지면 숫자를 새로 받는다
   useEffect(() => {
     if (!userId) return;
     let hiddenAt = 0;
     const followToday = () => {
-      const drawn = drawnOn.current;
+      const drawn = drawnOn;
       const now = new Date();
       if (drawn.toDateString() === now.toDateString()) return;
       // 적던 것이 있으면 그대로 두고, 끝난 뒤 다음 차례에 바꾼다
@@ -200,7 +205,7 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
       const wasThisMonth = shown.getFullYear() === drawn.getFullYear() && shown.getMonth() === drawn.getMonth();
       // 이번 달을 보다가 달이 바뀌었으면 새 달로
       if (wasThisMonth && now.getMonth() !== drawn.getMonth()) goToMonth(now.getFullYear(), now.getMonth());
-      drawnOn.current = now;
+      drawnOn = now;
       refreshScreen();
       setDayKey(now.toDateString());
     };
@@ -212,6 +217,8 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
       if (hiddenAt && Date.now() - hiddenAt > 60_000) refreshScreen();
       followToday();
     };
+    // 이 틀을 쓰지 않는 화면(설정)에서 자정을 넘기고 돌아온 때
+    followToday();
     // 켜 둔 채 자정을 넘기는 때
     const timer = setInterval(followToday, 30_000);
     document.addEventListener('visibilitychange', onVisibility);
@@ -282,7 +289,7 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
         onLogout={logout}
       />
 
-      <ConnectionNotice />
+      <ConnectionNotice isOutdated={isOutdated} onRetry={refreshScreen} />
       <PullToRefresh onRefresh={refreshScreen} />
 
       {userId && (

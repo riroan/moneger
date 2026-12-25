@@ -10,6 +10,7 @@ import { useGroupTransactions } from '@/hooks/useGroupTransactions';
 import { useMutate } from '@/hooks/useMutate';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import MainLayout from '@/components/layout/MainLayout';
+import { leaveDialogGuard } from '@/lib/client/dialog-layers';
 import { lazyClient, usePreload } from '@/lib/client/lazy-client';
 import type { TransactionWithCategory } from '@/types';
 
@@ -60,7 +61,11 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
   };
 
   const handleDeleteGroup = async (groupId: string) => {
-    if (await mutate(`/api/groups/${groupId}`, 'DELETE', undefined, '그룹을 삭제하지 못했습니다', '그룹을 삭제했습니다')) router.push('/groups');
+    if (!(await mutate(`/api/groups/${groupId}`, 'DELETE', undefined, '그룹을 삭제하지 못했습니다', '그룹을 삭제했습니다'))) return;
+    // 지운 그룹의 화면을 방문 기록에 남기지 않는다
+    setShowDeleteConfirm(false);
+    await leaveDialogGuard();
+    router.replace('/groups');
   };
 
   if (!group) {

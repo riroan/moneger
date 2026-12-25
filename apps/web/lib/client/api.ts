@@ -21,6 +21,8 @@ interface Entry {
 const entries = new Map<string, Entry>();
 const inflight = new Map<string, Promise<void>>();
 const listeners = new Map<string, Set<() => void>>();
+/** 어느 주소든 바뀌면 알릴 곳(useOutdated) */
+const outdatedListeners = new Set<() => void>();
 
 const DEFAULT_ERROR = '불러오지 못했습니다';
 const NOT_FOUND_ERROR = '찾을 수 없습니다. 이미 삭제되었을 수 있습니다';
@@ -28,13 +30,42 @@ const NOT_FOUND_ERROR = '찾을 수 없습니다. 이미 삭제되었을 수 있
 function write(url: string, entry: Entry) {
   entries.set(url, entry);
   listeners.get(url)?.forEach((notify) => notify());
+  outdatedListeners.forEach((notify) => notify());
 }
+
+const isOutdated = () =>
+  [...listeners].some(([url, set]) => {
+    const entry = entries.get(url);
+    return set.size > 0 && entry?.error != null && entry.data !== undefined;
+  });
+
+/** 지금 화면에 새로 받지 못한 옛 값이 있는가. 저장은 됐는데 숫자가 그대로면 저장이 안 된 줄 알고 또 적는다 */
+export function useOutdated(): boolean {
+  return useSyncExternalStore(
+    (notify) => {
+      outdatedListeners.add(notify);
+      return () => {
+        outdatedListeners.delete(notify);
+      };
+    },
+    isOutdated,
+    () => false
+  );
+}
+
+/** 마지막으로 물었을 때 답을 받았는가 */
+export const isApiFresh = (url: string) => entries.get(url)?.error === null;
 
 /** 받아서 캐시에 넣는다. force면 진행 중인 요청이 있어도 새로 받는다(저장 직후 — 앞 요청은 저장 전 값이다). */
 export function loadApi(url: string, { force = false }: { force?: boolean } = {}): Promise<void> {
   const running = inflight.get(url);
   if (running && !force) return running;
 
+  // 옛 값을 보여 주며 다시 묻는 동안에는 '못 받았습니다'를 거둔다
+  const known = entries.get(url);
+  if (known?.error && known.data !== undefined) write(url, { ...known, error: null });
+
+  let isGone = false;
   const isLatest = () => inflight.get(url) === promise;
   const promise: Promise<void> = (async () => {
     // promise 변수가 잡힌 뒤에 이어가도록 한 틱 미룬다
@@ -44,6 +75,7 @@ export function loadApi(url: string, { force = false }: { force?: boolean } = {}
       reportSignedOut(res);
       const json = await res.json().catch(() => null);
       if (!json || json.success === false || res.ok === false) {
+        isGone = res.status === 404;
         throw new Error(errorText(json?.error, res.status === 404 ? NOT_FOUND_ERROR : DEFAULT_ERROR));
       }
       if (!isLatest()) return;
@@ -57,7 +89,8 @@ export function loadApi(url: string, { force = false }: { force?: boolean } = {}
     } catch (error) {
       if (!isLatest()) return;
       const message = errorText(error, DEFAULT_ERROR);
-      write(url, { ...entries.get(url), error: message });
+      // 지워진 것은 옛 값도 버린다 — 삭제한 그룹이 '뒤로'를 누르면 되살아나 보였다
+      write(url, isGone ? { error: message } : { ...entries.get(url), error: message });
     } finally {
       if (isLatest()) inflight.delete(url);
     }

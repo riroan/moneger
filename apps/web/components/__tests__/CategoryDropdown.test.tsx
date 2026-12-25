@@ -71,7 +71,7 @@ describe('CategoryDropdown', () => {
       await waitFor(() => expect(onSelect).toHaveBeenCalledWith('new'));
       const [url, init] = (global.fetch as jest.Mock).mock.calls.at(-1);
       expect(url).toBe('/api/categories');
-      expect(JSON.parse(init.body)).toEqual({ name: '반려동물', type: 'EXPENSE', icon: 'pet', color: '#EF4444' });
+      expect(JSON.parse(init.body)).toEqual({ name: '반려동물', type: 'EXPENSE', icon: 'pet', color: '#EF4444', defaultBudget: null });
       expect(useCategoryStore.getState().categories.map((c) => c.id)).toContain('new');
     });
 

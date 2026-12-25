@@ -2,12 +2,24 @@
 
 import { useEffect, useCallback } from 'react';
 import { useAuthStore, useAppStore, useTransactionStore, useCategoryStore } from '@/stores';
-import { loadApi, peekApi } from '@/lib/client/api';
+import { isApiFresh, loadApi, peekApi, putApi } from '@/lib/client/api';
 import { bootFetch } from '@/lib/client/boot';
 import { reportSignedOut } from '@/lib/client/signed-out';
 import type { TransactionSummary } from '@/types';
 
 const summaryUrl = (year: number, month: number) => `/api/transactions/summary?year=${year}&month=${month}`;
+
+/**
+ * 요청에 매긴 차례. 느린 첫 로딩이 방금 저장한 내역을 옛 목록으로 되돌리지 않게, 더 나중에 물은 답이 이미 왔으면 버린다.
+ * 나중 요청이 '시작한' 것만으로 버리지는 않는다 — 그쪽이 실패하면 아무것도 남지 않는다.
+ */
+let asked = 0;
+let answered = 0;
+function claim(order: number): boolean {
+  if (order < answered) return false;
+  answered = order;
+  return true;
+}
 
 function isShowingMonth(year: number, month: number) {
   const shown = useAppStore.getState().currentDate;
@@ -20,7 +32,6 @@ function isShowingMonth(year: number, month: number) {
  */
 export function useDashboardData({ load = true }: { load?: boolean } = {}) {
   const userId = useAuthStore((state) => state.userId);
-  const currentDate = useAppStore((state) => state.currentDate);
   const setCategories = useCategoryStore((state) => state.setCategories);
 
   // 홈에 들어올 때
@@ -39,25 +50,33 @@ export function useDashboardData({ load = true }: { load?: boolean } = {}) {
     const year = initialDate.getFullYear();
     const month = initialDate.getMonth() + 1;
     let cancelled = false;
+    const order = ++asked;
 
     const fetchInitialData = async () => {
       try {
         const response = await bootFetch(`/api/dashboard/bootstrap?year=${year}&month=${month}&recentLimit=10`);
         reportSignedOut(response);
         const bootstrapData = response.ok ? await response.json() : null;
-        if (cancelled || !bootstrapData?.success) return;
+        if (cancelled) return;
+        useTransactionStore.getState().setIsOutdated(!bootstrapData?.success);
+        if (!bootstrapData?.success) return;
 
         const { categories, oldestTransactionDate, recentTransactions, todaySummary, summary } = bootstrapData.data;
         const s = useTransactionStore.getState();
         setCategories(categories);
-        if (oldestTransactionDate?.year && oldestTransactionDate?.month) {
-          s.setOldestTransactionDate({ year: oldestTransactionDate.year, month: oldestTransactionDate.month });
+        const isNewest = claim(order);
+        if (isNewest) {
+          if (oldestTransactionDate?.year && oldestTransactionDate?.month) {
+            s.setOldestTransactionDate({ year: oldestTransactionDate.year, month: oldestTransactionDate.month });
+          }
+          s.setRecentTransactions(recentTransactions);
+          s.setTodaySummary(todaySummary);
+          putApi(summaryUrl(year, month), summary);
         }
-        s.setRecentTransactions(recentTransactions);
-        s.setTodaySummary(todaySummary);
-        if (isShowingMonth(year, month)) s.setSummary(summary);
+        if (isShowingMonth(year, month) && (isNewest || s.summary === null)) s.setSummary(summary);
       } catch (error) {
         console.error('Failed to fetch initial data:', error instanceof Error ? error.message : 'Unknown error');
+        if (!cancelled) useTransactionStore.getState().setIsOutdated(true);
       } finally {
         if (cancelled) return;
         const s = useTransactionStore.getState();
@@ -105,48 +124,41 @@ export function useDashboardData({ load = true }: { load?: boolean } = {}) {
   // 내역을 더하고 고친 뒤
   const refreshData = useCallback(async () => {
     if (!userId) return;
+    useTransactionStore.getState().setIsOutdated(false);
 
-    const year = currentDate.getFullYear();
-    const month = currentDate.getMonth() + 1;
+    // 부르는 순간 보고 있는 달 — '되돌리기'는 지울 때의 달이 아니라 지금 달을 고쳐야 한다
+    const shown = useAppStore.getState().currentDate;
+    const year = shown.getFullYear();
+    const month = shown.getMonth() + 1;
+    const order = ++asked;
 
-    try {
-      const [recentRes, summaryRes, todayRes, oldestRes] = await Promise.all([
-        fetch(`/api/transactions/recent?limit=10`),
-        fetch(summaryUrl(year, month)),
-        fetch(`/api/transactions/today`),
-        // 지금까지보다 앞선 달을 적으면 '이전 달'로 갈 수 있는 범위도 늘어난다
-        fetch(`/api/transactions/oldest-date`),
-      ]);
+    // 하나가 실패해도 받은 것은 보여 준다
+    const get = (url: string) =>
+      fetch(url)
+        .then((res) => (res.ok ? res.json() : null))
+        .catch(() => null);
+    const [recent, today, oldest] = await Promise.all([
+      get(`/api/transactions/recent?limit=10`),
+      get(`/api/transactions/today`),
+      // 지금까지보다 앞선 달을 적으면 '이전 달'로 갈 수 있는 범위도 늘어난다
+      get(`/api/transactions/oldest-date`),
+      // 받아 둔 달 요약까지 바꾼다 — 달을 옮겼다 오면 저장 전 잔액이 먼저 보였다
+      loadApi(summaryUrl(year, month), { force: true }),
+    ]);
 
-      // Skip parsing failed responses; an HTML error page would throw inside .json()
-      const [recentData, summaryData, todayData, oldestData] = await Promise.all([
-        recentRes.ok ? recentRes.json() : null,
-        summaryRes.ok ? summaryRes.json() : null,
-        todayRes.ok ? todayRes.json() : null,
-        oldestRes.ok ? oldestRes.json() : null,
-      ]);
+    const s = useTransactionStore.getState();
+    const summary = peekApi<TransactionSummary>(summaryUrl(year, month));
+    if (summary && isShowingMonth(year, month)) s.setSummary(summary);
+    if (order === asked) s.setIsOutdated(!recent?.success || !today?.success || !isApiFresh(summaryUrl(year, month)));
 
-      const s = useTransactionStore.getState();
-      if (recentData?.success) {
-        s.setRecentTransactions(recentData.data);
-      }
-
-      if (summaryData?.success && isShowingMonth(year, month)) {
-        s.setSummary(summaryData.data);
-      }
-
-      if (todayData?.success) {
-        s.setTodaySummary(todayData.data);
-      }
-
-      if (oldestData?.success) {
-        const { year: oldestYear, month: oldestMonth } = oldestData.data;
-        s.setOldestTransactionDate(oldestYear && oldestMonth ? { year: oldestYear, month: oldestMonth } : null);
-      }
-    } catch (error) {
-      console.error('Failed to refresh dashboard data:', error instanceof Error ? error.message : 'Unknown error');
+    if (!(recent?.success || today?.success) || !claim(order)) return;
+    if (recent?.success) s.setRecentTransactions(recent.data);
+    if (today?.success) s.setTodaySummary(today.data);
+    if (oldest?.success) {
+      const { year: oldestYear, month: oldestMonth } = oldest.data;
+      s.setOldestTransactionDate(oldestYear && oldestMonth ? { year: oldestYear, month: oldestMonth } : null);
     }
-  }, [userId, currentDate]);
+  }, [userId]);
 
   return { refreshData };
 }

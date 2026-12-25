@@ -196,7 +196,7 @@ describe('DELETE /api/transactions/[id]', () => {
     (prisma.$transaction as jest.Mock).mockImplementation(async (callback) => {
       return callback({
         transaction: {
-          update: jest.fn().mockResolvedValue({ ...mockTransaction, deletedAt: new Date() }),
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
           findMany: jest.fn().mockResolvedValue([]),
           aggregate: jest.fn().mockResolvedValue({ _sum: { amount: 0 } }),
         },

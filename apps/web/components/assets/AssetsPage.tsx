@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { pnlClass } from '@/lib/utils/pnl';
@@ -502,7 +502,10 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
     };
   }, [data?.report.investment, selectedInvestmentBroker]);
 
+  // 달을 옮기면 앞 달에서 부탁한 한 줄 평은 이 화면 것이 아니다(서버에는 남아 돌아가면 보인다)
+  const aiTurn = useRef(0);
   useEffect(() => {
+    aiTurn.current++;
     setAiSummary(null);
     setAiError(null);
     setAiLoading(false);
@@ -557,6 +560,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
     async (regenerate = false) => {
       if (!canUseAiSummary || aiLoading || aiCacheLoading) return;
       const requestedMonth = month;
+      const turn = aiTurn.current;
       setAiLoading(true);
       setAiError(null);
       if (!aiNoticeAccepted) {
@@ -572,11 +576,12 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
         });
         const json = await res.json();
         if (!res.ok || !json.success) throw new Error(errorText(json.error, 'AI 한 줄 평을 불러오지 못했습니다'));
+        if (turn !== aiTurn.current) return;
         setAiSummary({ month: requestedMonth, ...(json.data as Omit<AiSummaryResult, 'month'>) });
       } catch (err) {
-        setAiError(errorText(err, 'AI 한 줄 평을 불러오지 못했습니다'));
+        if (turn === aiTurn.current) setAiError(errorText(err, 'AI 한 줄 평을 불러오지 못했습니다'));
       } finally {
-        setAiLoading(false);
+        if (turn === aiTurn.current) setAiLoading(false);
       }
     },
     [aiCacheLoading, aiLoading, aiNoticeAccepted, canUseAiSummary, month, userId]
@@ -874,10 +879,6 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
     // 달을 바꾸는 동안 앞 달 숫자를 새 달 것으로 읽지 않게 흐리게 둔다
     <div className={`animate-[fadeIn_0.2s_ease-out] ${isStale ? '[&>*:not(:first-child)]:opacity-50' : ''}`} aria-busy={isStale}>
       {pageBar}
-
-      {error && (
-        <p role="alert" className={`${CARD} mb-4 text-sm text-accent-coral`}>{error}</p>
-      )}
 
       <PageColumns
         summary={

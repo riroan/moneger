@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { useDashboardData } from '../useDashboardData';
+import { clearApiCache } from '@/lib/client/api';
 import { useAppStore, useAuthStore, useCategoryStore, useTransactionStore } from '@/stores';
 import type { TransactionSummary } from '@/types';
 
@@ -121,5 +122,97 @@ describe('useDashboardData', () => {
     });
 
     expect((global.fetch as jest.Mock).mock.calls.map(([url]) => url)).toContain('/api/transactions/summary?year=2026&month=6');
+  });
+
+  describe('내역을 더하고 고친 뒤', () => {
+    type Reply = Promise<Response> | Response;
+    let replies: Record<string, () => Reply>;
+    const later = () => {
+      let answer: (data: unknown) => void = () => {};
+      const promise = new Promise<Response>((resolve) => (answer = (data) => resolve(jsonResponse({ success: true, data }))));
+      return { promise, answer };
+    };
+    const summaryOf = (month: number, balance: number) => {
+      replies[`/api/transactions/summary?year=2026&month=${month}`] = () => jsonResponse({ success: true, data: makeSummary(balance) });
+    };
+    const balance = () => useTransactionStore.getState().summary?.summary.balance;
+    const recent = () => useTransactionStore.getState().recentTransactions.map((tx) => tx.id);
+    const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 5)); });
+
+    beforeEach(() => {
+      clearApiCache();
+      useTransactionStore.getState().resetData();
+      useAppStore.setState({ currentDate: new Date(2026, 5, 1) });
+      replies = {
+        '/api/dashboard/bootstrap': () => jsonResponse({ success: true, data: { categories: [], oldestTransactionDate: null, recentTransactions: [{ id: 'old' }], todaySummary: { count: 1 }, summary: makeSummary(90) } }),
+        '/api/transactions/recent': () => jsonResponse({ success: true, data: [{ id: 'new' }, { id: 'old' }] }),
+        '/api/transactions/today': () => jsonResponse({ success: true, data: { count: 2 } }),
+        '/api/transactions/oldest-date': () => jsonResponse({ success: true, data: { year: 2026, month: 1 } }),
+      };
+      summaryOf(6, 100);
+      summaryOf(5, 50);
+      (global.fetch as jest.Mock).mockImplementation(async (input: string) => {
+        const key = Object.keys(replies).find((url) => input === url || input.startsWith(`${url}?`));
+        if (!key) throw new Error(`Unexpected fetch: ${input}`);
+        return replies[key]();
+      });
+    });
+
+    it('느린 첫 로딩이 방금 저장한 내역을 지우지 않는다', async () => {
+      const boot = later();
+      replies['/api/dashboard/bootstrap'] = () => boot.promise;
+      const { result } = renderHook(() => useDashboardData());
+      await act(() => result.current.refreshData());
+      expect(recent()).toEqual(['new', 'old']);
+      boot.answer({ categories: [{ id: 'c' }], oldestTransactionDate: null, recentTransactions: [{ id: 'old' }], todaySummary: { count: 1 }, summary: makeSummary(90) });
+      await settle();
+      expect(recent()).toEqual(['new', 'old']);
+      expect(balance()).toBe(100);
+      // 카테고리는 첫 로딩만 가져온다
+      expect(useCategoryStore.getState().categories).toHaveLength(1);
+    });
+
+    it('새로 받지 못하면 첫 로딩이라도 보여 주고, 옛 값이라고 알린다', async () => {
+      const { result } = renderHook(() => useDashboardData());
+      await settle();
+      for (const url of Object.keys(replies)) if (!url.includes('bootstrap')) replies[url] = () => ({ ok: false, status: 500, json: async () => ({}) }) as Response;
+      await act(() => result.current.refreshData());
+      expect(recent()).toEqual(['old']);
+      expect(balance()).toBe(90);
+      expect(useTransactionStore.getState().isOutdated).toBe(true);
+      replies['/api/transactions/recent'] = () => jsonResponse({ success: true, data: [{ id: 'new' }] });
+      replies['/api/transactions/today'] = () => jsonResponse({ success: true, data: { count: 1 } });
+      summaryOf(6, 100);
+      await act(() => result.current.refreshData());
+      expect(useTransactionStore.getState().isOutdated).toBe(false);
+    });
+
+    it('지운 뒤 달을 옮기고 되돌려도 지금 보는 달을 고친다', async () => {
+      const { result } = renderHook(() => useDashboardData());
+      await settle();
+      const { refreshData } = result.current;
+      act(() => useAppStore.getState().goToPreviousMonth());
+      await settle();
+      expect(balance()).toBe(50);
+      summaryOf(5, 55);
+      await act(() => refreshData());
+      expect(balance()).toBe(55);
+    });
+
+    it('저장한 뒤 달을 옮겼다 와도 저장 전 잔액이 먼저 보이지 않는다', async () => {
+      const { result } = renderHook(() => useDashboardData());
+      await settle();
+      act(() => useAppStore.getState().goToPreviousMonth());
+      await settle();
+      act(() => useAppStore.getState().goToNextMonth());
+      await settle();
+      summaryOf(6, 60);
+      await act(() => result.current.refreshData());
+      act(() => useAppStore.getState().goToPreviousMonth());
+      await settle();
+      act(() => useAppStore.getState().goToNextMonth());
+      expect(balance()).toBe(60);
+      await settle();
+    });
   });
 });

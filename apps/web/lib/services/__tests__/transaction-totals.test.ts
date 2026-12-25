@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { getTransactionTotals } from '../transaction.service';
+import { UNCATEGORIZED_ID } from '@/lib/constants';
 
 jest.mock('@/lib/prisma', () => ({
   prisma: { transaction: { aggregate: jest.fn() } },
@@ -43,6 +44,14 @@ describe('getTransactionTotals (전체 내역 요약)', () => {
     const calls = (prisma.transaction.aggregate as jest.Mock).mock.calls;
     expect(calls[0][0].where.AND[0]).not.toHaveProperty('savingsGoalId'); // '전체'는 저축하기까지 센다
     expect(calls[2][0].where.AND[2]).toEqual({ savingsGoalId: { not: null } });
+  });
+
+  it('카테고리로 거르면 저축하기를 섞지 않는다 — 카테고리가 없어 미분류에 딸려 나왔다', async () => {
+    (prisma.transaction.aggregate as jest.Mock).mockResolvedValue({ _sum: { amount: null }, _count: 0 });
+    await getTransactionTotals({ userId: 'u1', includeSavings: true, categoryIds: [UNCATEGORIZED_ID] });
+    for (const [args] of (prisma.transaction.aggregate as jest.Mock).mock.calls) {
+      expect(args.where.AND[0]).toMatchObject({ categoryId: null, savingsGoalId: null });
+    }
   });
 
   it('지출만 볼 때는 includeSavings여도 저축하기를 섞지 않는다', async () => {

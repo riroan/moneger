@@ -184,7 +184,7 @@ describe('쓰기', () => {
 
   it('이체: 보관 계좌 잔액보다 많이 보낼 수 없다(생활 계좌는 허용)', async () => {
     accountFind.mockResolvedValueOnce({ id: 'park', name: '파킹', isLiving: false }).mockResolvedValueOnce({ id: 'b' });
-    balanceFind.mockResolvedValueOnce({ amount: 750_000, date: new Date('2026-12-01') });
+    balanceFind.mockResolvedValue({ amount: 750_000, date: new Date('2026-12-01') });
     transfers.mockResolvedValue({ _sum: { amount: 0 } });
     tx.mockResolvedValue({ _sum: { amount: 0 } });
     await expect(
@@ -197,6 +197,26 @@ describe('쓰기', () => {
     await expect(
       createTransfer('u1', { fromAccountId: 'living', toAccountId: 'b', amount: 5_000_000 }, undefined, now)
     ).resolves.toMatchObject({ amount: 5_000_000 });
+  });
+
+  describe('지난 날짜로 적는 보관 계좌 이체', () => {
+    /** 12월 1일에 100만 원을 확인했고 10일에 100만 원이 나간 파킹 */
+    const send = (date: string, amount: number) => {
+      accountFind.mockResolvedValueOnce({ id: 'park', name: '파킹', isLiving: false }).mockResolvedValueOnce({ id: 'b' });
+      balanceFind.mockImplementation(async ({ where }) => (where.date.lte >= new Date('2026-12-01') ? { amount: 1_000_000, date: new Date('2026-12-01') } : null));
+      transfers.mockImplementation(async ({ where }) => ({ _sum: { amount: where.fromAccountId && where.date.lte >= new Date('2026-12-10') ? 1_000_000 : 0 } }));
+      tx.mockResolvedValue({ _sum: { amount: 0 } });
+      (prisma.accountTransfer.create as jest.Mock).mockImplementation(async ({ data }) => data);
+      return createTransfer('u1', { fromAccountId: 'park', toAccountId: 'b', amount, date }, undefined, new Date('2026-12-20T03:00:00Z'));
+    };
+
+    it('그 뒤에 나간 돈까지 치면 모자라는 이체는 막는다', async () => {
+      await expect(send('2026-12-05', 500_000)).rejects.toThrow('파킹 잔액(₩0)보다');
+    });
+
+    it('잔액을 처음 확인하기 전 날짜는 막지 않는다 — 확인한 잔액에 이미 들어 있다', async () => {
+      await expect(send('2026-11-20', 500_000)).resolves.toMatchObject({ amount: 500_000 });
+    });
   });
 
   it('잔액 입력: 빈 값·null은 0원이 아니라 오류', async () => {

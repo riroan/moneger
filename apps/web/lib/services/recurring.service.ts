@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { TransactionType } from '@prisma/client';
 import { createTransaction } from './transaction.service';
-import { getMonthRangeKST, toKSTDateForDB } from '@/lib/date-utils';
+import { getKSTDayStartUTC, getMonthRangeKST, toKSTDateForDB } from '@/lib/date-utils';
 import { logger } from '@/lib/logger';
 import { CATEGORY_SELECT } from '@/lib/prisma-selects';
 import { hasFeature } from '@/lib/entitlements';
@@ -72,12 +72,15 @@ function advanceNextDueDate(currentDueDate: Date, dayOfMonth: number): Date {
   return new Date(Date.UTC(nextYear, actualNextMonth, clampedDay));
 }
 
-/** 이 고정비로 만들어진 내역이 그 달(KST)에 이미 있는지 */
+/**
+ * 이 고정비로 만들어진 내역이 그 달(KST)에 이미 있는지.
+ * 지난달 몫을 이 달 날짜로 옮긴 것(31일 → 은행이 받아 간 2일)은 이 달 몫이 아니다 — 세면 이 달 지출이 통째로 빠진다.
+ */
 function findProcessedInMonth(db: Pick<typeof prisma, 'transaction'>, recurringExpenseId: string, dueDate: Date) {
   // dueDate는 @db.Date(UTC 자정)라 UTC 연·월이 곧 한국 달력의 연·월이다
   const { startDate, endDate } = getMonthRangeKST(dueDate.getUTCFullYear(), dueDate.getUTCMonth() + 1);
   return db.transaction.findFirst({
-    where: { recurringExpenseId, date: { gte: startDate, lte: endDate }, deletedAt: null },
+    where: { recurringExpenseId, date: { gte: startDate, lte: endDate }, createdAt: { gte: startDate }, deletedAt: null },
     select: { id: true },
   });
 }
@@ -201,6 +204,7 @@ export async function getRecurringExpenses(userId: string) {
       deletedAt: null,
       recurringExpenseId: { in: expenses.map((e) => e.id) },
       date: { gte: monthStart, lte: monthEnd },
+      createdAt: { gte: monthStart }, // findProcessedInMonth와 같은 기준
     },
     select: { recurringExpenseId: true, date: true },
     orderBy: { date: 'desc' },
@@ -312,6 +316,7 @@ export async function getRecurringSummary(userId: string) {
         userId,
         recurringExpenseId: { not: null },
         date: { gte: monthStart, lte: monthEndKST },
+        createdAt: { gte: monthStart },
         deletedAt: null,
       },
     }),
@@ -421,7 +426,8 @@ export async function processRecurringExpenses() {
           description: expense.description,
           categoryId: expense.categoryId,
           recurringExpenseId: expense.id,
-          date: due,
+          // 그날 0시(KST). 9시로 두면 아침 일찍 맞춘 계좌 잔액에서 이미 나간 돈을 또 뺀다
+          date: getKSTDayStartUTC(due),
         });
       }
 

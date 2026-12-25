@@ -144,7 +144,22 @@ describe('transaction.service', () => {
       const result = await updateTransaction('tx-1', 'user-1', { amount: 20000 }, existingTransaction);
 
       expect(prisma.$transaction).toHaveBeenCalled();
-      expect(result.amount).toBe(20000);
+      expect(result?.amount).toBe(20000);
+    });
+
+    it('저축 금액을 동시에 고치거나 지우면 목표에는 한 번만 반영한다', async () => {
+      const goalUpdate = jest.fn();
+      const updateMany = jest.fn().mockResolvedValue({ count: 0 }); // 다른 기기가 먼저 바꿨다
+      const update = jest.fn();
+      (prisma.$transaction as jest.Mock).mockImplementation((callback) => callback({ transaction: { update, updateMany }, savingsGoal: { update: goalUpdate } }));
+      const existing = { date: new Date('2024-01-15'), amount: 10000, savingsGoalId: 'goal-1' };
+
+      expect(await updateTransaction('tx-1', 'user-1', { amount: 20000 }, existing)).toBeNull();
+      expect(updateMany.mock.calls[0][0].where).toEqual({ id: 'tx-1', userId: 'user-1', amount: 10000, deletedAt: null });
+      await deleteTransaction('tx-1', 'user-1', existing);
+      expect(updateMany.mock.calls[1][0].where).toEqual({ id: 'tx-1', userId: 'user-1', deletedAt: null });
+      expect(update).not.toHaveBeenCalled();
+      expect(goalUpdate).not.toHaveBeenCalled();
     });
 
     it('날짜가 변경되면 두 날짜 모두 DailyBalance를 업데이트해야 함', async () => {
@@ -192,6 +207,7 @@ describe('transaction.service', () => {
         const tx = {
           transaction: {
             update: jest.fn().mockResolvedValue(mockTransaction),
+            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
             aggregate: jest.fn().mockResolvedValue({ _sum: { amount: 0 } }),
           },
           dailyBalance: {
@@ -227,7 +243,7 @@ describe('transaction.service', () => {
       (prisma.$transaction as jest.Mock).mockImplementation(async (callback) => {
         const tx = {
           transaction: {
-            update: jest.fn().mockResolvedValue({}),
+            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
             aggregate: jest.fn().mockResolvedValue({ _sum: { amount: 0 } }),
           },
           dailyBalance: {
@@ -260,7 +276,7 @@ describe('transaction.service', () => {
       (prisma.$transaction as jest.Mock).mockImplementation(async (callback) => {
         const tx = {
           transaction: {
-            update: jest.fn().mockResolvedValue({}),
+            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
             aggregate: jest.fn().mockResolvedValue({ _sum: { amount: 0 } }),
           },
           dailyBalance: {

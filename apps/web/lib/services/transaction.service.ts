@@ -118,7 +118,18 @@ export async function updateTransaction(
   }
   if (input.date !== undefined) updateData.date = input.date;
 
+  const goalChange = existingTransaction.savingsGoalId && input.amount !== undefined ? input.amount - existingTransaction.amount : 0;
+
   return prisma.$transaction(async (tx) => {
+    // 두 기기에서 동시에 고치면 차액이 목표에 두 번 더해진다 — 읽었던 금액 그대로일 때만 고친다
+    if (goalChange !== 0) {
+      const { count } = await tx.transaction.updateMany({
+        where: { id, userId, amount: existingTransaction.amount, deletedAt: null },
+        data: { amount: input.amount },
+      });
+      if (count === 0) return null;
+    }
+
     const transaction = await tx.transaction.update({
       where: { id },
       data: updateData,
@@ -134,16 +145,11 @@ export async function updateTransaction(
     }
 
     // 저축 목표가 연결된 거래인 경우 저축 목표 금액 업데이트
-    if (existingTransaction.savingsGoalId && input.amount !== undefined) {
-      const amountDiff = input.amount - existingTransaction.amount;
-      if (amountDiff !== 0) {
-        await tx.savingsGoal.update({
-          where: { id: existingTransaction.savingsGoalId },
-          data: {
-            currentAmount: { increment: amountDiff },
-          },
-        });
-      }
+    if (existingTransaction.savingsGoalId && goalChange !== 0) {
+      await tx.savingsGoal.update({
+        where: { id: existingTransaction.savingsGoalId },
+        data: { currentAmount: { increment: goalChange } },
+      });
     }
 
     return transaction;
@@ -159,10 +165,12 @@ export async function deleteTransaction(
   existingTransaction: { date: Date; amount: number; savingsGoalId: string | null }
 ) {
   return prisma.$transaction(async (tx) => {
-    await tx.transaction.update({
-      where: { id },
+    // 두 기기에서 동시에 지워도 저축 목표에서 한 번만 뺀다
+    const { count } = await tx.transaction.updateMany({
+      where: { id, userId, deletedAt: null },
       data: { deletedAt: new Date() },
     });
+    if (count === 0) return;
 
     await updateDailyBalanceInTransaction(tx, userId, existingTransaction.date);
 
@@ -303,14 +311,14 @@ function buildTransactionWhere(input: GetTransactionsInput): Prisma.TransactionW
   // 저축 필터 (우선순위 순):
   // 1) 특정 목표 입금("더보기" 페이징) → 그 목표로 한정 + 입금은 EXPENSE
   // 2) savingsOnly → 모든 저축 입금
-  // 3) includeSavings → 저축까지 전부 (type=EXPENSE로 거르면 위에서 이미 저축 제외)
+  // 3) includeSavings → 저축까지 전부. 지출이나 카테고리로 거르면 저축은 뺀다(저축은 카테고리가 없어 '미분류'에 딸려 나온다)
   // 4) 기본 → 저축 제외(savingsGoalId=null)
   if (input.savingsGoalId) {
     where.savingsGoalId = input.savingsGoalId;
     where.type = 'EXPENSE';
   } else if (input.savingsOnly) {
     where.savingsGoalId = { not: null };
-  } else if (!input.includeSavings || type === 'EXPENSE') {
+  } else if (!input.includeSavings || type === 'EXPENSE' || categoryIds?.length) {
     where.savingsGoalId = null;
   }
 
