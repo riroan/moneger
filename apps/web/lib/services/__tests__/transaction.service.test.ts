@@ -381,7 +381,7 @@ describe('transaction.service', () => {
       expect(prisma.transaction.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
-            AND: [{ OR: [{ description: { contains: '점심' } }, { category: { name: { contains: '점심' } } }] }],
+            AND: [{ AND: [{ OR: [{ description: { contains: '점심' } }, { category: { name: { contains: '점심' } } }, { group: { name: { contains: '점심' } } }] }] }],
           }),
         })
       );
@@ -393,7 +393,46 @@ describe('transaction.service', () => {
       await getTransactions({ userId: 'user-1', search: '12,000원' });
 
       const { where } = (prisma.transaction.findMany as jest.Mock).mock.calls.at(-1)[0];
-      expect(where.AND[0].OR).toContainEqual({ amount: 12000 });
+      expect(where.AND[0].AND[0].OR).toContainEqual({ amount: 12000 });
+    });
+
+    describe('띄어 쓴 검색어', () => {
+      const conditionsFor = async (search: string) => {
+        (prisma.transaction.findMany as jest.Mock).mockResolvedValue([]);
+        await getTransactions({ userId: 'user-1', search });
+        return (prisma.transaction.findMany as jest.Mock).mock.calls.at(-1)[0].where.AND?.[0];
+      };
+
+      it('낱말마다 내용·카테고리·그룹·금액 어디든 맞으면 된다', async () => {
+        const { AND } = await conditionsFor('  택시  3,800 ');
+        expect(AND).toHaveLength(2);
+        expect(AND[0].OR).toContainEqual({ description: { contains: '택시' } });
+        expect(AND[0].OR).toContainEqual({ group: { name: { contains: '택시' } } });
+        expect(AND[1].OR).toContainEqual({ amount: 3800 });
+      });
+
+      it('띄어 쓴 금액은 한 금액으로도 본다', async () => {
+        expect((await conditionsFor('12 000원')).OR).toContainEqual({ amount: 12000 });
+      });
+
+      it('치는 중간의 낱자는 빼고, 낱자만 있으면 그대로 찾는다', async () => {
+        const { AND } = await conditionsFor('마트 장ㅂ');
+        expect(AND[1].OR).toContainEqual({ description: { contains: '장' } });
+        expect((await conditionsFor('ㅋㅋ')).AND[0].OR).toContainEqual({ description: { contains: 'ㅋ' } });
+      });
+
+      it('찾을 때만 그룹 이름을 함께 준다', async () => {
+        await conditionsFor('제주도');
+        const include = () => (prisma.transaction.findMany as jest.Mock).mock.calls.at(-1)[0].include;
+        expect(include().group).toEqual({ select: { name: true } });
+        await conditionsFor('');
+        expect(include().group).toBeUndefined();
+      });
+
+      it('빈칸만 치면 거르지 않고, 붙여 넣은 긴 글은 앞쪽 낱말만 본다', async () => {
+        expect(await conditionsFor('   ')).toBeUndefined();
+        expect((await conditionsFor('가 나 다 라 마 바 사 아')).AND).toHaveLength(6);
+      });
     });
 
     it('페이지네이션이 작동해야 함', async () => {

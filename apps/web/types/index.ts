@@ -49,6 +49,8 @@ export interface TransactionWithCategory {
   category: CategoryWithSelect | null;
   savingsGoalId?: string | null;
   groupId?: string | null;
+  /** 내역을 찾을 때만 온다 */
+  group?: { name: string } | null;
   recurringExpenseId?: string | null;
 }
 

@@ -236,6 +236,33 @@ function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, '\\$&');
 }
 
+/** 한 번에 견줄 낱말 수. 긴 글을 붙여 넣어도 조건이 끝없이 늘지 않게 */
+const MAX_SEARCH_WORDS = 6;
+
+/**
+ * 내용·카테고리·그룹 이름과 금액('12,000')으로 찾는다. 띄어 쓴 낱말은 저마다 맞으면 된다 —
+ * 통째로 견주면 '마트 장보기'로 '동네 마트에서 장보기'를, '택시 3800'으로 그 택시비를 찾지 못했다.
+ */
+function searchWhere(search: string): Prisma.TransactionWhereInput {
+  const amountOf = (text: string) => {
+    const digits = text.replace(/[,\s₩원]/g, '');
+    return /^\d{1,12}$/.test(digits) ? [{ amount: Number(digits) }] : [];
+  };
+  const words = search
+    .trim()
+    .split(/\s+/)
+    .slice(0, MAX_SEARCH_WORDS)
+    // 한글을 치는 중간의 낱자('장ㅂ')는 아직 글자가 아니다
+    .map((word) => word.replace(/(?<=.)[ㄱ-ㅎㅏ-ㅣ]+$/, ''));
+  const everyWord = words.map((word) => {
+    const contains = escapeLike(word);
+    return { OR: [{ description: { contains } }, { category: { name: { contains } } }, { group: { name: { contains } } }, ...amountOf(word)] };
+  });
+  // '12 000원'처럼 띄어 쓴 금액
+  const spacedAmount = words.length > 1 ? amountOf(search) : [];
+  return spacedAmount.length > 0 ? { OR: [{ AND: everyWord }, ...spacedAmount] } : { AND: everyWord };
+}
+
 /**
  * 거래 필터 WHERE 절 빌드
  */
@@ -269,18 +296,7 @@ function buildTransactionWhere(input: GetTransactionsInput): Prisma.TransactionW
     else if (ids.length === 0) where.categoryId = null;
     else where.OR = [{ categoryId: { in: ids } }, { categoryId: null }];
   }
-  if (search) {
-    // 내용뿐 아니라 카테고리 이름('식비')과 금액('12,000')으로도 찾는다
-    const contains = escapeLike(search);
-    const digits = search.replace(/[,\s₩원]/g, '');
-    where.AND = [{
-      OR: [
-        { description: { contains } },
-        { category: { name: { contains } } },
-        ...(/^\d{1,12}$/.test(digits) ? [{ amount: Number(digits) }] : []),
-      ],
-    }];
-  }
+  if (search?.trim()) where.AND = [searchWhere(search)];
   if (input.groupId) where.groupId = input.groupId;
   else if (input.ungrouped) where.groupId = null;
 
@@ -328,7 +344,11 @@ export async function getTransactions(input: GetTransactionsInput) {
 
   const queryOptions: Prisma.TransactionFindManyArgs = {
     where,
-    include: { category: { select: CATEGORY_SELECT } },
+    include: {
+      category: { select: CATEGORY_SELECT },
+      // 그룹 이름으로도 찾으므로, 찾는 동안에는 왜 나왔는지 보이게 이름을 함께 준다
+      ...(input.search?.trim() && !input.groupId && { group: { select: { name: true } } }),
+    },
     orderBy,
     take: limit + 1,
   };

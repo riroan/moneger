@@ -42,6 +42,7 @@ function TransactionItem({ transaction: tx, onClick, timeOnly = false }: Transac
   const meta = [
     isRecurring && !isSavings && '고정비',
     category !== name && category,
+    tx.group?.name,
     timeOnly ? formatListTime(tx.date) : formatListDate(tx.date),
   ].filter(Boolean);
 
