@@ -3,6 +3,7 @@
 import type { AnalyticsResult } from '@/lib/services/analytics.service';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { gainClass } from '@/lib/utils/pnl';
+import { categoryLines } from '@/lib/utils/line-style';
 import { comparedTo, moreOrLess, moreOrLessSentence, percentText, shareText } from '@/lib/utils/percent';
 import { useAppStore, useModalStore } from '@/stores';
 import { usePlan } from '@/hooks';
@@ -20,11 +21,6 @@ const COLOR_CORAL  = 'var(--accent-coral)';
 const COLOR_BLUE   = 'var(--accent-blue)';
 const COLOR_PURPLE = 'var(--accent-purple)';
 const COLOR_YELLOW = 'var(--accent-yellow)';
-
-// 카테고리 fallback 색상 팔레트
-const CATEGORY_FALLBACK_COLORS = [
-  '#60a5fa', '#f472b6', '#fb923c', '#a78bfa', '#34d399', '#facc15',
-];
 
 interface AnalyticsChartProps {
   data: AnalyticsResult;
@@ -167,11 +163,7 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
                 <CategoryTrendsChart trends={trends} isMobile />
               </div>
               <ChartLegend items={[
-                ...categoryTrends.categories.map((cat, i) => ({
-                  label: cat.name,
-                  color: cat.color ?? CATEGORY_FALLBACK_COLORS[i % CATEGORY_FALLBACK_COLORS.length],
-                  type: 'line' as const,
-                })),
+                ...categoryLines(categoryTrends.categories).map((line, i) => ({ label: categoryTrends.categories[i].name, ...line })),
                 ...(categoryTrends.data.some((d) => 'others' in d)
                   ? [{ label: othersLabel(categoryTrends), color: 'var(--text-muted)', type: 'dashed' as const }]
                   : []),

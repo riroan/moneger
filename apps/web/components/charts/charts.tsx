@@ -7,6 +7,7 @@
  */
 import type { ReactElement } from 'react';
 import { useAppStore } from '@/stores/useAppStore';
+import { categoryLines } from '@/lib/utils/line-style';
 import { axisTicks, evenLabels, rangeTicks } from '@/lib/utils/axis-ticks';
 import {
   Area,
@@ -44,9 +45,6 @@ const COLORS = {
   expense: COLOR_CORAL,
   trend: COLOR_BLUE,
 };
-
-// 카테고리 fallback 색상 팔레트
-const CATEGORY_FALLBACK_COLORS = ['#60a5fa', '#f472b6', '#fb923c', '#a78bfa', '#34d399', '#facc15'];
 
 const tooltipStyle = {
   backgroundColor: 'var(--bg-card)',
@@ -222,6 +220,7 @@ export function WeekdayChart({ data }: { data: AnalyticsResult['dowPattern'] }) 
 }
 
 export function CategoryTrendsChart({ trends, isMobile }: { trends: AnalyticsResult['categoryTrends']; isMobile: boolean }) {
+  const lines = categoryLines(trends.categories);
   const ticks = ticksFor(trends.data.flatMap((row) => [...trends.categories.map((cat) => Number(row[cat.id])), Number(row.others)]), 4);
   return (
     <ChartBox label={trendText(trends)}>
@@ -242,14 +241,15 @@ export function CategoryTrendsChart({ trends, isMobile }: { trends: AnalyticsRes
             type="monotone"
             dataKey={cat.id}
             name={cat.name}
-            stroke={cat.color ?? CATEGORY_FALLBACK_COLORS[i % CATEGORY_FALLBACK_COLORS.length]}
+            stroke={lines[i].color}
             strokeWidth={2}
-            dot={{ r: 3, fill: cat.color ?? CATEGORY_FALLBACK_COLORS[i % CATEGORY_FALLBACK_COLORS.length] }}
+            strokeDasharray={{ line: undefined, dashed: '6 4', dotted: '2 3' }[lines[i].type]}
+            dot={{ r: 3, fill: lines[i].color, strokeDasharray: 'none' }}
             activeDot={{ r: 4 }}
           />
         ))}
         {trends.data.some((d) => 'others' in d) && (
-          <Line {...DRAW} type="monotone" dataKey="others" name={othersLabel(trends)} stroke="var(--text-muted)" strokeWidth={1.5} strokeDasharray="4 3" dot={{ r: 2 }} />
+          <Line {...DRAW} type="monotone" dataKey="others" name={othersLabel(trends)} stroke="var(--text-muted)" strokeWidth={1.5} strokeDasharray="4 3" dot={{ r: 2, fill: 'var(--text-muted)', strokeDasharray: 'none' }} />
         )}
       </ComposedChart>
     </ChartBox>
