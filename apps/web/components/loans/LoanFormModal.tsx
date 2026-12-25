@@ -21,7 +21,7 @@ export default function LoanFormModal({ loan, onClose, onSaved }: LoanFormModalP
   const [startDate, setStartDate] = useState(loan ? dateOnly(loan.startDate) : '');
   const [maturityDate, setMaturityDate] = useState(loan ? dateOnly(loan.maturityDate) : '');
   const [note, setNote] = useState(loan?.note ?? '');
-  const { isSaving, error, save: runSave } = useSave();
+  const { isSaving, error, save: runSave } = useSave(onClose);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<'name' | 'balance' | 'rate' | 'startDate' | 'maturityDate', string>>>({});
   const clear = (field: keyof typeof fieldErrors) => setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
 

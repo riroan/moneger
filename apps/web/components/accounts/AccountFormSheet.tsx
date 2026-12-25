@@ -30,7 +30,7 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
   const [kind, setKind] = useState<AccountKind>(account?.kind ?? (presetLiving ? 'CHECKING' : 'INSTALLMENT'));
   const [isLiving, setIsLiving] = useState(account?.isLiving ?? (presetLiving && !hasLiving));
   const [balance, setBalance] = useState('');
-  const { isSaving, error, save: runSave } = useSave();
+  const { isSaving, error, save: runSave } = useSave(onClose);
   const [nameError, setNameError] = useState('');
   const [balanceError, setBalanceError] = useState('');
 

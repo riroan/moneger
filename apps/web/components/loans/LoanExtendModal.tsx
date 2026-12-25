@@ -18,7 +18,7 @@ export default function LoanExtendModal({ loan, onClose, onSaved }: LoanExtendMo
   const current = dateOnly(loan.maturityDate);
   const [maturityDate, setMaturityDate] = useState('');
   const [rate, setRate] = useState(String(loan.interestRate));
-  const { isSaving, error, save: runSave } = useSave();
+  const { isSaving, error, save: runSave } = useSave(onClose);
   const [dateError, setDateError] = useState('');
   const [rateError, setRateError] = useState('');
 

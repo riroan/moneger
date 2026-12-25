@@ -34,7 +34,7 @@ export default function AddSavingsGoalModal({ onClose, onSave }: AddSavingsGoalM
   const [targetYear, setTargetYear] = useState(currentYear + 1);
   const [targetMonth, setTargetMonth] = useState(12);
   const [accountId, setAccountId] = useState('');
-  const { isSaving, error, save: runSave } = useSave();
+  const { isSaving, error, save: runSave } = useSave(onClose);
 
   const pickAccount = (id: string, account: Account | undefined) => {
     setAccountId(id);
@@ -79,7 +79,6 @@ export default function AddSavingsGoalModal({ onClose, onSave }: AddSavingsGoalM
         targetMonth,
         accountId: accountId || null,
       });
-      onClose();
     }, '목표를 추가하지 못했습니다');
   };
 

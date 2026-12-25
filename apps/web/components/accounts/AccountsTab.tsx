@@ -299,10 +299,7 @@ export default function AccountsTab() {
           hasLiving={living !== null}
           recordedNow={cash?.recordedNow ?? null}
           onClose={() => setSheet(null)}
-          onSaved={() => {
-            setSheet(null);
-            refresh();
-          }}
+          onSaved={refresh}
         />
       )}
       {sheet?.type === 'balances' && (
@@ -310,7 +307,6 @@ export default function AccountsTab() {
           accounts={storage}
           onClose={() => setSheet(null)}
           onSaved={() => {
-            setSheet(null);
             showToast(`계좌 ${storage.length}개의 잔액을 갱신했습니다`, 'success');
             refresh();
           }}
@@ -321,7 +317,6 @@ export default function AccountsTab() {
           account={sheet.account}
           onClose={() => setSheet(null)}
           onSaved={(adjustment) => {
-            setSheet(null);
             if (sheet.account.isLiving) {
               showToast(adjustment === 0 ? '잔액이 딱 맞습니다' : `잔액을 맞췄습니다 (보정 ${formatSignedCurrency(adjustment)})`, 'success');
             }
@@ -380,7 +375,6 @@ export default function AccountsTab() {
           defaultToId={sheet.toId}
           onClose={() => setSheet(null)}
           onSaved={() => {
-            setSheet(null);
             showToast('이체를 기록했습니다', 'success');
             refresh();
           }}

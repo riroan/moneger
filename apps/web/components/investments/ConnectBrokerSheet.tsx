@@ -2,8 +2,9 @@
 
 import { useId, useState } from 'react';
 import { FieldError, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, Segmented, Sheet, SwitchRow, saveLabel } from '@/components/common';
-import { tellOtherTabs } from '@/lib/client/tab-sync';
-import { errorText } from '@/lib/client/error-text';
+import { useSave } from '@/hooks/useSave';
+import { postOnce, unwrap } from '@/lib/client/post-once';
+import { LOAD_LIMIT_MS, withTimeLimit } from '@/lib/client/time-limit';
 import { brokerName } from '@/lib/utils/broker-name';
 
 export type Broker = 'KIS' | 'TOSS';
@@ -26,9 +27,15 @@ export default function ConnectBrokerSheet({ brokers, onClose, onSaved }: Connec
   const [accountSeq, setAccountSeq] = useState('');
   const [label, setLabel] = useState('');
   const [paper, setPaper] = useState(false);
-  const [busy, setBusy] = useState<'test' | 'save' | null>(null);
+  const testing = useSave();
+  const saving = useSave(onClose);
+  const isBusy = testing.isSaving || saving.isSaving;
+  const error = testing.error || saving.error;
+  const clearErrors = () => {
+    testing.setError('');
+    saving.setError('');
+  };
   const [isVerified, setIsVerified] = useState(false);
-  const [error, setError] = useState('');
   /** 빈 칸으로 저장이나 테스트를 누른 뒤 */
   const [isMissingShown, setIsMissingShown] = useState(false);
 
@@ -43,32 +50,38 @@ export default function ConnectBrokerSheet({ brokers, onClose, onSaved }: Connec
   const edit = (set: (value: string) => void) => (value: string) => {
     set(value);
     setIsVerified(false);
-    setError('');
+    clearErrors();
   };
 
-  const send = async (kind: 'test' | 'save') => {
+  const isReady = () => {
     setIsMissingShown(!isFilled);
-    if (!isFilled) return;
-    const failure = kind === 'test' ? '연결을 확인하지 못했습니다' : '저장하지 못했습니다';
-    setBusy(kind);
     setIsVerified(false);
-    setError('');
-    try {
-      const res = await fetch(`/api/brokerage/connections${kind === 'test' ? '/test' : ''}`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(kind === 'test' ? { broker, credentials } : { broker, label: label || null, credentials }),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(errorText(json.error, failure));
-      if (kind === 'test') return setIsVerified(true);
-      tellOtherTabs('changed');
-      onSaved(json.data.id);
-    } catch (e) {
-      setError(errorText(e, failure));
-    } finally {
-      setBusy(null);
-    }
+    clearErrors();
+    return isFilled;
+  };
+
+  const test = () => {
+    if (!isReady()) return;
+    void testing.save(async () => {
+      // 적는 것이 아니므로 다른 탭에 알리는 send를 쓰지 않는다
+      await unwrap(
+        await fetch('/api/brokerage/connections/test', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ broker, credentials }),
+          signal: withTimeLimit(LOAD_LIMIT_MS),
+        })
+      );
+      setIsVerified(true);
+    }, '연결을 확인하지 못했습니다');
+  };
+
+  const save = () => {
+    if (isBusy || !isReady()) return;
+    void saving.save(async () => {
+      const { id } = await unwrap<{ id: string }>(await postOnce('/api/brokerage/connections', { broker, label: label || null, credentials }));
+      onSaved(id);
+    });
   };
 
   return (
@@ -78,16 +91,16 @@ export default function ConnectBrokerSheet({ brokers, onClose, onSaved }: Connec
       onClose={onClose}
       onSubmit={(e) => {
         e.preventDefault();
-        if (!busy) void send('save');
+        save();
       }}
       error={error}
       footer={
         <>
-          <button type="button" className={SECONDARY_BTN} disabled={!!busy} onClick={() => void send('test')}>
-            {busy === 'test' ? '확인 중…' : '연결 테스트'}
+          <button type="button" className={SECONDARY_BTN} disabled={isBusy} onClick={test}>
+            {testing.isSaving ? '확인 중…' : '연결 테스트'}
           </button>
-          <button type="submit" className={PRIMARY_BTN} disabled={!!busy}>
-            {saveLabel(busy === 'save')}
+          <button type="submit" className={PRIMARY_BTN} disabled={isBusy}>
+            {saveLabel(saving.isSaving)}
           </button>
         </>
       }
@@ -102,7 +115,7 @@ export default function ConnectBrokerSheet({ brokers, onClose, onSaved }: Connec
               setBroker(next);
               setIsVerified(false);
               setIsMissingShown(false);
-              setError('');
+              clearErrors();
             }}
           />
         )}

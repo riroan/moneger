@@ -146,10 +146,7 @@ export default function LoansTab() {
         <LoanFormModal
           loan={formLoan}
           onClose={() => setIsFormOpen(false)}
-          onSaved={() => {
-            setIsFormOpen(false);
-            fetchData();
-          }}
+          onSaved={fetchData}
         />
       )}
 
@@ -172,10 +169,7 @@ export default function LoansTab() {
         <LoanBalanceSheet
           loan={balanceLoan}
           onClose={() => setBalanceLoan(null)}
-          onSaved={() => {
-            setBalanceLoan(null);
-            fetchData();
-          }}
+          onSaved={fetchData}
         />
       )}
 
@@ -183,10 +177,7 @@ export default function LoansTab() {
         <LoanExtendModal
           loan={extendLoan}
           onClose={() => setExtendLoan(null)}
-          onSaved={() => {
-            setExtendLoan(null);
-            fetchData();
-          }}
+          onSaved={fetchData}
         />
       )}
     </div>

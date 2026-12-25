@@ -70,7 +70,7 @@ export default function EditSavingsGoalModal({ goal, onClose, onSave }: EditSavi
   const [accountId, setAccountId] = useState(goal.accountId ?? '');
   const [targetYear, setTargetYear] = useState(() => parseTargetDate(goal.targetDate).year);
   const [targetMonth, setTargetMonth] = useState(() => parseTargetDate(goal.targetDate).month);
-  const { isSaving, error, save: runSave } = useSave();
+  const { isSaving, error, save: runSave } = useSave(onClose);
   // 증권 계좌 연결(1목표 ↔ N계좌). 전체 계좌 목록 + 이 목표에 연결할 계좌 선택.
   const [brokerageAccounts, setBrokerageAccounts] = useState<BrokerageAccountOption[] | null>(null);
   const [selectedAccountIds, setSelectedAccountIds] = useState<string[]>([]);
@@ -155,7 +155,6 @@ export default function EditSavingsGoalModal({ goal, onClose, onSave }: EditSavi
         ...(accountId !== (goal.accountId ?? '') && { accountId: accountId || null }),
         ...(brokerageAccounts && { brokerageAccountIds: selectedAccountIds }),
       });
-      onClose();
     }, '목표를 수정하지 못했습니다');
   };
 

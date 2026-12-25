@@ -27,7 +27,6 @@ describe('useModalStore', () => {
       isDeleteConfirmOpen: false,
       isSavingsTransactionModalOpen: false,
       editingTransaction: null,
-      isSubmitting: false,
     });
   });
 
@@ -124,14 +123,6 @@ describe('useModalStore', () => {
       expect(state.isSavingsTransactionModalOpen).toBe(false);
       expect(state.editingTransaction).toBeNull();
     });
-
-    it('should not affect isSubmitting state', () => {
-      useModalStore.setState({ isSubmitting: true });
-
-      useModalStore.getState().closeAllModals();
-
-      expect(useModalStore.getState().isSubmitting).toBe(true);
-    });
   });
 
   describe('setEditingTransaction', () => {
@@ -146,21 +137,6 @@ describe('useModalStore', () => {
       useModalStore.getState().setEditingTransaction(null);
 
       expect(useModalStore.getState().editingTransaction).toBeNull();
-    });
-  });
-
-  describe('setSubmitting', () => {
-    it('should set isSubmitting to true', () => {
-      useModalStore.getState().setSubmitting(true);
-
-      expect(useModalStore.getState().isSubmitting).toBe(true);
-    });
-
-    it('should set isSubmitting to false', () => {
-      useModalStore.setState({ isSubmitting: true });
-      useModalStore.getState().setSubmitting(false);
-
-      expect(useModalStore.getState().isSubmitting).toBe(false);
     });
   });
 

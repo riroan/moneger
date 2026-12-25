@@ -21,7 +21,7 @@ export default function AddRecurringModal({ onClose, onSave }: AddRecurringModal
   const [categoryId, setCategoryId] = useState('');
   // 앞서 받아 둔 목록이 있으면 여는 즉시 보인다
   const categories = useCategoryStore((state) => state.categories);
-  const { isSaving, error, save: runSave } = useSave();
+  const { isSaving, error, save: runSave } = useSave(onClose);
 
   const [descriptionError, setDescriptionError] = useState('');
   const [amountError, setAmountError] = useState('');
@@ -55,7 +55,6 @@ export default function AddRecurringModal({ onClose, onSave }: AddRecurringModal
         dayOfMonth,
       }));
       onSave();
-      onClose();
     }, '고정비를 추가하지 못했습니다');
   };
 

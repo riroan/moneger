@@ -33,7 +33,7 @@ export default function DepositModal({ goal, onClose, onDeposit }: DepositModalP
   const [amount, setAmount] = useState('');
   const recentDays = useRecentDays();
   const [date, setDate] = useState(() => kstDateInputValue());
-  const { isSaving: isDepositing, error, save: runSave } = useSave();
+  const { isSaving: isDepositing, error, save: runSave } = useSave(onClose);
   const [amountError, setAmountError] = useState('');
   const [dateError, setDateError] = useState('');
 
@@ -43,10 +43,7 @@ export default function DepositModal({ goal, onClose, onDeposit }: DepositModalP
     if (!date) setDateError(DATE_REQUIRED);
     if (depositAmount <= 0 || !date) return;
 
-    await runSave(async () => {
-      await onDeposit(goal.id, depositAmount, date !== kstDateInputValue() ? date : undefined);
-      onClose();
-    }, '저축을 기록하지 못했습니다');
+    await runSave(() => onDeposit(goal.id, depositAmount, date !== kstDateInputValue() ? date : undefined), '저축을 기록하지 못했습니다');
   };
 
   const handleQuickAmount = (quickAmount: number) => {

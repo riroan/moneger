@@ -21,7 +21,7 @@ interface GroupFormSheetProps {
 }
 
 export default function GroupFormSheet({ group, onClose, onSave }: GroupFormSheetProps) {
-  const { isSaving, error, save: runSave } = useSave();
+  const { isSaving, error, save: runSave } = useSave(onClose);
   const [name, setName] = useState(group?.name ?? '');
   const [nameError, setNameError] = useState('');
   const [description, setDescription] = useState(group?.description ?? '');
@@ -38,7 +38,6 @@ export default function GroupFormSheet({ group, onClose, onSave }: GroupFormShee
         icon,
         color,
       });
-      onClose();
     }, group ? '그룹을 수정하지 못했습니다' : '그룹을 만들지 못했습니다');
   };
 

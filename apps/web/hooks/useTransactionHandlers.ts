@@ -46,104 +46,80 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
   const { showToast } = useToast();
   const {
     editingTransaction,
-    setSubmitting,
-    closeTransactionModal,
     closeEditModal,
     closeDeleteConfirm,
     closeSavingsTransactionModal,
     notifyTransactionChange,
   } = useModalStore();
 
-  // 실패하면 던진다 — 폼이 입력을 그대로 두고 버튼 위에 이유를 보인다(useSave)
+  const refresh = useCallback(async () => {
+    notifyTransactionChange();
+    if (onSuccess) await onSuccess();
+    if (onAllTransactionsRefresh) onAllTransactionsRefresh();
+  }, [notifyTransactionChange, onSuccess, onAllTransactionsRefresh]);
+
+  // 실패하면 던진다 — 폼이 입력을 그대로 두고 버튼 위에 이유를 보인다. 됐으면 폼이 제 창을 닫는다(useSave).
+  // 새로 받기는 기다리지 않는다 — 기다리면 그만큼 창이 늦게 닫힌다
   const handleSubmitTransaction = useCallback(async (data: TransactionFormData): Promise<void> => {
     if (!userId) throw new Error('Unauthorized');
 
-    setSubmitting(true);
-    try {
-      const saved = await unwrap<SavedTransaction | undefined>(await postOnce('/api/transactions', data));
+    const groupId = useModalStore.getState().preset?.groupId;
+    const saved = await unwrap<SavedTransaction | undefined>(await postOnce('/api/transactions', data));
 
-      const groupId = useModalStore.getState().preset?.groupId;
-      closeTransactionModal();
-      notifyTransactionChange();
-      // 검색·필터를 걸어 둔 화면에서는 새 내역이 목록에 안 보일 수 있다
-      showToast('내역을 추가했습니다', 'success', {
-        detail: savedText(saved),
-        // 오늘이 아니면 밀린 날을 몰아 적는 중일 때가 많다. +로 다시 열면 날짜가 오늘로 돌아가 매번 바꿔야 했다
-        action: data.date
-          ? { label: '이날 하나 더', isShortcut: true, onClick: () => useModalStore.getState().openTransactionModalWith({ date: data.date, groupId }) }
-          : undefined,
-      });
-      if (onSuccess) await onSuccess();
-      if (onAllTransactionsRefresh) onAllTransactionsRefresh();
-    } finally {
-      setSubmitting(false);
-    }
-  }, [userId, setSubmitting, closeTransactionModal, notifyTransactionChange, onSuccess, onAllTransactionsRefresh, showToast]);
+    // 검색·필터를 걸어 둔 화면에서는 새 내역이 목록에 안 보일 수 있다
+    showToast('내역을 추가했습니다', 'success', {
+      detail: savedText(saved),
+      // 오늘이 아니면 밀린 날을 몰아 적는 중일 때가 많다. +로 다시 열면 날짜가 오늘로 돌아가 매번 바꿔야 했다
+      action: data.date
+        ? { label: '이날 하나 더', isShortcut: true, onClick: () => useModalStore.getState().openTransactionModalWith({ date: data.date, groupId }) }
+        : undefined,
+    });
+    void refresh();
+  }, [userId, refresh, showToast]);
 
   const handleEditTransaction = useCallback(async (data: Partial<TransactionFormData>): Promise<void> => {
     if (!userId || !editingTransaction) throw new Error('Unauthorized');
 
-    setSubmitting(true);
-    try {
-      await unwrap(await send(`/api/transactions/${editingTransaction.id}`, 'PATCH', data));
+    await unwrap(await send(`/api/transactions/${editingTransaction.id}`, 'PATCH', data));
 
-      closeEditModal();
-      closeSavingsTransactionModal();
-      notifyTransactionChange();
-      // 날짜를 다른 달로 옮기면 보고 있던 목록에서 사라진다
-      const moved = monthMoved(new Date(editingTransaction.date), data.date);
-      showToast('내역을 수정했습니다', 'success', { detail: moved ? `${moved.month} ${moved.day}일로 옮겼습니다` : undefined });
-      if (onSuccess) await onSuccess();
-      if (onAllTransactionsRefresh) onAllTransactionsRefresh();
-    } finally {
-      setSubmitting(false);
-    }
-  }, [userId, editingTransaction, setSubmitting, closeEditModal, closeSavingsTransactionModal, notifyTransactionChange, onSuccess, onAllTransactionsRefresh, showToast]);
+    // 날짜를 다른 달로 옮기면 보고 있던 목록에서 사라진다
+    const moved = monthMoved(new Date(editingTransaction.date), data.date);
+    showToast('내역을 수정했습니다', 'success', { detail: moved ? `${moved.month} ${moved.day}일로 옮겼습니다` : undefined });
+    void refresh();
+  }, [userId, editingTransaction, refresh, showToast]);
 
   /** 지우고, 잘못 지웠으면 되돌릴 수 있게 한다(KRDS 스낵바). 서버는 삭제 후 10분 안에만 복구를 받는다 */
   const removeTransaction = useCallback(async (close: () => void, noun: '내역' | '저축 내역') => {
     if (!userId || !editingTransaction) throw new Error('Unauthorized');
 
-    const refresh = async () => {
-      notifyTransactionChange();
-      if (onSuccess) await onSuccess();
-      if (onAllTransactionsRefresh) onAllTransactionsRefresh();
-    };
+    await unwrap(await send(`/api/transactions/${editingTransaction.id}`, 'DELETE'));
 
-    setSubmitting(true);
-    try {
-      await unwrap(await send(`/api/transactions/${editingTransaction.id}`, 'DELETE'));
-
-      close();
-      await refresh();
-
-      showToast(`${noun}을 삭제했습니다`, 'info', {
-        action: {
-          label: '되돌리기',
-          ids: [editingTransaction.id],
-          together: (count) => `내역 ${count}건을 삭제했습니다`,
-          onClick: async (ids) => {
-            let restored = 0;
-            let failure: unknown;
-            for (const id of ids) {
-              try {
-                await unwrap(await send(`/api/transactions/${id}/restore`, 'POST'));
-                restored += 1;
-              } catch (e) {
-                failure = e;
-              }
+    close();
+    void refresh();
+    showToast(`${noun}을 삭제했습니다`, 'info', {
+      action: {
+        label: '되돌리기',
+        ids: [editingTransaction.id],
+        together: (count) => `내역 ${count}건을 삭제했습니다`,
+        onClick: async (ids) => {
+          let restored = 0;
+          let failure: unknown;
+          for (const id of ids) {
+            try {
+              await unwrap(await send(`/api/transactions/${id}/restore`, 'POST'));
+              restored += 1;
+            } catch (e) {
+              failure = e;
             }
-            if (restored > 0) await refresh();
-            if (!failure) showToast('삭제를 되돌렸습니다', 'success');
-            else if (restored > 0) showToast(`${ids.length}건 중 ${restored}건만 되돌렸습니다`, 'error');
-            else showToast(errorText(failure, '되돌리지 못했습니다'), 'error');
-          },
+          }
+          if (restored > 0) await refresh();
+          if (!failure) showToast('삭제를 되돌렸습니다', 'success');
+          else if (restored > 0) showToast(`${ids.length}건 중 ${restored}건만 되돌렸습니다`, 'error');
+          else showToast(errorText(failure, '되돌리지 못했습니다'), 'error');
         },
-      });
-    } finally {
-      setSubmitting(false);
-    }
-  }, [userId, editingTransaction, setSubmitting, notifyTransactionChange, onSuccess, onAllTransactionsRefresh, showToast]);
+      },
+    });
+  }, [userId, editingTransaction, refresh, showToast]);
 
   const handleDeleteTransaction = useCallback(
     () => removeTransaction(() => {

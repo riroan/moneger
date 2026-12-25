@@ -41,4 +41,19 @@ describe('useSave', () => {
     await act(async () => fail());
     expect(screen.getByText('저장하지 못했습니다')).toBeInTheDocument();
   });
+
+  it('됐으면 제 창을 닫고, 기다리다 닫은 창은 그 사이 새로 연 창을 닫지 않는다', async () => {
+    const onClose = jest.fn();
+    let finish = () => {};
+    const run = () => new Promise<void>((done) => { finish = done; });
+    const { result, unmount } = renderHook(() => useSave(onClose), { wrapper });
+
+    await act(async () => { await result.current.save(async () => {}); });
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    act(() => void result.current.save(run));
+    unmount();
+    await act(async () => finish());
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });

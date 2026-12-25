@@ -58,7 +58,7 @@ export default function PickTransactionsSheet({ group, onClose, onSaved }: PickT
   const [month, setMonth] = useState(currentMonthKey);
   const [picked, setPicked] = useState<Map<string, number>>(new Map());
   const { showToast } = useToast();
-  const { isSaving, error: saveError, save: runSave } = useSave();
+  const { isSaving, error: saveError, save: runSave } = useSave(onClose);
   const [year, monthNumber] = month.split('-').map(Number);
   const { data, isStale, error, refetch } = useApi<TransactionWithCategory[]>(
     `/api/transactions?year=${year}&month=${monthNumber}&ungrouped=true&limit=1000`,
@@ -81,7 +81,6 @@ export default function PickTransactionsSheet({ group, onClose, onSaved }: PickT
       await unwrap(await send(`/api/groups/${group.id}/transactions`, 'POST', { transactionIds: [...picked.keys()] }));
       showToast(`내역 ${picked.size}건을 그룹에 넣었습니다`, 'success');
       onSaved();
-      onClose();
     }, '그룹에 넣지 못했습니다');
 
   return (

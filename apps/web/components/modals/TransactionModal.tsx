@@ -13,7 +13,6 @@ interface TransactionModalProps {
   onSubmit: (data: TransactionFormData) => Promise<void>;
   categories: Category[];
   userId: string;
-  isSubmitting: boolean;
   /** 달력에서 고른 날, 보고 있던 그룹 */
   preset?: TransactionPreset | null;
 }
@@ -24,7 +23,6 @@ export default function TransactionModal({
   onSubmit,
   categories,
   userId,
-  isSubmitting,
   preset,
 }: TransactionModalProps) {
   if (!isOpen) return null;
@@ -35,7 +33,6 @@ export default function TransactionModal({
         mode="add"
         categories={categories}
         userId={userId}
-        isSubmitting={isSubmitting}
         onSubmit={onSubmit}
         onCancel={onClose}
         preset={preset}

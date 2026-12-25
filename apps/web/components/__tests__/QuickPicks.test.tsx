@@ -76,7 +76,6 @@ function renderForm(mode: 'add' | 'edit' = 'add') {
       mode={mode}
       categories={categories}
       userId="user-1"
-      isSubmitting={false}
       onSubmit={onSubmit}
       onCancel={jest.fn()}
     />,

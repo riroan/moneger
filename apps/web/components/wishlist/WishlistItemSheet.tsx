@@ -20,7 +20,7 @@ interface WishlistItemSheetProps {
 }
 
 export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: WishlistItemSheetProps) {
-  const { isSaving: isBusy, error, save } = useSave();
+  const { isSaving: isBusy, error, save } = useSave(onClose);
   const [confirmDelete, setConfirmDelete] = useState(false);
   /** '구매 완료'를 누른 뒤 지출로도 적을지 묻는 중. 여기서 닫으면 아무것도 바뀌지 않는다 */
   const [isBought, setIsBought] = useState(false);
@@ -60,6 +60,7 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
   const remove = async () => {
     await unwrap(await send(`/api/wishlist/${item.id}`, 'DELETE'));
     showToast('위시리스트에서 삭제했습니다', 'success');
+    onClose();
     onDone();
   };
 

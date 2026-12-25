@@ -28,15 +28,19 @@ export default function ConfirmModal({
   failure = '삭제하지 못했습니다',
   onCancel,
 }: ConfirmModalProps) {
-  useEscapeKey(true, onCancel);
   const panelRef = useRef<HTMLDivElement>(null);
   useDialogFocus(panelRef, true, true);
   const { isSaving, error, save } = useSave();
+  // 지우는 중에는 바깥을 눌러도 닫히지 않는다 — '취소'도 이때는 누를 수 없다
+  const cancel = () => {
+    if (!isSaving) onCancel();
+  };
+  useEscapeKey(true, cancel);
 
   return (
     <div
       className="fixed inset-0 bg-black/70 flex items-center justify-center z-[300] animate-[fadeIn_0.2s_ease-out]"
-      onClick={onCancel}
+      onClick={cancel}
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -52,7 +56,7 @@ export default function ConfirmModal({
 
         <div className="flex flex-wrap gap-3">
           <SaveError>{error}</SaveError>
-          <button type="button" onClick={onCancel} className={SECONDARY_BTN} disabled={isSaving}>
+          <button type="button" onClick={cancel} className={SECONDARY_BTN} disabled={isSaving}>
             취소
           </button>
           <button type="button" onClick={() => void save(onConfirm, failure)} disabled={isSaving || isDisabled} className={CONFIRM_DANGER_BTN}>

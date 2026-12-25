@@ -45,7 +45,7 @@ export default function BudgetEditModal({
   // 처음부터 채워 둔다 — 열린 뒤에 채우면 금액 칸이 빈 줄 알고 전체 선택을 하지 않는다
   const [budgetAmount, setBudgetAmount] = useState(() => (initialAmount ?? everyMonthAmount)?.toString() ?? '');
   const [amountError, setAmountError] = useState('');
-  const { isSaving: isBusy, error, save: runSave } = useSave();
+  const { isSaving: isBusy, error, save: runSave } = useSave(onClose);
   const [isDeleting, setIsDeleting] = useState(false);
   // 예산은 매달 같은 것이 보통이다. 이 달만 정하면 다음 달에 사라지는데 시트가 말해 주지 않았다
   const [span, setSpan] = useState<'every' | 'month'>(hasOverride ? 'month' : 'every');
@@ -62,10 +62,7 @@ export default function BudgetEditModal({
       return;
     }
     const amount = parseInt(budgetAmount || '0', 10);
-    await runSave(async () => {
-      await onSave(amount, mode === 'category' && span === 'every');
-      onClose();
-    }, '예산을 저장하지 못했습니다');
+    await runSave(() => onSave(amount, mode === 'category' && span === 'every'), '예산을 저장하지 못했습니다');
   };
 
   const fill = (value: string) => {
@@ -77,10 +74,7 @@ export default function BudgetEditModal({
     if (!onDelete) return;
 
     setIsDeleting(true);
-    await runSave(async () => {
-      await onDelete();
-      onClose();
-    }, '예산을 지우지 못했습니다');
+    await runSave(onDelete, '예산을 지우지 못했습니다');
     setIsDeleting(false);
   };
 

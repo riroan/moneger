@@ -24,7 +24,6 @@ interface ModalState {
   isDeleteConfirmOpen: boolean;
   isSavingsTransactionModalOpen: boolean;
   editingTransaction: TransactionWithCategory | null;
-  isSubmitting: boolean;
   transactionVersion: number;
 }
 
@@ -40,7 +39,6 @@ interface ModalActions {
   closeSavingsTransactionModal: () => void;
   closeAllModals: () => void;
   setEditingTransaction: (transaction: TransactionWithCategory | null) => void;
-  setSubmitting: (isSubmitting: boolean) => void;
   notifyTransactionChange: () => void;
 }
 
@@ -53,7 +51,6 @@ export const useModalStore = create<ModalStore>((set) => ({
   isDeleteConfirmOpen: false,
   isSavingsTransactionModalOpen: false,
   editingTransaction: null,
-  isSubmitting: false,
   transactionVersion: 0,
 
   openTransactionModal: () => set({ isTransactionModalOpen: true, preset: null }),
@@ -90,7 +87,6 @@ export const useModalStore = create<ModalStore>((set) => ({
   }),
 
   setEditingTransaction: (transaction) => set({ editingTransaction: transaction }),
-  setSubmitting: (isSubmitting) => set({ isSubmitting }),
   notifyTransactionChange: () => {
     refreshMountedApi();
     refreshCachedApi(QUICK_PICKS_URL);

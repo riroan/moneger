@@ -315,43 +315,5 @@ describe('useTransactionForm', () => {
 
       expect(result.current.getFormData().date).toBe('2026-09-23');
     });
-
-    it('should reset date back to today', () => {
-      const { result } = renderHook(() => useTransactionForm());
-
-      act(() => {
-        result.current.setters.setDate('2026-09-21');
-      });
-      act(() => {
-        result.current.reset();
-      });
-
-      expect(result.current.formState.date).toBe(kstToday());
-    });
-  });
-
-  describe('reset', () => {
-    it('should reset all form state', () => {
-      const { result } = renderHook(() => useTransactionForm());
-
-      act(() => {
-        result.current.setters.setType('INCOME');
-        result.current.setters.setAmount('50000');
-        result.current.setters.setDescription('급여');
-        result.current.setters.setCategory('cat-1');
-        result.current.validate(); // Set some potential errors
-      });
-
-      act(() => {
-        result.current.reset();
-      });
-
-      expect(result.current.formState.type).toBe('EXPENSE');
-      expect(result.current.formState.amount).toBe('');
-      expect(result.current.formState.description).toBe('');
-      expect(result.current.formState.selectedCategory).toBe('');
-      expect(result.current.errors.amountError).toBe('');
-      expect(result.current.errors.categoryError).toBe('');
-    });
   });
 });

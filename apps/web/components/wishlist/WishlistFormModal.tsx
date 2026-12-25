@@ -18,7 +18,7 @@ export default function WishlistFormModal({ item, onClose, onSaved }: WishlistFo
   const [name, setName] = useState(item?.name ?? '');
   const [amount, setAmount] = useState(item ? String(item.amount) : '');
   const [note, setNote] = useState(item?.note ?? '');
-  const { isSaving, error, save: runSave } = useSave();
+  const { isSaving, error, save: runSave } = useSave(onClose);
   const [nameError, setNameError] = useState('');
   const [amountError, setAmountError] = useState('');
 

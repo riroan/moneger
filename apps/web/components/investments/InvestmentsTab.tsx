@@ -325,7 +325,6 @@ export default function InvestmentsTab() {
           onClose={() => setIsAddOpen(false)}
           // 저장만으로는 잔고가 비어 있다 — 바로 이어서 가져온다
           onSaved={(connectionId) => {
-            setIsAddOpen(false);
             void fetchOverview().then(() => {
               setSelectedConnectionId(connectionId);
               return handleSync(connectionId);

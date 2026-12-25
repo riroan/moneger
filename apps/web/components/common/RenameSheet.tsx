@@ -28,17 +28,14 @@ export default function RenameSheet({ title, label, value, placeholder, autoComp
   const id = useId();
   const [name, setName] = useState(value);
   const [nameError, setNameError] = useState('');
-  const { isSaving, error, save: runSave } = useSave();
+  const { isSaving, error, save: runSave } = useSave(onClose);
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     const next = name.trim();
     if (!next && required) return setNameError(required);
     if (next === value) return onClose();
-    await runSave(async () => {
-      await onSave(next);
-      onClose();
-    }, failure);
+    await runSave(() => onSave(next), failure);
   };
 
   return (

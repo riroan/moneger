@@ -16,7 +16,7 @@ interface Props {
 /** 다달이 갚아 줄어든 잔액만 고친다. 계좌의 '잔액 갱신'과 같은 자리, 같은 모양 */
 export default function LoanBalanceSheet({ loan, onClose, onSaved }: Props) {
   const [amount, setAmount] = useState(String(loan.balance));
-  const { isSaving, error, save: runSave } = useSave();
+  const { isSaving, error, save: runSave } = useSave(onClose);
   const [amountError, setAmountError] = useState('');
 
   const diff = amount === '' ? 0 : Number(amount) - loan.balance;

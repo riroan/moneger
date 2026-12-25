@@ -81,7 +81,6 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
     isSavingsTransactionModalOpen,
     editingTransaction,
     preset,
-    isSubmitting,
     openTransactionModal,
     openDeleteConfirm,
   } = useModalStore();
@@ -315,7 +314,6 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
             onSubmit={handleSubmitTransaction}
             categories={categories}
             userId={userId}
-            isSubmitting={isSubmitting}
             preset={preset}
           />}
 
@@ -327,7 +325,6 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
             onDelete={openDeleteConfirm}
             categories={categories}
             userId={userId}
-            isSubmitting={isSubmitting}
           />}
 
           {isDeleteConfirmOpen && (
@@ -340,7 +337,6 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
             onClose={useModalStore.getState().closeSavingsTransactionModal}
             onSave={handleEditTransaction}
             onDelete={handleDeleteSavingsTransaction}
-            isSubmitting={isSubmitting}
           />}
         </>
       )}

@@ -15,7 +15,6 @@ interface EditSavingsTransactionModalProps {
   onClose: () => void;
   onSave: (data: { amount: number; date?: string }) => Promise<void>;
   onDelete: () => Promise<void>;
-  isSubmitting?: boolean;
 }
 
 export default function EditSavingsTransactionModal({ isOpen, transaction, ...rest }: EditSavingsTransactionModalProps) {
@@ -28,7 +27,6 @@ function Content({
   onClose,
   onSave,
   onDelete,
-  isSubmitting = false,
 }: Omit<EditSavingsTransactionModalProps, 'isOpen' | 'transaction'> & { transaction: TransactionWithCategory }) {
   const initialDate = toDateInputValue(new Date(transaction.date));
   const [amount, setAmount] = useState(String(transaction.amount));
@@ -36,7 +34,7 @@ function Content({
   const [amountError, setAmountError] = useState('');
   const recentDays = useRecentDays();
   const [dateError, setDateError] = useState('');
-  const { error, save: runSave } = useSave();
+  const { isSaving, error, save: runSave } = useSave(onClose);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
 
   const save = () => {
@@ -57,14 +55,14 @@ function Content({
       trapActive={!isDeleteConfirmOpen}
       footer={
         <>
-          <button type="button" onClick={() => setIsDeleteConfirmOpen(true)} disabled={isSubmitting} className={DANGER_BTN}>
+          <button type="button" onClick={() => setIsDeleteConfirmOpen(true)} disabled={isSaving} className={DANGER_BTN}>
             삭제
           </button>
-          <button type="button" onClick={onClose} disabled={isSubmitting} className={SECONDARY_BTN}>
+          <button type="button" onClick={onClose} disabled={isSaving} className={SECONDARY_BTN}>
             취소
           </button>
-          <button type="button" onClick={save} disabled={isSubmitting} className={PRIMARY_BTN}>
-            {saveLabel(isSubmitting)}
+          <button type="button" onClick={save} disabled={isSaving} className={PRIMARY_BTN}>
+            {saveLabel(isSaving)}
           </button>
         </>
       }

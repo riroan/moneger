@@ -8,12 +8,17 @@ import { errorText } from '@/lib/client/error-text';
  * 창의 저장. 실패한 이유는 error로 돌려 버튼 줄 위에 남긴다(Sheet의 error) —
  * 알림은 몇 초 뒤 사라지고 폰에서는 키보드에 가려, 저장된 줄 알 수 있었다.
  * 기다리다 창을 닫았으면 남길 곳이 없으므로 알림으로 띄운다.
+ * 됐으면 onClose로 제 창을 닫는다. 창 밖에서 닫으면 기다리는 사이 닫고 새로 연 창이 닫혀, 거기 적던 것이 사라졌다.
  */
-export function useSave() {
+export function useSave(onClose?: () => void) {
   const { showToast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
   const isOpen = useRef(true);
+  const latestClose = useRef(onClose);
+  useEffect(() => {
+    latestClose.current = onClose;
+  }, [onClose]);
   useEffect(() => {
     isOpen.current = true;
     return () => {
@@ -28,6 +33,7 @@ export function useSave() {
       setError('');
       try {
         await run();
+        if (isOpen.current) latestClose.current?.();
         return true;
       } catch (e) {
         const reason = errorText(e, failure);

@@ -73,7 +73,7 @@ export default function TransferSheet({ accounts, defaultToId, onClose, onSaved 
   const [date, setDate] = useState(kstDateInputValue(0));
   const [note, setNote] = useState('');
   const recentDays = useRecentDays();
-  const { isSaving, error, setError, save: runSave } = useSave();
+  const { isSaving, error, setError, save: runSave } = useSave(onClose);
   const [fieldErrors, setFieldErrors] = useState<{ amount?: string; date?: string }>({});
 
   const save = async () => {

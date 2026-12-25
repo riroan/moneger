@@ -169,18 +169,6 @@ export function useTransactionForm(options: UseTransactionFormOptions = {}) {
     };
   }, [type, amount, description, selectedCategory, selectedGroup, date, isEdit, initialDate]);
 
-  const reset = useCallback(() => {
-    setType('EXPENSE');
-    setAmount('');
-    setDescription('');
-    setSelectedCategory('');
-    setSelectedGroup('');
-    setDate(toDateInputValue(new Date()));
-    setAmountError('');
-    setCategoryError('');
-    setDateError('');
-  }, []);
-
   return {
     // Form state
     formState: {
@@ -209,6 +197,5 @@ export function useTransactionForm(options: UseTransactionFormOptions = {}) {
     // Actions
     validate,
     getFormData,
-    reset,
   };
 }

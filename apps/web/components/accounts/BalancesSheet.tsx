@@ -19,7 +19,7 @@ interface Props {
 export default function BalancesSheet({ accounts, onClose, onSaved }: Props) {
   const [amounts, setAmounts] = useState<Record<string, string>>(() => Object.fromEntries(accounts.map((a) => [a.id, String(a.balance)])));
   const [isChecked, setIsChecked] = useState(false);
-  const { isSaving, error, save: runSave } = useSave();
+  const { isSaving, error, save: runSave } = useSave(onClose);
 
   const before = accounts.reduce((sum, a) => sum + a.balance, 0);
   const after = accounts.reduce((sum, a) => sum + Number(amounts[a.id]), 0);

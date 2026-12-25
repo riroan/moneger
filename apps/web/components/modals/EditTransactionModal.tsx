@@ -15,7 +15,6 @@ interface EditTransactionModalProps {
   onDelete: () => void;
   categories: Category[];
   userId: string;
-  isSubmitting: boolean;
 }
 
 export default function EditTransactionModal({
@@ -26,7 +25,6 @@ export default function EditTransactionModal({
   onDelete,
   categories,
   userId,
-  isSubmitting,
 }: EditTransactionModalProps) {
   const isDeleteConfirmOpen = useModalStore((s) => s.isDeleteConfirmOpen);
   if (!isOpen || !transaction) return null;
@@ -38,7 +36,6 @@ export default function EditTransactionModal({
         initialTransaction={transaction}
         categories={categories}
         userId={userId}
-        isSubmitting={isSubmitting}
         onSubmit={onSubmit}
         onCancel={onClose}
         onDelete={onDelete}

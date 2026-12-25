@@ -25,7 +25,7 @@ interface Props {
  */
 export default function BalanceSheet({ account, onClose, onSaved, onAddTransaction }: Props) {
   const [amount, setAmount] = useState(account.isLiving ? '' : String(account.balance));
-  const { isSaving, error, save: runSave } = useSave();
+  const { isSaving, error, save: runSave } = useSave(onClose);
   const [amountError, setAmountError] = useState('');
 
   const entered = amount === '' ? null : Number(amount);

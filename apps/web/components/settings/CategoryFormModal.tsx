@@ -43,7 +43,7 @@ export default function CategoryFormModal({
   const [categoryColor, setCategoryColor] = useState(editing ? editing.color || '#6366F1' : initialType === 'INCOME' ? '#10B981' : '#EF4444');
   const [categoryDefaultBudget, setCategoryDefaultBudget] = useState(editing?.defaultBudget ? String(editing.defaultBudget) : '');
   const [nameError, setNameError] = useState('');
-  const { isSaving: isSubmitting, error, save: runSave } = useSave();
+  const { isSaving: isSubmitting, error, save: runSave } = useSave(onClose);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,7 +61,6 @@ export default function CategoryFormModal({
         color: categoryColor,
         defaultBudget: categoryDefaultBudget,
       });
-      onClose();
     }, '카테고리를 저장하지 못했습니다');
   };
 

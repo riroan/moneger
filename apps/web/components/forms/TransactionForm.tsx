@@ -26,7 +26,6 @@ interface TransactionFormProps {
   initialTransaction?: TransactionWithCategory | null;
   categories: Category[];
   userId: string;
-  isSubmitting: boolean;
   /** 저장하지 못했으면 던진다 — 입력을 그대로 두고 이유를 보인다 */
   onSubmit: (data: TransactionFormData) => Promise<void>;
   onCancel: () => void;
@@ -39,21 +38,21 @@ export default function TransactionForm({
   initialTransaction,
   categories,
   userId,
-  isSubmitting,
   onSubmit,
   onCancel,
   onDelete,
   preset,
 }: TransactionFormProps) {
-  const { formState, errors, setters, validate, getFormData, reset } = useTransactionForm({
+  const { formState, errors, setters, validate, getFormData } = useTransactionForm({
     initialTransaction,
     mode,
     preset,
   });
+  const { isSaving, error: saveError, save } = useSave(onCancel);
 
   // 앱이 가려진 동안에만 적던 것을 기기에 둔다 — 그 사이 앱이 꺼지면 다음에 열 때 되살린다(MainLayout)
   const { type, amount, description, selectedCategory, selectedGroup, date } = formState;
-  const hasInput = mode === 'add' && !isSubmitting && (amount !== '' || description.trim() !== '');
+  const hasInput = mode === 'add' && !isSaving && (amount !== '' || description.trim() !== '');
   const keepDraft = useEffectEvent(() => {
     if (document.visibilityState === 'visible' || !hasInput) return clearDraft();
     // 컴퓨터에서는 탭을 옮길 때마다 가려진다 — 새로 연 탭에 적던 시트가 뜨지 않게
@@ -72,15 +71,13 @@ export default function TransactionForm({
 
   const { features } = usePlan(userId);
   const recentDays = useRecentDays();
-  const { error: saveError, save } = useSave();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!validate()) return;
 
-    const isSaved = await save(() => onSubmit(getFormData()), mode === 'add' ? '내역을 추가하지 못했습니다' : '내역을 수정하지 못했습니다');
-    if (isSaved && mode === 'add') reset();
+    await save(() => onSubmit(getFormData()), mode === 'add' ? '내역을 추가하지 못했습니다' : '내역을 수정하지 못했습니다');
   };
 
   // 유형을 먼저 바꾼다 — setType이 카테고리를 비우므로, 카테고리는 그 뒤에 채워야 남는다.
@@ -91,11 +88,6 @@ export default function TransactionForm({
     setters.setCategory(pick.categoryId);
     // 그룹을 보다가 연 시트면 그 그룹에 그대로 적는다
     setters.setGroup(preset?.groupId ?? pick.groupId ?? '');
-  };
-
-  const handleCancel = () => {
-    reset();
-    onCancel();
   };
 
   // 대부분 오늘·어제 기록이라 달력을 열지 않고 고르는 버튼을 붙인다. 달력에서 고른 날에 추가할 때는 어느 날인지 먼저 보인다
@@ -181,25 +173,25 @@ export default function TransactionForm({
             type="button"
             onClick={onDelete}
             className={DANGER_BTN}
-            disabled={isSubmitting}
+            disabled={isSaving}
           >
             삭제
           </button>
         )}
         <button
           type="button"
-          onClick={handleCancel}
+          onClick={onCancel}
           className={SECONDARY_BTN}
-          disabled={isSubmitting}
+          disabled={isSaving}
         >
           취소
         </button>
         <button
           type="submit"
-          disabled={isSubmitting}
+          disabled={isSaving}
           className={PRIMARY_BTN}
         >
-          {saveLabel(isSubmitting, mode === 'add')}
+          {saveLabel(isSaving, mode === 'add')}
         </button>
       </div>
     </form>

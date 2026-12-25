@@ -173,10 +173,7 @@ export default function WishlistTab() {
             setFormItem(item);
             setIsFormOpen(true);
           }}
-          onDone={() => {
-            setSheetItem(null);
-            fetchData();
-          }}
+          onDone={fetchData}
         />
       )}
 
@@ -184,10 +181,7 @@ export default function WishlistTab() {
         <WishlistFormModal
           item={formItem}
           onClose={() => setIsFormOpen(false)}
-          onSaved={() => {
-            setIsFormOpen(false);
-            fetchData();
-          }}
+          onSaved={fetchData}
         />
       )}
     </div>
