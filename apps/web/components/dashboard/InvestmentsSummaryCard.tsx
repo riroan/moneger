@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useApi } from '@/lib/client/api';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { CARD, CardTitle, MoreLink } from '@/components/common';
+import { monthChangeLabel } from '@/lib/utils/month-key';
 import { pnlClass } from '@/lib/utils/pnl';
 import CardPending from './CardPending';
 import CardStat from './CardStat';
@@ -93,7 +94,7 @@ export default function InvestmentsSummaryCard({ userId }: Props) {
         rows={[
           ...(monthChange == null
             ? []
-            : [{ label: `${Number(latestReport?.month.slice(5, 7))}월 변화`, value: [formatSignedCurrency(monthChange), monthChangeRate].filter(Boolean).join(DOT), tone: pnlClass(monthChange) }]),
+            : [{ label: monthChangeLabel(latestReport?.month ?? ''), value: [formatSignedCurrency(monthChange), monthChangeRate].filter(Boolean).join(DOT), tone: pnlClass(monthChange) }]),
           { label: `증권사 ${data?.connections.length ?? 0}곳`, value: latestSync ? `${latestSync} 기준` : '동기화 전', tone: 'text-text-muted' },
         ]}
       />

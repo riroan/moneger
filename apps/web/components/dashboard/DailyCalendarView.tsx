@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, memo } from 'react';
+import { memo, useMemo, useRef, useState } from 'react';
 import { getHolidayDaysInMonth } from '@/lib/korean-holidays';
 import { formatCurrency, formatSignedCurrency, shortMoney } from '@moneger/shared';
 import { formatNumber } from '@/utils/formatters';
@@ -8,7 +8,7 @@ import { useAppStore, useAuthStore } from '@/stores';
 import TransactionItem from '@/components/transactions/TransactionItem';
 import { useApi } from '@/lib/client/api';
 import type { TransactionWithCategory } from '@/types';
-import { ListAddButton, ListSkeleton } from '@/components/common';
+import { ListAddButton, ListSkeleton, LoadError } from '@/components/common';
 
 interface DailyData {
   date: Date;
@@ -43,6 +43,10 @@ function dayLabel(month: number, data: DailyData, day: number) {
   return [`${month}월 ${day}일`, ...parts].join(', ');
 }
 
+/** 날짜를 눌렀을 때 보여야 하는 만큼: 그날 제목과 합계, 첫 줄 */
+const DETAIL_PEEK = 160;
+const TAB_BAR = 64;
+
 function DailyCalendarView({
   data,
   year,
@@ -61,6 +65,18 @@ function DailyCalendarView({
   const defaultDay = isCurrentMonth ? todayDate : 1;
   const [selectedDay, setSelectedDay] = useState<number>(defaultDay);
   const [prevYearMonth, setPrevYearMonth] = useState({ year, month });
+
+  // 작은 화면에서는 그날 내역이 탭 바 아래에 있어 눌러도 달라진 게 없어 보였다. 누른 날짜는 남기고 내역이 보일 만큼만 올린다
+  const detailRef = useRef<HTMLDivElement>(null);
+  const selectDay = (day: number, cell: HTMLElement) => {
+    setSelectedDay(day);
+    const detailTop = detailRef.current?.getBoundingClientRect().top ?? 0;
+    const hidden = detailTop + DETAIL_PEEK - (window.innerHeight - (isMobile ? TAB_BAR : 0));
+    const by = Math.min(hidden, cell.getBoundingClientRect().top - 16);
+    if (by <= 0) return;
+    const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    window.scrollBy({ top: by, behavior: calm ? 'auto' : 'smooth' });
+  };
 
   // 월이 변경되면 선택된 날짜 초기화 (state-during-render pattern)
   if (prevYearMonth.year !== year || prevYearMonth.month !== month) {
@@ -178,7 +194,7 @@ function DailyCalendarView({
                 <button
                   key={dayIndex}
                   type="button"
-                  onClick={() => setSelectedDay(day)}
+                  onClick={(e) => selectDay(day, e.currentTarget)}
                   aria-pressed={isSelected}
                   aria-label={dayLabel(month, dayData, day)}
                   className={`flex min-h-11 min-w-0 cursor-pointer flex-col items-center gap-0.5 rounded-lg py-1 transition-colors lg:min-h-[72px] ${
@@ -236,9 +252,7 @@ function DailyCalendarView({
       </div>
 
       {/* 선택된 날짜 상세 정보 */}
-      <div
-        className="mt-4 border-t border-[var(--border)] pt-4"
-      >
+      <div ref={detailRef} className="mt-4 border-t border-[var(--border)] pt-4">
         <div className="mb-1">
           <div className="flex items-center justify-between gap-3">
             <h3 className="whitespace-nowrap text-sm font-semibold text-text-primary lg:text-base">
@@ -271,12 +285,7 @@ function DailyCalendarView({
           {isLoadingTransactions ? (
             <ListSkeleton rows={3} />
           ) : dayError && dayTransactions.length === 0 ? (
-            <div role="alert" className="flex flex-col items-center gap-1 py-3 text-sm text-text-secondary">
-              <p>{dayError}</p>
-              <button type="button" onClick={refetchDay} className="min-h-11 px-4 font-medium text-accent-blue cursor-pointer">
-                다시 시도
-              </button>
-            </div>
+            <LoadError inCard message={dayError} onRetry={refetchDay} />
           ) : dayTransactions.length > 0 ? (
             dayTransactions.map((tx) => (
               <TransactionItem

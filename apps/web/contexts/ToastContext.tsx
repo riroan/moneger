@@ -1,6 +1,7 @@
 'use client';
 
-import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, ReactNode } from 'react';
+import { onDialogOpen } from '@/lib/client/dialog-layers';
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info';
 
@@ -22,6 +23,7 @@ interface Toast {
   detail?: string;
   type: ToastType;
   action?: ToastAction;
+  shownAt: number;
 }
 
 interface ToastContextType {
@@ -43,6 +45,9 @@ export function toastDurationMs(type: ToastType, hasAction = false, hasDetail = 
 /** 퇴장 애니메이션(300ms)이 끝나기 전에 지우지 않도록 두는 여유 */
 const REMOVE_GRACE_MS = 600;
 
+/** 이만큼 지난 완료 알림은 새 창이 열리면 거둔다. 창과 함께 띄운 알림('적던 내용을 불러왔습니다')은 남는다 */
+const READ_MS = 500;
+
 const ToastContext = createContext<ToastContextType | undefined>(undefined);
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -52,11 +57,24 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setToasts((prev) => prev.filter((toast) => toast.id !== id));
   }, []);
 
+  // '추가했습니다'를 읽고 바로 다른 시트를 열면 그 시트의 칸을 가렸다
+  useEffect(
+    () =>
+      onDialogOpen(() =>
+        setToasts((prev) => {
+          const kept = prev.filter((t) => t.action || t.type === 'error' || t.type === 'warning' || Date.now() - t.shownAt < READ_MS);
+          return kept.length === prev.length ? prev : kept;
+        })
+      ),
+    []
+  );
+
   const showToast = useCallback((message: string, type: ToastType = 'info', options?: ToastOptions) => {
     const id = `toast-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-    const newToast: Toast = { id, message, type, ...options };
+    const newToast: Toast = { id, message, type, ...options, shownAt: Date.now() };
 
-    setToasts((prev) => [...prev, newToast]);
+    // 새 알림이 앞 알림을 갈아 끼운다 — 두 장이 쌓이면 작은 화면의 3분의 1을 덮었다. 되돌리기가 있는 것만 제 시간을 채운다
+    setToasts((prev) => [...prev.filter((toast) => toast.action), newToast]);
 
     // 보통은 ToastItem이 퇴장 애니메이션 끝에 지운다. 탭이 백그라운드라 transitionend가 안 오는 경우의 안전장치.
     setTimeout(() => {

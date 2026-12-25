@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { ToastProvider, useToast, type ToastType } from '@/contexts/ToastContext';
+import { pushDialogLayer } from '@/lib/client/dialog-layers';
 import { ToastContainer } from '../Toast';
 import ThemeSwitch from '../layout/ThemeSwitch';
 
@@ -61,6 +62,31 @@ describe('Toast (KRDS 토스트)', () => {
 
     act(() => jest.advanceTimersByTime(2000));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('새 알림이 앞 알림을 갈아 끼우고, 되돌리기가 있는 것만 남는다', () => {
+    render(
+      <ToastProvider>
+        <Trigger message="삭제했습니다" type="info" onAction={jest.fn()} />
+        <Trigger message="추가했습니다" type="success" />
+        <Trigger message="저장하지 못했습니다" type="error" />
+        <ToastContainer />
+      </ToastProvider>
+    );
+    const [remove, add, fail] = screen.getAllByText('show');
+    [add, remove, fail, fail].forEach((button) => fireEvent.click(button));
+    expect(screen.queryByText('추가했습니다')).not.toBeInTheDocument();
+    expect(screen.getByText('삭제했습니다')).toBeInTheDocument();
+    expect(screen.getAllByText('저장하지 못했습니다')).toHaveLength(1);
+  });
+
+  it('창을 열면 읽은 완료 알림은 거두고, 창과 함께 띄운 것과 오류는 남긴다', () => {
+    renderToast('success');
+    act(() => void pushDialogLayer(() => {}));
+    expect(screen.getByRole('status')).toBeInTheDocument();
+    act(() => jest.advanceTimersByTime(1200));
+    act(() => void pushDialogLayer(() => {}));
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
   it('정보형은 3초 안에 사라진다', () => {

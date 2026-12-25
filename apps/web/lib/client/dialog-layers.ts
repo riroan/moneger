@@ -79,11 +79,22 @@ export function leaveDialogGuard(): Promise<void> {
   });
 }
 
+const openListeners = new Set<() => void>();
+
+/** 창이 새로 열릴 때마다 부른다. 돌려받은 함수로 그만 듣는다 */
+export function onDialogOpen(listener: () => void): () => void {
+  openListeners.add(listener);
+  return () => {
+    openListeners.delete(listener);
+  };
+}
+
 /** 창을 맨 위에 올린다. 돌려받은 함수로 내린다 */
 export function pushDialogLayer(close: () => void): () => void {
   const layer = { close };
   layers.push(layer);
   ensureGuard();
+  openListeners.forEach((listener) => listener());
   return () => {
     layers.splice(layers.indexOf(layer), 1);
   };

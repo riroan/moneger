@@ -858,6 +858,8 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                   previousSnapshot && !hasPreviousAssets ? (
                     // 지난달엔 자산 기록이 없었다 — 전액이 '늘어난 돈'은 아니다
                     hasAssets ? `${monthName}부터 기록했습니다` : '아직 등록한 자산이 없습니다'
+                  ) : current.totalMomDelta === 0 ? (
+                    `${prevMonthName}과 같습니다`
                   ) : current.totalMomDelta != null ? (
                     <span className="flex flex-wrap items-baseline gap-x-1.5">
                       {prevMonthName}보다

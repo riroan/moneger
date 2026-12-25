@@ -11,6 +11,7 @@ import {
 import { useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
 import ConfirmModal from '@/components/settings/ConfirmModal';
+import { monthChangeLabel } from '@/lib/utils/month-key';
 import { brokerName, syncFailure } from '@/lib/utils/broker-name';
 import { itemColor } from '@/lib/utils/item-color';
 import { CARD, CardAction, EmptyState, CardTitle, DetailRows, LoadError, PageColumns, PageSkeleton, QuietButton, RenameSheet, Segmented, ShareBar, SummaryHero, type HeroStat } from '@/components/common';
@@ -451,7 +452,7 @@ function PortfolioHeader({
   const stats = [
     totalPnl !== null && changeStat('평가손익', totalPnl, pnlRate),
     dayChange !== null && changeStat('전일 대비', dayChange, data?.dayChangeRate == null ? null : Number(data.dayChangeRate)),
-    monthChange !== null && changeStat('이번 달', monthChange, latest?.changeRate == null ? null : Number(latest.changeRate)),
+    monthChange !== null && latest && changeStat(monthChangeLabel(latest.month), monthChange, latest?.changeRate == null ? null : Number(latest.changeRate)),
   ].filter((stat): stat is HeroStat => stat !== false);
 
   return (
