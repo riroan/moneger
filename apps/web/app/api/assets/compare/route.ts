@@ -3,7 +3,8 @@ import { successResponse } from '@/lib/api-utils';
 import { authenticatedHandler } from '@/lib/auth-handler';
 import { requireFeature } from '@/lib/entitlements-server';
 import { compareMonths } from '@/lib/services/asset-compare.service';
-import { MONTH_KEY, parseMonthKey } from '@/lib/utils/asset-month';
+import { parseMonthKey } from '@/lib/utils/asset-month';
+import { MONTH_KEY } from '@/lib/utils/month-key';
 
 
 // 400 응답에는 기계 판별용 code를 담는다. UI가 "미저장 달(복구 안내)"과 "서버/네트워크 실패

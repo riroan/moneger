@@ -12,7 +12,8 @@ import {
 } from '@/lib/services/ai-summary';
 import { consume, tooManyRequests } from '@/lib/rate-limit';
 import { getMonthlyAssetReport } from '@/lib/services/monthly-asset.service';
-import { MONTH_KEY, parseMonthKey } from '@/lib/utils/asset-month';
+import { parseMonthKey } from '@/lib/utils/asset-month';
+import { MONTH_KEY } from '@/lib/utils/month-key';
 
 export const maxDuration = 15;
 
@@ -117,7 +118,8 @@ export const POST = authenticatedHandler('generate asset AI summary', async (req
   let source: AiSummarySource = 'template';
 
   try {
-    const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 10_000 });
+    // 한 번 더 묻는 것까지 maxDuration 안에 끝낸다 — 기본값(두 번 더)이면 답이 늦을 때 30초를 기다렸다
+    const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 7_000, maxRetries: 1 });
     const completion = await client.chat.completions.create({
       model: 'gpt-4.1-mini',
       messages,

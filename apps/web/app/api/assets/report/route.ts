@@ -5,7 +5,8 @@ import {
 import { authenticatedHandler } from '@/lib/auth-handler';
 import { requireFeature } from '@/lib/entitlements-server';
 import { getAssetReport } from '@/lib/services/asset.service';
-import { MONTH_KEY, parseMonthKey } from '@/lib/utils/asset-month';
+import { parseMonthKey } from '@/lib/utils/asset-month';
+import { MONTH_KEY } from '@/lib/utils/month-key';
 
 const DEFAULT_RANGE = 5;
 const MAX_RANGE = 12;

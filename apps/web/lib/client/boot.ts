@@ -57,7 +57,7 @@ const BOOT_REQUESTS: Record<string, BootRequest[]> = {
   '/wishlist': [['/api/wishlist', 'WISHLIST']],
   '/investments': [['/api/brokerage/overview', 'BROKERAGE']],
   '/settings': [],
-  '/assets/compare': [],
+  '/assets/compare': [['/api/assets/compare/months', 'ASSETS']],
 };
 
 /** 첫 스크립트에 이어 붙이는 조각. `s`는 로그인 표시(SessionHint), 주소에 ?가 있으면 거른 화면이라 부르지 않는다 */

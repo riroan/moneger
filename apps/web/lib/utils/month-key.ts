@@ -2,6 +2,9 @@ import { seoulTime } from '@moneger/shared';
 
 // 화면에서 쓰는 달 표시 'YYYY-MM'
 
+/** 'YYYY-MM'. 13월은 Date가 이듬해 1월로 넘긴다 */
+export const MONTH_KEY = /^\d{4}-(0[1-9]|1[0-2])$/;
+
 export function moveMonth(month: string, delta: number): string {
   const [year, rawMonth] = month.split('-').map(Number);
   const date = new Date(Date.UTC(year, rawMonth - 1 + delta, 1));

@@ -9,7 +9,8 @@ import {
   deleteAssetSnapshot,
   upsertAssetSnapshot,
 } from '@/lib/services/asset.service';
-import { MONTH_KEY, parseMonthKey } from '@/lib/utils/asset-month';
+import { parseMonthKey } from '@/lib/utils/asset-month';
+import { MONTH_KEY } from '@/lib/utils/month-key';
 
 export const PUT = authenticatedHandler('upsert asset snapshot', async (request, { userId }) => {
   const body = await request.json();

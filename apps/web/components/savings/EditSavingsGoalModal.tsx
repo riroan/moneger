@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { formatCurrency, seoulTime } from '@moneger/shared';
 import { CurrencyInput, IconPicker, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sheet, FieldError } from '@/components/common';
 import { useSave } from '@/hooks/useSave';
+import { useApi } from '@/lib/client/api';
 import { brokerName } from '@/lib/utils/broker-name';
 import { GOAL_ICONS } from './constants';
 import GoalAccountField from './GoalAccountField';
@@ -25,11 +26,11 @@ interface SavingsGoal {
   thisMonthSavings: number;
 }
 
-interface BrokerageAccountOption {
-  id: string;
-  displayName: string;
-  broker: string;
-  savingsGoalId: string | null;
+interface BrokerageOverview {
+  connections?: {
+    broker: string;
+    accounts?: { id: string; displayName: string; nickname: string | null; savingsGoalId: string | null }[];
+  }[];
 }
 
 interface EditSavingsGoalModalProps {
@@ -46,7 +47,7 @@ interface EditSavingsGoalModalProps {
     startAmount?: number;
     /** 바꿨을 때만. null이면 연결을 푼다 */
     accountId?: string | null;
-    /** 계좌 목록을 받았을 때만 — 못 받은 채 저장하면 연결이 모두 풀린다 */
+    /** 바꿨을 때만 — 늘 보내면 못 받은 목록이나 옛 목록으로 연결을 덮어쓴다 */
     brokerageAccountIds?: string[];
   }) => Promise<void>;
 }
@@ -71,56 +72,30 @@ export default function EditSavingsGoalModal({ goal, onClose, onSave }: EditSavi
   const [targetYear, setTargetYear] = useState(() => parseTargetDate(goal.targetDate).year);
   const [targetMonth, setTargetMonth] = useState(() => parseTargetDate(goal.targetDate).month);
   const { isSaving, error, save: runSave } = useSave(onClose);
-  // 증권 계좌 연결(1목표 ↔ N계좌). 전체 계좌 목록 + 이 목표에 연결할 계좌 선택.
-  const [brokerageAccounts, setBrokerageAccounts] = useState<BrokerageAccountOption[] | null>(null);
-  const [selectedAccountIds, setSelectedAccountIds] = useState<string[]>([]);
+  // 증권 계좌 연결(1목표 ↔ N계좌). 저축 화면이 이미 받아 둔 목록을 쓴다
+  const { data: overview } = useApi<BrokerageOverview>('/api/brokerage/overview');
+  const brokerageAccounts = (overview?.connections ?? []).flatMap((connection) =>
+    (connection.accounts ?? []).map((account) => ({
+      ...account,
+      // 별명이 있으면 별명으로. 계좌번호만 보이면 어느 계좌인지 고르기 어렵다.
+      name: account.nickname?.trim() || account.displayName,
+      broker: connection.broker,
+    }))
+  );
+  /** 누르기 전에는 null — 고르지 않았으면 보내지 않아, 다른 곳에서 바꾼 연결을 옛 목록으로 되돌리지 않는다 */
+  const [pickedAccountIds, setPickedAccountIds] = useState<string[] | null>(null);
+  const selectedAccountIds =
+    pickedAccountIds ?? brokerageAccounts.filter((account) => account.savingsGoalId === goal.id).map((account) => account.id);
 
   const [nameError, setNameError] = useState('');
   const [targetAmountError, setTargetAmountError] = useState('');
 
-  // 증권 계좌 목록 로드 (/api/brokerage/overview 재사용). 이 목표에 이미 연결된 계좌를 선택 상태로 초기화.
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const response = await fetch(`/api/brokerage/overview`);
-        if (!response.ok) return;
-        const data = await response.json();
-        const list: BrokerageAccountOption[] = (data.data?.connections ?? []).flatMap(
-          (connection: {
-            broker: string;
-            accounts?: Array<{
-              id: string;
-              displayName: string;
-              nickname: string | null;
-              savingsGoalId: string | null;
-            }>;
-          }) =>
-            (connection.accounts ?? []).map((account) => ({
-              id: account.id,
-              // 별명이 있으면 별명으로. 계좌번호만 보이면 어느 계좌인지 고르기 어렵다.
-              displayName: account.nickname?.trim() || account.displayName,
-              broker: connection.broker,
-              savingsGoalId: account.savingsGoalId,
-            }))
-        );
-        if (cancelled) return;
-        setBrokerageAccounts(list);
-        setSelectedAccountIds(list.filter((account) => account.savingsGoalId === goal.id).map((account) => account.id));
-      } catch {
-        // 연결 UI는 보조 — 실패해도 목표 수정은 가능.
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [goal.id]);
-
-  const toggleAccount = (accountId: string) => {
-    setSelectedAccountIds((prev) =>
-      prev.includes(accountId) ? prev.filter((id) => id !== accountId) : [...prev, accountId]
+  const toggleAccount = (accountId: string) =>
+    setPickedAccountIds(
+      selectedAccountIds.includes(accountId)
+        ? selectedAccountIds.filter((id) => id !== accountId)
+        : [...selectedAccountIds, accountId]
     );
-  };
 
   const handleSave = async () => {
     let hasError = false;
@@ -153,7 +128,7 @@ export default function EditSavingsGoalModal({ goal, onClose, onSave }: EditSavi
         targetMonth,
         ...(startNum !== startAmountOf(goal) && { startAmount: startNum }),
         ...(accountId !== (goal.accountId ?? '') && { accountId: accountId || null }),
-        ...(brokerageAccounts && { brokerageAccountIds: selectedAccountIds }),
+        ...(pickedAccountIds && { brokerageAccountIds: pickedAccountIds }),
       });
     }, '목표를 수정하지 못했습니다');
   };
@@ -251,7 +226,7 @@ export default function EditSavingsGoalModal({ goal, onClose, onSave }: EditSavi
       </div>
 
       {/* 증권 계좌 연결 (원금 vs 평가금액). 연결할 증권 계좌가 있을 때만 */}
-      {brokerageAccounts && brokerageAccounts.length > 0 && (
+      {brokerageAccounts.length > 0 && (
         <div className="mb-5" role="group" aria-labelledby="edit-savings-goal-modal-group-2">
           <p id="edit-savings-goal-modal-group-2" className={LABEL}>
             증권 계좌 연결
@@ -273,7 +248,7 @@ export default function EditSavingsGoalModal({ goal, onClose, onSave }: EditSavi
                       : 'bg-bg-secondary text-text-secondary hover:bg-bg-card-hover'
                   }`}
                 >
-                  <span className="text-sm font-medium [overflow-wrap:anywhere] w-full">{account.displayName}</span>
+                  <span className="text-sm font-medium [overflow-wrap:anywhere] w-full">{account.name}</span>
                   <span className="text-xs text-text-muted [overflow-wrap:anywhere] w-full">
                     {brokerName(account.broker)}
                     {takenByOther ? ' · 다른 목표 연결됨' : ''}

@@ -8,8 +8,8 @@ import { MdExpandMore } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { percentText } from '@/lib/utils/percent';
 import type { AssetCompareResult } from '@/lib/services/asset-compare.service';
-import { errorText } from '@/lib/client/error-text';
-import { useModalStore } from '@/stores';
+import { useApi } from '@/lib/client/api';
+import { fullMonthLabel, MONTH_KEY } from '@/lib/utils/month-key';
 import { leaveDialogGuard } from '@/lib/client/dialog-layers';
 
 // h-11(44px)은 최소 터치 타겟이라 더 줄이지 않는다.
@@ -17,20 +17,6 @@ const TRIGGER =
   'flex h-11 w-full cursor-pointer items-center justify-between gap-0.5 rounded-[12px] border border-[var(--border)] bg-bg-card px-2 text-sm min-[360px]:gap-2 min-[360px]:px-3 font-semibold text-text-primary transition-colors hover:bg-bg-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70';
 const OPTION =
   'flex min-h-11 w-full cursor-pointer items-center whitespace-nowrap px-2 text-left text-sm transition-colors min-[360px]:px-3 disabled:cursor-not-allowed disabled:opacity-40';
-
-const FETCH_FAILED = '비교 데이터를 불러오지 못했습니다';
-
-interface CompareError {
-  message: string;
-  /** 있으면 파라미터·데이터 문제(안내 + 복구 CTA), 없으면 인증·서버 실패(재시도). 문구 매칭 금지. */
-  code?: string;
-  missingMonths?: string[];
-}
-
-function fullMonthLabel(month: string): string {
-  const [y, m] = month.split('-');
-  return `${y}년 ${Number(m)}월`;
-}
 
 /** Date 롤오버에 기대지 않고 명시적으로 센다. 연도를 넘는 비교가 흔하다. */
 function monthGap(from: string, to: string): number {
@@ -183,42 +169,19 @@ function CompareGroup({ title, rows, goodWhenUp, showTotal = true }: { title: st
   );
 }
 
-export default function AssetComparePage({ userId }: { userId: string }) {
+export default function AssetComparePage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const from = searchParams.get('from');
   const to = searchParams.get('to');
 
-  const [months, setMonths] = useState<string[] | null>(null);
-  const [monthsError, setMonthsError] = useState(false);
-  const [data, setData] = useState<AssetCompareResult | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<CompareError | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
-  // 이번 달과 견주는 중에 내역을 적거나 당겨서 새로 고치면 다시 받는다
-  const transactionVersion = useModalStore((state) => state.transactionVersion);
-
-  useEffect(() => {
-    if (!userId) return;
-    let cancelled = false;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- error reset for fetch
-    setMonthsError(false);
-
-    fetch('/api/assets/compare/months')
-      .then((res) => res.json())
-      .then((json) => {
-        if (cancelled) return;
-        if (json.success) setMonths(json.data.months as string[]);
-        else setMonthsError(true);
-      })
-      .catch(() => {
-        if (!cancelled) setMonthsError(true);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [userId, reloadKey, transactionVersion]);
+  const { data: stored, error: monthsError, refetch: refetchMonths } = useApi<{ months: string[] }>('/api/assets/compare/months');
+  const months = stored?.months;
+  // 달을 바꿀 때마다 화면이 뼈대로 무너지면 비교 자체가 불가능하다 — 앞 답을 흐리게 남긴다
+  const { data, isStale, error, refetch } = useApi<AssetCompareResult>(
+    from && to ? `/api/assets/compare?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}` : null,
+    { keepPrevious: true }
+  );
 
   // 쿼리 없이 진입하면 저장된 마지막 두 달로 채운다. "6개월 전"처럼 계산하면 저장 안 된 달을 가리킬 수 있다.
   useEffect(() => {
@@ -227,38 +190,6 @@ export default function AssetComparePage({ userId }: { userId: string }) {
     const prev = months[months.length - 2];
     router.replace(`/assets/compare?from=${prev}&to=${last}`);
   }, [months, from, to, router]);
-
-  useEffect(() => {
-    if (!from || !to) return;
-    let cancelled = false;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- loading reset for fetch
-    setLoading(true);
-
-    fetch(`/api/assets/compare?from=${from}&to=${to}`)
-      .then((res) => res.json())
-      .then((json) => {
-        if (cancelled) return;
-        if (json.success) {
-          setData(json.data as AssetCompareResult);
-          setError(null);
-        } else {
-          setData(null);
-          setError({ message: errorText(json.error, FETCH_FAILED), code: json.code, missingMonths: json.missingMonths });
-        }
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setData(null);
-        setError({ message: FETCH_FAILED });
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [from, to, reloadKey, transactionVersion]);
 
   /** 오래된 링크의 미저장 달도 옵션에 넣는다. 빼면 select가 URL과 다른 달을 표시한다(= 거짓말). */
   const optionMonths = useMemo(() => {
@@ -301,11 +232,11 @@ export default function AssetComparePage({ userId }: { userId: string }) {
     </div>
   );
 
-  if (monthsError) {
+  if (!months && monthsError) {
     return (
       <div className="animate-[fadeIn_0.2s_ease-out]">
         <PageBar title="월 비교" />
-        <LoadError message="비교할 수 있는 달을 불러오지 못했습니다" onRetry={() => setReloadKey((key) => key + 1)} />
+        <LoadError message={monthsError} onRetry={refetchMonths} />
       </div>
     );
   }
@@ -334,26 +265,27 @@ export default function AssetComparePage({ userId }: { userId: string }) {
     );
   }
 
+  // 오래된 링크나 손으로 고친 주소. '다시 시도'로는 풀리지 않으므로 되돌아갈 길을 준다
+  const missing = [from, to].filter((month): month is string => !!month && !months.includes(month));
+  const isComparable = missing.length === 0 && (from === null || from !== to);
+
   return (
     <div className="animate-[fadeIn_0.2s_ease-out]">
       <PageBar title="월 비교">{picker}</PageBar>
 
-      {error?.code ? (
+      {!isComparable ? (
         <section className={CARD}>
           <EmptyState
-            title={error.missingMonths?.length ? `${error.missingMonths.map(fullMonthLabel).join(', ')} 기록이 없습니다` : '이 두 달은 비교할 수 없습니다'}
+            title={missing.length > 0 && missing.every((month) => MONTH_KEY.test(month)) ? `${missing.map(fullMonthLabel).join(', ')} 기록이 없습니다` : '이 두 달은 비교할 수 없습니다'}
             action={{ label: '최근 두 달로 보기', onClick: showRecentRange }}
           >
             매달 말일에 저장된 기록이 있는 서로 다른 두 달만 비교할 수 있습니다
           </EmptyState>
         </section>
-      ) : error ? (
-        <LoadError message={FETCH_FAILED} onRetry={() => setReloadKey((key) => key + 1)} />
       ) : !data ? (
-        <PageSkeleton />
+        error ? <LoadError message={error} onRetry={refetch} /> : <PageSkeleton />
       ) : (
-        // 재조회 중에도 스켈레톤으로 되돌아가지 않는다. 필터를 바꿀 때마다 화면이 무너지면 비교 자체가 불가능하다.
-        <div className={`transition-opacity ${loading ? 'opacity-60' : ''}`} aria-busy={loading}>
+        <div className={`transition-opacity ${isStale ? 'opacity-60' : ''}`} aria-busy={isStale}>
           <PageColumns
             summary={
               <SummaryHero

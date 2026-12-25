@@ -21,6 +21,7 @@ import { LoadError, PageBar, PageSkeleton, Segmented } from '@/components/common
 import { send, unwrap } from '@/lib/client/post-once';
 import type { PastSpending } from '@/lib/utils/past-spending';
 import { leaveDialogGuard } from '@/lib/client/dialog-layers';
+import { MONTH_KEY } from '@/lib/utils/month-key';
 import { seoulTime } from '@moneger/shared';
 
 const CategoryFormModal = lazyClient(() => import('@/components/settings/CategoryFormModal'));
@@ -40,7 +41,7 @@ const SETTINGS_TABS = [
 
 /** '2026-11' → 그 달 1일. 없거나 틀리면 이번 달 */
 function monthFrom(value: string | null): Date {
-  const [year, month] = /^\d{4}-(0[1-9]|1[0-2])$/.test(value ?? '') ? value!.split('-').map(Number) : [];
+  const [year, month] = MONTH_KEY.test(value ?? '') ? value!.split('-').map(Number) : [];
   const now = seoulTime();
   return year && month ? new Date(year, month - 1, 1) : new Date(now.getFullYear(), now.getMonth(), 1);
 }

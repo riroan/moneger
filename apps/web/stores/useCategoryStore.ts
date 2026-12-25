@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { bootFetch } from '@/lib/client/boot';
+import { SAVE_LIMIT_MS, withTimeLimit } from '@/lib/client/time-limit';
 import type { Category } from '@/types';
 
 interface CategoryState {
@@ -44,6 +45,7 @@ export const useCategoryStore = create<CategoryStore>((set) => ({
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ userId }),
+          signal: withTimeLimit(SAVE_LIMIT_MS),
         });
         const seedData = await seedResponse.json();
         if (seedData.success) {

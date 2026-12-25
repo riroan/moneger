@@ -17,6 +17,7 @@ import { brokerName, brokersBehind, syncFailure } from '@/lib/utils/broker-name'
 import { itemColor } from '@/lib/utils/item-color';
 import { CARD, CardAction, EmptyState, CardTitle, DetailRows, LoadError, PageColumns, PageSkeleton, QuietButton, RenameSheet, Segmented, ShareBar, SummaryHero, type HeroStat } from '@/components/common';
 import { tellOtherTabs } from '@/lib/client/tab-sync';
+import { SYNC_LIMIT_MS, withTimeLimit } from '@/lib/client/time-limit';
 import { errorText } from '@/lib/client/error-text';
 import { DOT } from '@/lib/utils/dot';
 import ConnectBrokerSheet, { type Broker } from './ConnectBrokerSheet';
@@ -223,6 +224,7 @@ export default function InvestmentsTab() {
       try {
         const res = await fetch(`/api/brokerage/connections/${connectionId}/sync`, {
           method: 'POST',
+          signal: withTimeLimit(SYNC_LIMIT_MS),
         });
         if (!res.ok) {
           const j = await res.json().catch(() => ({}));
@@ -246,6 +248,7 @@ export default function InvestmentsTab() {
     try {
       const res = await fetch('/api/brokerage/sync', {
         method: 'POST',
+        signal: withTimeLimit(SYNC_LIMIT_MS),
       });
       if (!res.ok) {
         const j = await res.json().catch(() => ({}));

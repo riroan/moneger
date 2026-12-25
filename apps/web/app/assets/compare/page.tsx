@@ -13,7 +13,7 @@ export default function AssetCompareRoutePage() {
       {/* AssetComparePage가 useSearchParams로 ?from=&to=를 읽는다. Next는 prerender 시 Suspense 경계를 요구한다. */}
       {userId && (
         <Suspense fallback={null}>
-          <AssetComparePage userId={userId} />
+          <AssetComparePage />
         </Suspense>
       )}
     </MainLayout>

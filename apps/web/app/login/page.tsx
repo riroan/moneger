@@ -11,6 +11,7 @@ import { CARD } from '@/components/common/card';
 import { INPUT, LABEL } from '@/components/common/field-class';
 import { PRIMARY_BTN, SECONDARY_BTN } from '@/components/common/button-class';
 import { errorText } from '@/lib/client/error-text';
+import { SAVE_LIMIT_MS, withTimeLimit } from '@/lib/client/time-limit';
 import { PASSWORD_HINT, passwordProblem } from '@/lib/password-rule';
 
 // Google 로그인에서 돌아올 때 /login?error=... 로 오는 이유
@@ -26,6 +27,7 @@ async function postJson(url: string, body: object) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
+    signal: withTimeLimit(SAVE_LIMIT_MS),
   });
   return { ok: response.ok, data: await response.json().catch(() => ({})) };
 }

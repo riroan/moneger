@@ -31,7 +31,7 @@ describe('useMoreHistory', () => {
 
     global.fetch = jest.fn().mockResolvedValue(reply(200, { data: rows('d'), nextCursor: null, hasMore: false }));
     await act(() => result.current.loadMore('g'));
-    expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('cursor=next'));
+    expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('cursor=next'), expect.anything());
     expect(result.current.historyOf('g', recent, 4)).toEqual({ items: rows('a', 'b', 'c', 'd'), hasMore: false, isLoading: false });
   });
 

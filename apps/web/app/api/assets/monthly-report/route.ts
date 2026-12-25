@@ -8,7 +8,8 @@ import {
   getMonthlyAssetReport,
   normalizeRange,
 } from '@/lib/services/monthly-asset.service';
-import { MONTH_KEY, kstMonthKey, parseMonthKey } from '@/lib/utils/asset-month';
+import { kstMonthKey, parseMonthKey } from '@/lib/utils/asset-month';
+import { MONTH_KEY } from '@/lib/utils/month-key';
 
 export const GET = authenticatedHandler('fetch monthly asset report', async (request, { userId }) => {
   const monthStr = request.nextUrl.searchParams.get('month');

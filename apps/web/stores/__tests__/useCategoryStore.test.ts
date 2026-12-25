@@ -117,6 +117,7 @@ describe('useCategoryStore', () => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ userId: 'user-1' }),
+        signal: expect.anything(),
       });
       expect(useCategoryStore.getState().categories).toEqual(mockSeedCategories);
     });

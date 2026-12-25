@@ -4,7 +4,8 @@ import { logger } from '@/lib/logger';
 import { hasBearerSecret } from '@/lib/request-guard';
 import { toKST } from '@/lib/date-utils';
 import { upsertMonthlyAssetSnapshot } from '@/lib/services/monthly-asset.service';
-import { MONTH_KEY, formatMonthKey, kstMonthKeyFromYM, parseMonthKey } from '@/lib/utils/asset-month';
+import { formatMonthKey, kstMonthKeyFromYM, parseMonthKey } from '@/lib/utils/asset-month';
+import { MONTH_KEY } from '@/lib/utils/month-key';
 
 function currentKstMonth() {
   const kst = toKST(new Date());

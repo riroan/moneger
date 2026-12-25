@@ -26,6 +26,7 @@ import { assetReportUrl, currentMonthKey } from '@/lib/client/asset-report-url';
 import { brokerName } from '@/lib/utils/broker-name';
 import { dailyBudget } from '@/lib/utils/daily-budget';
 import { errorText } from '@/lib/client/error-text';
+import { LOAD_LIMIT_MS, withTimeLimit } from '@/lib/client/time-limit';
 import { DOT } from '@/lib/utils/dot';
 import { getIconComponent } from '@/components/settings/constants';
 import { getGoalIcon } from '@/components/savings/constants';
@@ -577,6 +578,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ month: requestedMonth, regenerate }),
+          signal: withTimeLimit(LOAD_LIMIT_MS),
         });
         const json = await res.json();
         if (!res.ok || !json.success) throw new Error(errorText(json.error, 'AI 한 줄 평을 생성하지 못했습니다'));

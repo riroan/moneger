@@ -1,6 +1,8 @@
 import { useCallback, useRef, useState } from 'react';
 import { useToast } from '@/contexts/ToastContext';
+import { bootFetch } from '@/lib/client/boot';
 import { errorText } from '@/lib/client/error-text';
+import { reportSignedOut } from '@/lib/client/signed-out';
 import { useModalStore } from '@/stores';
 import type { TransactionWithCategory } from '@/types';
 
@@ -40,7 +42,8 @@ export function useMoreHistory(param: 'recurringExpenseId' | 'savingsGoalId') {
       try {
         const query = new URLSearchParams({ [param]: id, limit: '20' });
         if (page?.cursor) query.set('cursor', page.cursor);
-        const res = await fetch(`/api/transactions?${query}`);
+        const res = await bootFetch(`/api/transactions?${query}`);
+        reportSignedOut(res);
         const json = await res.json().catch(() => null);
         if (!res.ok || !json) throw new Error(errorText(json?.error, FAILED));
         // 받는 사이에 내역이 바뀌었으면 옛 쪽을 붙이지 않는다
