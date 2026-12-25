@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { MdClose, MdSwapHoriz } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { useModalStore } from '@/stores';
@@ -45,32 +45,18 @@ export default function AccountsTab() {
   const goals = goalData ?? [];
   const [sheet, setSheet] = useState<SheetState>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [history, setHistory] = useState<Record<string, AccountHistoryEntry[]>>({});
+  const { data: history, error: historyError, refetch: refetchHistory } = useApi<AccountHistoryEntry[]>(expandedId && `/api/accounts/${expandedId}/history`);
   const openTransactionModal = useModalStore((s) => s.openTransactionModal);
   const { showToast } = useToast();
   const mutate = useMutate();
 
-  const fetchHistory = useCallback(async (id: string) => {
-    try {
-      const res = await fetch(`/api/accounts/${id}/history`);
-      const json = await res.json();
-      if (json.success) setHistory((h) => ({ ...h, [id]: json.data }));
-    } catch {
-      // 기록은 보조 정보라 실패해도 조용히
-    }
-  }, []);
-
   const refresh = () => {
     void refetch();
     void refetchGoals();
-    if (expandedId) fetchHistory(expandedId);
+    void refetchHistory();
   };
 
-  const toggle = (id: string) => {
-    const next = expandedId === id ? null : id;
-    setExpandedId(next);
-    if (next) fetchHistory(next);
-  };
+  const toggle = (id: string) => setExpandedId(expandedId === id ? null : id);
 
   const [confirmUnlink, setConfirmUnlink] = useState<{ id: string; name: string } | null>(null);
   const [isUnlinking, setIsUnlinking] = useState(false);
@@ -121,7 +107,7 @@ export default function AccountsTab() {
 
   const renderRow = (account: Account) => {
     const expanded = expandedId === account.id;
-    const entries = history[account.id]?.slice(0, 8);
+    const entries = expanded ? history?.slice(0, 8) : undefined;
     // 지우기(×)가 있는 이체와 섞이면 없는 줄도 그 자리를 비워 금액 끝을 맞춘다
     const slot = entries?.some((e) => e.type === 'transfer') ? null : undefined;
     const linkable = goals.filter((g) => g.accountId === null);
@@ -179,49 +165,53 @@ export default function AccountsTab() {
               </div>
             )}
 
-            <History title="최근 기록" empty={!entries ? '불러오는 중…' : entries.length === 0 ? '기록이 없습니다' : undefined}>
-              {entries?.map((e) => {
-                // 잔액 확인은 그때의 잔액, 이체·저축하기는 증감 — 잔액은 '잔액' 머리말로 구분
-                if (e.type === 'balance') {
-                  const adjusted = account.isLiving && !!e.adjustment;
+            {historyError && !entries ? (
+              <LoadError inCard message={historyError} onRetry={refetchHistory} />
+            ) : (
+              <History title="최근 기록" empty={!entries ? '불러오는 중…' : entries.length === 0 ? '기록이 없습니다' : undefined}>
+                {entries?.map((e) => {
+                  // 잔액 확인은 그때의 잔액, 이체·저축하기는 증감 — 잔액은 '잔액' 머리말로 구분
+                  if (e.type === 'balance') {
+                    const adjusted = account.isLiving && !!e.adjustment;
+                    return (
+                      <HistoryRow
+                        key={`${e.type}-${e.id}`}
+                        date={e.date}
+                        amount={`잔액 ${formatCurrency(e.amount)}`}
+                        amountSub={adjusted && `보정 ${formatSignedCurrency(e.adjustment!)}`}
+                        amountTone="text-text-muted"
+                        action={slot}
+                      >
+                        {adjusted ? '잔액 맞춤' : '잔액 확인'}
+                      </HistoryRow>
+                    );
+                  }
+                  const isIn = e.type === 'deposit' || e.direction === 'in';
                   return (
                     <HistoryRow
                       key={`${e.type}-${e.id}`}
                       date={e.date}
-                      amount={`잔액 ${formatCurrency(e.amount)}`}
-                      amountSub={adjusted && `보정 ${formatSignedCurrency(e.adjustment!)}`}
-                      amountTone="text-text-muted"
-                      action={slot}
+                      amount={formatSignedCurrency(isIn ? e.amount : -e.amount)}
+                      amountTone={isIn ? 'text-accent-mint' : undefined}
+                      action={
+                        e.type === 'transfer' ? (
+                          <button
+                            type="button"
+                            onClick={() => setTransferToDelete(e)}
+                            aria-label={`${formatListDay(e.date)} ${e.counterpart} 이체 ${formatCurrency(e.amount)} 삭제`}
+                            className="-mx-3 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center text-base text-text-muted hover:text-accent-coral"
+                          >
+                            <MdClose aria-hidden />
+                          </button>
+                        ) : slot
+                      }
                     >
-                      {adjusted ? '잔액 맞춤' : '잔액 확인'}
+                      {e.type === 'deposit' ? `저축하기${DOT}${e.goalName}` : `${e.direction === 'in' ? '←' : '→'} ${e.counterpart}${e.note ? `${DOT}${e.note}` : ''}`}
                     </HistoryRow>
                   );
-                }
-                const isIn = e.type === 'deposit' || e.direction === 'in';
-                return (
-                  <HistoryRow
-                    key={`${e.type}-${e.id}`}
-                    date={e.date}
-                    amount={formatSignedCurrency(isIn ? e.amount : -e.amount)}
-                    amountTone={isIn ? 'text-accent-mint' : undefined}
-                    action={
-                      e.type === 'transfer' ? (
-                        <button
-                          type="button"
-                          onClick={() => setTransferToDelete(e)}
-                          aria-label={`${formatListDay(e.date)} ${e.counterpart} 이체 ${formatCurrency(e.amount)} 삭제`}
-                          className="-mx-3 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center text-base text-text-muted hover:text-accent-coral"
-                        >
-                          <MdClose aria-hidden />
-                        </button>
-                      ) : slot
-                    }
-                  >
-                    {e.type === 'deposit' ? `저축하기${DOT}${e.goalName}` : `${e.direction === 'in' ? '←' : '→'} ${e.counterpart}${e.note ? `${DOT}${e.note}` : ''}`}
-                  </HistoryRow>
-                );
-              })}
-            </History>
+                })}
+              </History>
+            )}
       </DisclosureRow>
     );
   };

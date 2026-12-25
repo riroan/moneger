@@ -7,8 +7,8 @@ import { CurrencyInput, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sel
 import CategoryDropdown from '@/components/forms/CategoryDropdown';
 import { useCategoryStore } from '@/stores';
 import { useToast } from '@/contexts/ToastContext';
+import { send } from '@/lib/client/post-once';
 import { errorText } from '@/lib/client/error-text';
-import { SAVE_LIMIT_MS, withTimeLimit } from '@/lib/client/time-limit';
 
 const DAYS = Array.from({ length: 31 }, (_, i) => ({ value: i + 1, label: `매월 ${i + 1}일` }));
 
@@ -91,16 +91,11 @@ export default function EditRecurringModal({ isOpen, expense, onClose, onSave }:
 
     setIsSaving(true);
     try {
-      const res = await fetch(`/api/recurring/${expense.id}`, {
-        method: 'PUT',
-        signal: withTimeLimit(SAVE_LIMIT_MS),
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          amount: parsedAmount,
-          description: description.trim(),
-          categoryId: categoryId || null,
-          dayOfMonth,
-        }),
+      const res = await send(`/api/recurring/${expense.id}`, 'PUT', {
+        amount: parsedAmount,
+        description: description.trim(),
+        categoryId: categoryId || null,
+        dayOfMonth,
       });
       if (res.ok) {
         onSave();

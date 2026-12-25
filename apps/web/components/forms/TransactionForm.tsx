@@ -104,6 +104,7 @@ export default function TransactionForm({
       label="날짜"
       value={formState.date}
       onChange={setters.setDate}
+      error={errors.dateError}
       shortcuts={[
         { label: '오늘', value: kstDateInputValue(0) },
         { label: '어제', value: kstDateInputValue(-1) },

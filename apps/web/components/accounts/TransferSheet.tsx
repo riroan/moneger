@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { CurrencyInput, SelectBox } from '@/components/common';
+import { CurrencyInput, DateField, SelectBox } from '@/components/common';
 import { formatCurrency } from '@moneger/shared';
-import { kstDateInputValue } from '@/hooks/useTransactionForm';
+import { DATE_REQUIRED, kstDateInputValue } from '@/hooks/useTransactionForm';
 import Sheet from '@/components/common/Sheet';
 import { PRIMARY_BTN, SECONDARY_BTN } from '@/components/common/button-class';
 import { INPUT, LABEL } from '@/components/common/field-class';
@@ -78,6 +78,7 @@ export default function TransferSheet({ accounts, defaultToId, onClose, onSaved 
     if (!fromId || !toId) return setError('계좌를 골라주세요');
     if (fromId === toId) return setError('서로 다른 계좌를 골라주세요');
     if (!(Number(amount) > 0)) return setError('금액을 입력해주세요');
+    if (!date) return setError(DATE_REQUIRED);
     setIsSaving(true);
     setError('');
     try {
@@ -158,14 +159,16 @@ export default function TransferSheet({ accounts, defaultToId, onClose, onSaved 
       </div>
 
       <div className="mb-5">
-        <label htmlFor="transfer-date" className={LABEL}>날짜</label>
-        <input
+        <DateField
           id="transfer-date"
-          type="date"
+          label="날짜"
           value={date}
           max={kstDateInputValue(0)}
-          onChange={(e) => setDate(e.target.value)}
-          className={INPUT}
+          onChange={setDate}
+          shortcuts={[
+            { label: '오늘', value: kstDateInputValue(0) },
+            { label: '어제', value: kstDateInputValue(-1) },
+          ]}
         />
       </div>
 

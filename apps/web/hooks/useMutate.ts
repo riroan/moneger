@@ -3,9 +3,7 @@
 import { useCallback } from 'react';
 import { useToast } from '@/contexts/ToastContext';
 import { errorText, OFFLINE_ERROR } from '@/lib/client/error-text';
-import { postOnce } from '@/lib/client/post-once';
-import { tellOtherTabs } from '@/lib/client/tab-sync';
-import { SAVE_LIMIT_MS, withTimeLimit } from '@/lib/client/time-limit';
+import { send } from '@/lib/client/post-once';
 
 /**
  * 저장·수정·삭제 요청. 성공이면 true, 실패하면 이유를 알림으로 띄우고 false.
@@ -18,16 +16,8 @@ export function useMutate() {
   return useCallback(
     async (url: string, method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', body: unknown, failure: string, done?: string): Promise<boolean> => {
       try {
-        const res =
-          method === 'POST'
-            ? await postOnce(url, body)
-            : await fetch(url, {
-                method,
-                signal: withTimeLimit(SAVE_LIMIT_MS),
-                ...(body !== undefined && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
-              });
+        const res = await send(url, method, body);
         if (res.ok) {
-          tellOtherTabs('changed');
           if (done) showToast(done, 'success');
           return true;
         }

@@ -5,8 +5,8 @@ import { dateOnly, dateText, termShortcuts } from '@/lib/utils/loan';
 import { DateField, FieldError, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, Sheet } from '@/components/common';
 import type { Loan } from './types';
 import { DOT } from '@/lib/utils/dot';
+import { send } from '@/lib/client/post-once';
 import { errorText } from '@/lib/client/error-text';
-import { SAVE_LIMIT_MS, withTimeLimit } from '@/lib/client/time-limit';
 
 interface LoanExtendModalProps {
   loan: Loan;
@@ -36,12 +36,7 @@ export default function LoanExtendModal({ loan, onClose, onSaved }: LoanExtendMo
     setIsSaving(true);
     setError('');
     try {
-      const res = await fetch(`/api/loans/${loan.id}/extend`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ maturityDate, interestRate: parsedRate }),
-        signal: withTimeLimit(SAVE_LIMIT_MS),
-      });
+      const res = await send(`/api/loans/${loan.id}/extend`, 'POST', { maturityDate, interestRate: parsedRate });
       if (res.ok) {
         onSaved();
         return;

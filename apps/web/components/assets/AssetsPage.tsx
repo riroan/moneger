@@ -755,7 +755,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
     0
   );
   const savingsGoalMonthsLeft =
-    savingsGoalRemaining != null && data.report.primarySavingsGoal && data.report.primarySavingsGoal.monthlyDepositKrw > 0
+    savingsGoalRemaining && data.report.primarySavingsGoal && data.report.primarySavingsGoal.monthlyDepositKrw > 0
       ? Math.ceil(savingsGoalRemaining / data.report.primarySavingsGoal.monthlyDepositKrw)
       : null;
   const emergencyTone: CheckTone =
@@ -1232,7 +1232,11 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                         </div>
                         <GoalAmount current={goal.currentAmount} target={goal.targetAmount} percent={goal.progressPercent} />
                         <p className="mt-2 flex flex-wrap justify-between gap-x-3 text-xs text-text-muted tabular-nums lg:text-sm">
-                          <span>{money(remaining)} 남음{monthsLeft != null && `${DOT}지금 속도로 ${monthsLeft}개월`}</span>
+                          {remaining === 0 ? (
+                            <span className="font-medium text-accent-mint">목표를 다 모았습니다</span>
+                          ) : (
+                            <span>{money(remaining)} 남음{monthsLeft != null && `${DOT}지금 속도로 ${monthsLeft}개월`}</span>
+                          )}
                           <span className="whitespace-nowrap">{monthName} {formatSignedCurrency(goal.monthlyDepositKrw)}</span>
                         </p>
                       </li>

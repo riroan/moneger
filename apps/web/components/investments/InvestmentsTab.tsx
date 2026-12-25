@@ -15,6 +15,7 @@ import { monthChangeLabel } from '@/lib/utils/month-key';
 import { brokerName, brokersBehind, syncFailure } from '@/lib/utils/broker-name';
 import { itemColor } from '@/lib/utils/item-color';
 import { CARD, CardAction, EmptyState, CardTitle, DetailRows, LoadError, PageColumns, PageSkeleton, QuietButton, RenameSheet, Segmented, ShareBar, SummaryHero, type HeroStat } from '@/components/common';
+import { tellOtherTabs } from '@/lib/client/tab-sync';
 import { errorText } from '@/lib/client/error-text';
 import { DOT } from '@/lib/utils/dot';
 import ConnectBrokerSheet, { type Broker } from './ConnectBrokerSheet';
@@ -229,6 +230,7 @@ export default function InvestmentsTab() {
           // 증권사 쪽 실패(400)는 연결에 사유가 남아 아래 카드가 말해 준다
           if (res.status !== 400) throw new Error(errorText(j.error, '동기화하지 못했습니다'));
         }
+        tellOtherTabs('changed');
         await fetchOverview();
       } catch (e) {
         setError(errorText(e, '동기화하지 못했습니다'));
@@ -250,6 +252,7 @@ export default function InvestmentsTab() {
         const j = await res.json().catch(() => ({}));
         throw new Error(errorText(j.error, '동기화하지 못했습니다'));
       }
+      tellOtherTabs('changed');
       await fetchOverview();
     } catch (e) {
       setError(errorText(e, '동기화하지 못했습니다'));

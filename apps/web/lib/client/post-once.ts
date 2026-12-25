@@ -1,4 +1,5 @@
 import { ONCE_HEADER } from '@/lib/constants';
+import { tellOtherTabs } from './tab-sync';
 import { SAVE_LIMIT_MS, withTimeLimit } from './time-limit';
 
 /** 이 시간이 지나 같은 내용을 또 적으면 새 기록으로 본다(같은 커피를 다시 산 것) */
@@ -27,16 +28,26 @@ export async function postOnce(url: string, data: unknown): Promise<Response> {
   });
   // 중간 서버가 대신 답한 오류(502·504)면 적혔는지 알 수 없다
   if (response.status < 500 && unanswered?.id === id) unanswered = null;
+  if (response.ok) tellOtherTabs('changed');
   return response;
 }
 
 /** 추가와 수정을 같이 쓰는 창의 저장. id가 없으면 추가(postOnce), 있으면 그 항목을 고친다 */
 export function saveItem(url: string, id: string | undefined, data: unknown): Promise<Response> {
-  if (!id) return postOnce(url, data);
-  return fetch(`${url}/${id}`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
+  return id ? send(`${url}/${id}`, 'PATCH', data) : postOnce(url, data);
+}
+
+/**
+ * 저장·수정·삭제 요청은 모두 이것으로 보낸다. 창마다 fetch를 적으면 시간 제한이나 다른 탭에 알리기를 빠뜨린다 —
+ * 계좌 잔액을 고쳐도 나란히 띄운 자산 탭은 옛 금액 그대로였다.
+ */
+export async function send(url: string, method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', data?: unknown): Promise<Response> {
+  if (method === 'POST') return postOnce(url, data);
+  const response = await fetch(url, {
+    method,
+    ...(data !== undefined && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }),
     signal: withTimeLimit(SAVE_LIMIT_MS),
   });
+  if (response.ok) tellOtherTabs('changed');
+  return response;
 }

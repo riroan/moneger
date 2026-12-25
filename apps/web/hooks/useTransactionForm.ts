@@ -6,6 +6,9 @@ import type { TransactionPreset } from '@/stores/useModalStore';
 import type { TransactionWithCategory } from '@/types';
 import { AMOUNT_LIMITS } from '@/lib/constants';
 
+/** 날짜 칸을 비우고 저장할 때 */
+export const DATE_REQUIRED = '날짜를 선택해주세요';
+
 /** Date를 <input type="date">가 쓰는 KST 기준 YYYY-MM-DD로 변환 */
 export function toDateInputValue(date: Date): string {
   const { year, month, day } = getKSTDateParts(date);
@@ -77,6 +80,7 @@ export function useTransactionForm(options: UseTransactionFormOptions = {}) {
   // Error state
   const [amountError, setAmountError] = useState('');
   const [categoryError, setCategoryError] = useState('');
+  const [dateError, setDateError] = useState('');
 
   const handleAmountChange = useCallback((value: string) => {
     const rawValue = value.replace(/,/g, '');
@@ -118,8 +122,14 @@ export function useTransactionForm(options: UseTransactionFormOptions = {}) {
   }, []);
 
   const handleTypeChange = useCallback((newType: 'INCOME' | 'EXPENSE') => {
+    if (newType === type) return;
     setType(newType);
-    setSelectedCategory(''); // Reset category when type changes
+    setSelectedCategory('');
+  }, [type]);
+
+  const handleDateChange = useCallback((value: string) => {
+    setDate(value);
+    setDateError('');
   }, []);
 
   const validate = useCallback((): boolean => {
@@ -138,8 +148,14 @@ export function useTransactionForm(options: UseTransactionFormOptions = {}) {
       hasError = true;
     }
 
+    // 비운 채 보내면 추가는 오늘로, 수정은 원래 날짜로 적히고 저장됐다고만 나왔다
+    if (!date) {
+      setDateError(DATE_REQUIRED);
+      hasError = true;
+    }
+
     return !hasError;
-  }, [amount, selectedCategory]);
+  }, [amount, selectedCategory, date]);
 
   const getFormData = useCallback((): TransactionFormData => {
     return {
@@ -161,6 +177,7 @@ export function useTransactionForm(options: UseTransactionFormOptions = {}) {
     setDate(toDateInputValue(new Date()));
     setAmountError('');
     setCategoryError('');
+    setDateError('');
   }, []);
 
   return {
@@ -177,6 +194,7 @@ export function useTransactionForm(options: UseTransactionFormOptions = {}) {
     errors: {
       amountError,
       categoryError,
+      dateError,
     },
     // Setters
     setters: {
@@ -185,7 +203,7 @@ export function useTransactionForm(options: UseTransactionFormOptions = {}) {
       setDescription,
       setCategory: handleCategoryChange,
       setGroup: handleGroupChange,
-      setDate,
+      setDate: handleDateChange,
     },
     // Actions
     validate,

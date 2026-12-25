@@ -7,8 +7,8 @@ import Sheet from '@/components/common/Sheet';
 import { PRIMARY_BTN, SECONDARY_BTN } from '@/components/common/button-class';
 import { LABEL } from '@/components/common/field-class';
 import type { Account } from './types';
+import { send } from '@/lib/client/post-once';
 import { errorText } from '@/lib/client/error-text';
-import { SAVE_LIMIT_MS, withTimeLimit } from '@/lib/client/time-limit';
 
 interface Props {
   account: Account;
@@ -35,12 +35,7 @@ export default function BalanceSheet({ account, onClose, onSaved, onAddTransacti
     setIsSaving(true);
     setError('');
     try {
-      const res = await fetch(`/api/accounts/${account.id}/balance`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amount: entered }),
-        signal: withTimeLimit(SAVE_LIMIT_MS),
-      });
+      const res = await send(`/api/accounts/${account.id}/balance`, 'POST', { amount: entered });
       const json = await res.json().catch(() => ({}));
       if (res.ok) return onSaved(json.data?.adjustment ?? 0);
       setError(errorText(json.error, '저장하지 못했습니다'));

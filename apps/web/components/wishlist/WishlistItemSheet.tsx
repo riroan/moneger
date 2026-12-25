@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { formatCurrency } from '@moneger/shared';
 import { PRIMARY_BTN, QuietButton, SECONDARY_BTN, Sheet } from '@/components/common';
 import type { WishlistItem } from './types';
+import { send } from '@/lib/client/post-once';
 import { errorText } from '@/lib/client/error-text';
-import { SAVE_LIMIT_MS, withTimeLimit } from '@/lib/client/time-limit';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { useToast, type ToastAction } from '@/contexts/ToastContext';
 import { useModalStore } from '@/stores';
@@ -27,11 +27,11 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
   const { showToast } = useToast();
   const openTransactionModalWith = useModalStore((state) => state.openTransactionModalWith);
 
-  const send = async (url: string, init: RequestInit, done: string, action?: ToastAction): Promise<boolean> => {
+  const run = async (request: () => Promise<Response>, done: string, action?: ToastAction): Promise<boolean> => {
     setIsBusy(true);
     setError('');
     try {
-      const res = await fetch(url, init);
+      const res = await request();
       if (res.ok) {
         showToast(done, 'success', { action });
         onDone();
@@ -52,7 +52,7 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
     label: '되돌리기',
     onClick: async () => {
       try {
-        const res = await fetch(`/api/wishlist/${item.id}/resolve`, { method: 'DELETE', signal: withTimeLimit(SAVE_LIMIT_MS) });
+        const res = await send(`/api/wishlist/${item.id}/resolve`, 'DELETE');
         if (!res.ok) throw new Error((await res.json()).error);
         onDone();
         showToast('위시리스트에 다시 담았습니다', 'success');
@@ -63,12 +63,7 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
   };
 
   const resolve = (as: 'BOUGHT' | 'SKIPPED', action?: ToastAction) =>
-    send(`/api/wishlist/${item.id}/resolve`, {
-      method: 'POST',
-      signal: withTimeLimit(SAVE_LIMIT_MS),
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ as }),
-    }, as === 'BOUGHT' ? '구매 완료로 정리했습니다' : '사지 않기로 정리했습니다', action);
+    run(() => send(`/api/wishlist/${item.id}/resolve`, 'POST', { as }), as === 'BOUGHT' ? '구매 완료로 정리했습니다' : '사지 않기로 정리했습니다', action);
 
   // 산 값과 이름을 이미 안다 — 내역에 처음부터 다시 치게 하지 않는다
   const buyAndRecord = async () => {
@@ -76,7 +71,7 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
   };
 
   const remove = async () => {
-    await send(`/api/wishlist/${item.id}`, { method: 'DELETE', signal: withTimeLimit(SAVE_LIMIT_MS) }, '위시리스트에서 삭제했습니다');
+    await run(() => send(`/api/wishlist/${item.id}`, 'DELETE'), '위시리스트에서 삭제했습니다');
     setConfirmDelete(false);
   };
 

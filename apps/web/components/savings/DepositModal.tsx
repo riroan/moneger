@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { formatCurrency } from '@moneger/shared';
 import { CurrencyInput, DateField, LABEL, Meter, PRIMARY_BTN, QuietButton, SECONDARY_BTN, Sheet, FieldError } from '@/components/common';
 import QuickAmounts from '@/components/forms/QuickAmounts';
-import { kstDateInputValue } from '@/hooks/useTransactionForm';
+import { DATE_REQUIRED, kstDateInputValue } from '@/hooks/useTransactionForm';
 import { filledPercent } from '@/lib/utils/percent';
 
 interface SavingsGoal {
@@ -33,12 +33,14 @@ export default function DepositModal({ isOpen, goal, onClose, onDeposit }: Depos
   const [date, setDate] = useState(() => kstDateInputValue());
   const [isDepositing, setIsDepositing] = useState(false);
   const [amountError, setAmountError] = useState('');
+  const [dateError, setDateError] = useState('');
 
   useEffect(() => {
     if (isOpen) {
       setAmount('');
       setDate(kstDateInputValue());
       setAmountError('');
+      setDateError('');
     }
   }, [isOpen]);
 
@@ -46,14 +48,13 @@ export default function DepositModal({ isOpen, goal, onClose, onDeposit }: Depos
     if (!goal) return;
 
     const depositAmount = parseInt(amount || '0', 10);
-    if (depositAmount <= 0) {
-      setAmountError('저축 금액을 입력해주세요');
-      return;
-    }
+    if (depositAmount <= 0) setAmountError('저축 금액을 입력해주세요');
+    if (!date) setDateError(DATE_REQUIRED);
+    if (depositAmount <= 0 || !date) return;
 
     setIsDepositing(true);
     try {
-      if (await onDeposit(goal.id, depositAmount, date && date !== kstDateInputValue() ? date : undefined)) onClose();
+      if (await onDeposit(goal.id, depositAmount, date !== kstDateInputValue() ? date : undefined)) onClose();
     } finally {
       setIsDepositing(false);
     }
@@ -155,7 +156,11 @@ export default function DepositModal({ isOpen, goal, onClose, onDeposit }: Depos
           id="deposit-modal-2"
           label="날짜"
           value={date}
-          onChange={setDate}
+          onChange={(value) => {
+            setDate(value);
+            setDateError('');
+          }}
+          error={dateError}
           shortcuts={[
             { label: '오늘', value: kstDateInputValue(0) },
             { label: '어제', value: kstDateInputValue(-1) },

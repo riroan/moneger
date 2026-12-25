@@ -174,6 +174,32 @@ describe('useTransactionForm', () => {
     });
   });
 
+  it('이미 고른 유형을 다시 눌러도 카테고리는 그대로', () => {
+    const { result } = renderHook(() => useTransactionForm());
+    act(() => result.current.setters.setCategory('cat-1'));
+    act(() => result.current.setters.setType('EXPENSE'));
+    expect(result.current.formState.selectedCategory).toBe('cat-1');
+    act(() => result.current.setters.setType('INCOME'));
+    expect(result.current.formState.selectedCategory).toBe('');
+  });
+
+  it('날짜를 비우면 저장하지 않고 이유를 말한다. 고르면 사라진다', () => {
+    const { result } = renderHook(() => useTransactionForm());
+    act(() => {
+      result.current.setters.setAmount('1000');
+      result.current.setters.setCategory('cat-1');
+      result.current.setters.setDate('');
+    });
+    let ok = true;
+    act(() => void (ok = result.current.validate()));
+    expect(ok).toBe(false);
+    expect(result.current.errors.dateError).toBe('날짜를 선택해주세요');
+    act(() => result.current.setters.setDate('2026-12-20'));
+    expect(result.current.errors.dateError).toBe('');
+    act(() => void (ok = result.current.validate()));
+    expect(ok).toBe(true);
+  });
+
   describe('validate', () => {
     it('should return false and set errors when form is empty', () => {
       const { result } = renderHook(() => useTransactionForm());

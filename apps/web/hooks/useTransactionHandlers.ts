@@ -4,11 +4,9 @@ import { useCallback } from 'react';
 import { formatCurrency, getKSTDateParts } from '@moneger/shared';
 import { useAuthStore, useModalStore } from '@/stores';
 import { useToast } from '@/contexts/ToastContext';
-import { postOnce } from '@/lib/client/post-once';
-import { SAVE_LIMIT_MS, withTimeLimit } from '@/lib/client/time-limit';
+import { postOnce, send } from '@/lib/client/post-once';
 import type { TransactionFormData } from './useTransactionForm';
 import { errorText } from '@/lib/client/error-text';
-import { tellOtherTabs } from '@/lib/client/tab-sync';
 
 interface UseTransactionHandlersOptions {
   onSuccess?: () => Promise<void>;
@@ -71,7 +69,6 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
       const groupId = useModalStore.getState().preset?.groupId;
       closeTransactionModal();
       notifyTransactionChange();
-      tellOtherTabs('changed');
       // 검색·필터를 걸어 둔 화면에서는 새 내역이 목록에 안 보일 수 있다
       showToast('내역을 추가했습니다', 'success', {
         detail: savedText(json?.data),
@@ -96,12 +93,7 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
 
     setSubmitting(true);
     try {
-      const response = await fetch(`/api/transactions/${editingTransaction.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-        signal: withTimeLimit(SAVE_LIMIT_MS),
-      });
+      const response = await send(`/api/transactions/${editingTransaction.id}`, 'PATCH', data);
 
       if (!response.ok) {
         const errorData = await response.json();
@@ -111,7 +103,6 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
       closeEditModal();
       closeSavingsTransactionModal();
       notifyTransactionChange();
-      tellOtherTabs('changed');
       // 날짜를 다른 달로 옮기면 보고 있던 목록에서 사라진다
       const moved = monthMoved(new Date(editingTransaction.date), data.date);
       showToast('내역을 수정했습니다', 'success', { detail: moved ? `${moved.month} ${moved.day}일로 옮겼습니다` : undefined });
@@ -132,17 +123,13 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
 
     const refresh = async () => {
       notifyTransactionChange();
-      tellOtherTabs('changed');
       if (onSuccess) await onSuccess();
       if (onAllTransactionsRefresh) onAllTransactionsRefresh();
     };
 
     setSubmitting(true);
     try {
-      const response = await fetch(`/api/transactions/${editingTransaction.id}`, {
-        method: 'DELETE',
-        signal: withTimeLimit(SAVE_LIMIT_MS),
-      });
+      const response = await send(`/api/transactions/${editingTransaction.id}`, 'DELETE');
 
       if (!response.ok) {
         const errorData = await response.json();
@@ -162,7 +149,7 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
             let failure: unknown;
             for (const id of ids) {
               try {
-                const res = await fetch(`/api/transactions/${id}/restore`, { method: 'POST', signal: withTimeLimit(SAVE_LIMIT_MS) });
+                const res = await send(`/api/transactions/${id}/restore`, 'POST');
                 if (!res.ok) throw new Error((await res.json()).error);
                 restored += 1;
               } catch (e) {

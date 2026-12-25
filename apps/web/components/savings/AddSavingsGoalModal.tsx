@@ -29,6 +29,8 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
   const [selectedIcon, setSelectedIcon] = useState('home');
   const [targetAmount, setTargetAmount] = useState('');
   const [currentAmount, setCurrentAmount] = useState('');
+  /** 연결한 계좌의 잔액으로 채운 금액 */
+  const [filledAmount, setFilledAmount] = useState('');
   const [targetYear, setTargetYear] = useState(currentYear + 1);
   const [targetMonth, setTargetMonth] = useState(12);
   const [accountId, setAccountId] = useState('');
@@ -36,8 +38,12 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
 
   const pickAccount = (id: string, account: Account | undefined) => {
     setAccountId(id);
-    // 그 계좌를 통째로 이 목표로 쓰는 경우가 많다. 다른 목표와 나눠 쓰거나 이미 적었으면 그대로 둔다
-    if (account && !currentAmount && account.linkedGoals.length === 0 && account.balance > 0) setCurrentAmount(String(account.balance));
+    // 직접 적은 금액은 그대로 둔다. 앞 계좌에서 채운 것이면 새 계좌의 것으로 바꾼다
+    if (currentAmount !== filledAmount) return;
+    // 그 계좌를 통째로 이 목표로 쓰는 경우가 많다. 다른 목표와 나눠 쓰는 계좌면 비워 둔다
+    const filled = account && account.linkedGoals.length === 0 && account.balance > 0 ? String(account.balance) : '';
+    setCurrentAmount(filled);
+    setFilledAmount(filled);
   };
 
   const [nameError, setNameError] = useState('');
@@ -87,6 +93,7 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
     setSelectedIcon('home');
     setTargetAmount('');
     setCurrentAmount('');
+    setFilledAmount('');
     setTargetYear(currentYear + 1);
     setTargetMonth(12);
     setAccountId('');

@@ -16,6 +16,8 @@ interface CategoryFormModalProps {
   onClose: () => void;
   onSubmit: (data: CategoryFormData) => Promise<void>;
   onDelete?: () => void;
+  /** 위에 삭제 확인 창이 떠 있는가 — 초점을 그쪽에 넘긴다 */
+  isConfirmOpen?: boolean;
 }
 
 export interface CategoryFormData {
@@ -34,6 +36,7 @@ export default function CategoryFormModal({
   onClose,
   onSubmit,
   onDelete,
+  isConfirmOpen = false,
 }: CategoryFormModalProps) {
   const [categoryName, setCategoryName] = useState('');
   const [categoryType, setCategoryType] = useState<'INCOME' | 'EXPENSE'>(initialType);
@@ -104,6 +107,7 @@ export default function CategoryFormModal({
       title={`${categoryType === 'INCOME' ? '수입' : '지출'} 카테고리 ${mode === 'add' ? '추가' : '수정'}`}
       onClose={handleClose}
       onSubmit={handleSubmit}
+      trapActive={!isConfirmOpen}
       footer={
         <>
           {mode === 'edit' && onDelete && (

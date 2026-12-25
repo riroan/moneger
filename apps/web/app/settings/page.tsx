@@ -17,10 +17,10 @@ import { peekApi, useApi } from '@/lib/client/api';
 import { AccountTab, CategoryTab, BudgetTab } from '@/components/settings';
 import type { CategoryFormData } from '@/components/settings';
 import { LoadError, PageBar, PageSkeleton, Segmented } from '@/components/common';
+import { send } from '@/lib/client/post-once';
 import { errorText } from '@/lib/client/error-text';
 import type { PastSpending } from '@/lib/utils/past-spending';
 import { leaveDialogGuard } from '@/lib/client/dialog-layers';
-import { SAVE_LIMIT_MS, withTimeLimit } from '@/lib/client/time-limit';
 import { seoulTime } from '@moneger/shared';
 
 const CategoryFormModal = lazyClient(() => import('@/components/settings/CategoryFormModal'));
@@ -182,17 +182,12 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
         throw new Error(`${data.type === 'INCOME' ? '수입' : '지출'} 카테고리는 최대 ${CATEGORY_LIMITS.MAX_PER_TYPE}개까지만 추가할 수 있습니다`);
       }
 
-      const response = await fetch('/api/categories', {
-        method: 'POST',
-        signal: withTimeLimit(SAVE_LIMIT_MS),
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: data.name,
-          type: data.type,
-          icon: data.icon,
-          color: data.color,
-          defaultBudget: defaultBudgetAmount,
-        }),
+      const response = await send('/api/categories', 'POST', {
+        name: data.name,
+        type: data.type,
+        icon: data.icon,
+        color: data.color,
+        defaultBudget: defaultBudgetAmount,
       });
 
       const result = await response.json();
@@ -200,16 +195,11 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
         throw new Error(errorText(result.error, '카테고리를 추가하지 못했습니다'));
       }
     } else if (editingCategory) {
-      const response = await fetch(`/api/categories/${editingCategory.id}`, {
-        method: 'PATCH',
-        signal: withTimeLimit(SAVE_LIMIT_MS),
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: data.name,
-          icon: data.icon,
-          color: data.color,
-          defaultBudget: defaultBudgetAmount,
-        }),
+      const response = await send(`/api/categories/${editingCategory.id}`, 'PATCH', {
+        name: data.name,
+        icon: data.icon,
+        color: data.color,
+        defaultBudget: defaultBudgetAmount,
       });
 
       const result = await response.json();
@@ -228,10 +218,7 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
     setIsSubmitting(true);
 
     try {
-      const response = await fetch(`/api/categories/${editingCategory.id}`, {
-        method: 'DELETE',
-        signal: withTimeLimit(SAVE_LIMIT_MS),
-      });
+      const response = await send(`/api/categories/${editingCategory.id}`, 'DELETE');
 
       const data = await response.json();
 
@@ -263,17 +250,12 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
   const handleSaveBudget = async (amount: number, everyMonth: boolean) => {
     if (!userId || !editingBudgetCategory) return;
 
-    const response = await fetch('/api/budgets', {
-      method: 'POST',
-      signal: withTimeLimit(SAVE_LIMIT_MS),
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        categoryId: editingBudgetCategory.id,
-        amount,
-        everyMonth,
-        year: budgetDate.getFullYear(),
-        month: budgetDate.getMonth() + 1,
-      }),
+    const response = await send('/api/budgets', 'POST', {
+      categoryId: editingBudgetCategory.id,
+      amount,
+      everyMonth,
+      year: budgetDate.getFullYear(),
+      month: budgetDate.getMonth() + 1,
     });
 
     const data = await response.json();
@@ -286,9 +268,9 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
   const handleDeleteBudget = async () => {
     if (!userId || !editingBudgetCategory) return;
 
-    const response = await fetch(
+    const response = await send(
       `/api/budgets?categoryId=${editingBudgetCategory.id}&year=${budgetDate.getFullYear()}&month=${budgetDate.getMonth() + 1}`,
-      { method: 'DELETE', signal: withTimeLimit(SAVE_LIMIT_MS) }
+      'DELETE'
     );
 
     const data = await response.json();
@@ -302,16 +284,11 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
   const handleSaveTotalBudget = async (amount: number) => {
     if (!userId) return;
 
-    const response = await fetch('/api/budgets', {
-      method: 'POST',
-      signal: withTimeLimit(SAVE_LIMIT_MS),
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        categoryId: null,
-        amount,
-        year: budgetDate.getFullYear(),
-        month: budgetDate.getMonth() + 1,
-      }),
+    const response = await send('/api/budgets', 'POST', {
+      categoryId: null,
+      amount,
+      year: budgetDate.getFullYear(),
+      month: budgetDate.getMonth() + 1,
     });
 
     const data = await response.json();
@@ -324,9 +301,9 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
   const handleDeleteTotalBudget = async () => {
     if (!userId) return;
 
-    const response = await fetch(
+    const response = await send(
       `/api/budgets?scope=total&year=${budgetDate.getFullYear()}&month=${budgetDate.getMonth() + 1}`,
-      { method: 'DELETE', signal: withTimeLimit(SAVE_LIMIT_MS) }
+      'DELETE'
     );
 
     const data = await response.json();
@@ -340,14 +317,9 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
   const handleSaveDefaultBudget = async (amount: number) => {
     if (!userId) return;
 
-    const response = await fetch('/api/budgets', {
-      method: 'POST',
-      signal: withTimeLimit(SAVE_LIMIT_MS),
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        scope: 'default',
-        amount,
-      }),
+    const response = await send('/api/budgets', 'POST', {
+      scope: 'default',
+      amount,
     });
 
     const data = await response.json();
@@ -361,10 +333,7 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
   const handleDeleteDefaultBudget = async () => {
     if (!userId) return;
 
-    const response = await fetch(`/api/budgets?scope=default`, {
-      method: 'DELETE',
-      signal: withTimeLimit(SAVE_LIMIT_MS),
-    });
+    const response = await send(`/api/budgets?scope=default`, 'DELETE');
 
     const data = await response.json();
     if (!response.ok || !data.success) {
@@ -495,6 +464,7 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
         }}
         onSubmit={handleCategorySubmit}
         onDelete={() => setIsDeleteCategoryConfirmOpen(true)}
+        isConfirmOpen={isDeleteCategoryConfirmOpen}
       />
 
       {/* Delete Category Confirmation Modal */}

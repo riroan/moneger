@@ -42,7 +42,7 @@ export default function AssetYearPage({ userId }: { userId: string }) {
   const router = useRouter();
   const { year, thisYear, setYear, skipIfEmpty, isFirstYear } = useShownYear();
   const range = lastMonthOfYear(year, seoulTime());
-  const { data, isLoading, error, refetch } = useApi<{ snapshots: YearSnapshot[] }>(
+  const { data, isLoading, isStale, error, refetch } = useApi<{ snapshots: YearSnapshot[] }>(
     userId ? `/api/assets/monthly-report?month=${year}-${String(range).padStart(2, '0')}&range=${range}` : null,
     { keepPrevious: true }
   );
@@ -117,107 +117,110 @@ export default function AssetYearPage({ userId }: { userId: string }) {
           </EmptyState>
         </section>
       ) : (
-        <PageColumns
-          summary={
-            stats.hasComparison ? (
-              <SummaryHero
-                label={`${monthNumber(stats.base.month)}월보다`}
-                value={formatSignedCurrency(stats.delta)}
-                valueTone={stats.delta > 0 ? 'text-accent-mint' : stats.delta < 0 ? 'text-accent-coral' : undefined}
-                sub={stats.delta === 0 ? '달라지지 않았습니다' : stats.percent !== null && percentText(stats.percent, { signed: true })}
-                stats={[
-                  {
-                    label: `${monthNumber(stats.base.month)}월 자산`,
-                    value: formatCurrency(stats.base.totalAssetKrw),
-                    sub: monthNumber(stats.base.month) !== 1 && '기록 시작',
-                  },
-                  { label: `${monthNumber(stats.latest.month)}월 자산`, value: formatCurrency(stats.latest.totalAssetKrw) },
-                  { label: `최고 ${monthNumber(stats.peak.month)}월`, value: formatCurrency(stats.peak.totalAssetKrw) },
-                  { label: `최저 ${monthNumber(stats.trough.month)}월`, value: formatCurrency(stats.trough.totalAssetKrw) },
-                ]}
-              />
-            ) : (
-              <SummaryHero
-                label={`${monthNumber(stats.latest.month)}월 자산`}
-                value={formatCurrency(stats.latest.totalAssetKrw)}
-                sub={year === thisYear && '다음 달부터 얼마나 늘고 줄었는지 보여줍니다'}
-              />
-            )
-          }
-          aside={
+        // 해를 바꾸는 동안 앞 해 숫자를 새 해 것으로 읽지 않게 흐리게 둔다
+        <div className={`transition-opacity ${isStale ? 'opacity-60' : ''}`} aria-busy={isStale}>
+          <PageColumns
+            summary={
+              stats.hasComparison ? (
+                <SummaryHero
+                  label={`${monthNumber(stats.base.month)}월보다`}
+                  value={formatSignedCurrency(stats.delta)}
+                  valueTone={stats.delta > 0 ? 'text-accent-mint' : stats.delta < 0 ? 'text-accent-coral' : undefined}
+                  sub={stats.delta === 0 ? '달라지지 않았습니다' : stats.percent !== null && percentText(stats.percent, { signed: true })}
+                  stats={[
+                    {
+                      label: `${monthNumber(stats.base.month)}월 자산`,
+                      value: formatCurrency(stats.base.totalAssetKrw),
+                      sub: monthNumber(stats.base.month) !== 1 && '기록 시작',
+                    },
+                    { label: `${monthNumber(stats.latest.month)}월 자산`, value: formatCurrency(stats.latest.totalAssetKrw) },
+                    { label: `최고 ${monthNumber(stats.peak.month)}월`, value: formatCurrency(stats.peak.totalAssetKrw) },
+                    { label: `최저 ${monthNumber(stats.trough.month)}월`, value: formatCurrency(stats.trough.totalAssetKrw) },
+                  ]}
+                />
+              ) : (
+                <SummaryHero
+                  label={`${monthNumber(stats.latest.month)}월 자산`}
+                  value={formatCurrency(stats.latest.totalAssetKrw)}
+                  sub={year === thisYear && '다음 달부터 얼마나 늘고 줄었는지 보여줍니다'}
+                />
+              )
+            }
+            aside={
+              <section className={CARD}>
+                <CardTitle className="mb-1">연간 현금흐름</CardTitle>
+                <StatRows
+                  items={[
+                    { label: '총 수입', value: formatSignedCurrency(stats.income), tone: stats.income === 0 ? 'text-text-muted' : 'text-accent-mint' },
+                    { label: '총 지출', value: formatSignedCurrency(-stats.expense), tone: stats.expense === 0 ? 'text-text-muted' : 'text-accent-coral' },
+                    { label: '저축', value: formatCurrency(stats.savings), tone: stats.savings === 0 ? 'text-text-muted' : 'text-accent-blue' },
+                    {
+                      // 연말 결산·분석과 같은 값
+                      label: '남은 돈',
+                      value: formatSignedCurrency(stats.left),
+                      tone: stats.left === 0 ? 'text-text-muted' : stats.left > 0 ? 'text-accent-mint' : 'text-accent-coral',
+                    },
+                  ]}
+                />
+              </section>
+            }
+          >
+            {stats.hasComparison && (
             <section className={CARD}>
-              <CardTitle className="mb-1">연간 현금흐름</CardTitle>
-              <StatRows
-                items={[
-                  { label: '총 수입', value: formatSignedCurrency(stats.income), tone: stats.income === 0 ? 'text-text-muted' : 'text-accent-mint' },
-                  { label: '총 지출', value: formatSignedCurrency(-stats.expense), tone: stats.expense === 0 ? 'text-text-muted' : 'text-accent-coral' },
-                  { label: '저축', value: formatCurrency(stats.savings), tone: stats.savings === 0 ? 'text-text-muted' : 'text-accent-blue' },
-                  {
-                    // 연말 결산·분석과 같은 값
-                    label: '남은 돈',
-                    value: formatSignedCurrency(stats.left),
-                    tone: stats.left === 0 ? 'text-text-muted' : stats.left > 0 ? 'text-accent-mint' : 'text-accent-coral',
-                  },
-                ]}
-              />
+              <CardTitle className="mb-4" sub={changeSentence(deltaChart)}>월별 자산 증감</CardTitle>
+              <div className="h-[240px] min-w-0 lg:h-[300px]">
+                <AssetDeltaChart data={deltaChart} />
+              </div>
             </section>
-          }
-        >
-          {stats.hasComparison && (
-          <section className={CARD}>
-            <CardTitle className="mb-4" sub={changeSentence(deltaChart)}>월별 자산 증감</CardTitle>
-            <div className="h-[240px] min-w-0 lg:h-[300px]">
-              <AssetDeltaChart data={deltaChart} />
-            </div>
-          </section>
-          )}
+            )}
 
-          <section className={CARD}>
-            <CardTitle>월별 자산</CardTitle>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-[var(--border)] text-xs text-text-muted">
-                    <th scope="col" className="py-2 text-left font-medium">월</th>
-                    <th scope="col" className="py-2 text-right font-medium">
-                      총자산<span className="lg:hidden"> · 전월 대비</span>
-                    </th>
-                    <th scope="col" className="hidden py-2 text-right font-medium lg:table-cell">전월 대비</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row) => {
-                    const hasDelta = row.momDelta !== null && row.momDelta !== 0;
-                    const tone = !hasDelta ? 'text-text-muted' : row.momDelta! > 0 ? 'text-accent-mint' : 'text-accent-coral';
-                    return (
-                      // 줄 어디를 눌러도 그 달의 자산 화면으로. 키보드로는 달 이름의 링크
-                      <tr
-                        key={row.month}
-                        onClick={() => router.push(`/assets?month=${row.month}`)}
-                        className="cursor-pointer border-b border-[var(--border)] transition-colors last:border-0 hover:bg-bg-card-hover active:bg-bg-card-hover"
-                      >
-                        <th scope="row" className="py-2.5 text-left align-top font-normal text-text-secondary">
-                          <Link href={`/assets?month=${row.month}`} onClick={(e) => e.stopPropagation()} aria-label={`${monthNumber(row.month)}월 자산 보기`} className="inline-flex items-center">
-                            {monthNumber(row.month)}월
-                            <MdChevronRight aria-hidden className="text-base text-text-muted" />
-                          </Link>
-                        </th>
-                        <td className="py-2.5 text-right tabular-nums text-text-primary">
-                          {formatCurrency(row.total)}
-                          {/* 폰에는 셋째 열이 들어갈 자리가 없다 → 줄여 쓰지 않고 총자산 아래에 */}
-                          {hasDelta && <span className={`mt-0.5 block text-xs lg:hidden ${tone}`}>{formatSignedCurrency(row.momDelta!)}</span>}
-                        </td>
-                        <td className={`hidden py-2.5 text-right tabular-nums lg:table-cell ${tone}`}>
-                          {hasDelta ? formatSignedCurrency(row.momDelta!) : '-'}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        </PageColumns>
+            <section className={CARD}>
+              <CardTitle>월별 자산</CardTitle>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-[var(--border)] text-xs text-text-muted">
+                      <th scope="col" className="py-2 text-left font-medium">월</th>
+                      <th scope="col" className="py-2 text-right font-medium">
+                        총자산<span className="lg:hidden"> · 전월 대비</span>
+                      </th>
+                      <th scope="col" className="hidden py-2 text-right font-medium lg:table-cell">전월 대비</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((row) => {
+                      const hasDelta = row.momDelta !== null && row.momDelta !== 0;
+                      const tone = !hasDelta ? 'text-text-muted' : row.momDelta! > 0 ? 'text-accent-mint' : 'text-accent-coral';
+                      return (
+                        // 줄 어디를 눌러도 그 달의 자산 화면으로. 키보드로는 달 이름의 링크
+                        <tr
+                          key={row.month}
+                          onClick={() => router.push(`/assets?month=${row.month}`)}
+                          className="cursor-pointer border-b border-[var(--border)] transition-colors last:border-0 hover:bg-bg-card-hover active:bg-bg-card-hover"
+                        >
+                          <th scope="row" className="py-2.5 text-left align-top font-normal text-text-secondary">
+                            <Link href={`/assets?month=${row.month}`} onClick={(e) => e.stopPropagation()} aria-label={`${monthNumber(row.month)}월 자산 보기`} className="inline-flex items-center">
+                              {monthNumber(row.month)}월
+                              <MdChevronRight aria-hidden className="text-base text-text-muted" />
+                            </Link>
+                          </th>
+                          <td className="py-2.5 text-right tabular-nums text-text-primary">
+                            {formatCurrency(row.total)}
+                            {/* 폰에는 셋째 열이 들어갈 자리가 없다 → 줄여 쓰지 않고 총자산 아래에 */}
+                            {hasDelta && <span className={`mt-0.5 block text-xs lg:hidden ${tone}`}>{formatSignedCurrency(row.momDelta!)}</span>}
+                          </td>
+                          <td className={`hidden py-2.5 text-right tabular-nums lg:table-cell ${tone}`}>
+                            {hasDelta ? formatSignedCurrency(row.momDelta!) : '-'}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </PageColumns>
+        </div>
       )}
     </div>
   );

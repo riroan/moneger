@@ -1,4 +1,4 @@
-import { postOnce, saveItem } from '../post-once';
+import { postOnce, saveItem, send } from '../post-once';
 
 const fetchMock = () => global.fetch as jest.Mock;
 const sentIds = () => fetchMock().mock.calls.map(([, init]) => init.headers['Idempotency-Key']);
@@ -46,5 +46,28 @@ describe('postOnce', () => {
     expect(sentIds()[0]).toBeTruthy();
     await saveItem('/api/loans', 'loan-1', { name: '전세' });
     expect(fetchMock()).toHaveBeenLastCalledWith('/api/loans/loan-1', expect.objectContaining({ method: 'PATCH', body: '{"name":"전세"}' }));
+  });
+
+  it('저장한 것만 다른 탭에 알린다 — 어느 방법으로 보냈든', async () => {
+    const told = () => localStorage.getItem('moneger.changedAt') !== null;
+    for (const [status, expected] of [[400, false], [200, true]] as const) {
+      fetchMock().mockResolvedValue(answer(status));
+      for (const save of [
+        () => postOnce('/api/transactions', coffee),
+        () => saveItem('/api/loans', 'loan-1', { name: '전세' }),
+        () => send('/api/recurring/r-1', 'PUT', { amount: 1 }),
+        () => send('/api/wishlist/w-1', 'DELETE'),
+      ]) {
+        localStorage.clear();
+        await save();
+        expect(told()).toBe(expected);
+      }
+    }
+  });
+
+  it('보낼 내용이 없으면 본문을 붙이지 않는다', async () => {
+    fetchMock().mockResolvedValue(answer(200));
+    await send('/api/wishlist/w-1', 'DELETE');
+    expect(fetchMock().mock.calls[0][1]).toEqual({ method: 'DELETE', signal: expect.anything() });
   });
 });

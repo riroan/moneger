@@ -96,7 +96,7 @@ export default function DashboardTab({
     return () => window.clearTimeout(id);
   }, []);
 
-  const { data: dailyBalances, isLoading: isLoadingCalendar } = useApi<DailyBalanceResponse[]>(
+  const { data: dailyBalances, isLoading: isLoadingCalendar, error: calendarError, refetch: refetchCalendar } = useApi<DailyBalanceResponse[]>(
     userId && chartViewMode === 'calendar' ? `/api/daily-balance?year=${year}&month=${month}` : null
   );
   const calendarData: DailyBalanceData[] = useMemo(
@@ -108,7 +108,7 @@ export default function DashboardTab({
   const now = seoulTime();
   const isThisMonth = year === now.getFullYear() && month === now.getMonth() + 1;
   const { self: monthName, prev: prevMonthName } = monthWords(year, month, now);
-  const { data: monthTransactions, isLoading: isLoadingMonth } = useApi<TransactionWithCategory[]>(
+  const { data: monthTransactions, isLoading: isLoadingMonth, error: monthError, refetch: refetchMonth } = useApi<TransactionWithCategory[]>(
     userId && !isThisMonth ? `/api/transactions?year=${year}&month=${month}&limit=10&includeSavings=true` : null
   );
   const budgetMonth = isThisMonth ? undefined : `${year}-${String(month).padStart(2, '0')}`;
@@ -243,6 +243,8 @@ export default function DashboardTab({
               prevMonthName={prevMonthName}
               onCategoryClick={handleCategoryClick}
             />
+          ) : calendarError && !dailyBalances ? (
+            <LoadError inCard message={calendarError} onRetry={refetchCalendar} />
           ) : (
             <DailyCalendarView
               data={calendarData}
@@ -278,6 +280,8 @@ export default function DashboardTab({
                 listed.slice(0, isMobile ? 5 : 10).map((tx) => (
                   <TransactionItem key={tx.id} transaction={tx} onClick={() => onTransactionClick(tx)} />
                 ))
+              ) : monthError ? (
+                <LoadError inCard message={monthError} onRetry={refetchMonth} />
               ) : (
                 <div className="text-center text-text-muted py-6">내역이 없습니다</div>
               )}

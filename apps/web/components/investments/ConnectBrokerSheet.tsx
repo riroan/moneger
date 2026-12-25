@@ -2,6 +2,7 @@
 
 import { useId, useState } from 'react';
 import { INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, Segmented, Sheet, SwitchRow, saveLabel } from '@/components/common';
+import { tellOtherTabs } from '@/lib/client/tab-sync';
 import { errorText } from '@/lib/client/error-text';
 import { brokerName } from '@/lib/utils/broker-name';
 
@@ -55,8 +56,9 @@ export default function ConnectBrokerSheet({ brokers, onClose, onSaved }: Connec
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(errorText(json.error, failure));
-      if (kind === 'test') setIsVerified(true);
-      else onSaved(json.data.id);
+      if (kind === 'test') return setIsVerified(true);
+      tellOtherTabs('changed');
+      onSaved(json.data.id);
     } catch (e) {
       setError(errorText(e, failure));
     } finally {

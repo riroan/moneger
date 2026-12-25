@@ -10,11 +10,12 @@ interface DateFieldProps {
   /** 달력을 열지 않고 고르는 버튼. 자주 쓰는 두세 개만 */
   shortcuts?: { label: string; value: string }[];
   min?: string;
+  max?: string;
   error?: string;
 }
 
 /** 날짜 칸과, 이름 옆의 바로 고르기 버튼(오늘·어제, 1년 뒤…) */
-export default function DateField({ id, label, value, onChange, shortcuts = [], min, error }: DateFieldProps) {
+export default function DateField({ id, label, value, onChange, shortcuts = [], min, max, error }: DateFieldProps) {
   return (
     <div>
       <div className="mb-2 flex min-h-7 items-center justify-between gap-2">
@@ -48,6 +49,7 @@ export default function DateField({ id, label, value, onChange, shortcuts = [], 
           type="date"
           value={value}
           min={min}
+          max={max}
           onChange={(e) => onChange(e.target.value)}
           aria-invalid={!!error}
           className={`peer ${INPUT} ${value ? '' : 'not-focus:[&::-webkit-datetime-edit]:opacity-0'}`}
