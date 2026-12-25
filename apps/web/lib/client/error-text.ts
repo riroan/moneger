@@ -1,6 +1,8 @@
 export const OFFLINE_ERROR = '인터넷 연결을 확인해주세요';
 export const SLOW_ERROR = '연결이 느립니다. 다시 시도해주세요';
 export const SIGNED_OUT_ERROR = '로그인이 풀렸습니다. 다시 로그인해주세요';
+/** 휴대폰에서 지운 것을 열려 있던 컴퓨터 화면에서 고칠 때. '수정하지 못했습니다'만으로는 계속 다시 누른다 */
+export const GONE_ERROR = '이미 삭제된 항목입니다';
 
 const HANGUL = /[가-힣]/;
 
@@ -17,5 +19,6 @@ export function errorText(error: unknown, fallback: string): string {
   const message = error instanceof Error ? error.message : error;
   // 세션이 끝났을 때 서버가 주는 이유(auth-handler). '다시 시도'해도 풀리지 않으므로 할 일을 알려 준다
   if (message === 'Unauthorized') return SIGNED_OUT_ERROR;
+  if (typeof message === 'string' && message !== 'User not found' && /not found$/.test(message)) return GONE_ERROR;
   return typeof message === 'string' && HANGUL.test(message) ? message : fallback;
 }
