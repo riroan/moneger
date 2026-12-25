@@ -295,6 +295,9 @@ function quantity(value: number): string {
   });
 }
 
+/** 비중 글자에 보이는 수. 1%가 안 되면 '1% 미만'이라 0으로 본다 */
+const shownPercent = (ratio: number) => (ratio < 1 ? 0 : Math.round(ratio));
+
 /** 낼 수 없는 값. 줄로 늘어놓을 때는 그 줄을 뺀다 */
 const UNKNOWN = '-';
 
@@ -828,7 +831,8 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
     const prevRatio = previousSnapshot && hasPreviousAssets
       ? composition(previousSnapshot).find((prev) => prev.key === item.key)?.ratio ?? 0
       : null;
-    const delta = prevRatio === null || item.negative ? null : item.ratio - prevRatio;
+    // 화면에 보이는 정수끼리 뺀다 — '1% 미만' 옆에 '+1%p'가 붙었다
+    const delta = prevRatio === null || item.negative ? null : shownPercent(item.ratio) - shownPercent(prevRatio);
     return {
       key: item.key,
       label: item.label,
@@ -837,7 +841,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
       color: item.color,
       value: money(item.value),
       valueClass: item.negative ? 'text-accent-coral' : undefined,
-      note: delta !== null && Math.round(Math.abs(delta)) > 0 ? percentagePoint(delta) : undefined,
+      note: delta ? percentagePoint(delta) : undefined,
       isEmpty: item.value === 0,
     };
   }).filter((share) => !share.isEmpty || share.note);
