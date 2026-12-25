@@ -11,7 +11,7 @@ interface DisclosureRowProps {
   leading?: ReactNode;
   expanded: boolean;
   onToggle: () => void;
-  /** 쉬고 있는 항목 — 흐리게 */
+  /** 쉬고 있는 항목 — 아이콘만 흐리게, 글자는 옅은 색으로(줄째 흐리면 작은 글씨를 읽을 수 없다) */
   isMuted?: boolean;
   /** 펼치지 않아도 늘 보이는 것(진행 막대) */
   always?: ReactNode;
@@ -29,10 +29,10 @@ export default function DisclosureRow({ title, value, meta, leading, expanded, o
         type="button"
         onClick={onToggle}
         aria-expanded={expanded}
-        className={`flex min-h-11 w-full cursor-pointer items-center gap-3 text-left ${isMuted ? 'opacity-60' : ''}`}
+        className="flex min-h-11 w-full cursor-pointer items-center gap-3 text-left"
       >
-        {leading}
-        <RowText title={title} value={value} meta={meta} hasIcon={!!leading} hasArrow />
+        {isMuted ? <span className="shrink-0 opacity-50">{leading}</span> : leading}
+        <RowText title={title} value={value} meta={meta} isMuted={isMuted} hasIcon={!!leading} hasArrow />
         <MdKeyboardArrowDown aria-hidden className={`-mr-1 shrink-0 text-xl text-text-muted transition-transform ${expanded ? 'rotate-180' : ''}`} />
       </button>
       {always}

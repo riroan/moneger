@@ -36,21 +36,21 @@ function YoY({
   prev,
   goodWhenUp,
   compact = false,
-  versus = '작년',
+  versus,
 }: {
   current: number;
   prev: number | null;
   goodWhenUp: boolean;
   /** 카테고리 행처럼 좁은 자리: '작년보다'를 뺀다 */
   compact?: boolean;
-  /** 견준 기간. 올해는 아직 지나지 않은 날이 있어 '작년 이맘때' */
-  versus?: string;
+  /** 견준 기간: '작년 이맘때'나 '2025년' */
+  versus: string;
 }) {
   // 아직 한 푼도 없으면 ₩0이 이미 말해 준다. '100% 적음'은 새해 첫날 모두가 보는 말이 된다
   if (prev === null || current === 0) return null;
   const pct = changePercent(current, prev);
   if (pct === null) {
-    return <span className="whitespace-nowrap">작년엔 없음</span>;
+    return <span className="whitespace-nowrap">{versus.split(' ')[0]}엔 없음</span>;
   }
   const words = moreOrLess(pct);
   const tone = words === '비슷' ? '' : (pct > 0) === goodWhenUp ? 'text-accent-mint' : 'text-accent-coral';
@@ -62,7 +62,7 @@ function YoY({
   );
 }
 
-function CategoryList({ categories, showYoY, onPick }: { categories: YearReviewCategory[]; showYoY: boolean; onPick: (categoryId: string) => void }) {
+function CategoryList({ categories, versus, onPick }: { categories: YearReviewCategory[]; /** 견줄 해가 있을 때만 */ versus?: string; onPick: (categoryId: string) => void }) {
   const [expanded, setExpanded] = useState(false);
   const visible = expanded ? categories : categories.slice(0, CATEGORY_PREVIEW);
   return (
@@ -76,7 +76,7 @@ function CategoryList({ categories, showYoY, onPick }: { categories: YearReviewC
             icon={getIconComponent(c.icon)}
             color={c.color}
             left={shareText(c.share)}
-            right={showYoY && c.prevAmount !== null && <YoY current={c.amountSoFar} prev={c.prevAmount} goodWhenUp={false} compact />}
+            right={versus && c.prevAmount !== null && <YoY current={c.amountSoFar} prev={c.prevAmount} goodWhenUp={false} versus={versus} compact />}
             bar={c.share}
             onClick={() => onPick(c.id ?? UNCATEGORIZED_ID)}
           />
@@ -131,7 +131,8 @@ export default function YearReviewPage({ userId }: { userId: string }) {
   const period = startMonth === endMonth ? `${endMonth}월` : `${startMonth}–${endMonth}월`;
   const viewTransactions = useViewTransactions();
   const viewYear = (type: FilterType, categoryIds: string[] = []) => viewTransactions(type, categoryIds, { year: data?.year ?? year, month: startMonth, endMonth });
-  const versus = data?.isCurrentYear ? '작년 이맘때' : '작년';
+  // 지난해를 볼 때 '작년'은 보고 있는 그 해로 읽힌다(1월에 여는 결산은 늘 지난해) → 해를 그대로 적는다
+  const versus = data?.isCurrentYear ? '작년 이맘때' : `${(data?.year ?? year) - 1}년`;
 
   // 아직 오지 않은 달은 null로 두어 선을 잇지 않고, 기록을 시작하기 전 달은 뺀다. 0으로 그리면 "안 썼다"로 읽힌다.
   const chartData = data
@@ -203,7 +204,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
                   {data.incomeCategories.length === 0 ? (
                     <p className="py-6 text-center text-sm text-text-muted">수입 기록이 없습니다</p>
                   ) : (
-                    <CategoryList categories={data.incomeCategories} showYoY={false} onPick={(id) => viewYear('INCOME', [id])} />
+                    <CategoryList categories={data.incomeCategories} onPick={(id) => viewYear('INCOME', [id])} />
                   )}
                 </section>
 
@@ -246,7 +247,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
               {data.expenseCategories.length === 0 ? (
                 <p className="py-6 text-center text-sm text-text-muted">지출 기록이 없습니다</p>
               ) : (
-                <CategoryList categories={data.expenseCategories} showYoY={data.prevTotals !== null} onPick={(id) => viewYear('EXPENSE', [id])} />
+                <CategoryList categories={data.expenseCategories} versus={data.prevTotals ? versus : undefined} onPick={(id) => viewYear('EXPENSE', [id])} />
               )}
             </section>
           </PageColumns>

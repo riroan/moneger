@@ -90,3 +90,28 @@ it('총 지출은 그 해 지출로, 가장 큰 지출은 그 달에 많이 쓴 
   // 0원인 줄은 보여 줄 내역이 없다
   expect(screen.queryByRole('button', { name: '저축 내역 보기' })).not.toBeInTheDocument();
 });
+
+describe('무엇과 견줬는지', () => {
+  const show = (year: number, isCurrentYear: boolean) => {
+    clearApiCache();
+    const prevTotals = { income: 80, expense: 50, savings: 0, net: 30 };
+    const expenseCategories = [{ id: 'c1', name: '식비', icon: null, color: null, amount: 50, amountSoFar: 50, share: 100, prevAmount: 0 }];
+    const data = { ...review(year, 5), isCurrentYear, prevTotals, expenseCategories };
+    (global.fetch as jest.Mock).mockResolvedValue({ ok: true, json: () => Promise.resolve({ success: true, data }) });
+    render(<YearReviewPage userId="u1" />);
+  };
+
+  it("지난해의 결산에서 '작년'은 그 해로 읽히므로 해를 적는다", async () => {
+    show(2025, false);
+    expect(await screen.findAllByText('2024년보다')).not.toHaveLength(0);
+    expect(screen.getByText('2024년과')).toBeInTheDocument();
+    expect(screen.getByText('2024년엔 없음')).toBeInTheDocument();
+    expect(screen.queryByText(/작년/)).not.toBeInTheDocument();
+  });
+
+  it("올해는 '작년 이맘때'", async () => {
+    show(2027, true);
+    expect(await screen.findAllByText('작년 이맘때보다')).not.toHaveLength(0);
+    expect(screen.getByText('작년엔 없음')).toBeInTheDocument();
+  });
+});
