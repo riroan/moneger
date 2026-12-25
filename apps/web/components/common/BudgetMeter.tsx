@@ -24,11 +24,11 @@ export default function BudgetMeter({ spent, budget, right, isThin, className = 
       <span role="img" aria-label={`예산 ${percent}% 사용`} className="block">
         <Meter value={percent} tone={budgetTone(percent)} isThin={isThin} />
       </span>
-      <span className="mt-1.5 flex flex-wrap justify-between gap-x-3 text-xs text-text-muted tabular-nums">
-        <span className={`whitespace-nowrap ${remaining < 0 ? 'text-accent-coral' : ''}`}>
+      <span className="mt-1.5 flex flex-wrap justify-between gap-x-2 text-xs text-text-muted tabular-nums">
+        <span className={remaining < 0 ? 'text-accent-coral' : undefined}>
           예산 {remaining >= 0 ? `${formatCurrency(remaining)} 남음` : `${formatCurrency(-remaining)} 초과`}
         </span>
-        <span className="whitespace-nowrap">{right ?? `${percent}% 사용`}</span>
+        <span className="ml-auto text-right">{right ?? `${percent}% 사용`}</span>
       </span>
     </span>
   );

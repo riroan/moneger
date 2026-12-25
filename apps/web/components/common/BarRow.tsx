@@ -40,7 +40,7 @@ export default function BarRow({ name, value, icon, color, left, right, bar, bud
         {right && (
           <span className="mt-0.5 flex flex-wrap items-baseline justify-between gap-x-3 text-xs tabular-nums text-text-muted lg:text-sm">
             <span className="whitespace-nowrap">{left}</span>
-            <span className="ml-auto whitespace-nowrap">{right}</span>
+            <span className="ml-auto text-right">{right}</span>
           </span>
         )}
         {budget ? (
