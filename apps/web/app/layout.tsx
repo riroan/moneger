@@ -21,7 +21,7 @@ const BOOT_SCRIPT = `try{var d=document.documentElement,l=localStorage.getItem('
 
 export const metadata: Metadata = {
   title: "Moneger - 스마트한 가계부",
-  description: "머니플로우로 간편하게 관리하는 가계부 서비스",
+  description: "수입과 지출, 예산과 자산을 한눈에 보는 가계부",
   applicationName: "Moneger",
   appleWebApp: {
     capable: true,

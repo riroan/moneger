@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'Moneger - 스마트한 가계부',
     short_name: 'Moneger',
-    description: '머니플로우로 간편하게 관리하는 가계부 서비스',
+    description: '수입과 지출, 예산과 자산을 한눈에 보는 가계부',
     start_url: '/',
     scope: '/',
     display: 'standalone',

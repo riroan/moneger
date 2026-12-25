@@ -398,7 +398,7 @@ export default function AuthScreen({ startWithSignup = false }: AuthScreenProps)
                     }}
                   />
                   <span className="text-xs text-text-secondary">
-                    <Link href="/terms" target="_blank" className="text-accent-mint hover:underline">
+                    <Link href="/terms" target="_blank" className="text-accent-mint underline underline-offset-2">
                       이용약관
                     </Link>
                     에 동의합니다 (필수)
@@ -414,7 +414,7 @@ export default function AuthScreen({ startWithSignup = false }: AuthScreenProps)
                     }}
                   />
                   <span className="text-xs text-text-secondary">
-                    <Link href="/privacy" target="_blank" className="text-accent-mint hover:underline">
+                    <Link href="/privacy" target="_blank" className="text-accent-mint underline underline-offset-2">
                       개인정보 처리방침
                     </Link>
                     에 동의합니다 (필수)
