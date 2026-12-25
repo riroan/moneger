@@ -18,6 +18,8 @@ import {
   MdLock,
 } from 'react-icons/md';
 import { usePlan } from '@/hooks';
+import { useViewTransactions } from '@/hooks/useFilterHandlers';
+import { useUrlState } from '@/hooks/useUrlState';
 import { useApi } from '@/lib/client/api';
 import { bootFetch } from '@/lib/client/boot';
 import { assetReportUrl, currentMonthKey } from '@/lib/client/asset-report-url';
@@ -367,8 +369,17 @@ function checkMark(tone: CheckTone) {
   return null;
 }
 
+const isShownMonth = (value: string) => /^20\d{2}-(0[1-9]|1[0-2])$/.test(value) && value <= currentMonthKey();
+
 export default function AssetsPage({ userId }: AssetsPageProps) {
-  const [month, setMonth] = useState(currentMonthKey);
+  const [pickedMonth, setPickedMonth] = useUrlState('month', isShownMonth);
+  const month = pickedMonth ?? currentMonthKey();
+  const setMonth = (next: (month: string) => string) =>
+    setPickedMonth((picked) => {
+      const moved = next(picked ?? currentMonthKey());
+      return moved === currentMonthKey() ? null : moved;
+    });
+  const viewTransactions = useViewTransactions();
   const [selectedReport, setSelectedReport] = useState<'expense' | 'savings' | 'investment'>('expense');
   const [selectedInvestmentBroker, setSelectedInvestmentBroker] = useState('ALL');
   const { data = null, isLoading, isStale, error, refetch: fetchReport } = useApi<AssetReport>(
@@ -1111,6 +1122,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                         budget={budget > 0 ? { spent: category.amount, amount: budget } : undefined}
                         // 막대의 기준은 하나만 — 예산 막대와 몫 막대를 섞으면 예산 없는 쪽이 더 많이 쓴 것처럼 보인다
                         bar={hasCategoryBudget ? null : share}
+                        onClick={() => viewTransactions('EXPENSE', [category.categoryId], { year: shownYear, month: shownMonth })}
                       />
                     );
                   })}

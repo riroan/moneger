@@ -5,12 +5,14 @@ import { YearFlowChart } from '@/components/charts';
 import ChartLegend from '@/components/charts/ChartLegend';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { comparedTo, moreOrLess, shareText } from '@/lib/utils/percent';
-import { useModalStore } from '@/stores';
+import { useModalStore, type FilterType } from '@/stores';
 import { getGoalIcon } from '@/components/savings/constants';
 import { getIconComponent } from '@/components/settings/constants';
 import type { YearReviewCategory, YearReviewResult } from '@/lib/services/year-review.service';
 import { useApi } from '@/lib/client/api';
+import { useViewTransactions } from '@/hooks/useFilterHandlers';
 import { useShownYear } from '@/hooks/useShownYear';
+import { UNCATEGORIZED_ID } from '@/lib/constants';
 import { BarRow, CARD, CardTitle, DetailRows, EmptyState, LoadError, PageBar, PageColumns, PageLink, PageSkeleton, QuietButton, Stepper, SummaryHero, type DetailRow } from '@/components/common';
 import { DOT } from '@/lib/utils/dot';
 
@@ -58,7 +60,7 @@ function YoY({
   );
 }
 
-function CategoryList({ categories, showYoY }: { categories: YearReviewCategory[]; showYoY: boolean }) {
+function CategoryList({ categories, showYoY, onPick }: { categories: YearReviewCategory[]; showYoY: boolean; onPick: (categoryId: string) => void }) {
   const [expanded, setExpanded] = useState(false);
   const visible = expanded ? categories : categories.slice(0, CATEGORY_PREVIEW);
   return (
@@ -74,6 +76,7 @@ function CategoryList({ categories, showYoY }: { categories: YearReviewCategory[
             left={shareText(c.share)}
             right={showYoY && c.prevAmount !== null && <YoY current={c.amount} prev={c.prevAmount} goodWhenUp={false} compact />}
             bar={c.share}
+            onClick={() => onPick(c.id ?? UNCATEGORIZED_ID)}
           />
         ))}
       </ul>
@@ -123,6 +126,9 @@ export default function YearReviewPage({ userId }: { userId: string }) {
   const startMonth = data?.startMonth ?? 1;
   const endMonth = data?.endMonth ?? 12;
   const period = startMonth === endMonth ? `${endMonth}월` : `${startMonth}–${endMonth}월`;
+  const viewTransactions = useViewTransactions();
+  const viewCategory = (type: FilterType) => (categoryId: string) =>
+    viewTransactions(type, [categoryId], { year: data?.year ?? year, month: startMonth, endMonth });
   const versus = data?.isCurrentYear ? '작년 이맘때' : '작년';
 
   // 아직 오지 않은 달은 null로 두어 선을 잇지 않고, 기록을 시작하기 전 달은 뺀다. 0으로 그리면 "안 썼다"로 읽힌다.
@@ -194,7 +200,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
                   {data.incomeCategories.length === 0 ? (
                     <p className="py-6 text-center text-sm text-text-muted">수입 기록이 없습니다</p>
                   ) : (
-                    <CategoryList categories={data.incomeCategories} showYoY={false} />
+                    <CategoryList categories={data.incomeCategories} showYoY={false} onPick={viewCategory('INCOME')} />
                   )}
                 </section>
 
@@ -236,7 +242,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
               {data.expenseCategories.length === 0 ? (
                 <p className="py-6 text-center text-sm text-text-muted">지출 기록이 없습니다</p>
               ) : (
-                <CategoryList categories={data.expenseCategories} showYoY={data.prevTotals !== null} />
+                <CategoryList categories={data.expenseCategories} showYoY={data.prevTotals !== null} onPick={viewCategory('EXPENSE')} />
               )}
             </section>
           </PageColumns>

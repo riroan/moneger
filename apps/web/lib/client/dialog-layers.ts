@@ -18,6 +18,7 @@ const isGuard = (state: unknown) => Boolean((state as Record<string, unknown> | 
 let onGuard = false;
 let guardHref = '';
 let leaving: (() => void) | null = null;
+let leavingDone: Promise<void> | null = null;
 
 /** 지금 히스토리 항목이 문지기인지 다시 본다. 화면이 바뀔 때마다 부른다 */
 export function syncDialogGuard() {
@@ -69,14 +70,18 @@ if (typeof window !== 'undefined') {
  * 문지기 위에서 바꾸면 새 주소가 문지기 자리에 들어가고 옛 주소가 밑에 남아, 뒤로를 고른 횟수만큼 눌러야 했다.
  */
 export function leaveDialogGuard(): Promise<void> {
+  // 물러나는 중에 또 부르면 두 칸 물러나 화면을 벗어난다
+  if (leavingDone) return leavingDone;
   if (!isGuard(window.history.state)) return Promise.resolve();
-  return new Promise((resolve) => {
+  leavingDone = new Promise((resolve) => {
     leaving = () => {
       leaving = null;
+      leavingDone = null;
       resolve();
     };
     window.history.back();
   });
+  return leavingDone;
 }
 
 const openListeners = new Set<() => void>();

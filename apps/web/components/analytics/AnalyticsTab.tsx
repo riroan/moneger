@@ -1,17 +1,21 @@
 'use client';
 
-import { useState } from 'react';
 import { useAuthStore } from '@/stores';
 import AnalyticsChart from '@/components/analytics/AnalyticsChart';
 import type { AnalyticsResult } from '@/lib/services/analytics.service';
 import { useApi } from '@/lib/client/api';
+import { useUrlState } from '@/hooks/useUrlState';
 import { LoadError, PageBar, PageLink, PageSkeleton, Segmented } from '@/components/common';
 
 const PERIODS = [3, 6, 12].map((value) => ({ value, label: `${value}개월` }));
+const DEFAULT_MONTHS = 6;
+const isPeriod = (value: string) => PERIODS.some((period) => String(period.value) === value);
 
 export default function AnalyticsTab() {
   const userId = useAuthStore((state) => state.userId);
-  const [months, setMonths] = useState(6);
+  const [picked, setPicked] = useUrlState('months', isPeriod);
+  const months = picked === null ? DEFAULT_MONTHS : Number(picked);
+  const setMonths = (next: number) => setPicked(next === DEFAULT_MONTHS ? null : String(next));
   const { data, isLoading, isStale, error, refetch } = useApi<AnalyticsResult>(userId ? `/api/analytics?months=${months}` : null, { keepPrevious: true });
 
   return (

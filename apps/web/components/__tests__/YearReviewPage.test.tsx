@@ -1,6 +1,10 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import YearReviewPage from '@/components/analytics/YearReviewPage';
 import { clearApiCache } from '@/lib/client/api';
+import { useTransactionStore } from '@/stores';
+
+const push = jest.fn();
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push }), useSearchParams: () => new URLSearchParams(), usePathname: () => '/analytics/year' }));
 
 const review = (year: number, transactionCount: number) => ({
   year,
@@ -47,4 +51,23 @@ describe('연말 결산이 처음 여는 해', () => {
     render(<YearReviewPage userId="u1" />);
     expect(await screen.findByText('2027년 1–12월 남은 돈')).toBeInTheDocument();
   });
+});
+
+it('카테고리를 누르면 그 해 그 카테고리의 내역으로 간다', async () => {
+  clearApiCache();
+  const data = {
+    ...review(2025, 5),
+    startMonth: 3,
+    expenseCategories: [{ id: 'c1', name: '식비', icon: null, color: null, amount: 1000, share: 100, prevAmount: null }],
+  };
+  (global.fetch as jest.Mock).mockResolvedValue({ ok: true, json: () => Promise.resolve({ success: true, data }) });
+  render(<YearReviewPage userId="u1" />);
+  fireEvent.click(await screen.findByRole('button', { name: /식비/ }));
+  const { filterType, filterCategories, dateRange } = useTransactionStore.getState();
+  expect({ filterType, filterCategories, dateRange }).toEqual({
+    filterType: 'EXPENSE',
+    filterCategories: ['c1'],
+    dateRange: { startYear: 2025, startMonth: 2, endYear: 2025, endMonth: 11 },
+  });
+  expect(push).toHaveBeenCalledWith('/transactions');
 });

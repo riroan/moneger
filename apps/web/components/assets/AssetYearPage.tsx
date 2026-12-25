@@ -1,6 +1,9 @@
 'use client';
 
 import { useMemo } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { MdChevronRight } from 'react-icons/md';
 import { AssetDeltaChart } from '@/components/charts';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { percentText } from '@/lib/utils/percent';
@@ -36,6 +39,7 @@ function changeSentence(points: { label: string; delta: number }[]): string {
 }
 
 export default function AssetYearPage({ userId }: { userId: string }) {
+  const router = useRouter();
   const { year, thisYear, setYear, skipIfEmpty } = useShownYear();
   const range = lastMonthOfYear(year, new Date());
   const { data, isLoading, error, refetch } = useApi<{ snapshots: YearSnapshot[] }>(
@@ -183,9 +187,17 @@ export default function AssetYearPage({ userId }: { userId: string }) {
                     const hasDelta = row.momDelta !== null && row.momDelta !== 0;
                     const tone = !hasDelta ? 'text-text-muted' : row.momDelta! > 0 ? 'text-accent-mint' : 'text-accent-coral';
                     return (
-                      <tr key={row.month} className="border-b border-[var(--border)] last:border-0">
+                      // 줄 어디를 눌러도 그 달의 자산 화면으로. 키보드로는 달 이름의 링크
+                      <tr
+                        key={row.month}
+                        onClick={() => router.push(`/assets?month=${row.month}`)}
+                        className="cursor-pointer border-b border-[var(--border)] transition-colors last:border-0 hover:bg-bg-card-hover active:bg-bg-card-hover"
+                      >
                         <th scope="row" className="py-2.5 text-left align-top font-normal text-text-secondary">
-                          {monthNumber(row.month)}월
+                          <Link href={`/assets?month=${row.month}`} onClick={(e) => e.stopPropagation()} aria-label={`${monthNumber(row.month)}월 자산 보기`} className="inline-flex items-center">
+                            {monthNumber(row.month)}월
+                            <MdChevronRight aria-hidden className="text-base text-text-muted" />
+                          </Link>
                         </th>
                         <td className="py-2.5 text-right tabular-nums text-text-primary">
                           {formatCurrency(row.total)}
