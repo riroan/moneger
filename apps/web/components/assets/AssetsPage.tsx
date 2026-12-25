@@ -244,6 +244,8 @@ const REPORTS = [
   { value: 'savings', label: '저축' },
   { value: 'investment', label: '투자' },
 ] as const;
+type ReportKind = (typeof REPORTS)[number]['value'];
+const isReportKind = (value: string) => REPORTS.some((report) => report.value === value);
 
 const CHECK_THRESHOLDS = {
   emergencyMonths: 6,
@@ -391,7 +393,8 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
       return moved === currentMonthKey() ? null : moved;
     });
   const viewTransactions = useViewTransactions();
-  const [selectedReport, setSelectedReport] = useState<'expense' | 'savings' | 'investment'>('expense');
+  const [pickedReport, setPickedReport] = useUrlState('report', isReportKind);
+  const selectedReport = (pickedReport as ReportKind | null) ?? 'expense';
   const [selectedInvestmentBroker, setSelectedInvestmentBroker] = useState('ALL');
   const { data = null, isLoading, isStale, error, refetch: fetchReport } = useApi<AssetReport>(
     assetReportUrl(month),
@@ -1069,7 +1072,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
         {/* 고르기 → 고른 것 하나. 카드 셋을 늘어놓으면 같은 금액을 카드와 분석에서 두 번 읽었다 */}
         <div className="flex flex-col gap-3 pt-2 lg:flex-row lg:items-center lg:justify-between">
           <h2 className="text-lg font-bold tracking-tight text-text-primary lg:text-xl">{fullMonthLabel(current.month)} 리포트</h2>
-          <Segmented label="리포트 종류" options={REPORTS} value={selectedReport} onChange={setSelectedReport} className="lg:w-80" />
+          <Segmented label="리포트 종류" options={REPORTS} value={selectedReport} onChange={(report) => setPickedReport(report === 'expense' ? null : report)} className="lg:w-80" />
         </div>
 
         {selectedReport === 'expense' && (

@@ -19,6 +19,10 @@ let onGuard = false;
 let guardHref = '';
 let leaving: (() => void) | null = null;
 let leavingDone: Promise<void> | null = null;
+let movedBackAt = 0;
+
+/** 방금 '뒤로'(또는 앞으로)로 이 화면에 왔는지. 메뉴로 온 것과 달리 보던 자리에서 이어 보여야 한다 */
+export const isComingBack = () => Date.now() - movedBackAt < 2000;
 
 /** 지금 히스토리 항목이 문지기인지 다시 본다. 화면이 바뀔 때마다 부른다 */
 export function syncDialogGuard() {
@@ -41,7 +45,10 @@ function onPopState(event: PopStateEvent) {
     leaving();
     return;
   }
-  if (!cameOffGuard) return;
+  if (!cameOffGuard) {
+    movedBackAt = Date.now();
+    return;
+  }
 
   // 같은 화면 안에서 한 칸 내려온 것이라 라우터가 할 일은 없다
   event.stopImmediatePropagation();
@@ -97,10 +104,16 @@ export function onDialogOpen(listener: () => void): () => void {
 /** 창을 맨 위에 올린다. 돌려받은 함수로 내린다 */
 export function pushDialogLayer(close: () => void): () => void {
   const layer = { close };
+  const opener = document.activeElement;
   layers.push(layer);
   ensureGuard();
   openListeners.forEach((listener) => listener());
   return () => {
     layers.splice(layers.indexOf(layer), 1);
+    // 메뉴·달 목록을 닫으면 초점이 화면 맨 앞으로 떨어져, Tab이 처음부터 다시 돌았다. 연 버튼으로 돌려준다(글자 칸이면 키보드가 다시 올라오므로 두고)
+    if (!(opener instanceof HTMLButtonElement)) return;
+    requestAnimationFrame(() => {
+      if (document.activeElement === document.body && opener.isConnected) opener.focus({ preventScroll: true });
+    });
   };
 }

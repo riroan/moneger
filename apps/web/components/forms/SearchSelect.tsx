@@ -6,6 +6,7 @@ import { flushSync } from 'react-dom';
 import { MdAdd, MdClose, MdKeyboardArrowDown } from 'react-icons/md';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { errorText } from '@/lib/client/error-text';
+import { hasKeyboard } from '@/lib/client/has-keyboard';
 import { matchesTyping } from '@/lib/utils/hangul';
 
 export interface SelectOption {
@@ -37,8 +38,6 @@ interface SearchSelectProps {
 
 const NEW_NAME_MAX = 20;
 
-/** 마우스를 쓰는 기기는 자판이 늘 있어 한 번 더 누를 필요가 없다 */
-const hasKeyboard = () => window.matchMedia?.('(hover: hover) and (pointer: fine)').matches ?? false;
 
 /**
  * 검색되는 선택 칸(카테고리·그룹).
@@ -71,6 +70,7 @@ export default function SearchSelect({
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const wasOpen = useRef(false);
+  const isReturning = useRef(false);
   const error = createError || fieldError;
 
   const selected = options.find((o) => o.id === selectedId) ?? (missingSelected?.id === selectedId ? missingSelected : undefined);
@@ -110,11 +110,19 @@ export default function SearchSelect({
     setSearch('');
     setActive(-1);
   };
+  /** 폰은 키보드를 내린다. 자판이 있는 기기는 초점을 두어 Tab이 다음 칸으로 이어지고, 이어서 치면 이름을 갈아 끼운다 */
+  const leaveInput = () => {
+    if (!hasKeyboard()) return inputRef.current?.blur();
+    isReturning.current = true;
+    inputRef.current?.focus();
+    isReturning.current = false;
+    requestAnimationFrame(() => document.activeElement === inputRef.current && inputRef.current?.select());
+  };
   const choose = (optionId: string) => {
     setCreateError('');
     onSelect(optionId);
     close();
-    inputRef.current?.blur();
+    leaveInput();
   };
 
   const create = async () => {
@@ -228,7 +236,9 @@ export default function SearchSelect({
               if (!isOpen) return open();
               if (wasOpen.current && !isTyping) startTyping();
             }}
-            onFocus={open}
+            onFocus={() => {
+              if (!isReturning.current) open();
+            }}
             onKeyDown={onKeyDown}
             className="h-12 min-w-0 flex-1 bg-transparent text-base text-text-primary outline-none placeholder:text-text-muted"
           />

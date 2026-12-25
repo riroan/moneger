@@ -8,6 +8,7 @@ import { postOnce } from '@/lib/client/post-once';
 import { SAVE_LIMIT_MS, withTimeLimit } from '@/lib/client/time-limit';
 import type { TransactionFormData } from './useTransactionForm';
 import { errorText } from '@/lib/client/error-text';
+import { tellOtherTabs } from '@/lib/client/tab-sync';
 
 interface UseTransactionHandlersOptions {
   onSuccess?: () => Promise<void>;
@@ -69,6 +70,7 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
       const groupId = useModalStore.getState().preset?.groupId;
       closeTransactionModal();
       notifyTransactionChange();
+      tellOtherTabs();
       // 검색·필터를 걸어 둔 화면에서는 새 내역이 목록에 안 보일 수 있다
       showToast('내역을 추가했습니다', 'success', {
         detail: savedText(json.data),
@@ -108,6 +110,7 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
       closeEditModal();
       closeSavingsTransactionModal();
       notifyTransactionChange();
+      tellOtherTabs();
       // 날짜를 다른 달로 옮기면 보고 있던 목록에서 사라진다
       const moved = monthMoved(new Date(editingTransaction.date), data.date);
       showToast('내역을 수정했습니다', 'success', { detail: moved ? `${moved.month} ${moved.day}일로 옮겼습니다` : undefined });
@@ -128,6 +131,7 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
 
     const refresh = async () => {
       notifyTransactionChange();
+      tellOtherTabs();
       if (onSuccess) await onSuccess();
       if (onAllTransactionsRefresh) onAllTransactionsRefresh();
     };

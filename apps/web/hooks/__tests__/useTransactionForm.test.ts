@@ -78,6 +78,22 @@ describe('useTransactionForm', () => {
       expect(result.current.errors.amountError).toBe('숫자만 입력할 수 있습니다');
     });
 
+    // '130,500'까지 치고 한글이 섞이면 금액은 맞게 남아 있는데 저장이 되지 않았다
+    it('글자가 섞여도 남은 금액이 맞으면 저장할 수 있다', () => {
+      const { result } = renderHook(() => useTransactionForm());
+      act(() => result.current.setters.setAmount('130500'));
+      act(() => result.current.setters.setAmount('130,500ㅁ'));
+      act(() => result.current.setters.setCategory('c1'));
+
+      let isValid = false;
+      act(() => {
+        isValid = result.current.validate();
+      });
+      expect(isValid).toBe(true);
+      expect(result.current.errors.amountError).toBe('');
+      expect(result.current.getFormData().amount).toBe(130500);
+    });
+
     it('should show error for zero amount', () => {
       const { result } = renderHook(() => useTransactionForm());
 

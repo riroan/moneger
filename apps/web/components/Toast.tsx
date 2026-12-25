@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { IconType } from 'react-icons';
 import { MdCheckCircle, MdClose, MdError, MdInfo, MdWarning } from 'react-icons/md';
 import { useToast, ToastType, toastDurationMs, type ToastAction } from '@/contexts/ToastContext';
@@ -117,13 +117,28 @@ function ToastItem({ id, message, detail, type, action, onRemove }: ToastItemPro
 
 export function ToastContainer() {
   const { toasts, removeToast } = useToast();
+  const boxRef = useRef<HTMLDivElement>(null);
+  const isShown = toasts.length > 0;
 
-  if (toasts.length === 0) return null;
+  // 넓은 화면의 시트는 가운데 떠 있어 저장 줄 높이가 창마다 다르다. 그 줄을 재서 위로 올린다 — 저장에 실패하면 알림이 '추가' 버튼을 덮어 다시 누를 수 없었다
+  useLayoutEffect(() => {
+    if (!isShown) return;
+    const place = () => {
+      const footer = window.innerWidth < 640 ? undefined : [...document.querySelectorAll('.sheet-footer')].at(-1);
+      if (boxRef.current) boxRef.current.style.bottom = footer ? `${window.innerHeight - footer.getBoundingClientRect().top + 8}px` : '';
+    };
+    place();
+    // 알림이 뜬 채로 창을 열고 닫는 동안에도
+    const timer = setInterval(place, 200);
+    return () => clearInterval(timer);
+  }, [isShown]);
+
+  if (!isShown) return null;
 
   return (
     // KRDS 토스트: 화면 중앙 하단. 모바일은 하단 탭 바(56px) 위로 올린다.
     // 모달(z-200) 위에 떠야 모달 안에서 난 오류도 보인다.
-    <div className="toasts fixed bottom-[calc(env(safe-area-inset-bottom)+4.25rem)] left-1/2 z-[300] flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 flex-col gap-2 lg:bottom-8">
+    <div ref={boxRef} className="toasts fixed bottom-[calc(env(safe-area-inset-bottom)+4.25rem)] left-1/2 z-[300] flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 flex-col gap-2 lg:bottom-8">
       {toasts.map((toast) => (
         <ToastItem
           key={toast.id}

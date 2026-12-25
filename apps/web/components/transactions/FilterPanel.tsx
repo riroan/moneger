@@ -3,8 +3,9 @@
 import { useState, useEffect, useMemo } from 'react';
 import { getIconComponent } from '@/components/settings/constants';
 import { AMOUNT_LIMITS } from '@/lib/constants';
-import { INPUT, LABEL, LoadError, PRIMARY_BTN, SECONDARY_BTN, SelectBox, Skeleton, SwitchRow } from '@/components/common';
+import { CurrencyInput, LABEL, LoadError, PRIMARY_BTN, SECONDARY_BTN, SelectBox, Skeleton, SwitchRow } from '@/components/common';
 import { useBodyScrollLock, useBottomSheet, useEscapeKey } from '@/hooks';
+import { useSettled } from '@/hooks/useSettled';
 import { useApi } from '@/lib/client/api';
 import { byRecentUse } from '@/lib/client/categories';
 import { useAuthStore, useCategoryStore } from '@/stores';
@@ -81,8 +82,6 @@ export default function FilterPanel({
 
   const [isDateFilterEnabled, setIsDateFilterEnabled] = useState(dateRange !== null);
   const [isAmountFilterEnabled, setIsAmountFilterEnabled] = useState(amountRange !== null);
-  const [minAmountInput, setMinAmountInput] = useState(amountRange?.minAmount?.toLocaleString('ko-KR') || '');
-  const [maxAmountInput, setMaxAmountInput] = useState(amountRange?.maxAmount?.toLocaleString('ko-KR') || '');
 
   // dateRange 외부 변경 시 isDateFilterEnabled 동기화
   useEffect(() => {
@@ -92,8 +91,6 @@ export default function FilterPanel({
   // amountRange 외부 변경 시 동기화
   useEffect(() => {
     setIsAmountFilterEnabled(amountRange !== null);
-    setMinAmountInput(amountRange?.minAmount?.toLocaleString('ko-KR') || '');
-    setMaxAmountInput(amountRange?.maxAmount?.toLocaleString('ko-KR') || '');
   }, [amountRange]);
 
   const now = new Date();
@@ -120,8 +117,6 @@ export default function FilterPanel({
     setIsDateFilterEnabled(false);
     setAmountRange(null);
     setIsAmountFilterEnabled(false);
-    setMinAmountInput('');
-    setMaxAmountInput('');
     setRecurringFilter('all');
   };
 
@@ -145,40 +140,15 @@ export default function FilterPanel({
       setAmountRange({ minAmount: null, maxAmount: null });
     } else {
       setAmountRange(null);
-      setMinAmountInput('');
-      setMaxAmountInput('');
     }
   };
 
-  const handleAmountInputChange = (type: 'min' | 'max', value: string) => {
-    const rawValue = value.replace(/,/g, '');
-
-    if (rawValue === '') {
-      if (type === 'min') {
-        setMinAmountInput('');
-        setAmountRange({ ...amountRange!, minAmount: null });
-      } else {
-        setMaxAmountInput('');
-        setAmountRange({ ...amountRange!, maxAmount: null });
-      }
-      return;
-    }
-
-    if (!/^\d+$/.test(rawValue)) return;
-
-    const numValue = parseInt(rawValue);
-    if (numValue > AMOUNT_LIMITS.TRANSACTION_MAX) return;
-
-    const formattedValue = numValue.toLocaleString('ko-KR');
-
-    if (type === 'min') {
-      setMinAmountInput(formattedValue);
-      setAmountRange({ ...amountRange!, minAmount: numValue });
-    } else {
-      setMaxAmountInput(formattedValue);
-      setAmountRange({ ...amountRange!, maxAmount: numValue });
-    }
-  };
+  const setAmount = (side: 'minAmount' | 'maxAmount', digits: string) =>
+    setAmountRange({ minAmount: null, maxAmount: null, ...amountRange, [side]: digits === '' ? null : parseInt(digits, 10) });
+  // 최대 금액을 치는 중에는 늘 최소보다 작다가 커진다 — 다 친 뒤에만 알린다
+  const settledMax = useSettled(amountRange?.maxAmount ?? null, 800);
+  const isOutOfOrder =
+    amountRange?.minAmount != null && amountRange.maxAmount != null && amountRange.minAmount > amountRange.maxAmount && settledMax === amountRange.maxAmount;
 
   // 연도 옵션 메모이제이션
   const yearOptions = useMemo(() => {
@@ -394,35 +364,25 @@ export default function FilterPanel({
             <div role="group" aria-label="금액 범위" className="flex flex-col gap-3 pb-4 pt-1">
                 <div>
                   <label htmlFor="filter-panel-2" className={LABEL}>최소 금액</label>
-                  <div className="relative">
-                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted text-sm">₩</span>
-                    <input id="filter-panel-2"
-                      type="text"
-                      autoComplete="off"
-                      inputMode="numeric"
-                      value={minAmountInput}
-                      onChange={(e) => handleAmountInputChange('min', e.target.value)}
-                      placeholder="0"
-                      className={`${INPUT} pl-8 text-right`}
-                    />
-                  </div>
+                  <CurrencyInput
+                    id="filter-panel-2"
+                    value={amountRange.minAmount?.toString() ?? ''}
+                    onChange={(digits) => setAmount('minAmount', digits)}
+                    maxAmount={AMOUNT_LIMITS.TRANSACTION_MAX}
+                    placeholder="0"
+                  />
                 </div>
                 <div>
                   <label htmlFor="filter-panel-3" className={LABEL}>최대 금액</label>
-                  <div className="relative">
-                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted text-sm">₩</span>
-                    <input id="filter-panel-3"
-                      type="text"
-                      autoComplete="off"
-                      inputMode="numeric"
-                      value={maxAmountInput}
-                      onChange={(e) => handleAmountInputChange('max', e.target.value)}
-                      placeholder="제한 없음"
-                      className={`${INPUT} pl-8 text-right`}
-                    />
-                  </div>
+                  <CurrencyInput
+                    id="filter-panel-3"
+                    value={amountRange.maxAmount?.toString() ?? ''}
+                    onChange={(digits) => setAmount('maxAmount', digits)}
+                    maxAmount={AMOUNT_LIMITS.TRANSACTION_MAX}
+                    placeholder="제한 없음"
+                  />
                 </div>
-                {amountRange.minAmount !== null && amountRange.maxAmount !== null && amountRange.minAmount > amountRange.maxAmount && (
+                {isOutOfOrder && (
                   <p role="alert" className="text-sm text-accent-coral">최소 금액이 최대 금액보다 큽니다</p>
                 )}
             </div>

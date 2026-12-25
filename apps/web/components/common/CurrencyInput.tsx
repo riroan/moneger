@@ -3,6 +3,7 @@
 import { formatNumber } from '@/utils/formatters';
 import { AMOUNT_LIMITS } from '@/lib/constants';
 import { useWholeWon } from '@/hooks/useWholeWon';
+import { readAmountEdit } from '@/lib/client/amount-edit';
 import { selectAllOnFocus } from '@/lib/client/select-all';
 
 interface CurrencyInputProps {
@@ -32,7 +33,8 @@ export default function CurrencyInput({
   const won = useWholeWon(value ? formatNumber(parseInt(value, 10)) : '');
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const numericValue = won.read(e.target.value).replace(/[^0-9]/g, '');
+    const text = readAmountEdit(e.target, won.value, (e.nativeEvent as InputEvent).inputType);
+    const numericValue = won.read(text).replace(/[^0-9]/g, '');
     if (numericValue === '' || parseInt(numericValue, 10) <= maxAmount) {
       onChange(numericValue);
     }

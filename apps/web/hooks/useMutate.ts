@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 import { useToast } from '@/contexts/ToastContext';
 import { errorText, OFFLINE_ERROR } from '@/lib/client/error-text';
 import { postOnce } from '@/lib/client/post-once';
+import { tellOtherTabs } from '@/lib/client/tab-sync';
 
 /**
  * 저장·수정·삭제 요청. 성공이면 true, 실패하면 이유를 알림으로 띄우고 false.
@@ -24,6 +25,7 @@ export function useMutate() {
                 ...(body !== undefined && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
               });
         if (res.ok) {
+          tellOtherTabs();
           if (done) showToast(done, 'success');
           return true;
         }

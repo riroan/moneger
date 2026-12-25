@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, createElement } from 'react';
+import { memo } from 'react';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { DotList, IconTile, RowText } from '@/components/common';
 import { formatListDate, formatListTime, formatCurrencyDisplay } from '@/utils/formatters';

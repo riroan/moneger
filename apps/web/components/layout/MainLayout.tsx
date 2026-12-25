@@ -4,6 +4,7 @@ import { Fragment, useCallback, useEffect, useState, ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { lazyClient } from '@/lib/client/lazy-client';
 import { useAuthStore, useAppStore, useModalStore, useCategoryStore, useTransactionStore } from '@/stores';
+import { onOtherTabChange } from '@/lib/client/tab-sync';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { useTransactionHandlers } from '@/hooks/useTransactionHandlers';
 import { usePlan } from '@/hooks';
@@ -195,6 +196,12 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
   useEffect(() => {
     if (!userId) return;
     let hiddenAt = 0;
+    let isBehind = false;
+    // 숨은 탭은 돌아왔을 때 한 번만
+    const stopListening = onOtherTabChange(() => {
+      if (document.visibilityState === 'visible') refreshScreen();
+      else isBehind = true;
+    });
     const followToday = () => {
       const drawn = drawnOn;
       const now = new Date();
@@ -214,7 +221,8 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
         hiddenAt = Date.now();
         return;
       }
-      if (hiddenAt && Date.now() - hiddenAt > 60_000) refreshScreen();
+      if (isBehind || (hiddenAt && Date.now() - hiddenAt > 60_000)) refreshScreen();
+      isBehind = false;
       followToday();
     };
     // 이 틀을 쓰지 않는 화면(설정)에서 자정을 넘기고 돌아온 때
@@ -225,6 +233,7 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
     window.addEventListener('online', refreshScreen);
     return () => {
       clearInterval(timer);
+      stopListening();
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('online', refreshScreen);
     };

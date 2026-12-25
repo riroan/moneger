@@ -125,9 +125,12 @@ export function useTransactionForm(options: UseTransactionFormOptions = {}) {
   const validate = useCallback((): boolean => {
     let hasError = false;
 
-    if (!amount) setAmountError('금액을 입력해주세요');
-    if (!amount || amountError) {
+    // 보이는 금액이 맞으면 저장한다 — 글자를 잘못 섞어 쳤다가 '숫자만'이 떴던 뒤에도 금액 칸에는 맞는 금액이 남아 있다
+    if (!(parseInt(amount.replace(/,/g, '')) > 0)) {
+      setAmountError(amount ? '0보다 큰 금액을 입력해주세요' : '금액을 입력해주세요');
       hasError = true;
+    } else {
+      setAmountError('');
     }
 
     if (!selectedCategory) {
@@ -136,7 +139,7 @@ export function useTransactionForm(options: UseTransactionFormOptions = {}) {
     }
 
     return !hasError;
-  }, [amount, amountError, selectedCategory]);
+  }, [amount, selectedCategory]);
 
   const getFormData = useCallback((): TransactionFormData => {
     return {

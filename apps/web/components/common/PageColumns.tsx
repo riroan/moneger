@@ -22,6 +22,7 @@ interface PageColumnsProps {
 export default function PageColumns({ summary, aside, children }: PageColumnsProps) {
   const hasSide = Boolean(summary || aside);
   const stickyRef = useStickyTop<HTMLDivElement>();
+  const bodyRef = useStickyTop<HTMLDivElement>();
   return (
     <div className={`grid grid-cols-1 items-start gap-4 ${hasSide ? `${SIDE_COLUMNS} lg:grid-rows-[auto_1fr]` : ''}`}>
       {/* 왼쪽 마지막 묶음은 긴 목록을 따라 내려온다(내역의 검색·필터, 그룹 목록) */}
@@ -30,7 +31,8 @@ export default function PageColumns({ summary, aside, children }: PageColumnsPro
           {summary}
         </div>
       )}
-      <div className={`contents lg:flex lg:min-w-0 lg:flex-col lg:gap-4 ${hasSide ? 'lg:col-start-2 lg:row-start-1 lg:row-span-2' : ''}`}>{children}</div>
+      {/* 본문이 왼쪽보다 짧으면 본문이 따라 내려온다 — 필터를 아래에서 고치는데 '맞는 내역이 없습니다'는 화면 위로 나가 있었다 */}
+      <div ref={hasSide ? bodyRef : undefined} className={`contents lg:flex lg:min-w-0 lg:flex-col lg:gap-4 ${hasSide ? 'lg:sticky lg:col-start-2 lg:row-start-1 lg:row-span-2' : ''}`}>{children}</div>
       {aside && (
         <div ref={stickyRef} className="contents lg:sticky lg:col-start-1 lg:flex lg:min-w-0 lg:flex-col lg:gap-4">
           {aside}

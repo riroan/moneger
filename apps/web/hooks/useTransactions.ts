@@ -2,8 +2,10 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { peekApi, putApi } from '@/lib/client/api';
+import { isComingBack } from '@/lib/client/dialog-layers';
 import { bootFetch } from '@/lib/client/boot';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { useSettled } from './useSettled';
 import type { TransactionWithCategory } from '@/types';
 import { errorText } from '@/lib/client/error-text';
 import { reportSignedOut } from '@/lib/client/signed-out';
@@ -58,6 +60,11 @@ const toPage = (json: Partial<TransactionPage> & Pick<TransactionPage, 'data'>):
   totals: json.totals ?? null,
 });
 
+/** 더 불러온 데까지는 따로 둔다 — '뒤로'로 오면 보던 자리까지 있어야 하고, 메뉴로 오면 맨 위 한 쪽이면 된다 */
+const SCROLLED = '#scrolled';
+const cachedPage = (query: string) =>
+  (isComingBack() ? peekApi<TransactionPage>(query + SCROLLED) : undefined) ?? peekApi<TransactionPage>(query);
+
 /** 필터를 건드리지 않은 첫 화면의 주소. 아래 params가 만드는 것과 같아야 한다 */
 const DEFAULT_QUERY = '/api/transactions?sort=recent&includeSavings=true';
 
@@ -84,13 +91,10 @@ export function useTransactions({
   amountRange,
   recurringFilter = 'all',
 }: UseTransactionsProps) {
-  // 검색어만 타자가 멈춘 뒤에 반영한다
-  const [search, setSearch] = useState(searchKeyword);
-  useEffect(() => {
-    if (searchKeyword === search) return;
-    const timer = setTimeout(() => setSearch(searchKeyword), 300);
-    return () => clearTimeout(timer);
-  }, [searchKeyword, search]);
+  // 치는 값(검색어·금액)은 타자가 멈춘 뒤에 반영한다 — 금액은 한 글자마다 찾아 목록이 줄었다 늘며 치던 칸이 화면에서 밀려났다
+  const search = useSettled(searchKeyword);
+  const minAmount = useSettled(amountRange?.minAmount ?? null);
+  const maxAmount = useSettled(amountRange?.maxAmount ?? null);
 
   const params = new URLSearchParams({ sort: sortOrder });
   if (filterType === 'SAVINGS') params.append('savingsOnly', 'true');
@@ -108,14 +112,14 @@ export function useTransactions({
     params.append('endYear', String(dateRange.endYear));
     params.append('endMonth', String(dateRange.endMonth + 1));
   }
-  if (amountRange && amountRange.minAmount !== null) params.append('minAmount', String(amountRange.minAmount));
-  if (amountRange && amountRange.maxAmount !== null) params.append('maxAmount', String(amountRange.maxAmount));
+  if (minAmount !== null) params.append('minAmount', String(minAmount));
+  if (maxAmount !== null) params.append('maxAmount', String(maxAmount));
   if (recurringFilter !== 'all') params.append('recurring', recurringFilter);
   /** 조건이 같으면 같은 문자열 — 이것이 바뀔 때만 첫 페이지를 다시 받는다 */
   const query = userId ? `/api/transactions?${params.toString()}` : null;
 
   // 본 적 있는 조건이면 지난 목록으로 바로 시작한다
-  const [page, setPage] = useState<TransactionPage | undefined>(() => (query ? peekApi<TransactionPage>(query) : undefined));
+  const [page, setPage] = useState<TransactionPage | undefined>(() => (query ? cachedPage(query) : undefined));
   const [shownQuery, setShownQuery] = useState(query);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -151,6 +155,7 @@ export function useTransactions({
       if (!query) return;
       void request(`${query}&limit=${limit}&withTotals=true`, (first) => {
         putApi(query, first);
+        putApi(query + SCROLLED, limit > PAGE_SIZE ? first : undefined);
         setPage(first);
         setShownQuery(query);
       });
@@ -160,7 +165,7 @@ export function useTransactions({
 
   useEffect(() => {
     if (!query) return;
-    const cached = peekApi<TransactionPage>(query);
+    const cached = cachedPage(query);
     if (cached) {
       setPage(cached);
       setShownQuery(query);
@@ -176,10 +181,12 @@ export function useTransactions({
 
   const loadMore = useCallback(() => {
     if (!query || !hasMore || isLoading || isStale || !nextCursor) return;
-    void request(`${query}&limit=${PAGE_SIZE}&cursor=${encodeURIComponent(nextCursor)}`, (next) =>
-      setPage((prev) => ({ ...next, data: [...(prev?.data ?? []), ...next.data], totals: prev?.totals ?? null }))
-    );
-  }, [query, hasMore, isLoading, isStale, nextCursor, request]);
+    void request(`${query}&limit=${PAGE_SIZE}&cursor=${encodeURIComponent(nextCursor)}`, (next) => {
+      const longer = { ...next, data: [...(page?.data ?? []), ...next.data], totals: page?.totals ?? null };
+      putApi(query + SCROLLED, longer);
+      setPage(longer);
+    });
+  }, [query, hasMore, isLoading, isStale, nextCursor, request, page]);
 
   // 저장·삭제 뒤: 불러와 둔 만큼 다시 받는다 — 20건으로 줄이면 보던 자리에서 위로 튕긴다
   const loadedCount = page?.data.length ?? 0;

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { lazyClient, usePreload } from '@/lib/client/lazy-client';
 import { useModalStore } from '@/stores';
@@ -13,6 +13,7 @@ import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { peekApi, refreshMountedApi, useApi } from '@/lib/client/api';
 import { useGroupTransactions } from '@/hooks/useGroupTransactions';
 import { useMutate } from '@/hooks/useMutate';
+import { useUrlState } from '@/hooks/useUrlState';
 import { DOT } from '@/lib/utils/dot';
 import { GroupHero, GroupTransactions } from './GroupCards';
 import { groupAmount } from './group-amount';
@@ -40,6 +41,8 @@ interface GroupsTabProps {
   onDataChange?: () => void;
 }
 
+const isId = (value: string) => value.length > 0;
+
 export default function GroupsTab({ onDataChange }: GroupsTabProps) {
   usePreload([GroupFormSheet, PickTransactionsSheet]);
   const router = useRouter();
@@ -63,7 +66,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
   const [isDeleting, setIsDeleting] = useState(false);
 
   // 데스크톱: 선택된 그룹 상세
-  const [pickedGroupId, setSelectedGroupId] = useState<string | null>(null);
+  const [pickedGroupId, setSelectedGroupId] = useUrlState('group', isId);
   // 데스크톱은 상세 칸이 늘 있으므로 고르기 전엔 첫 그룹을 보인다
   const selectedGroupId = pickedGroupId ?? (isDesktop ? groups[0]?.id ?? null : null);
   // 주소마다 캐시되므로, 빠르게 옮겨 다녀도 앞 그룹의 답이 지금 그룹 자리에 오지 않는다
