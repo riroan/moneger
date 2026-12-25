@@ -7,7 +7,7 @@ import { dateText, daysUntilMaturity, formatRemaining } from '@/lib/utils/loan';
 import { formatDateOnly } from '@/utils/formatters';
 import type { Loan } from './types';
 import { LOAN_LIMITS } from '@/lib/constants';
-import { CARD, CardTitle, DisclosureRow, DotList, EmptyState, ListAddButton, LoadError, PageColumns, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
+import { CARD, CardTitle, DisclosureRow, DotList, EmptyState, ListAddButton, LoadError, PageColumns, PageSkeleton, QuietButton, RowActions, SummaryHero } from '@/components/common';
 import { useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
 import ConfirmModal from '@/components/settings/ConfirmModal';
@@ -119,13 +119,9 @@ export default function LoansTab() {
                     expanded={expandedId === loan.id}
                     onToggle={() => setExpandedId(expandedId === loan.id ? null : loan.id)}
                   >
-                    <div className="flex flex-wrap gap-2">
+                    <RowActions name={loan.name} onEdit={() => openForm(loan)} onDelete={() => setDeleteLoan(loan)}>
                       <QuietButton onClick={() => setExtendLoan(loan)}>만기 연장</QuietButton>
-                      <QuietButton aria-label={`${loan.name} 수정`} onClick={() => openForm(loan)}>수정</QuietButton>
-                      <QuietButton danger className="ml-auto" aria-label={`${loan.name} 삭제`} onClick={() => setDeleteLoan(loan)}>
-                        삭제
-                      </QuietButton>
-                    </div>
+                    </RowActions>
                     <p className="mt-3 text-xs text-text-muted tabular-nums lg:text-sm">
                       <span className="whitespace-nowrap">{dateText(loan.startDate)} 시작</span>
                       {DOT}<span className="whitespace-nowrap">{dateText(loan.maturityDate)} 만기</span>

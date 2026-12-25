@@ -13,6 +13,7 @@ export { default as EmptyState } from './EmptyState';
 export { default as CardTitle } from './CardTitle';
 export { default as DisclosureRow } from './DisclosureRow';
 export { default as QuietButton } from './QuietButton';
+export { default as RowActions } from './RowActions';
 export { default as ShareBar, type Share } from './ShareBar';
 export { default as MoreLink } from './MoreLink';
 export { default as DateField } from './DateField';

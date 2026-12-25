@@ -9,7 +9,7 @@ import type { TransactionWithCategory } from '@/types';
 import GoalAmount from './GoalAmount';
 import { getGoalIcon } from './constants';
 import ConfirmModal from '@/components/settings/ConfirmModal';
-import { CARD, CardTitle, DisclosureRow, EmptyState, History, HistoryRow, IconTile, ListAddButton, LoadError, LoadMore, PageColumns, PageSkeleton, QuietButton, SummaryHero } from '@/components/common';
+import { CARD, CardTitle, DisclosureRow, EmptyState, History, HistoryRow, IconTile, ListAddButton, LoadError, LoadMore, PageColumns, PageSkeleton, QuietButton, RowActions, SummaryHero } from '@/components/common';
 import { loadApi, refreshCachedApi, useApi } from '@/lib/client/api';
 import { useMoreHistory } from '@/hooks/useMoreHistory';
 import { useMutate } from '@/hooks/useMutate';
@@ -233,18 +233,14 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
     const { items: deposits, hasMore, isLoading: isLoadingMore } = historyOf(goal.id, goal.recentDeposits, goal.depositCount);
     return (
       <>
-        <div className="flex flex-wrap gap-2">
-          <QuietButton aria-label={`${goal.name} 수정`} onClick={() => handleGoalClick(goal)}>수정</QuietButton>
+        <RowActions name={goal.name} onEdit={() => handleGoalClick(goal)} onDelete={() => setDeleteTargetGoal(goal)}>
           <QuietButton
             aria-label={`${goal.name} — ${goal.isPrimary ? '대표 목표 해제' : '대표 목표로 설정'}`}
             onClick={(e) => handleTogglePrimary(e, goal.id, goal.isPrimary)}
           >
-            {goal.isPrimary ? '대표 해제' : '대표로 설정'}
+            {goal.isPrimary ? '대표 해제' : '대표 설정'}
           </QuietButton>
-          <QuietButton danger className="ml-auto" aria-label={`${goal.name} 삭제`} onClick={() => setDeleteTargetGoal(goal)}>
-            삭제
-          </QuietButton>
-        </div>
+        </RowActions>
 
         {/* 증권 계좌를 연결한 목표: 넣은 돈 대비 평가금액. 손익 색은 증권 화면과 같다 */}
         {valuation && (

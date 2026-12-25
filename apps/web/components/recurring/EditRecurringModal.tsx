@@ -3,9 +3,8 @@
 import { useState, useEffect } from 'react';
 import { seoulTime } from '@moneger/shared';
 import { formatNumber } from '@/utils/formatters';
-import { CurrencyInput, DANGER_BTN, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, SelectBox, Sheet, FieldError } from '@/components/common';
+import { CurrencyInput, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, SelectBox, Sheet, FieldError } from '@/components/common';
 import CategoryDropdown from '@/components/forms/CategoryDropdown';
-import ConfirmModal from '@/components/settings/ConfirmModal';
 import { useCategoryStore } from '@/stores';
 import { useToast } from '@/contexts/ToastContext';
 import { errorText } from '@/lib/client/error-text';
@@ -39,10 +38,9 @@ interface EditRecurringModalProps {
   expense: RecurringExpense | null;
   onClose: () => void;
   onSave: () => void;
-  onDelete: (id: string) => Promise<boolean>;
 }
 
-export default function EditRecurringModal({ isOpen, expense, onClose, onSave, onDelete }: EditRecurringModalProps) {
+export default function EditRecurringModal({ isOpen, expense, onClose, onSave }: EditRecurringModalProps) {
   const { showToast } = useToast();
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
@@ -51,8 +49,6 @@ export default function EditRecurringModal({ isOpen, expense, onClose, onSave, o
   // 앞서 받아 둔 목록이 있으면 여는 즉시 보인다
   const categories = useCategoryStore((state) => state.categories);
   const [isSaving, setIsSaving] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
 
   const [descriptionError, setDescriptionError] = useState('');
   const [amountError, setAmountError] = useState('');
@@ -70,11 +66,6 @@ export default function EditRecurringModal({ isOpen, expense, onClose, onSave, o
   }, [isOpen, expense]);
 
   const pastDue = expense && passedDay(expense, dayOfMonth);
-
-  const handleClose = () => {
-    setIsDeleteConfirmOpen(false);
-    onClose();
-  };
 
   const handleSave = async () => {
     if (!expense) return;
@@ -125,68 +116,31 @@ export default function EditRecurringModal({ isOpen, expense, onClose, onSave, o
     }
   };
 
-  const handleDeleteClick = () => {
-    setIsDeleteConfirmOpen(true);
-  };
-
-  const handleDeleteConfirm = async () => {
-    if (!expense) return;
-
-    setIsDeleting(true);
-    try {
-      const deleted = await onDelete(expense.id);
-      setIsDeleteConfirmOpen(false);
-      if (deleted) onClose();
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
   if (!isOpen || !expense) return null;
 
   return (
     <Sheet
       title="고정비 수정"
-      onClose={handleClose}
-      trapActive={!isDeleteConfirmOpen}
+      onClose={onClose}
       footer={
         <>
           <button
             type="button"
-            onClick={handleDeleteClick}
-            disabled={isSaving || isDeleting}
-            className={DANGER_BTN}
-          >
-            삭제
-          </button>
-          <button
-            type="button"
-            onClick={handleClose}
+            onClick={onClose}
             className={SECONDARY_BTN}
-            disabled={isSaving || isDeleting}
+            disabled={isSaving}
           >
             취소
           </button>
           <button
             type="button"
             onClick={handleSave}
-            disabled={isSaving || isDeleting}
+            disabled={isSaving}
             className={PRIMARY_BTN}
           >
             {saveLabel(isSaving)}
           </button>
         </>
-      }
-      after={
-        <ConfirmModal
-        isOpen={isDeleteConfirmOpen}
-        title={`'${expense?.description ?? ''}' 고정비를 삭제할까요?`}
-        message="이미 적힌 내역은 그대로 남습니다."
-        confirmText="삭제"
-        isLoading={isDeleting}
-        onCancel={() => setIsDeleteConfirmOpen(false)}
-        onConfirm={handleDeleteConfirm}
-                />
       }
     >
       {/* 이름 */}

@@ -7,7 +7,7 @@ import { useModalStore } from '@/stores';
 import TransactionItem from '@/components/transactions/TransactionItem';
 import { getGroupIcon } from './constants';
 import type { TransactionWithCategory } from '@/types';
-import { CARD, CardTitle, DisclosureRow, EmptyState, IconTile, ListAddButton, ListSkeleton, LoadError, LoadMore, PageColumns, PageSkeleton, QuietButton, RowText, StatRows, SummaryHero } from '@/components/common';
+import { CARD, CardTitle, DisclosureRow, EmptyState, IconTile, ListAddButton, ListSkeleton, LoadError, LoadMore, PageColumns, PageSkeleton, QuietButton, RowActions, RowText, StatRows, SummaryHero } from '@/components/common';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { peekApi, refreshMountedApi, useApi } from '@/lib/client/api';
@@ -182,11 +182,11 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
                 expanded={selectedGroupId === group.id}
                 onToggle={() => handleGroupClick(group)}
               >
-                <div className="mb-3 flex flex-wrap gap-2">
-                  <QuietButton aria-label={`${group.name}에 내역 추가`} onClick={() => openTransactionModalWith({ groupId: group.id })}>내역 추가</QuietButton>
-                  <QuietButton onClick={() => setIsPickOpen(true)}>적은 내역 넣기</QuietButton>
-                  <QuietButton aria-label="그룹 수정" onClick={() => setIsEditModalOpen(true)}>수정</QuietButton>
-                  <QuietButton danger className="ml-auto" aria-label="그룹 삭제" onClick={() => setShowDeleteConfirm(true)}>삭제</QuietButton>
+                <div className="mb-3">
+                  <RowActions name={group.name} onEdit={() => setIsEditModalOpen(true)} onDelete={() => setShowDeleteConfirm(true)}>
+                    <QuietButton aria-label={`${group.name}에 내역 추가`} onClick={() => openTransactionModalWith({ groupId: group.id })}>내역 추가</QuietButton>
+                    <QuietButton onClick={() => setIsPickOpen(true)}>적은 내역 넣기</QuietButton>
+                  </RowActions>
                 </div>
                     {/* 요약: 지출뿐이면 바로 위 줄과 같은 말이라 생략 */}
                     {group.totalIncome > 0 && (

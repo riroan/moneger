@@ -18,7 +18,7 @@ import {
   type CashOverview,
 } from './types';
 import { ACCOUNT_LIMITS } from '@/lib/constants';
-import { CARD, CardAction, CardTitle, DisclosureRow, DotList, EmptyState, History, HistoryRow, ListAddButton, LoadError, PageColumns, PageSkeleton, QuietButton, SelectBox, SummaryHero } from '@/components/common';
+import { CARD, CardAction, CardTitle, DisclosureRow, DotList, EmptyState, History, HistoryRow, ListAddButton, LoadError, PageColumns, PageSkeleton, QuietButton, RowActions, SelectBox, SummaryHero } from '@/components/common';
 import { formatListDay } from '@/utils/formatters';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { useApi } from '@/lib/client/api';
@@ -88,6 +88,21 @@ export default function AccountsTab() {
     refresh();
   };
 
+  const [accountToDelete, setAccountToDelete] = useState<Account | null>(null);
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+  const deleteAccount = async () => {
+    if (!accountToDelete) return;
+    setIsDeletingAccount(true);
+    const deleted = await mutate(`/api/accounts/${accountToDelete.id}`, 'DELETE', undefined, '계좌를 삭제하지 못했습니다', '계좌를 삭제했습니다');
+    setIsDeletingAccount(false);
+    setAccountToDelete(null);
+    if (!deleted) return;
+    // 지운 계좌의 기록은 다시 찾지 않는다
+    setExpandedId(null);
+    void refetch();
+    void refetchGoals();
+  };
+
   const linkGoal = async (goalId: string, accountId: string | null) => {
     const saved = await mutate('/api/accounts/goal-link', 'POST', { goalId, accountId }, accountId ? '연결하지 못했습니다' : '연결을 풀지 못했습니다');
     if (!saved) return;
@@ -128,13 +143,12 @@ export default function AccountsTab() {
         expanded={expanded}
         onToggle={() => toggle(account.id)}
       >
-            <div className="flex flex-wrap items-center gap-2">
+            <RowActions name={account.name} onEdit={() => setSheet({ type: 'form', account })} onDelete={() => setAccountToDelete(account)}>
               <QuietButton onClick={() => setSheet({ type: 'balance', account })}>{account.isLiving ? '잔액 맞추기' : '잔액 갱신'}</QuietButton>
               {accounts.length > 1 && (
                 <QuietButton onClick={() => setSheet({ type: 'transfer', toId: account.isLiving ? undefined : account.id })}>이체</QuietButton>
               )}
-              <QuietButton onClick={() => setSheet({ type: 'form', account })}>수정</QuietButton>
-            </div>
+            </RowActions>
 
             {!account.isLiving && (
               <div className="mt-4">
@@ -298,14 +312,6 @@ export default function AccountsTab() {
             setSheet(null);
             refresh();
           }}
-          onDeleted={() => {
-            setSheet(null);
-            // 지운 계좌의 기록은 다시 찾지 않는다
-            setExpandedId(null);
-            void refetch();
-            void refetchGoals();
-            showToast('계좌를 삭제했습니다', 'success');
-          }}
         />
       )}
       {sheet?.type === 'balance' && (
@@ -344,6 +350,23 @@ export default function AccountsTab() {
           setConfirmUnlink(null);
         }}
         onCancel={() => setConfirmUnlink(null)}
+      />
+      <ConfirmModal
+        isOpen={accountToDelete !== null}
+        title={`'${accountToDelete?.name ?? ''}' 계좌를 삭제할까요?`}
+        message={
+          accountToDelete?.isLiving
+            ? `잔액이 다시 내역 기록만으로 계산됩니다${
+                cash
+                  ? ` (홈 잔액 ${formatCurrency(accountToDelete.balance)} → ${formatCurrency(cash.recordedNow)}). 다른 계좌로 옮긴 돈은 그 계좌에 그대로 남습니다.`
+                  : '.'
+              }`
+            : '자산에서 빠지고, 연결된 저축 목표는 연결만 풀립니다.'
+        }
+        confirmText="삭제"
+        isLoading={isDeletingAccount}
+        onConfirm={deleteAccount}
+        onCancel={() => setAccountToDelete(null)}
       />
       <ConfirmModal
         isOpen={transferToDelete !== null}

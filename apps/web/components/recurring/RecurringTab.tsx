@@ -7,7 +7,7 @@ import { RECURRING_EXPENSE_LIMITS } from '@/lib/constants';
 import { useModalStore } from '@/stores';
 import type { TransactionWithCategory } from '@/types';
 import ConfirmModal from '@/components/settings/ConfirmModal';
-import { CARD, CardTitle, DisclosureRow, DotList, EmptyState, HeroSkeleton, History, HistoryRow, IconTile, ListAddButton, LoadError, LoadMore, PageColumns, PageSkeleton, QuietButton, ShareBar, SummaryHero } from '@/components/common';
+import { CARD, CardTitle, DisclosureRow, DotList, EmptyState, HeroSkeleton, History, HistoryRow, IconTile, ListAddButton, LoadError, LoadMore, PageColumns, PageSkeleton, QuietButton, RowActions, ShareBar, SummaryHero } from '@/components/common';
 import { formatCurrency, seoulTime } from '@moneger/shared';
 import { getIconComponent } from '@/components/settings/constants';
 import { useApi } from '@/lib/client/api';
@@ -135,26 +135,21 @@ export default function RecurringTab({ onDataChange }: RecurringTabProps) {
     const { items, hasMore, isLoading: isLoadingMore } = historyOf(expense.id, expense.recentTransactions, expense.transactionCount);
     return (
       <>
-        <div className="flex flex-wrap gap-2">
-          <QuietButton
-            aria-label={`${expense.description} 수정`}
-            onClick={() => {
-              setSelectedExpense(expense);
-              setIsEditModalOpen(true);
-            }}
-          >
-            수정
-          </QuietButton>
+        <RowActions
+          name={expense.description}
+          onEdit={() => {
+            setSelectedExpense(expense);
+            setIsEditModalOpen(true);
+          }}
+          onDelete={() => setDeleteTargetExpense(expense)}
+        >
           <QuietButton
             aria-label={`${expense.description} ${expense.isActive ? '일시정지' : '재개'}`}
             onClick={() => handleToggleActive(expense)}
           >
             {expense.isActive ? '일시정지' : '재개'}
           </QuietButton>
-          <QuietButton danger className="ml-auto" aria-label={`${expense.description} 삭제`} onClick={() => setDeleteTargetExpense(expense)}>
-            삭제
-          </QuietButton>
-        </div>
+        </RowActions>
 
         {expense.isActive && (
           <p className="mt-3 text-xs text-text-muted lg:text-sm">
@@ -318,7 +313,6 @@ export default function RecurringTab({ onDataChange }: RecurringTabProps) {
         expense={selectedExpense}
         onClose={() => { setIsEditModalOpen(false); setSelectedExpense(null); }}
         onSave={() => { fetchData(); onDataChange?.(); }}
-        onDelete={handleDelete}
       />
     </div>
   );
