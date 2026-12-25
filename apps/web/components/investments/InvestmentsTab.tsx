@@ -187,7 +187,7 @@ function formatCashBalance(cash: Account['cashBalances'][number]): string {
   const n = Number(cash.amount);
   const amount = Number.isFinite(n) ? n.toLocaleString('en-US', { maximumFractionDigits: 2 }) : cash.amount;
   const krw = cash.amountKrw ? ` · ${formatCurrency(money(cash.amountKrw))}` : '';
-  return `${cash.currency} ${amount}${krw}`;
+  return `${cash.currency === 'USD' && Number.isFinite(n) ? formatUsd(n) : `${cash.currency} ${amount}`}${krw}`;
 }
 /** 끊긴 곳이 있으면 그 이유와 할 일부터 보인다 */
 const firstToShow = (connections: Connection[]) => connections.find((c) => c.status === 'ERROR') ?? connections[0];

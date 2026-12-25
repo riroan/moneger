@@ -80,9 +80,9 @@ export function StatRows({ items, isCompact = false, className = '' }: { items: 
 export default function SummaryHero({ label, value, valueTone = 'text-text-primary', sub, progress, stats = [], isSub = false, action, children }: SummaryHeroProps) {
   return (
     <section className={`${CARD} ${stats.length > 0 ? 'pb-1.5 lg:pb-2.5' : ''}`}>
-      {/* 이름이 길면(그룹 이름) 동작 옆에서 줄을 바꾼다. 이름 자리가 8rem도 안 남으면 동작이 다음 줄로 */}
+      {/* 이름이 길면(그룹 이름) 동작 옆에서 줄을 바꾼다. 긴 이름의 자리가 8rem도 안 남으면 동작이 다음 줄로 */}
       <div className="flex flex-wrap items-start justify-between gap-x-3">
-        <div className="min-w-0 flex-1 basis-32 text-sm text-text-secondary">{label}</div>
+        <div className="min-w-0 max-w-max flex-1 basis-32 text-sm text-text-secondary">{label}</div>
         {action && <div className="ml-auto flex min-h-5 shrink-0 items-center gap-4">{action}</div>}
       </div>
       <div className="@container mt-1">

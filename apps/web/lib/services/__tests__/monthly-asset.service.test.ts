@@ -365,6 +365,19 @@ describe('getMonthlyAssetReport', () => {
     expect(report.investment.connectedKrw).toBe(10000000);
   });
 
+  it('이 달에 끊은 증권 계좌의 돈은 투자로 잃은 돈이 아니다', async () => {
+    (prisma.monthlyAssetSnapshot.findMany as jest.Mock).mockResolvedValue([{ ...storedRow(new Date(Date.UTC(2026, 4, 1)), 0), investmentKrw: 5000000, totalAssetKrw: 5000000 }]);
+    const isDisconnected = ({ where }: { where: { account?: { connection?: { deletedAt?: unknown } } } }) => !!where.account?.connection?.deletedAt;
+    (prisma.brokerageSnapshot.groupBy as jest.Mock).mockImplementation(async (args) => (isDisconnected(args) ? [{ accountId: 'gone', _max: { date: new Date('2026-05-29') } }] : []));
+    (prisma.brokerageSnapshot.findMany as jest.Mock).mockImplementation(async ({ where }) => (where.OR?.[0]?.accountId === 'gone' ? [{ totalEquityKrw: 5000000 }] : []));
+
+    const { report } = await getMonthlyAssetReport('user-1', new Date(Date.UTC(2026, 5, 1)), 2);
+
+    expect(report.investment.monthlyChangeKrw).toBe(-5000000);
+    expect(report.investment.connectedKrw).toBe(-5000000);
+    (prisma.brokerageSnapshot.groupBy as jest.Mock).mockImplementation(async () => [{ accountId: 'acc-1', _max: { date: new Date('2026-01-31') } }]);
+  });
+
   it('고정비만으로 예산을 넘어도 예산보다의 기준은 예산이다', async () => {
     (prisma.monthlyAssetSnapshot.findMany as jest.Mock).mockResolvedValue([]);
     (prisma.user.findUnique as jest.Mock).mockResolvedValue({ defaultExpenseBudget: 500000 });

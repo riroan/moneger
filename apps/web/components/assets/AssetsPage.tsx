@@ -1341,7 +1341,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                   </div>
                 )}
 
-                {brokerStats.length > 0 && (
+                {brokerStats.length > 1 && (
                   <Segmented
                     label="증권사"
                     options={[{ value: 'ALL', label: '전체' }, ...brokerStats.map((stat) => ({ value: stat.broker, label: brokerName(stat.broker) }))]}
@@ -1356,9 +1356,10 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
 
             <section className={CARD}>
               <CardTitle as="h3" sub="하루에 한 번, 계좌 현금까지 더해 기록합니다">일별 투자 잔고</CardTitle>
-              {investmentBalanceChartData.length === 0 ? (
-                <div className="flex h-[120px] items-center justify-center text-sm text-text-muted">
-                  이 달의 잔고 기록이 없습니다
+              {/* 하루치로는 점 하나만 찍힌 빈 그래프가 된다 */}
+              {investmentBalanceChartData.length < 2 ? (
+                <div className="flex h-[120px] items-center justify-center text-center text-sm text-text-muted">
+                  {investmentBalanceChartData.length === 0 ? '이 달의 잔고 기록이 없습니다' : '이틀 이상 모이면 그래프로 보여줍니다'}
                 </div>
               ) : (
                 <div className="h-[220px] min-w-0">
