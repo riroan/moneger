@@ -23,7 +23,8 @@ interface AuthActions {
    * 화면을 옮길 때마다 불려도 5분에 한 번만 서버에 묻는다(force면 항상).
    */
   fetchSession: (options?: { force?: boolean }) => Promise<boolean>;
-  logout: () => Promise<void>;
+  /** 서버가 세션을 지웠으면 true. 실패하면 로그인한 채로 둔다 */
+  logout: () => Promise<boolean>;
 }
 
 type AuthStore = AuthState & AuthActions;
@@ -109,11 +110,14 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
   },
 
   logout: async () => {
-    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+    // 쿠키는 서버만 지울 수 있다. 실패했는데 첫 화면으로 보내면, 함께 쓰는 컴퓨터에서 다음 사람이 그대로 들어온다
+    const isDone = await fetch('/api/auth/logout', { method: 'POST' }).then((res) => res.ok, () => false);
+    if (!isDone) return false;
     dropUserData();
     clearSessionHint();
     set(SIGNED_OUT);
     tellOtherTabs('signedOut');
+    return true;
   },
 }));
 

@@ -3,6 +3,7 @@ import {
   successResponse,
 } from '@/lib/api-utils';
 import { authenticatedHandler } from '@/lib/auth-handler';
+import { inputErrorResponse } from '@/lib/input-error';
 import { requireFeature } from '@/lib/entitlements-server';
 import { createAssetItem, listAssetItems } from '@/lib/services/asset.service';
 
@@ -32,7 +33,6 @@ export const POST = authenticatedHandler('create asset item', async (request, { 
     });
     return successResponse(item, 201);
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'failed to create';
-    return errorResponse(message, 400);
+    return inputErrorResponse(err);
   }
 });

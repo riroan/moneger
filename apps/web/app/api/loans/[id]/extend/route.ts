@@ -1,5 +1,6 @@
 import { errorResponse, successResponse } from '@/lib/api-utils';
 import { authenticatedHandlerWithParams } from '@/lib/auth-handler';
+import { inputErrorResponse } from '@/lib/input-error';
 import { requireFeature } from '@/lib/entitlements-server';
 import { extendLoan } from '@/lib/services/loan.service';
 
@@ -20,8 +21,7 @@ export const POST = authenticatedHandlerWithParams<{ id: string }>(
       const loan = await extendLoan(id, userId, { newMaturityDate: maturityDate, newRate: interestRate });
       return successResponse(loan);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'failed to extend';
-      return errorResponse(message, message === 'not found' ? 404 : 400);
+      return inputErrorResponse(err);
     }
   }
 );

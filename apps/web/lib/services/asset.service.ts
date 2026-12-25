@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { InputError } from '@/lib/input-error';
 import { getCashBalanceAt } from './account.service';
 import {
   buildMonthWindow,
@@ -60,24 +61,24 @@ export async function createAssetItem(
 ) {
   const trimmed = data.name.trim();
   if (!trimmed) {
-    throw new Error('name is required');
+    throw new InputError('name is required');
   }
   if (trimmed.length > ASSET_ITEM_NAME_MAX_LEN) {
-    throw new Error(`name must be ${ASSET_ITEM_NAME_MAX_LEN} chars or fewer`);
+    throw new InputError(`name must be ${ASSET_ITEM_NAME_MAX_LEN} chars or fewer`);
   }
 
   const activeCount = await prisma.assetItem.count({
     where: { userId, deletedAt: null },
   });
   if (activeCount >= MAX_ASSET_ITEMS) {
-    throw new Error(`maximum ${MAX_ASSET_ITEMS} active items reached`);
+    throw new InputError(`maximum ${MAX_ASSET_ITEMS} active items reached`);
   }
 
   const duplicate = await prisma.assetItem.findFirst({
     where: { userId, deletedAt: null, name: trimmed },
   });
   if (duplicate) {
-    throw new Error('item with this name already exists');
+    throw new InputError('item with this name already exists');
   }
 
   const order = data.order ?? activeCount;
@@ -100,21 +101,21 @@ export async function updateAssetItem(
   const existing = await prisma.assetItem.findFirst({
     where: { id: itemId, userId, deletedAt: null },
   });
-  if (!existing) throw new Error('not found');
+  if (!existing) throw new InputError('not found');
 
   const updates: { name?: string; icon?: string | null; order?: number } = {};
 
   if (data.name !== undefined) {
     const trimmed = data.name.trim();
-    if (!trimmed) throw new Error('name is required');
+    if (!trimmed) throw new InputError('name is required');
     if (trimmed.length > ASSET_ITEM_NAME_MAX_LEN) {
-      throw new Error(`name must be ${ASSET_ITEM_NAME_MAX_LEN} chars or fewer`);
+      throw new InputError(`name must be ${ASSET_ITEM_NAME_MAX_LEN} chars or fewer`);
     }
     if (trimmed !== existing.name) {
       const duplicate = await prisma.assetItem.findFirst({
         where: { userId, deletedAt: null, name: trimmed, id: { not: itemId } },
       });
-      if (duplicate) throw new Error('item with this name already exists');
+      if (duplicate) throw new InputError('item with this name already exists');
     }
     updates.name = trimmed;
   }
@@ -131,7 +132,7 @@ export async function softDeleteAssetItem(itemId: string, userId: string) {
   const existing = await prisma.assetItem.findFirst({
     where: { id: itemId, userId, deletedAt: null },
   });
-  if (!existing) throw new Error('not found');
+  if (!existing) throw new InputError('not found');
   return prisma.assetItem.update({
     where: { id: itemId },
     data: { deletedAt: new Date() },
@@ -145,11 +146,11 @@ export async function upsertAssetSnapshot(
   amount: number,
   note?: string | null
 ) {
-  if (amount < 0) throw new Error('amount must be non-negative');
+  if (amount < 0) throw new InputError('amount must be non-negative');
   const item = await prisma.assetItem.findFirst({
     where: { id: assetItemId, userId, deletedAt: null },
   });
-  if (!item) throw new Error('asset item not found');
+  if (!item) throw new InputError('asset item not found');
 
   return prisma.assetSnapshot.upsert({
     where: { assetItemId_month: { assetItemId, month: monthKey } },

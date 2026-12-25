@@ -124,7 +124,7 @@ describe('useAuthStore', () => {
       expect(state.isLoading).toBe(false);
     });
 
-    it('should clear auth state even when the request fails', async () => {
+    it('서버가 세션을 지우지 못하면 로그인한 채로 두고 false — 첫 화면만 보이면 나간 줄 안다', async () => {
       (global.fetch as jest.Mock).mockRejectedValueOnce(new Error('network error'));
       useAuthStore.setState({
         userId: 'user-1',
@@ -133,10 +133,12 @@ describe('useAuthStore', () => {
         isLoading: false,
       });
 
-      await useAuthStore.getState().logout();
+      expect(await useAuthStore.getState().logout()).toBe(false);
+      expect(useAuthStore.getState().userId).toBe('user-1');
 
-      const state = useAuthStore.getState();
-      expect(state.userId).toBeNull();
+      (global.fetch as jest.Mock).mockResolvedValueOnce({ ok: false, status: 500 });
+      expect(await useAuthStore.getState().logout()).toBe(false);
+      expect(useAuthStore.getState().userId).toBe('user-1');
     });
   });
 });

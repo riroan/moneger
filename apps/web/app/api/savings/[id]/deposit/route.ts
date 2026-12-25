@@ -1,6 +1,6 @@
 import { successResponse, errorResponse, validateAmount } from '@/lib/api-utils';
 import { authenticatedHandlerWithParams } from '@/lib/auth-handler';
-import { isValidDateInput } from '@/lib/date-utils';
+import { dateFromInput, isValidDateInput } from '@/lib/date-utils';
 import { requireFeature } from '@/lib/entitlements-server';
 import { prisma } from '@/lib/prisma';
 import { updateDailyBalanceInTransaction } from '@/lib/services/daily-balance.service';
@@ -31,7 +31,7 @@ export const POST = authenticatedHandlerWithParams<{ id: string }>('deposit to s
     return errorResponse('Savings goal not found', 404);
   }
 
-  const transactionDate = date ? new Date(date) : new Date();
+  const transactionDate = date ? dateFromInput(date) : new Date();
   const deposit = (transactionId?: string) =>
     prisma.$transaction(async (tx) => {
       const result = await depositToSavingsGoal(tx, id, userId, amount, savingsGoal.name, transactionDate, transactionId);

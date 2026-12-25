@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { successResponseWithMessage, errorResponse, apiHandler } from '@/lib/api-utils';
 import { passwordProblem } from '@/lib/password-rule';
 import { consume, tooManyRequests } from '@/lib/rate-limit';
-import { clientIp, readSmallJson } from '@/lib/request-guard';
+import { distinctIp, readSmallJson } from '@/lib/request-guard';
 import { findUserByEmail, hashPassword, publicUser } from '@/lib/services/auth.service';
 
 // POST /api/auth/signup - 회원가입
@@ -26,7 +26,8 @@ export const POST = apiHandler('signup', async (request: NextRequest) => {
   }
 
   // 이미 있는 이메일인지 되풀이해 물어보는 것과 가입 남발을 막는다
-  const waitSec = consume('SIGNUP_IP', clientIp(request) ?? 'unknown');
+  const ip = distinctIp(request);
+  const waitSec = ip ? consume('SIGNUP_IP', ip) : consume('SIGNUP_ALL', 'all');
   if (waitSec > 0) return tooManyRequests(waitSec, '가입 시도');
 
   const existingUser = await findUserByEmail(email);

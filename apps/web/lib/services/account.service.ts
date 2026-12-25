@@ -1,7 +1,7 @@
 import type { AccountKind, Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { ACCOUNT_LIMITS } from '@/lib/constants';
-import { getKSTDateParts, getMonthRangeKST, isValidDateInput } from '@/lib/date-utils';
+import { dateFromInput, getKSTDateParts, getMonthRangeKST, isValidDateInput } from '@/lib/date-utils';
 import { createOnce } from './create-once';
 
 /**
@@ -316,25 +316,27 @@ async function addAccount(userId: string, input: AccountInput, now: Date, id?: s
   const isLiving = input.isLiving === true;
   const amount = validAmount(input.balance, { allowNegative: isLiving });
 
-  const [count, living] = await Promise.all([
-    prisma.account.count({ where: { userId, deletedAt: null } }),
-    isLiving ? getLivingAccount(userId) : Promise.resolve(null),
-  ]);
-  if (count >= ACCOUNT_LIMITS.MAX_COUNT) throw new AccountError(`계좌는 ${ACCOUNT_LIMITS.MAX_COUNT}개까지 등록할 수 있습니다`);
-  if (living) throw new AccountError('생활 계좌는 하나만 둘 수 있습니다');
-
   const computedAmount = isLiving ? Math.round(await getCashBalanceAt(userId, now)) : null;
-  return prisma.account.create({
-    data: {
-      id,
-      userId,
-      name,
-      institution: cleanText(input.institution, ACCOUNT_LIMITS.INSTITUTION_MAX),
-      kind,
-      isLiving,
-      order: count,
-      balances: { create: { userId, date: now, amount, computedAmount } },
-    },
+  return prisma.$transaction(async (db) => {
+    // 두 기기에서 동시에 등록하면 둘 다 '아직 없음'을 보고 생활 계좌가 둘이 된다 — 사용자 행을 잠가 한 줄로 세운다
+    await db.$queryRaw`SELECT id FROM User WHERE id = ${userId} FOR UPDATE`;
+    const count = await db.account.count({ where: { userId, deletedAt: null } });
+    if (count >= ACCOUNT_LIMITS.MAX_COUNT) throw new AccountError(`계좌는 ${ACCOUNT_LIMITS.MAX_COUNT}개까지 등록할 수 있습니다`);
+    const living = isLiving ? await db.account.findFirst({ where: { userId, isLiving: true, deletedAt: null } }) : null;
+    // 같은 번호면 같은 저장이 두 번 온 것 — 기본 키에 걸려 createOnce가 먼저 적힌 것을 돌려준다
+    if (living && living.id !== id) throw new AccountError('생활 계좌는 하나만 둘 수 있습니다');
+    return db.account.create({
+      data: {
+        id,
+        userId,
+        name,
+        institution: cleanText(input.institution, ACCOUNT_LIMITS.INSTITUTION_MAX),
+        kind,
+        isLiving,
+        order: count,
+        balances: { create: { userId, date: now, amount, computedAmount } },
+      },
+    });
   });
 }
 
@@ -427,8 +429,8 @@ async function recordTransfer(userId: string, input: TransferInput, now: Date, i
   ]);
   let date = now;
   if (typeof input.date === 'string' && input.date) {
-    const parsed = new Date(input.date);
     if (!isValidDateInput(input.date)) throw new AccountError('날짜를 확인해주세요');
+    const parsed = dateFromInput(input.date, now);
     if (parsed > now) throw new AccountError('미래 날짜로는 이체를 기록할 수 없습니다');
     date = parsed;
   }

@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { lazyClient } from '@/lib/client/lazy-client';
 import { useAuthStore, useAppStore, useModalStore, useCategoryStore, useTransactionStore } from '@/stores';
 import { onOtherTab } from '@/lib/client/tab-sync';
+import { useLogout } from '@/hooks/useLogout';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { useTransactionHandlers } from '@/hooks/useTransactionHandlers';
 import { usePlan } from '@/hooks';
@@ -58,7 +59,8 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
   useEffect(syncDialogGuard, [pathname]);
 
   // Auth store
-  const { userId, userName, userEmail, isLoading: isAuthLoading, fetchSession, logout } = useAuthStore();
+  const { userId, userName, userEmail, isLoading: isAuthLoading, fetchSession } = useAuthStore();
+  const logout = useLogout();
 
   // App store
   const { currentDate, goToMonth, setIsMobile } = useAppStore();

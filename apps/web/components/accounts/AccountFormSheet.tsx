@@ -115,6 +115,7 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
                 aria-pressed={isLiving === opt.living}
                 onClick={() => {
                   setIsLiving(opt.living);
+                  setBalance((prev) => prev.replace('-', ''));
                   if (opt.living) setKind('CHECKING');
                 }}
                 className={`min-h-11 rounded-[12px] border p-3 text-left transition-colors cursor-pointer ${
@@ -212,6 +213,9 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
               }}
               hasError={!!balanceError}
               placeholder="은행 앱의 금액"
+              // 역할을 바꾸면 부호도 처음부터 — 보관 계좌는 0보다 작을 수 없다
+              key={String(isLiving)}
+              allowNegative={isLiving}
             />
             {balanceError && <FieldError>{balanceError}</FieldError>}
             {isLiving && recordedNow !== null && balance !== '' && (

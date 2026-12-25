@@ -3,6 +3,7 @@ import {
   successResponse,
 } from '@/lib/api-utils';
 import { authenticatedHandlerWithParams } from '@/lib/auth-handler';
+import { inputErrorResponse } from '@/lib/input-error';
 import { requireFeature } from '@/lib/entitlements-server';
 import {
   softDeleteAssetItem,
@@ -26,9 +27,7 @@ export const PATCH = authenticatedHandlerWithParams<{ id: string }>(
       });
       return successResponse(item);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'failed to update';
-      const status = message === 'not found' ? 404 : 400;
-      return errorResponse(message, status);
+      return inputErrorResponse(err);
     }
   }
 );
@@ -43,9 +42,7 @@ export const DELETE = authenticatedHandlerWithParams<{ id: string }>(
       await softDeleteAssetItem(id, userId);
       return successResponse({ id });
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'failed to delete';
-      const status = message === 'not found' ? 404 : 400;
-      return errorResponse(message, status);
+      return inputErrorResponse(err);
     }
   }
 );

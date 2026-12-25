@@ -1,5 +1,6 @@
 import { errorResponse, successResponse } from '@/lib/api-utils';
 import { authenticatedHandler } from '@/lib/auth-handler';
+import { inputErrorResponse } from '@/lib/input-error';
 import { requireFeature } from '@/lib/entitlements-server';
 import { createOnce, onceId } from '@/lib/services/create-once';
 import { createLoan, findLoan, getLoanBalanceAt, listLoans } from '@/lib/services/loan.service';
@@ -38,6 +39,6 @@ export const POST = authenticatedHandler('create loan', async (request, { userId
     );
     return successResponse(loan, 201);
   } catch (err) {
-    return errorResponse(err instanceof Error ? err.message : 'failed to create', 400);
+    return inputErrorResponse(err);
   }
 });

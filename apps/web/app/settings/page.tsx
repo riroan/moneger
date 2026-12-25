@@ -4,6 +4,7 @@ import { Suspense, useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { lazyClient, usePreload } from '@/lib/client/lazy-client';
 import { useToast } from '@/contexts/ToastContext';
+import { useLogout } from '@/hooks/useLogout';
 import { useBodyScrollLock, usePlan } from '@/hooks';
 import { useAuthStore } from '@/stores/useAuthStore';
 import type { Category, Budget } from '@/types';
@@ -60,7 +61,8 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
   usePreload([CategoryFormModal, ConfirmModal, BudgetEditModal, DeleteAccountModal]);
   const router = useRouter();
   const { showToast } = useToast();
-  const { userId, userName, userEmail, isLoading, fetchSession, logout } = useAuthStore();
+  const { userId, userName, userEmail, isLoading, fetchSession } = useAuthStore();
+  const logout = useLogout();
   const { plan, features, isUnknown: isPlanUnknown } = usePlan(userId);
   // 고른 탭은 주소에 둔다 — 새로고침해도 그대로이고, 홈의 예산 막대와 메뉴가 바로 연다
   const activeTab: SettingTab = SETTINGS_TABS.find((t) => t.value === tab)?.value ?? 'account';
@@ -136,8 +138,7 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
   };
 
   const handleLogout = async () => {
-    await logout();
-    router.push('/login');
+    if (await logout()) router.push('/login');
   };
 
   // 카테고리 모달 열기

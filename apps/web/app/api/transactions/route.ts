@@ -8,7 +8,7 @@ import {
   validateTransactionType,
   validateAmount,
 } from '@/lib/api-utils';
-import { isValidDateInput } from '@/lib/date-utils';
+import { dateFromInput, isValidDateInput } from '@/lib/date-utils';
 import { authenticatedHandler } from '@/lib/auth-handler';
 import { onceId } from '@/lib/services/create-once';
 import { getCategoryBudgetLeft } from '@/lib/services/category-budget.service';
@@ -120,7 +120,7 @@ export const POST = authenticatedHandler('create transaction', async (request, {
     description: typeof description === 'string' ? description.trim() || undefined : undefined,
     categoryId,
     groupId: groupId || null,
-    date: date ? new Date(date) : undefined,
+    date: date ? dateFromInput(date) : undefined,
   });
 
   // 방금 적은 돈으로 그 카테고리 예산이 얼마 남았는지 — 알림에 같이 보인다

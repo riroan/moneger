@@ -72,7 +72,7 @@ export default function BalanceSheet({ account, onClose, onSaved, onAddTransacti
         <label htmlFor="balance-sheet-amount" className={LABEL}>
           {account.isLiving ? '지금 통장 잔액' : '지금 잔액'}
         </label>
-        <CurrencyInput id="balance-sheet-amount" value={amount} onChange={setAmount} placeholder="은행 앱의 금액" autoFocus />
+        <CurrencyInput id="balance-sheet-amount" value={amount} onChange={setAmount} placeholder="은행 앱의 금액" autoFocus allowNegative={account.isLiving} />
       </div>
 
       {account.isLiving && (

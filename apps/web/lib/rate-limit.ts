@@ -20,6 +20,8 @@ export const RATE_LIMITS = {
   /** 한 곳에서 여러 계정으로. 프록시 뒤라 여러 사람이 같은 주소로 보일 수 있어 넉넉하게 */
   LOGIN_IP: { max: 100, windowMs: 15 * MINUTE },
   SIGNUP_IP: { max: 20, windowMs: 60 * MINUTE },
+  /** 누구인지 가릴 주소가 없을 때 모두를 합쳐. 한 사람이 모두의 가입을 막지 못하게 넉넉하게 */
+  SIGNUP_ALL: { max: 300, windowMs: 60 * MINUTE },
   /** 로그인한 채 현재 비밀번호를 묻는 곳(변경·탈퇴) */
   PASSWORD_CHECK: { max: 10, windowMs: 15 * MINUTE },
   AI_SUMMARY: { max: 20, windowMs: 60 * MINUTE },

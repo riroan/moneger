@@ -125,3 +125,19 @@ export function isValidDateInput(value: unknown): boolean {
   const day = typeof value === 'string' ? /^(\d{4}-\d{2}-\d{2})/.exec(value)?.[1] : undefined;
   return !day || new Date(`${day}T00:00:00Z`).toISOString().slice(0, 10) === day;
 }
+
+/** KST 기준 YYYY-MM-DD */
+const dayText = (date: Date) => toKST(date).toISOString().slice(0, 10);
+
+/**
+ * 입력한 날짜를 저장할 시각으로. 날짜만 온 '오늘'은 지금 시각이다 — 그대로 읽으면 오전 9시가 되어,
+ * 오후 2시에 맞춘 생활 계좌 잔액에 3시에 오늘로 고친 지출이 빠지고, 새벽에는 아직 오지 않은 시각이 된다.
+ */
+export function dateFromInput(value: string | number, now: Date = new Date()): Date {
+  return value === dayText(now) ? now : new Date(value);
+}
+
+/** 수정에서 날짜만 왔고 원래와 같은 날이면 적힌 시각을 그대로 둔다 */
+export function editedDate(value: string | number, saved: Date, now: Date = new Date()): Date {
+  return value === dayText(saved) ? saved : dateFromInput(value, now);
+}

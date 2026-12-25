@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { InputError } from '@/lib/input-error';
 import { LOAN_LIMITS } from '@/lib/constants';
 
 export const LOAN_NAME_MAX_LEN = 30;
@@ -8,25 +9,25 @@ export const LOAN_RATE_MAX = 100;
 // 'YYYY-MM-DD' → @db.Date용 UTC 자정. 형식이 틀리거나 없는 날짜(2026-02-30)는 거부한다.
 export function parseDateOnly(value: unknown, field: string): Date {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    throw new Error(`${field} must be YYYY-MM-DD`);
+    throw new InputError(`${field} must be YYYY-MM-DD`);
   }
   const d = new Date(`${value}T00:00:00.000Z`);
   if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== value) {
-    throw new Error(`${field} must be a valid date`);
+    throw new InputError(`${field} must be a valid date`);
   }
   // 연도를 치다 만 값('0202-12-23')
-  if (d.getUTCFullYear() < 1950 || d.getUTCFullYear() > 2150) throw new Error('날짜의 연도를 확인해주세요');
+  if (d.getUTCFullYear() < 1950 || d.getUTCFullYear() > 2150) throw new InputError('날짜의 연도를 확인해주세요');
   return d;
 }
 
 function assertRate(rate: number) {
   if (!Number.isFinite(rate) || rate < 0 || rate > LOAN_RATE_MAX) {
-    throw new Error(`금리는 0~${LOAN_RATE_MAX}% 사이로 입력해주세요`);
+    throw new InputError(`금리는 0~${LOAN_RATE_MAX}% 사이로 입력해주세요`);
   }
 }
 
 function assertBalance(balance: number) {
-  if (!Number.isFinite(balance) || balance < 0) throw new Error('balance must be non-negative');
+  if (!Number.isFinite(balance) || balance < 0) throw new InputError('balance must be non-negative');
 }
 
 export interface LoanInput {
@@ -50,21 +51,21 @@ export const findLoan = (userId: string, id: string) => prisma.loan.findFirst({ 
 
 export async function createLoan(userId: string, data: LoanInput, id?: string) {
   const name = data.name.trim();
-  if (!name) throw new Error('name is required');
-  if (name.length > LOAN_NAME_MAX_LEN) throw new Error(`name must be ${LOAN_NAME_MAX_LEN} chars or fewer`);
+  if (!name) throw new InputError('name is required');
+  if (name.length > LOAN_NAME_MAX_LEN) throw new InputError(`name must be ${LOAN_NAME_MAX_LEN} chars or fewer`);
   if (data.note && data.note.length > LOAN_NOTE_MAX_LEN) {
-    throw new Error(`note must be ${LOAN_NOTE_MAX_LEN} chars or fewer`);
+    throw new InputError(`note must be ${LOAN_NOTE_MAX_LEN} chars or fewer`);
   }
   assertBalance(data.balance);
   assertRate(data.interestRate);
   const startDate = parseDateOnly(data.startDate, 'startDate');
   const maturityDate = parseDateOnly(data.maturityDate, 'maturityDate');
   if (maturityDate.getTime() <= startDate.getTime()) {
-    throw new Error('maturityDate must be after startDate');
+    throw new InputError('maturityDate must be after startDate');
   }
 
   const count = await prisma.loan.count({ where: { userId, deletedAt: null } });
-  if (count >= LOAN_LIMITS.MAX_COUNT) throw new Error(`대출은 ${LOAN_LIMITS.MAX_COUNT}개까지 등록할 수 있습니다`);
+  if (count >= LOAN_LIMITS.MAX_COUNT) throw new InputError(`대출은 ${LOAN_LIMITS.MAX_COUNT}개까지 등록할 수 있습니다`);
 
   return prisma.loan.create({
     data: {
@@ -87,13 +88,13 @@ export async function updateLoan(
   data: { name?: string; balance?: number; interestRate?: number; note?: string | null; startDate?: string; maturityDate?: string }
 ) {
   const existing = await prisma.loan.findFirst({ where: { id, userId, deletedAt: null } });
-  if (!existing) throw new Error('not found');
+  if (!existing) throw new InputError('not found');
 
   const updates: { name?: string; balance?: number; interestRate?: number; note?: string | null; startDate?: Date; maturityDate?: Date } = {};
   if (data.name !== undefined) {
     const name = data.name.trim();
-    if (!name) throw new Error('name is required');
-    if (name.length > LOAN_NAME_MAX_LEN) throw new Error(`name must be ${LOAN_NAME_MAX_LEN} chars or fewer`);
+    if (!name) throw new InputError('name is required');
+    if (name.length > LOAN_NAME_MAX_LEN) throw new InputError(`name must be ${LOAN_NAME_MAX_LEN} chars or fewer`);
     updates.name = name;
   }
   if (data.balance !== undefined) {
@@ -106,7 +107,7 @@ export async function updateLoan(
   }
   if (data.note !== undefined) {
     if (data.note && data.note.length > LOAN_NOTE_MAX_LEN) {
-      throw new Error(`note must be ${LOAN_NOTE_MAX_LEN} chars or fewer`);
+      throw new InputError(`note must be ${LOAN_NOTE_MAX_LEN} chars or fewer`);
     }
     updates.note = data.note?.trim() || null;
   }
@@ -114,7 +115,7 @@ export async function updateLoan(
   if (data.startDate !== undefined) updates.startDate = parseDateOnly(data.startDate, 'startDate');
   if (data.maturityDate !== undefined) updates.maturityDate = parseDateOnly(data.maturityDate, 'maturityDate');
   const maturityDate = updates.maturityDate ?? existing.maturityDate;
-  if (maturityDate <= (updates.startDate ?? existing.startDate)) throw new Error('maturityDate must be after startDate');
+  if (maturityDate <= (updates.startDate ?? existing.startDate)) throw new InputError('maturityDate must be after startDate');
 
   const [loan] = await prisma.$transaction([
     prisma.loan.update({ where: { id }, data: updates }),
@@ -143,11 +144,11 @@ export async function extendLoan(
   data: { newMaturityDate: string; newRate?: number }
 ) {
   const existing = await prisma.loan.findFirst({ where: { id, userId, deletedAt: null } });
-  if (!existing) throw new Error('not found');
+  if (!existing) throw new InputError('not found');
 
   const next = parseDateOnly(data.newMaturityDate, 'maturityDate');
   if (next.getTime() <= existing.maturityDate.getTime()) {
-    throw new Error('new maturity date must be after the current one');
+    throw new InputError('new maturity date must be after the current one');
   }
   const newRate = data.newRate ?? existing.interestRate;
   assertRate(newRate);

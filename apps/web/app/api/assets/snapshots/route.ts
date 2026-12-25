@@ -3,6 +3,7 @@ import {
   successResponse,
 } from '@/lib/api-utils';
 import { authenticatedHandler } from '@/lib/auth-handler';
+import { inputErrorResponse } from '@/lib/input-error';
 import { requireFeature } from '@/lib/entitlements-server';
 import {
   deleteAssetSnapshot,
@@ -39,9 +40,7 @@ export const PUT = authenticatedHandler('upsert asset snapshot', async (request,
     );
     return successResponse(snap);
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'failed to upsert';
-    const status = message === 'asset item not found' ? 404 : 400;
-    return errorResponse(message, status);
+    return inputErrorResponse(err);
   }
 });
 

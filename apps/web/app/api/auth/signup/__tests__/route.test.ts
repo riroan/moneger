@@ -26,8 +26,10 @@ describe('POST /api/auth/signup', () => {
     __resetRateLimits();
   });
 
-  const signup = (body: unknown) =>
-    POST(new NextRequest('http://localhost:3000/api/auth/signup', { method: 'POST', body: JSON.stringify(body) }));
+  const signup = (body: unknown, ip = '203.0.113.7') =>
+    POST(
+      new NextRequest('http://localhost:3000/api/auth/signup', { method: 'POST', body: JSON.stringify(body), headers: { 'x-forwarded-for': ip } })
+    );
 
   it('한 곳에서 가입 여부를 계속 물어보면 막음', async () => {
     (authService.findUserByEmail as jest.Mock).mockResolvedValue({ id: 'user-1' });
@@ -35,6 +37,13 @@ describe('POST /api/auth/signup', () => {
       expect((await signup({ email: `a${i}@example.com`, password: 'Password123!' })).status).toBe(409);
     }
     expect((await signup({ email: 'z@example.com', password: 'Password123!' })).status).toBe(429);
+  });
+
+  it('모두가 서버 내부 주소 하나로 보일 때 한 사람이 남의 가입을 막지 못함', async () => {
+    (authService.findUserByEmail as jest.Mock).mockResolvedValue({ id: 'user-1' });
+    for (let i = 0; i <= RATE_LIMITS.SIGNUP_IP.max; i++) {
+      expect((await signup({ email: `a${i}@example.com`, password: 'Password123!' }, '10.0.0.4')).status).toBe(409);
+    }
   });
 
   it('bcrypt가 버리는 72바이트 뒤까지 쓴 비밀번호는 받지 않음', async () => {

@@ -22,6 +22,8 @@ jest.mock('@/lib/prisma', () => ({
     accountBalance: { findFirst: jest.fn(), create: jest.fn() },
     accountTransfer: { aggregate: jest.fn(), create: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
     savingsGoal: { findFirst: jest.fn(), update: jest.fn() },
+    $transaction: jest.fn(),
+    $queryRaw: jest.fn(),
   },
 }));
 
@@ -46,6 +48,7 @@ const living = { id: 'living', userId: 'u1', isLiving: true, kind: 'CHECKING', d
 beforeEach(() => {
   jest.resetAllMocks();
   transfers.mockResolvedValue({ _sum: { amount: 0 } });
+  (prisma.$transaction as jest.Mock).mockImplementation((run: (db: typeof prisma) => unknown) => run(prisma));
 });
 
 describe('생활 계좌 잔액 (getLivingOffsetAt / getCashBalanceAt)', () => {
@@ -143,9 +146,8 @@ describe('보관 계좌 잔액', () => {
 describe('쓰기', () => {
   it('생활 계좌로 추가하면 그때 Moneger 계산 잔액을 같이 남긴다(첫 맞추기)', async () => {
     (prisma.account.count as jest.Mock).mockResolvedValueOnce(0);
-    accountFind.mockResolvedValueOnce(null); // getLivingAccount — 아직 없음
     raw(1_000_000, 400_000); // getCashBalanceAt raw
-    accountFind.mockResolvedValueOnce(null); // offset 안의 getLivingAccount
+    accountFind.mockResolvedValue(null); // 생활 계좌 아직 없음
     (prisma.account.create as jest.Mock).mockImplementation(async ({ data }) => data);
     const created = await createAccount('u1', { name: '월급통장', kind: 'CHECKING', isLiving: true, balance: 580_000 }, now);
     expect((created as unknown as { balances: { create: object } }).balances.create).toMatchObject({ amount: 580_000, computedAmount: 600_000 });
@@ -153,7 +155,8 @@ describe('쓰기', () => {
 
   it('생활 계좌는 하나만', async () => {
     (prisma.account.count as jest.Mock).mockResolvedValueOnce(1);
-    accountFind.mockResolvedValueOnce(living);
+    accountFind.mockResolvedValue(living);
+    raw(0, 0);
     await expect(
       createAccount('u1', { name: '두번째', kind: 'CHECKING', isLiving: true, balance: 0 }, now)
     ).rejects.toThrow('생활 계좌는 하나만');

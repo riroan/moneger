@@ -1,5 +1,6 @@
 import { errorResponse, successResponse } from '@/lib/api-utils';
 import { authenticatedHandlerWithParams } from '@/lib/auth-handler';
+import { inputErrorResponse } from '@/lib/input-error';
 import { requireFeature } from '@/lib/entitlements-server';
 import { deleteLoan, updateLoan } from '@/lib/services/loan.service';
 
@@ -22,8 +23,7 @@ export const PATCH = authenticatedHandlerWithParams<{ id: string }>(
       const loan = await updateLoan(id, userId, { name, balance, interestRate, note, startDate, maturityDate });
       return successResponse(loan);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'failed to update';
-      return errorResponse(message, message === 'not found' ? 404 : 400);
+      return inputErrorResponse(err);
     }
   }
 );

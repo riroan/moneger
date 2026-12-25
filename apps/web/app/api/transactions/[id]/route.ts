@@ -4,7 +4,7 @@ import {
   validateTransactionType,
   validateAmount,
 } from '@/lib/api-utils';
-import { isValidDateInput } from '@/lib/date-utils';
+import { editedDate, isValidDateInput } from '@/lib/date-utils';
 import { authenticatedHandlerWithParams } from '@/lib/auth-handler';
 import { findGroup } from '@/lib/services/group.service';
 import {
@@ -70,7 +70,7 @@ export const PATCH = authenticatedHandlerWithParams<{ id: string }>('update tran
       description: typeof description === 'string' ? description.trim() : description,
       categoryId,
       groupId,
-      date: date ? new Date(date) : undefined,
+      date: date ? editedDate(date, existingTransaction.date) : undefined,
     },
     {
       date: existingTransaction.date,
