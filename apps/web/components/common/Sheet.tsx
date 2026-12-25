@@ -64,10 +64,15 @@ export default function Sheet({
         className="bg-bg-card border border-[var(--border)] sheet rounded-t-[24px] sm:rounded-[24px] border-b-0 sm:border-b w-full max-w-md max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto overflow-x-hidden animate-[slideUp_0.25s_ease-out] sm:animate-[fadeInUp_0.3s_ease-out] px-5 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 sm:m-5"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
-          // 폼이 아닌 시트에서 키보드의 '완료'는 아무 일도 하지 않아 키보드가 그대로 화면을 가렸다
           const field = e.target as HTMLInputElement;
-          if (e.key !== 'Enter' || onSubmit || e.nativeEvent.isComposing || field.getAttribute('enterkeyhint') !== 'done') return;
-          if (window.matchMedia?.('(hover: none)').matches) field.blur();
+          if (e.key !== 'Enter' || e.repeat || onSubmit || e.defaultPrevented || e.nativeEvent.isComposing) return;
+          if (field.tagName !== 'INPUT' || field.type === 'checkbox' || field.type === 'radio') return;
+          // 폼이 아닌 시트도 똑같이: 폰의 '완료'는 화면을 가리던 키보드를 내리고, 키보드가 있는 기기의 Enter는 저장한다(버튼 줄의 마지막 = 저장)
+          if (window.matchMedia?.('(hover: none)').matches) {
+            if (field.getAttribute('enterkeyhint') === 'done') field.blur();
+          } else {
+            e.currentTarget.querySelector<HTMLButtonElement>('.sheet-footer button:last-of-type')?.click();
+          }
         }}
       >
         <div className="flex items-center justify-between gap-3 max-sm:sticky max-sm:-top-5 max-sm:z-10 max-sm:-mx-5 max-sm:-mt-2 max-sm:mb-2 max-sm:px-5 max-sm:py-2 max-sm:bg-bg-card sm:mb-5">
