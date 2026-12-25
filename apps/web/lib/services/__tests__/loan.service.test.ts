@@ -4,7 +4,7 @@ import { extendLoan, getLoanBalanceAt, parseDateOnly, updateLoan } from '../loan
 jest.mock('@/lib/prisma', () => ({
   prisma: {
     loan: { findFirst: jest.fn(), update: jest.fn(), aggregate: jest.fn() },
-    loanExtension: { create: jest.fn(), updateMany: jest.fn() },
+    loanExtension: { create: jest.fn(), updateMany: jest.fn(), deleteMany: jest.fn(), count: jest.fn() },
     $transaction: jest.fn(),
   },
 }));
@@ -24,6 +24,7 @@ beforeEach(() => {
   (prisma.$transaction as jest.Mock).mockImplementation((ops: Promise<unknown>[]) => Promise.all(ops));
   (prisma.loanExtension.create as jest.Mock).mockResolvedValue({ id: 'ext-1' });
   (prisma.loan.update as jest.Mock).mockResolvedValue({ id: 'loan-1' });
+  (prisma.loanExtension.count as jest.Mock).mockResolvedValue(0);
 });
 
 describe('parseDateOnly', () => {
@@ -74,9 +75,23 @@ describe('updateLoan', () => {
     const next = new Date('2026-06-30T00:00:00.000Z');
     expect((prisma.loan.update as jest.Mock).mock.calls[0][0].data).toEqual({ maturityDate: next });
     expect(prisma.loanExtension.updateMany).toHaveBeenCalledWith({
-      where: { loanId: 'loan-1', newMaturityDate: existing.maturityDate },
+      where: { loanId: 'loan-1', OR: [{ newMaturityDate: existing.maturityDate }, { newMaturityDate: { gt: next } }] },
       data: { newMaturityDate: next },
     });
+  });
+
+  it('연장하기 전 만기로 되돌리면 그 연장은 이력과 횟수에서 뺀다', async () => {
+    (prisma.loanExtension.count as jest.Mock).mockResolvedValue(1);
+    await updateLoan('loan-1', 'user-1', { maturityDate: '2026-01-31' });
+    const next = new Date('2026-01-31T00:00:00.000Z');
+    expect(prisma.loanExtension.deleteMany).toHaveBeenCalledWith({ where: { loanId: 'loan-1', previousMaturityDate: { gte: next } } });
+    expect((prisma.loan.update as jest.Mock).mock.calls[0][0].data).toEqual({ maturityDate: next, extensionCount: { decrement: 1 } });
+  });
+
+  it('만기를 그대로 두고 저장하면 이력을 건드리지 않는다', async () => {
+    await updateLoan('loan-1', 'user-1', { balance: 5, maturityDate: '2027-01-31' });
+    expect(prisma.loanExtension.deleteMany).not.toHaveBeenCalled();
+    expect(prisma.loanExtension.updateMany).not.toHaveBeenCalled();
   });
 
   it('다 갚은 대출은 잔액 0으로 고칠 수 있다', async () => {

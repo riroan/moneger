@@ -124,7 +124,8 @@ export default function TransactionForm({
       {preset?.groupId && groupField}
       {preset?.date && dateField}
 
-      {mode === 'add' && (
+      {/* 위시리스트에서 왔으면 무엇을 샀는지 이미 정해져 있다 — 다른 기록을 고르면 그 물건이 산 것으로 정리됐다 */}
+      {mode === 'add' && !preset?.wishlistItemId && (
         <QuickPicks
           onPick={handlePick}
           current={{

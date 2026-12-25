@@ -1,3 +1,4 @@
+import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import AssetComparePage from '../assets/AssetComparePage';
 import { clearApiCache } from '@/lib/client/api';
@@ -44,6 +45,36 @@ describe('AssetComparePage', () => {
   it.each(['from=2026-12&to=2026-12', 'from=abc&to=2026-12'])('비교할 수 없는 주소: %s', async (search) => {
     await open(search, () => answer({ success: false, error: 'invalid month' }, false));
     expect(screen.getByText('이 두 달은 비교할 수 없습니다')).toBeInTheDocument();
+  });
+
+  const side = (month: string, totalAssetKrw: number, liabilityKrw: number) => ({ month, totalAssetKrw, cashKrw: totalAssetKrw, investmentKrw: 0, savingsKrw: 0, otherKrw: 0, liabilityKrw, stored: true });
+  const compared = (fromDebt: number, toDebt: number) => () =>
+    answer({
+      success: true,
+      data: {
+        from: side('2026-11', 10_000_000, fromDebt),
+        to: side('2026-12', 7_000_000, toDebt),
+        totalDeltaKrw: -3_000_000,
+        buckets: { cash: { fromKrw: 10_000_000, toKrw: 7_000_000, deltaKrw: -3_000_000 }, investment: zero, savings: zero, other: zero },
+        rankings: { otherItems: [], investmentAccounts: [] },
+        flows: { income: [], expense: [], savings: [], throughDay: null },
+      },
+    });
+  const zero = { fromKrw: 0, toKrw: 0, deltaKrw: 0 };
+
+  it('원금을 갚은 달은 총자산이 줄어도 순자산은 그대로라고 보여준다', async () => {
+    await open('from=2026-11&to=2026-12', compared(5_000_000, 2_000_000));
+    const rows = screen.getByRole('heading', { name: '부채와 순자산' }).closest('section')!;
+    const [debt, net] = rows.querySelectorAll('li');
+    expect(debt).toHaveTextContent(`부채${formatSignedCurrency(3_000_000)}`);
+    expect(debt).toHaveTextContent(`${formatCurrency(-5_000_000)} → ${formatCurrency(-2_000_000)}`);
+    expect(net).toHaveTextContent('순자산그대로');
+  });
+
+  it('대출이 없으면 부채 묶음을 내지 않는다', async () => {
+    await open('from=2026-11&to=2026-12', compared(0, 0));
+    expect(screen.getByRole('heading', { name: '자산 종류' })).toBeInTheDocument();
+    expect(screen.queryByText('부채와 순자산')).toBeNull();
   });
 
   it('인터넷이 끊겨 못 받았으면 이유를 말하고 다시 시도하게 한다', async () => {

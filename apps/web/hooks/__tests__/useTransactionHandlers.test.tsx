@@ -105,7 +105,7 @@ describe('내역의 날짜를 고친 뒤 알림', () => {
 });
 
 describe("위시리스트의 '지출로 기록'", () => {
-  const add = async (resolved: boolean) => {
+  const add = async (resolved: boolean, type: 'INCOME' | 'EXPENSE' = 'EXPENSE') => {
     useAuthStore.setState({ userId: 'user-1' });
     useModalStore.setState({ preset: { description: '러닝화', amount: 159000, wishlistItemId: 'w1' } });
     const calls: string[] = [];
@@ -116,7 +116,7 @@ describe("위시리스트의 '지출로 기록'", () => {
     });
     const { result } = renderHook(() => useTransactionHandlers(), { wrapper });
     await act(async () => {
-      await result.current.handleSubmitTransaction({ type: 'EXPENSE', amount: 159000, description: '러닝화', categoryId: 'c', groupId: '' });
+      await result.current.handleSubmitTransaction({ type, amount: 159000, description: '러닝화', categoryId: 'c', groupId: '' });
     });
     return calls;
   };
@@ -128,6 +128,10 @@ describe("위시리스트의 '지출로 기록'", () => {
     expect(screen.getByRole('status')).toHaveTextContent('위시리스트에서도 정리했습니다');
     await act(async () => screen.getByRole('button', { name: '되돌리기' }).click());
     expect(calls.slice(2)).toEqual(['DELETE /api/transactions/t1', 'DELETE /api/wishlist/w1/resolve']);
+  });
+
+  it('수입으로 바꿔 적었으면 산 것이 아니라 위시리스트에 그대로 둔다', async () => {
+    expect(await add(true, 'INCOME')).toEqual(['POST /api/transactions']);
   });
 
   it('정리하지 못해도 내역은 적혔다고 알린다 — 실패로 보이면 두 번 적는다', async () => {

@@ -17,10 +17,14 @@ import { CARD, CardTitle, EmptyState, LoadError, PageBar, PageColumns, PageLink,
 interface YearSnapshot {
   month: string;
   totalAssetKrw: number;
+  /** 대출 잔액 합. 총자산에는 들어 있지 않다 */
+  liabilityKrw: number;
   monthlyIncomeKrw: number;
   monthlyExpenseKrw: number;
   monthlySavingsKrw: number;
 }
+
+const netWorth = (snapshot: YearSnapshot) => snapshot.totalAssetKrw - snapshot.liabilityKrw;
 
 function monthNumber(month: string): number {
   return Number(month.split('-')[1]);
@@ -155,6 +159,13 @@ export default function AssetYearPage({ userId }: { userId: string }) {
                     { label: `${monthNumber(stats.latest.month)}월 자산`, value: formatCurrency(stats.latest.totalAssetKrw) },
                     { label: `최고 ${monthNumber(stats.peak.month)}월`, value: formatCurrency(stats.peak.totalAssetKrw) },
                     { label: `최저 ${monthNumber(stats.trough.month)}월`, value: formatCurrency(stats.trough.totalAssetKrw) },
+                    // 원금을 갚으면 총자산만 줄어 손해처럼 보인다
+                    ...(stats.base.liabilityKrw !== 0 || stats.latest.liabilityKrw !== 0
+                      ? [
+                          { label: '부채', value: formatSignedCurrency(0 - stats.latest.liabilityKrw), tone: 'text-text-secondary' },
+                          { label: '순자산', value: formatCurrency(netWorth(stats.latest)), below: `${stats.baseLabel}보다 ${formatSignedCurrency(netWorth(stats.latest) - netWorth(stats.base))}` },
+                        ]
+                      : []),
                   ]}
                 />
               ) : (

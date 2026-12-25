@@ -31,4 +31,13 @@ describe('그룹을 보다가 내역 추가', () => {
     fireEvent.click(screen.getByRole('button', { name: '추가' }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ amount: 6500, groupId: 'g-trip' })));
   });
+
+  it('위시리스트에서 산 것을 적을 때는 다른 기록으로 채우는 단추를 내지 않는다', async () => {
+    render(
+      <TransactionForm mode="add" categories={categories} userId="u1" onSubmit={jest.fn()} onCancel={jest.fn()} preset={{ description: '키보드', amount: 120000, wishlistItemId: 'w1' }} />,
+      { wrapper: ToastProvider }
+    );
+    expect(await screen.findByDisplayValue('키보드')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /도시락/ })).toBeNull();
+  });
 });

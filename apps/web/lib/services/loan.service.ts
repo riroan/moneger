@@ -117,11 +117,17 @@ export async function updateLoan(
   const maturityDate = updates.maturityDate ?? existing.maturityDate;
   if (maturityDate <= (updates.startDate ?? existing.startDate)) throw new InputError('maturityDate must be after startDate');
 
+  if (maturityDate.getTime() === existing.maturityDate.getTime()) return prisma.loan.update({ where: { id }, data: updates });
+
+  // 만기를 연장하기 전 날짜까지 되돌리면 그 연장은 없던 일이다. 이력에 '2030.1.10 → 2030.1.10'이 남고 '연장 1회'를 지울 길이 없었다
+  const isUndone = { loanId: id, previousMaturityDate: { gte: maturityDate } };
+  const undone = await prisma.loanExtension.count({ where: isUndone });
   const [loan] = await prisma.$transaction([
-    prisma.loan.update({ where: { id }, data: updates }),
-    // 연장하며 잘못 적은 만기였다면 이력도 같이 바로잡는다
+    prisma.loan.update({ where: { id }, data: { ...updates, ...(undone > 0 && { extensionCount: { decrement: undone } }) } }),
+    prisma.loanExtension.deleteMany({ where: isUndone }),
+    // 남은 연장 가운데 새 만기보다 늦은 것(마지막 연장)은 날짜를 같이 바로잡는다
     prisma.loanExtension.updateMany({
-      where: { loanId: id, newMaturityDate: existing.maturityDate },
+      where: { loanId: id, OR: [{ newMaturityDate: existing.maturityDate }, { newMaturityDate: { gt: maturityDate } }] },
       data: { newMaturityDate: maturityDate },
     }),
   ]);

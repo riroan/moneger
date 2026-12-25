@@ -100,7 +100,8 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
     const { groupId, wishlistItemId } = useModalStore.getState().preset ?? {};
     const saved = await unwrap<SavedTransaction | undefined>(await postOnce('/api/transactions', data));
 
-    if (wishlistItemId && saved?.id) {
+    // 수입으로 바꿔 적었으면 산 것이 아니다
+    if (wishlistItemId && data.type === 'EXPENSE' && saved?.id) {
       const transactionId = saved.id;
       // 내역은 이미 적혔다 — 여기서 실패를 던지면 다시 눌러 두 번 적는다
       const isResolved = await send(`/api/wishlist/${wishlistItemId}/resolve`, 'POST', { as: 'BOUGHT' }).then((res) => res.ok, () => false);

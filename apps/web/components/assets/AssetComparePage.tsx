@@ -321,6 +321,23 @@ export default function AssetComparePage() {
                     { key: 'other', name: '기타', ...data.buckets.other },
                   ].filter((row) => row.fromKrw !== 0 || row.toKrw !== 0)}
                 />
+                {/* 원금을 갚으면 총자산만 줄어 손해처럼 보인다. 자산 화면과 같은 부호(부채는 빼는 돈)로 순자산까지 */}
+                {(data.from.liabilityKrw !== 0 || data.to.liabilityKrw !== 0) && (
+                  <CompareGroup
+                    title="부채와 순자산"
+                    showTotal={false}
+                    rows={[
+                      { key: 'debt', name: '부채', fromKrw: 0 - data.from.liabilityKrw, toKrw: 0 - data.to.liabilityKrw, deltaKrw: data.from.liabilityKrw - data.to.liabilityKrw },
+                      {
+                        key: 'net',
+                        name: '순자산',
+                        fromKrw: data.from.totalAssetKrw - data.from.liabilityKrw,
+                        toKrw: data.to.totalAssetKrw - data.to.liabilityKrw,
+                        deltaKrw: data.totalDeltaKrw - (data.to.liabilityKrw - data.from.liabilityKrw),
+                      },
+                    ]}
+                  />
+                )}
                 <CompareGroup title="투자 계좌" rows={data.rankings.investmentAccounts} />
                 <CompareGroup title="기타 자산" rows={data.rankings.otherItems} />
               </div>

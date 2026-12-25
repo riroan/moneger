@@ -30,6 +30,8 @@ export interface CompareMonthSide {
   investmentKrw: number;
   savingsKrw: number;
   otherKrw: number;
+  /** 대출 잔액 합. 총자산에는 들어 있지 않다(순자산 = 총자산 − 부채) */
+  liabilityKrw: number;
   stored: boolean;
 }
 
@@ -63,7 +65,7 @@ export interface CompareCategoryRow {
 export interface AssetCompareResult {
   from: CompareMonthSide;
   to: CompareMonthSide;
-  /** 부채 모델이 없어 순자산이 아니라 총자산이다. */
+  /** 총자산의 차이. 부채는 양쪽의 liabilityKrw로 따로 낸다 */
   totalDeltaKrw: number;
   buckets: {
     cash: CompareBucketDelta;
@@ -119,6 +121,7 @@ function side(snapshot: MonthlyAssetSnapshotData): CompareMonthSide {
     investmentKrw: snapshot.investmentKrw,
     savingsKrw: snapshot.savingsKrw,
     otherKrw: snapshot.otherKrw,
+    liabilityKrw: snapshot.liabilityKrw,
     stored: snapshot.stored,
   };
 }
