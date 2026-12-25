@@ -862,12 +862,16 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
       // '남은 돈'은 어느 화면에서나 수입에서 지출과 저축을 뺀 값이다
       label: '남은 돈',
       value: formatSignedCurrency(afterSavingsCashFlow),
-      sub: [
-        // 줄이 바뀌어도 이름과 금액은 떨어지지 않게
-        `수입\u00a0${money(current.monthlyIncomeKrw)}`,
-        `지출\u00a0${money(current.monthlyExpenseKrw)}`,
-        ...(current.monthlySavingsKrw === 0 ? [] : [`저축\u00a0${money(current.monthlySavingsKrw)}`]),
-      ].join(DOT),
+      // 줄이 바뀌어도 이름과 금액, 부호와 금액은 떨어지지 않게
+      sub: (
+        <DotList
+          items={[
+            `수입 ${money(current.monthlyIncomeKrw)}`,
+            `지출 ${money(current.monthlyExpenseKrw)}`,
+            current.monthlySavingsKrw !== 0 && `저축 ${money(current.monthlySavingsKrw)}`,
+          ]}
+        />
+      ),
       tone: gainClass(afterSavingsCashFlow),
     },
     ...(hasInvestment
@@ -1202,7 +1206,8 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                 value={money(current.monthlySavingsKrw)}
                 sub={
                   <ReportSub
-                    delta={flowSoFar.savingsKrw > 0 || !isOngoing ? savingsAmountMomPercent : null}
+                    // 넣은 것보다 많이 꺼낸 달을 '312% 적음'이라고 하지 않는다
+                    delta={flowSoFar.savingsKrw > 0 || (flowSoFar.savingsKrw === 0 && !isOngoing) ? savingsAmountMomPercent : null}
                     deltaClass={gainClass(savingsAmountMomPercent)}
                     versus={versusName}
                     extra={data.report.savingsRate == null ? `${monthName} 수입 기록이 없습니다` : `저축률 ${ratioText(data.report.savingsRate)}`}

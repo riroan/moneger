@@ -1,6 +1,6 @@
 'use client';
 
-import { formatNumber } from '@/utils/formatters';
+import { formatCurrency } from '@moneger/shared';
 import { useApi } from '@/lib/client/api';
 import { currentMonthKey } from '@/lib/client/asset-report-url';
 import { SavingsFlowChart } from '@/components/charts';
@@ -46,7 +46,7 @@ export default function SavingsTrendChart({ userId }: SavingsTrendChartProps) {
   if (data.length === 1) {
     return (
       <p className="text-sm text-text-muted">
-        {Number(data[0].month.split('-')[1])}월 저축 <span className="font-semibold text-text-primary tabular-nums">₩{formatNumber(data[0].amount)}</span>
+        {Number(data[0].month.split('-')[1])}월 저축 <span className="font-semibold text-text-primary tabular-nums">{formatCurrency(data[0].amount)}</span>
         <br />
         다음 달부터 추세를 보여줍니다
       </p>
@@ -63,8 +63,8 @@ export default function SavingsTrendChart({ userId }: SavingsTrendChartProps) {
   return (
     <>
       <p className="mb-4 flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-text-muted">
-        <span className="whitespace-nowrap">최근 {data.length}개월 저축 <span className={figure}>₩{formatNumber(total)}</span></span>
-        <span className="whitespace-nowrap">{past.length > 0 && past.length < data.length ? '지난달까지 ' : ''}한 달 평균 <span className={figure}>₩{formatNumber(Math.round(average))}</span></span>
+        <span className="whitespace-nowrap">최근 {data.length}개월 저축 <span className={figure}>{formatCurrency(total)}</span></span>
+        <span className="whitespace-nowrap">{past.length > 0 && past.length < data.length ? '지난달까지 ' : ''}한 달 평균 <span className={figure}>{formatCurrency(Math.round(average))}</span></span>
       </p>
       <div className="h-[200px] w-full lg:h-[240px]">
         <SavingsFlowChart data={chartData} />

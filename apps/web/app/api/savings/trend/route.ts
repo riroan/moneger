@@ -17,7 +17,7 @@ export const GET = authenticatedHandler('fetch savings trend', async (request, {
     FROM DailyBalance
     WHERE userId = ${userId}
     GROUP BY DATE_FORMAT(date, '%Y-%m')
-    HAVING SUM(savings) > 0
+    HAVING SUM(savings) <> 0
     ORDER BY month ASC
   `;
 

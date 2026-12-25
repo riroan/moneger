@@ -25,6 +25,13 @@ describe('buildSavingsTrend', () => {
     ]);
   });
 
+  it('넣은 것보다 많이 꺼낸 달은 누적에서 빼고, 마지막에 있어도 남긴다', () => {
+    expect(buildSavingsTrend([{ month: '2026-11', amount: 100 }, { month: '2026-12', amount: -70 }], '2026-12')).toEqual([
+      { month: '2026-11', amount: 100, cumulative: 100 },
+      { month: '2026-12', amount: -70, cumulative: 30 },
+    ]);
+  });
+
   it('기록이 없으면 빈 목록', () => {
     expect(buildSavingsTrend([], '2026-12')).toEqual([]);
   });

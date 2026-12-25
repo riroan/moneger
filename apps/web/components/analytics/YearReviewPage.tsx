@@ -46,8 +46,8 @@ function YoY({
   /** 견준 기간: '작년 이맘때'나 '2025년' */
   versus: string;
 }) {
-  // 아직 한 푼도 없으면 ₩0이 이미 말해 준다. '100% 적음'은 새해 첫날 모두가 보는 말이 된다
-  if (prev === null || current === 0) return null;
+  // 아직 한 푼도 없으면 ₩0이 이미 말해 준다. '100% 적음'은 새해 첫날 모두가 보는 말이 된다. 저축은 꺼낸 돈이 더 많으면 음수다
+  if (prev === null || current <= 0) return null;
   const pct = changePercent(current, prev);
   if (pct === null) {
     return <span className="whitespace-nowrap">{versus.split(' ')[0]}엔 없음</span>;
