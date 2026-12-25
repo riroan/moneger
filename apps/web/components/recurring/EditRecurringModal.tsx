@@ -8,6 +8,7 @@ import ConfirmModal from '@/components/settings/ConfirmModal';
 import { useCategoryStore } from '@/stores';
 import { useToast } from '@/contexts/ToastContext';
 import { errorText } from '@/lib/client/error-text';
+import { SAVE_LIMIT_MS, withTimeLimit } from '@/lib/client/time-limit';
 
 const DAYS = Array.from({ length: 31 }, (_, i) => ({ value: i + 1, label: `매월 ${i + 1}일` }));
 
@@ -89,6 +90,7 @@ export default function EditRecurringModal({ isOpen, expense, onClose, onSave, o
     try {
       const res = await fetch(`/api/recurring/${expense.id}`, {
         method: 'PUT',
+        signal: withTimeLimit(SAVE_LIMIT_MS),
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           amount: parsedAmount,

@@ -10,6 +10,7 @@ import { KIND_LABELS, KIND_ORDER, type Account, type AccountKind } from './types
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { errorText } from '@/lib/client/error-text';
 import { saveItem } from '@/lib/client/post-once';
+import { SAVE_LIMIT_MS, withTimeLimit } from '@/lib/client/time-limit';
 
 interface Props {
   /** 수정이면 계좌, 추가면 null */
@@ -67,7 +68,7 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
     if (!account) return;
     setIsSaving(true);
     try {
-      const res = await fetch(`/api/accounts/${account.id}`, { method: 'DELETE' });
+      const res = await fetch(`/api/accounts/${account.id}`, { method: 'DELETE', signal: withTimeLimit(SAVE_LIMIT_MS) });
       if (res.ok) return onDeleted();
       setError('삭제하지 못했습니다');
     } catch (error) {

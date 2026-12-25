@@ -5,6 +5,7 @@ import { formatCurrency } from '@moneger/shared';
 import { PRIMARY_BTN, QuietButton, SECONDARY_BTN, Sheet } from '@/components/common';
 import type { WishlistItem } from './types';
 import { errorText } from '@/lib/client/error-text';
+import { SAVE_LIMIT_MS, withTimeLimit } from '@/lib/client/time-limit';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { useToast, type ToastAction } from '@/contexts/ToastContext';
 import { useModalStore } from '@/stores';
@@ -51,7 +52,7 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
     label: '되돌리기',
     onClick: async () => {
       try {
-        const res = await fetch(`/api/wishlist/${item.id}/resolve`, { method: 'DELETE' });
+        const res = await fetch(`/api/wishlist/${item.id}/resolve`, { method: 'DELETE', signal: withTimeLimit(SAVE_LIMIT_MS) });
         if (!res.ok) throw new Error((await res.json()).error);
         onDone();
         showToast('위시리스트에 다시 담았습니다', 'success');
@@ -64,6 +65,7 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
   const resolve = (as: 'BOUGHT' | 'SKIPPED', action?: ToastAction) =>
     send(`/api/wishlist/${item.id}/resolve`, {
       method: 'POST',
+      signal: withTimeLimit(SAVE_LIMIT_MS),
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ as }),
     }, as === 'BOUGHT' ? '구매 완료로 정리했습니다' : '사지 않기로 정리했습니다', action);
@@ -74,7 +76,7 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
   };
 
   const remove = async () => {
-    await send(`/api/wishlist/${item.id}`, { method: 'DELETE' }, '위시리스트에서 삭제했습니다');
+    await send(`/api/wishlist/${item.id}`, { method: 'DELETE', signal: withTimeLimit(SAVE_LIMIT_MS) }, '위시리스트에서 삭제했습니다');
     setConfirmDelete(false);
   };
 

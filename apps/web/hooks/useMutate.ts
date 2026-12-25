@@ -5,6 +5,7 @@ import { useToast } from '@/contexts/ToastContext';
 import { errorText, OFFLINE_ERROR } from '@/lib/client/error-text';
 import { postOnce } from '@/lib/client/post-once';
 import { tellOtherTabs } from '@/lib/client/tab-sync';
+import { SAVE_LIMIT_MS, withTimeLimit } from '@/lib/client/time-limit';
 
 /**
  * 저장·수정·삭제 요청. 성공이면 true, 실패하면 이유를 알림으로 띄우고 false.
@@ -22,6 +23,7 @@ export function useMutate() {
             ? await postOnce(url, body)
             : await fetch(url, {
                 method,
+                signal: withTimeLimit(SAVE_LIMIT_MS),
                 ...(body !== undefined && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
               });
         if (res.ok) {

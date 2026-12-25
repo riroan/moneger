@@ -20,6 +20,7 @@ import { LoadError, PageBar, PageSkeleton, Segmented } from '@/components/common
 import { errorText } from '@/lib/client/error-text';
 import type { PastSpending } from '@/lib/utils/past-spending';
 import { leaveDialogGuard } from '@/lib/client/dialog-layers';
+import { SAVE_LIMIT_MS, withTimeLimit } from '@/lib/client/time-limit';
 
 const CategoryFormModal = lazyClient(() => import('@/components/settings/CategoryFormModal'));
 const ConfirmModal = lazyClient(() => import('@/components/settings/ConfirmModal'));
@@ -182,6 +183,7 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
 
       const response = await fetch('/api/categories', {
         method: 'POST',
+        signal: withTimeLimit(SAVE_LIMIT_MS),
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: data.name,
@@ -199,6 +201,7 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
     } else if (editingCategory) {
       const response = await fetch(`/api/categories/${editingCategory.id}`, {
         method: 'PATCH',
+        signal: withTimeLimit(SAVE_LIMIT_MS),
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: data.name,
@@ -226,6 +229,7 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
     try {
       const response = await fetch(`/api/categories/${editingCategory.id}`, {
         method: 'DELETE',
+        signal: withTimeLimit(SAVE_LIMIT_MS),
       });
 
       const data = await response.json();
@@ -260,6 +264,7 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
 
     const response = await fetch('/api/budgets', {
       method: 'POST',
+      signal: withTimeLimit(SAVE_LIMIT_MS),
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         categoryId: editingBudgetCategory.id,
@@ -282,7 +287,7 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
 
     const response = await fetch(
       `/api/budgets?categoryId=${editingBudgetCategory.id}&year=${budgetDate.getFullYear()}&month=${budgetDate.getMonth() + 1}`,
-      { method: 'DELETE' }
+      { method: 'DELETE', signal: withTimeLimit(SAVE_LIMIT_MS) }
     );
 
     const data = await response.json();
@@ -298,6 +303,7 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
 
     const response = await fetch('/api/budgets', {
       method: 'POST',
+      signal: withTimeLimit(SAVE_LIMIT_MS),
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         categoryId: null,
@@ -319,7 +325,7 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
 
     const response = await fetch(
       `/api/budgets?scope=total&year=${budgetDate.getFullYear()}&month=${budgetDate.getMonth() + 1}`,
-      { method: 'DELETE' }
+      { method: 'DELETE', signal: withTimeLimit(SAVE_LIMIT_MS) }
     );
 
     const data = await response.json();
@@ -335,6 +341,7 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
 
     const response = await fetch('/api/budgets', {
       method: 'POST',
+      signal: withTimeLimit(SAVE_LIMIT_MS),
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         scope: 'default',
@@ -355,6 +362,7 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
 
     const response = await fetch(`/api/budgets?scope=default`, {
       method: 'DELETE',
+      signal: withTimeLimit(SAVE_LIMIT_MS),
     });
 
     const data = await response.json();

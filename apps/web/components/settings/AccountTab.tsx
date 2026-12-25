@@ -7,6 +7,7 @@ import { useAuthStore } from '@/stores/useAuthStore';
 import { usePlan } from '@/hooks';
 import { CARD_FRAME, CardTitle, DisclosureRow, INPUT, LABEL, PageColumns, PlanBadge, PRIMARY_BTN, QUIET_BTN, StatRows } from '@/components/common';
 import { errorText } from '@/lib/client/error-text';
+import { SAVE_LIMIT_MS, withTimeLimit } from '@/lib/client/time-limit';
 import { PASSWORD_HINT, passwordProblem } from '@/lib/password-rule';
 import InstallGuide from './InstallGuide';
 import NameSheet from './NameSheet';
@@ -62,6 +63,7 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
     try {
       const response = await fetch('/api/auth/password', {
         method: 'PATCH',
+        signal: withTimeLimit(SAVE_LIMIT_MS),
         headers: {
           'Content-Type': 'application/json',
         },

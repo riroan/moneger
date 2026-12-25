@@ -1,7 +1,4 @@
-import {
-  errorResponse,
-  successResponse,
-} from '@/lib/api-utils';
+import { successResponse } from '@/lib/api-utils';
 import { authenticatedHandlerWithParams } from '@/lib/auth-handler';
 import { inputErrorResponse } from '@/lib/input-error';
 import { requireFeature } from '@/lib/entitlements-server';

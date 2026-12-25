@@ -592,7 +592,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
         if (turn === aiTurn.current) setAiLoading(false);
       }
     },
-    [aiCacheLoading, aiLoading, aiNoticeAccepted, canUseAiSummary, month, userId]
+    [aiCacheLoading, aiLoading, aiNoticeAccepted, canUseAiSummary, month]
   );
 
   // 불러오는 동안이나 못 받았을 때도 다른 달로 갈 수 있게 늘 둔다

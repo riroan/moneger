@@ -3,6 +3,7 @@ import { clearApiCache } from '@/lib/client/api';
 import { bootFetch } from '@/lib/client/boot';
 import { clearSessionHint, readSessionHint, writeSessionHint } from '@/lib/client/session';
 import { onOtherTab, tellOtherTabs } from '@/lib/client/tab-sync';
+import { SAVE_LIMIT_MS, withTimeLimit } from '@/lib/client/time-limit';
 import { useCategoryStore } from './useCategoryStore';
 import { useTransactionStore } from './useTransactionStore';
 
@@ -111,7 +112,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
 
   logout: async () => {
     // 쿠키는 서버만 지울 수 있다. 실패했는데 첫 화면으로 보내면, 함께 쓰는 컴퓨터에서 다음 사람이 그대로 들어온다
-    const isDone = await fetch('/api/auth/logout', { method: 'POST' }).then((res) => res.ok, () => false);
+    const isDone = await fetch('/api/auth/logout', { method: 'POST', signal: withTimeLimit(SAVE_LIMIT_MS) }).then((res) => res.ok, () => false);
     if (!isDone) return false;
     dropUserData();
     clearSessionHint();

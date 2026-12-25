@@ -8,6 +8,7 @@ import { PRIMARY_BTN, SECONDARY_BTN } from '@/components/common/button-class';
 import { LABEL } from '@/components/common/field-class';
 import type { Account } from './types';
 import { errorText } from '@/lib/client/error-text';
+import { SAVE_LIMIT_MS, withTimeLimit } from '@/lib/client/time-limit';
 
 interface Props {
   account: Account;
@@ -38,6 +39,7 @@ export default function BalanceSheet({ account, onClose, onSaved, onAddTransacti
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ amount: entered }),
+        signal: withTimeLimit(SAVE_LIMIT_MS),
       });
       const json = await res.json().catch(() => ({}));
       if (res.ok) return onSaved(json.data?.adjustment ?? 0);

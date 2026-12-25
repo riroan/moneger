@@ -116,7 +116,7 @@ describe('useAuthStore', () => {
 
       await useAuthStore.getState().logout();
 
-      expect(global.fetch).toHaveBeenCalledWith('/api/auth/logout', { method: 'POST' });
+      expect(global.fetch).toHaveBeenCalledWith('/api/auth/logout', expect.objectContaining({ method: 'POST' }));
       const state = useAuthStore.getState();
       expect(state.userId).toBeNull();
       expect(state.userName).toBe('');
