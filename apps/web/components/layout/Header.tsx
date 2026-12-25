@@ -187,7 +187,7 @@ export default function Header({
         </div>
       </div>
     </header>
-      <main className="lg:flex-1 lg:pb-12">
+      <main tabIndex={-1} className="outline-none lg:flex-1 lg:pb-12">
         {/* 넓은 화면의 제목 줄 — 본문에 PageBar를 둔 화면은 거기서 그린다 */}
         {title && !PAGES_WITH_OWN_H1.includes(pathname ?? '') && (
           <div className="mb-4 hidden min-h-14 items-center gap-2 lg:flex">

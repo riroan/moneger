@@ -17,7 +17,7 @@ function firstEmptyField(node: HTMLElement): HTMLInputElement | null {
  * - 열리면 대화상자 자체로 초점을 옮긴다. 첫 입력칸이 아니라 컨테이너인 이유: 모바일에서 키보드가 바로 올라오지 않게.
  *   자판이 늘 있는 기기는 빈 첫 칸으로 — 금액 칸까지 Tab을 열세 번 눌러야 했고, 열자마자 친 숫자는 사라졌다.
  * - trapActive 동안 Tab/Shift+Tab이 대화상자 안에서만 돈다(위에 확인 모달이 떠 있으면 false로 넘겨 양보).
- * - 닫히면(open=false 또는 언마운트) 열기 전 초점(보통 FAB·목록 항목)으로 돌려놓는다.
+ * - 닫히면(open=false 또는 언마운트) 열기 전 초점(보통 FAB·목록 항목)으로 돌려놓는다. 그 버튼이 사라졌으면 본문으로.
  * open: 닫혀 있어도 마운트돼 있는 모달(isOpen으로 null을 렌더)은 열림 상태를 넘긴다.
  * 안쪽 입력칸에 autoFocus가 있으면 그 초점은 그대로 둔다.
  */
@@ -41,7 +41,9 @@ export function useDialogFocus(ref: RefObject<HTMLElement | null>, trapActive = 
     });
     return () => {
       cancelAnimationFrame(raf);
-      opener?.focus?.({ preventScroll: true });
+      // 줄을 지웠거나 첫 항목을 추가해 연 버튼이 사라졌으면 본문으로 — 그대로 두면 다음 Tab이 메뉴 처음부터 돈다
+      const back = opener?.isConnected ? opener : document.querySelector<HTMLElement>('main');
+      back?.focus?.({ preventScroll: true });
     };
   }, [ref, open, opener]);
 
