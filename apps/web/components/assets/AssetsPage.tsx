@@ -295,8 +295,8 @@ function quantity(value: number): string {
   });
 }
 
-/** 비중 글자에 보이는 수. 1%가 안 되면 '1% 미만'이라 0으로 본다 */
-const shownPercent = (ratio: number) => (ratio < 1 ? 0 : Math.round(ratio));
+/** `shareText`가 보이는 수. 1%가 안 되면 '1% 미만'이라 0으로 본다 */
+const shownPercent = (ratio: number) => (ratio < 1 ? 0 : ratio < 100 ? Math.min(Math.round(ratio), 99) : 100);
 
 /** 낼 수 없는 값. 줄로 늘어놓을 때는 그 줄을 뺀다 */
 const UNKNOWN = '-';
