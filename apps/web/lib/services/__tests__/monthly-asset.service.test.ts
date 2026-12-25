@@ -361,6 +361,8 @@ describe('getMonthlyAssetReport', () => {
     const total = (date: string) => report.investment.dailyBalances.filter((b) => b.date === date).reduce((sum, b) => sum + b.totalEquityKrw, 0);
     expect([total('2026-06-01'), total('2026-06-02'), total('2026-06-03')]).toEqual([15000000, 15200000, 15300000]);
     expect(report.investment.dailyBalances.some((b) => b.date < '2026-06-01')).toBe(false);
+    // 이 달에 처음 나타난 계좌에 들어 있던 돈은 번 돈이 아니다
+    expect(report.investment.connectedKrw).toBe(10000000);
   });
 
   it('고정비만으로 예산을 넘어도 예산보다의 기준은 예산이다', async () => {

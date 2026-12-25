@@ -10,7 +10,7 @@ export function syncFailure(reason: string | null): { what: string; todo: string
   switch (reason) {
     case 'auth':
       // 한국투자증권은 키가 멀쩡해도 1분 안에 다시 물으면 같은 코드로 거절한다
-      return { what: '증권사가 키를 거절했습니다', todo: '1분쯤 뒤 다시 동기화하고, 계속되면 새 키로 연결해주세요' };
+      return { what: '증권사가 키를 거절했습니다', todo: '1분쯤 뒤 다시 동기화하고, 계속되면 새 키를 입력해주세요' };
     case 'rate_limit':
       return { what: '요청이 몰려 증권사가 잠시 막았습니다', todo: '1분쯤 뒤 다시 동기화해주세요' };
     case 'network':

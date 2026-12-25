@@ -6,9 +6,11 @@ import {
   deleteConnection,
   renameAccount,
   testCredentials,
+  replaceKeys,
   DuplicateBrokerageConnectionError,
 } from '../brokerage.service';
 import { createBrokerageClient } from '../brokerage/factory';
+import { decryptCredentialObject, encryptCredentialObject } from '../crypto.service';
 
 jest.mock('@/lib/prisma', () => ({
   prisma: {
@@ -17,6 +19,7 @@ jest.mock('@/lib/prisma', () => ({
       create: jest.fn(),
       findFirst: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
     },
     brokerageAccount: { findFirst: jest.fn(), update: jest.fn() },
   },
@@ -33,6 +36,7 @@ const prismaMock = prisma as unknown as {
     create: jest.Mock;
     findFirst: jest.Mock;
     update: jest.Mock;
+    updateMany: jest.Mock;
   };
 };
 const factoryMock = createBrokerageClient as jest.Mock;
@@ -48,6 +52,42 @@ describe('brokerage.service', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     prismaMock.brokerageConnection.findFirst.mockResolvedValue(null);
+  });
+
+  describe('replaceKeys', () => {
+    const stored = (credentials: unknown) => ({ broker: 'KIS', ...encryptCredentialObject(credentials, { userId: 'user-1', broker: 'KIS' }) });
+    const old = { appKey: 'OLD', appSecret: 'OLDS', accountNo: '12345678-01', paper: false };
+
+    it('증권사가 받아 준 새 키만 바꾸고 계좌번호는 그대로 둔다', async () => {
+      const validateCredentials = jest.fn();
+      factoryMock.mockReturnValue({ validateCredentials });
+      prismaMock.brokerageConnection.findFirst.mockResolvedValue(stored(old));
+      prismaMock.brokerageConnection.updateMany.mockResolvedValue({ count: 1 });
+
+      // 계좌번호를 함께 보내도 바꾸지 않는다 — 다른 계좌가 되면 앞 계좌의 잔고가 합계에 남는다
+      expect(await replaceKeys('user-1', 'c1', { appKey: 'NEW', appSecret: 'NEWS', accountNo: '99999999-01' })).toEqual({ id: 'c1' });
+
+      const next = { ...old, appKey: 'NEW', appSecret: 'NEWS' };
+      expect(factoryMock).toHaveBeenCalledWith('KIS', next);
+      const { where, data } = prismaMock.brokerageConnection.updateMany.mock.calls[0][0];
+      expect(where).toEqual({ id: 'c1', userId: 'user-1', deletedAt: null });
+      const blob = { ciphertext: Buffer.from(data.ciphertext), iv: Buffer.from(data.iv), authTag: Buffer.from(data.authTag) };
+      expect(decryptCredentialObject(blob, { userId: 'user-1', broker: 'KIS' })).toEqual(next);
+    });
+
+    it('증권사가 거절하면 쓰던 키를 그대로 둔다', async () => {
+      factoryMock.mockReturnValue({ validateCredentials: jest.fn().mockRejectedValue(new Error('auth')) });
+      prismaMock.brokerageConnection.findFirst.mockResolvedValue(stored(old));
+      await expect(replaceKeys('user-1', 'c1', { appKey: 'NEW', appSecret: 'NEWS' })).rejects.toThrow('auth');
+      expect(prismaMock.brokerageConnection.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('남의 연결이면 null, 빈 키면 증권사에 묻지 않는다', async () => {
+      expect(await replaceKeys('user-2', 'c1', { appKey: 'NEW', appSecret: 'NEWS' })).toBeNull();
+      prismaMock.brokerageConnection.findFirst.mockResolvedValue(stored(old));
+      await expect(replaceKeys('user-1', 'c1', { appKey: 'NEW', appSecret: ' ' })).rejects.toThrow('새 키를 입력해주세요');
+      expect(factoryMock).not.toHaveBeenCalled();
+    });
   });
 
   describe('createConnection', () => {

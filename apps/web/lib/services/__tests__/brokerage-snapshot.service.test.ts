@@ -311,6 +311,21 @@ describe('brokerage-snapshot.service getInvestmentsOverview 전일 대비', () =
     expect(res.dayChangeKrw).toBe('100000');
   });
 
+  it('이 달에 연결한 계좌에 들어 있던 돈은 번 돈으로 세지 않는다', async () => {
+    mockOverview([overviewSnapshot('10200000', '80000')]);
+    const row = (accountId: string, date: string, total: string) => ({ accountId, date: new Date(date), cashKrw: '0', totalEquityKrw: total, positionsValueKrw: total });
+    (prisma.brokerageSnapshot.findMany as jest.Mock).mockResolvedValue([
+      row('toss', '2026-11-30', '10000000'),
+      row('kis', '2026-12-09', '5000000'),
+      row('kis', '2026-12-10', '5100000'),
+      row('toss', '2026-12-10', '10200000'),
+    ]);
+
+    const { monthlyReport } = await getInvestmentsOverview('user-1');
+
+    expect(monthlyReport.at(-1)).toMatchObject({ totalEquityKrw: '15300000', changeKrw: '300000', changeRate: '0.0200' });
+  });
+
   it('이 달에 못 받아온 계좌를 잃은 돈으로 세지 않는다', async () => {
     mockOverview([overviewSnapshot('10200000', '80000')]);
     const row = (accountId: string, date: string, total: string) => ({ accountId, date: new Date(date), cashKrw: '0', totalEquityKrw: total, positionsValueKrw: total });

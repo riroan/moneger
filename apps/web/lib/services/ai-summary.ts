@@ -89,8 +89,10 @@ export function buildAiFacts(report: MonthlyAssetReport, now = new Date()): AiFa
   const than = thanPreviousMonth(current.month);
   const netOperatingFlow = current.monthlyIncomeKrw - current.monthlyExpenseKrw;
   const afterSavingsCashFlow = netOperatingFlow - current.monthlySavingsKrw;
-  const investmentChange = report.report.investment.monthlyChangeKrw ?? current.investmentChangeKrw ?? 0;
-  const registered = (report.report.accountAdjustmentKrw ?? 0) + (report.report.newGoalKrw ?? 0) + (report.report.deletedGoalKrw ?? 0);
+  // 연결하거나 끊은 증권 계좌에 들어 있던 돈은 벌거나 잃은 돈이 아니다
+  const connected = report.report.investment.connectedKrw ?? 0;
+  const investmentChange = (report.report.investment.monthlyChangeKrw ?? current.investmentChangeKrw ?? 0) - connected;
+  const registered = connected + (report.report.accountAdjustmentKrw ?? 0) + (report.report.newGoalKrw ?? 0) + (report.report.deletedGoalKrw ?? 0);
   // 자산 화면의 '변화 원인'과 같은 기준. 저축은 자리를 옮긴 돈이라 총자산을 바꾸지 않는다
   const otherAdjustment =
     current.totalMomDelta == null
@@ -248,7 +250,7 @@ export function buildAiFacts(report: MonthlyAssetReport, now = new Date()): AiFa
     investmentPnlText:
       current.investmentKrw <= 0 ? null : signedKrw(report.report.investment.unrealizedPnlKrw),
     investmentChangeText:
-      report.report.investment.monthlyChangeKrw == null ? null : signedKrw(report.report.investment.monthlyChangeKrw),
+      report.report.investment.monthlyChangeKrw == null ? null : signedKrw(investmentChange),
     changeDriversText:
       driverItems.length === 0
         ? null

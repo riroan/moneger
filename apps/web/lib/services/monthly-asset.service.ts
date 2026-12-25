@@ -80,6 +80,12 @@ export interface MonthlyInvestmentAccount {
   savingsGoalId: string | null;
 }
 
+/** 달의 변동을 재기 시작하는 잔고. 이 달에 처음 연결한 계좌는 첫 잔고부터 잰다 — 들어 있던 돈은 번 돈이 아니다 */
+interface OpeningBalance {
+  openingKrw: number;
+  isNewAccount: boolean;
+}
+
 export interface MonthlyInvestmentDailyBalance {
   date: string;
   broker: string;
@@ -191,11 +197,14 @@ export interface MonthlyAssetReport {
     savingsGoals: MonthlySavingsGoalReport[];
     investment: {
       totalKrw: number;
+      /** 연결하거나 끊은 계좌에 들어 있던 돈까지 */
       monthlyChangeKrw: number | null;
+      /** 그 가운데 이 달에 증권 계좌를 연결하거나 끊어서 바뀐 몫 */
+      connectedKrw?: number;
       unrealizedPnlKrw: number;
       snapshotDate: string | null;
       snapshotDateCount: number;
-      accounts: MonthlyInvestmentAccount[];
+      accounts: (MonthlyInvestmentAccount & OpeningBalance)[];
       dailyBalances: MonthlyInvestmentDailyBalance[];
       topPosition: {
         symbol: string;
@@ -448,7 +457,7 @@ async function getInvestmentDailyBalances(
   userId: string,
   startDate: Date,
   endDate: Date
-): Promise<MonthlyInvestmentDailyBalance[]> {
+): Promise<{ dailyBalances: MonthlyInvestmentDailyBalance[]; openings: Map<string, OpeningBalance> }> {
   const account = { connection: { userId, deletedAt: null } };
   // 달이 시작할 때의 잔고. 월초에 못 받아온 계좌가 있으면 여기서부터 잇는다
   const openingWhere = await latestSnapshotWhere({ date: { lt: startDate }, account });
@@ -474,6 +483,11 @@ async function getInvestmentDailyBalances(
     },
   });
 
+  const openings = new Map<string, OpeningBalance>();
+  for (const row of rows) {
+    if (!openings.has(row.accountId)) openings.set(row.accountId, { openingKrw: roundWon(num(row.totalEquityKrw)), isNewAccount: row.date >= startDate });
+  }
+
   const byDateAndBroker = new Map<string, InvestmentDailyBalanceAccumulator>();
   // 하루 못 받아온 계좌는 직전 잔고 그대로다. 빼고 더하면 그날 그 계좌의 돈이 사라진 것으로 보인다
   const latest = new Map<string, (typeof rows)[number]>();
@@ -498,7 +512,7 @@ async function getInvestmentDailyBalances(
     byDateAndBroker.set(key, current);
   }
 
-  return Array.from(byDateAndBroker.values())
+  const dailyBalances = Array.from(byDateAndBroker.values())
     .map((row) => ({
       ...row,
       cashKrw: roundWon(row.cashKrw),
@@ -506,6 +520,17 @@ async function getInvestmentDailyBalances(
       totalEquityKrw: roundWon(row.totalEquityKrw),
     }))
     .sort((a, b) => a.date.localeCompare(b.date) || a.broker.localeCompare(b.broker));
+  return { dailyBalances, openings };
+}
+
+/** 이 달에 끊은 증권 계좌의 마지막 잔고. 저장해 둔 지난달 기록에는 남아 있어, 빼지 않으면 그만큼 잃은 달로 보인다 */
+async function getDisconnectedInvestment(userId: string, startDate: Date, endDate: Date): Promise<number> {
+  const where = await latestSnapshotWhere({
+    date: { lt: startDate },
+    account: { connection: { userId, deletedAt: { gte: startDate, lte: endDate } } },
+  });
+  const rows = where === null ? [] : await prisma.brokerageSnapshot.findMany({ where, select: { totalEquityKrw: true } });
+  return roundWon(rows.reduce((sum, row) => sum + num(row.totalEquityKrw), 0));
 }
 
 // 임의 구간 [startDate, endDate]의 거래 집계. 한 달(getMonthlyFlow)과 여러 달 구간(월 비교)이 함께 쓴다.
@@ -925,7 +950,7 @@ async function getCurrentMonthReportDetail(
   const [
     snapshots,
     investment,
-    dailyBalances,
+    { dailyBalances, openings },
     dailyExpenseRows,
     fixedExpenseRows,
     recentExpenseRows,
@@ -945,6 +970,7 @@ async function getCurrentMonthReportDetail(
     previousByToday,
     pastGoalBalances,
     upcomingFixed,
+    disconnectedKrw,
   ] = await Promise.all([
     snapshotsPromise,
     endInvestment,
@@ -1052,6 +1078,7 @@ async function getCurrentMonthReportDetail(
     getFlowByToday(userId, monthKey, previousMonth(monthKey)),
     isThisMonth(monthKey) ? null : getSavingsBalancesAt(userId, endDate),
     isThisMonth(monthKey) ? getUpcomingFixed(userId, year, month) : [],
+    snapshotsPromise.then((all) => (lastTwo(all).previous?.stored ? getDisconnectedInvestment(userId, startDate, endDate) : 0)),
   ]);
   const { current, previous } = lastTwo(snapshots);
   // 진행 중인 달은 같은 날까지끼리, 끝난 달은 한 달 전체끼리 견준다. 앞날로 미리 적어 둔 내역은 아직 쓴 돈이 아니다
@@ -1193,7 +1220,11 @@ async function getCurrentMonthReportDetail(
       unrealizedPnlKrw: current.investmentPnlKrw,
       snapshotDate: investment.snapshotDate,
       snapshotDateCount: investment.snapshotDateCount,
-      accounts: investment.accounts,
+      connectedKrw: [...openings.values()].reduce((sum, opening) => (opening.isNewAccount ? sum + opening.openingKrw : sum), 0) - disconnectedKrw,
+      accounts: investment.accounts.map((account) => ({
+        ...account,
+        ...(openings.get(account.accountId) ?? { openingKrw: account.totalEquityKrw, isNewAccount: false }),
+      })),
       dailyBalances,
       topPosition: investment.topPosition,
       positions: investment.positions,

@@ -3,7 +3,7 @@
 import { useId, useState } from 'react';
 import { FieldError, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, Segmented, Sheet, SwitchRow, saveLabel } from '@/components/common';
 import { useSave } from '@/hooks/useSave';
-import { postOnce, unwrap } from '@/lib/client/post-once';
+import { postOnce, send, unwrap } from '@/lib/client/post-once';
 import { SYNC_LIMIT_MS, withTimeLimit } from '@/lib/client/time-limit';
 import { brokerName } from '@/lib/utils/broker-name';
 
@@ -155,6 +155,67 @@ export default function ConnectBrokerSheet({ brokers, onClose, onSaved }: Connec
         <p role="status" className="-mt-2 min-h-5 text-sm text-accent-mint">
           {isVerified && '연결을 확인했습니다. 저장하면 잔고를 가져옵니다'}
         </p>
+      </div>
+    </Sheet>
+  );
+}
+
+interface RenewKeysSheetProps {
+  connectionId: string;
+  broker: Broker;
+  onClose: () => void;
+  onSaved: () => void;
+}
+
+/** 만료됐거나 다시 발급받은 키로 바꾼다. 계좌번호는 처음 적은 것을 그대로 쓴다 */
+export function RenewKeysSheet({ connectionId, broker, onClose, onSaved }: RenewKeysSheetProps) {
+  const [id, setId] = useState('');
+  const [secret, setSecret] = useState('');
+  const [isMissingShown, setIsMissingShown] = useState(false);
+  const { isSaving, error, setError, save: runSave } = useSave(onClose);
+  const words = broker === 'KIS'
+    ? { id: '앱 키', idNote: 'App Key', secret: '앱 시크릿', secretNote: 'App Secret', credentials: { appKey: id, appSecret: secret } }
+    : { id: '클라이언트 ID', idNote: 'client_id', secret: '클라이언트 시크릿', secretNote: 'client_secret', credentials: { clientId: id, clientSecret: secret } };
+
+  const save = () => {
+    if (isSaving) return;
+    setIsMissingShown(true);
+    if (!id || !secret) return;
+    void runSave(async () => {
+      // 서버가 증권사에 키를 확인하고 답한다
+      await unwrap(await send(`/api/brokerage/connections/${connectionId}`, 'PUT', { credentials: words.credentials }, SYNC_LIMIT_MS));
+      onSaved();
+    }, '새 키로 바꾸지 못했습니다');
+  };
+  const edit = (set: (value: string) => void) => (value: string) => {
+    set(value);
+    setError('');
+  };
+
+  return (
+    <Sheet
+      title={`${brokerName(broker)} 새 키`}
+      sub="계좌와 기록은 그대로 둡니다"
+      onClose={onClose}
+      onSubmit={(e) => {
+        e.preventDefault();
+        save();
+      }}
+      error={error}
+      footer={
+        <>
+          <button type="button" className={SECONDARY_BTN} disabled={isSaving} onClick={onClose}>
+            취소
+          </button>
+          <button type="submit" className={PRIMARY_BTN} disabled={isSaving}>
+            {saveLabel(isSaving)}
+          </button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-5">
+        <Field label={words.id} note={words.idNote} value={id} onChange={edit(setId)} error={isMissingShown && !id ? `${words.id}를 입력해주세요` : undefined} />
+        <Field label={words.secret} note={words.secretNote} value={secret} onChange={edit(setSecret)} error={isMissingShown && !secret ? `${words.secret}을 입력해주세요` : undefined} type="password" />
       </div>
     </Sheet>
   );

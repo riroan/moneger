@@ -360,7 +360,8 @@ export async function getInvestmentsOverview(userId: string): Promise<Investment
   let totalUnrealizedPnl = 0;
   let totalPnlCostBasis = 0;
   let anyUnrealizedPnl = false;
-  let positionCount = 0;
+  // 같은 종목을 여러 계좌에 나눠 담아도 하나로 센다(화면의 '종목 비중'과 같게)
+  const symbols = new Set<string>();
   const brokerTotals = new Map<string, number>();
   const currencyTotals = new Map<string, number>();
 
@@ -396,7 +397,7 @@ export async function getInvestmentsOverview(userId: string): Promise<Investment
           currencyTotals.set(cash.currency, (currencyTotals.get(cash.currency) ?? 0) + amountKrw);
         }
       }
-      positionCount += snap?.positions.length ?? 0;
+      for (const p of snap?.positions ?? []) symbols.add(`${p.currency}:${p.symbol}`);
       return {
         id: a.id,
         displayName: a.displayName,
@@ -453,7 +454,7 @@ export async function getInvestmentsOverview(userId: string): Promise<Investment
     monthlyReport: buildMonthlyReport(history),
     analysis: {
       snapshotsCount: history.length,
-      positionCount,
+      positionCount: symbols.size,
       brokerBreakdown: [...brokerTotals.entries()]
         .sort((a, b) => b[1] - a[1])
         .map(([broker, value]) => ({
@@ -485,6 +486,15 @@ function buildMonthlyReport(
     latestByMonthAccount.set(`${monthKey(row.date)}:${row.accountId}`, row);
   }
 
+  // 이 달에 처음 연결한 계좌에 들어 있던 돈. 번 돈이 아니라서 달의 변동에서 뺀다
+  const arrived = new Map<string, number>();
+  const seen = new Set<string>();
+  for (const row of history) {
+    if (seen.has(row.accountId)) continue;
+    seen.add(row.accountId);
+    arrived.set(monthKey(row.date), (arrived.get(monthKey(row.date)) ?? 0) + decNum(row.totalEquityKrw));
+  }
+
   const monthly = new Map<
     string,
     { totalEquityKrw: number; cashKrw: number; positionsValueKrw: number }
@@ -511,7 +521,7 @@ function buildMonthlyReport(
     .sort(([a], [b]) => a.localeCompare(b))
     .slice(-12)
     .map(([month, value], idx, arr) => {
-      const prev = idx > 0 ? arr[idx - 1][1].totalEquityKrw : null;
+      const prev = idx > 0 ? arr[idx - 1][1].totalEquityKrw + (arrived.get(month) ?? 0) : null;
       const change = prev == null ? null : value.totalEquityKrw - prev;
       return {
         month,

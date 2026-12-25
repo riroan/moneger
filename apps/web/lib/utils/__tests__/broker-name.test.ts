@@ -7,8 +7,8 @@ describe('syncFailure', () => {
     expect(what + todo).not.toMatch(/[a-z]/i);
   });
 
-  it('키 문제는 새 키로 연결하라고 안내한다', () => {
-    expect(syncFailure('auth').todo).toContain('새 키로 연결');
+  it('키 문제는 새 키를 입력하라고 안내한다', () => {
+    expect(syncFailure('auth').todo).toContain('새 키를 입력');
   });
 });
 

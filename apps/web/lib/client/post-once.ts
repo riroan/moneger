@@ -41,12 +41,12 @@ export function saveItem(url: string, id: string | undefined, data: unknown): Pr
  * 저장·수정·삭제 요청은 모두 이것으로 보낸다. 창마다 fetch를 적으면 시간 제한이나 다른 탭에 알리기를 빠뜨린다 —
  * 계좌 잔액을 고쳐도 나란히 띄운 자산 탭은 옛 금액 그대로였다.
  */
-export async function send(url: string, method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', data?: unknown): Promise<Response> {
-  if (method === 'POST') return postOnce(url, data);
+export async function send(url: string, method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', data?: unknown, limitMs = SAVE_LIMIT_MS): Promise<Response> {
+  if (method === 'POST') return postOnce(url, data, limitMs);
   const response = await fetch(url, {
     method,
     ...(data !== undefined && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }),
-    signal: withTimeLimit(SAVE_LIMIT_MS),
+    signal: withTimeLimit(limitMs),
   });
   if (response.ok) tellOtherTabs('changed');
   return response;

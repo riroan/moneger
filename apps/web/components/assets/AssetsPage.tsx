@@ -87,6 +87,9 @@ interface InvestmentAccount {
   cashKrw: number;
   positionsValueKrw: number;
   totalEquityKrw: number;
+  /** 달의 변동을 재기 시작하는 잔고. 이 달에 처음 연결했으면 첫 잔고 */
+  openingKrw: number;
+  isNewAccount: boolean;
 }
 
 interface InvestmentDailyBalance {
@@ -128,8 +131,10 @@ interface InvestmentDerivedData {
   investmentCashRatio: number | null;
   visibleInvestmentWeight: number | null;
   investmentBalanceChartData: InvestmentBalancePoint[];
-  firstInvestmentBalance: number | null;
-  investmentBalanceDelta: number | null;
+  /** 고른 증권사만의 달 변동. 전체면 null(총자산의 변화 원인과 같은 값을 쓴다) */
+  brokerChangeKrw: number | null;
+  visibleOpeningKrw: number;
+  visibleNewKrw: number;
 }
 
 interface DailyExpense {
@@ -211,6 +216,8 @@ interface AssetReport {
     investment: {
       totalKrw: number;
       monthlyChangeKrw: number | null;
+      /** 그 가운데 증권 계좌를 연결하거나 끊어서 바뀐 몫 */
+      connectedKrw?: number;
       unrealizedPnlKrw: number;
       snapshotDate: string | null;
       snapshotDateCount: number;
@@ -273,8 +280,9 @@ const EMPTY_INVESTMENT_DERIVED: InvestmentDerivedData = {
   investmentCashRatio: null,
   visibleInvestmentWeight: null,
   investmentBalanceChartData: [],
-  firstInvestmentBalance: null,
-  investmentBalanceDelta: null,
+  brokerChangeKrw: null,
+  visibleOpeningKrw: 0,
+  visibleNewKrw: 0,
 };
 
 function money(value: number): string {
@@ -471,14 +479,9 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
     const investmentBalanceChartData = Array.from(investmentBalanceByDate.values()).sort((a, b) =>
       a.date.localeCompare(b.date)
     );
-    const firstInvestmentBalance =
-      investmentBalanceChartData.length > 0 ? investmentBalanceChartData[0].totalEquityKrw : null;
-    const lastInvestmentBalance =
-      investmentBalanceChartData.length > 0
-        ? investmentBalanceChartData[investmentBalanceChartData.length - 1].totalEquityKrw
-        : null;
-    const investmentBalanceDelta =
-      firstInvestmentBalance == null || lastInvestmentBalance == null ? null : lastInvestmentBalance - firstInvestmentBalance;
+    const visibleOpeningKrw = visibleInvestmentAccounts.reduce((sum, account) => sum + account.openingKrw, 0);
+    const brokerChangeKrw = activeInvestmentBroker === 'ALL' ? null : visibleInvestmentTotalKrw - visibleOpeningKrw;
+    const visibleNewKrw = visibleInvestmentAccounts.reduce((sum, account) => (account.isNewAccount ? sum + account.openingKrw : sum), 0);
 
     return {
       investmentPositions,
@@ -495,8 +498,9 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
       investmentCashRatio,
       visibleInvestmentWeight,
       investmentBalanceChartData,
-      firstInvestmentBalance,
-      investmentBalanceDelta,
+      brokerChangeKrw,
+      visibleOpeningKrw,
+      visibleNewKrw,
     };
   }, [data?.report.investment, selectedInvestmentBroker]);
 
@@ -620,7 +624,9 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
     data.snapshots.find((snapshot) => snapshot.month === moveMonth(current.month, -1)) ??
     data.snapshots[data.snapshots.length - 2] ??
     null;
-  const investmentChange = data.report.investment.monthlyChangeKrw ?? 0;
+  // 연결하거나 끊은 계좌에 들어 있던 돈은 벌거나 잃은 돈이 아니다
+  const connectedInvestment = data.report.investment.connectedKrw ?? 0;
+  const investmentChange = (data.report.investment.monthlyChangeKrw ?? 0) - connectedInvestment;
   const hasAssets = anyAsset(current);
   const hasPreviousAssets = previousSnapshot != null && anyAsset(previousSnapshot);
   // 수입·지출·자산 중 하나라도 있는가
@@ -634,8 +640,6 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
       : null;
   const savingsRateDelta =
     flowSoFar.incomeKrw > 0 && previousSavingsRate != null ? (flowSoFar.savingsKrw / flowSoFar.incomeKrw) * 100 - previousSavingsRate : null;
-  const investmentBalanceMomPercent =
-    previousSnapshot && previousSnapshot.investmentKrw > 0 ? (investmentChange / previousSnapshot.investmentKrw) * 100 : null;
   const netOperatingFlow = current.monthlyIncomeKrw - current.monthlyExpenseKrw;
   const afterSavingsCashFlow = netOperatingFlow - current.monthlySavingsKrw;
   const accountAdjustment = data.report.accountAdjustmentKrw ?? 0;
@@ -645,7 +649,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
   const otherAdjustment =
     current.totalMomDelta == null
       ? null
-      : current.totalMomDelta - (netOperatingFlow + investmentChange + accountAdjustment + newGoal + deletedGoal + lateEntryKrw);
+      : current.totalMomDelta - (netOperatingFlow + investmentChange + connectedInvestment + accountAdjustment + newGoal + deletedGoal + lateEntryKrw);
   // 이름만으로 아는 것(수입·소비)에는 설명을 붙이지 않는다
   const changeDrivers: { key: string; label: string; description?: string; value: number }[] =
     current.totalMomDelta == null
@@ -666,6 +670,12 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
             label: '투자 변동',
             description: '증권 평가금액 변화',
             value: investmentChange,
+          },
+          {
+            key: 'connected',
+            label: '증권 계좌 연결',
+            description: '연결하거나 끊은 계좌에 들어 있던 돈',
+            value: connectedInvestment,
           },
           ...(accountAdjustment !== 0
             ? [
@@ -720,8 +730,14 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
     investmentCashRatio,
     visibleInvestmentWeight,
     investmentBalanceChartData,
-    investmentBalanceDelta,
+    brokerChangeKrw,
+    visibleOpeningKrw,
+    visibleNewKrw,
   } = investmentDerived;
+  // 고른 증권사의 숫자끼리 — 제목은 전체, 아래는 한 곳이면 서로 맞지 않는다
+  const visibleInvestmentChange = brokerChangeKrw ?? investmentChange;
+  const visibleCashRatio = visibleInvestmentTotalKrw > 0 ? (visibleInvestmentCashKrw / visibleInvestmentTotalKrw) * 100 : null;
+  const visiblePositionsKrw = visibleInvestmentPositions.reduce((sum, position) => sum + position.marketValueKrw, 0);
   const totalDaysInSelectedMonth = daysInMonth(current.month);
   const elapsedDays = elapsedDaysInMonth(current.month);
   const expenseBudgetRemaining =
@@ -918,7 +934,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           ) : (
             <>
               <SummaryHero
-                label="총 자산"
+                label="총자산"
                 value={money(current.totalAssetKrw)}
                 sub={
                   previousSnapshot && !hasPreviousAssets ? (
@@ -1295,15 +1311,19 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
               <SummaryHero
                 isSub
                 label={`${monthName} 투자 변동`}
-                value={formatSignedCurrency(investmentChange)}
-                valueTone={gainClass(investmentChange)}
+                value={formatSignedCurrency(visibleInvestmentChange)}
+                valueTone={gainClass(visibleInvestmentChange)}
                 sub={
                   <ReportSub
-                    delta={investmentBalanceMomPercent}
-                    deltaClass={gainClass(investmentBalanceMomPercent)}
+                    delta={visibleNewKrw > 0 || visibleOpeningKrw <= 0 ? null : (visibleInvestmentChange / visibleOpeningKrw) * 100}
+                    deltaClass={gainClass(visibleInvestmentChange)}
                     subject="평가금액은"
                     versus={prevMonthName}
-                    extra={investmentCashRatio == null ? null : `현금 비중 ${shareText(investmentCashRatio)}`}
+                    extra={
+                      visibleNewKrw > 0
+                        ? `${monthName}에 연결한 계좌의 ${money(visibleNewKrw)}은 뺐습니다`
+                        : visibleCashRatio == null ? null : `현금 비중 ${shareText(visibleCashRatio)}`
+                    }
                   />
                 }
                 stats={[
@@ -1317,7 +1337,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
               >
                 {data.report.investment.snapshotDateCount > 1 && (
                   <div className="mt-3 text-xs text-text-muted">
-                    계좌별 최신 스냅샷 기준일이 달라 일부 종목은 다른 날짜 기준으로 집계했습니다
+                    계좌마다 마지막으로 동기화한 날이 달라, 일부 종목은 앞선 날의 값입니다
                   </div>
                 )}
 
@@ -1335,19 +1355,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           >
 
             <section className={CARD}>
-              <CardTitle as="h3" className="">일별 투자 잔고</CardTitle>
-              <p className="mb-3 mt-0.5 text-sm text-text-muted tabular-nums">
-                {investmentBalanceDelta == null ? (
-                  '하루에 한 번, 계좌 현금까지 더해 기록합니다'
-                ) : (
-                  <>
-                    월초보다{' '}
-                    <span className={`whitespace-nowrap font-medium ${gainClass(investmentBalanceDelta)}`}>{formatSignedCurrency(investmentBalanceDelta)}</span>
-                    {DOT}
-                    <span className="whitespace-nowrap">계좌 현금 포함</span>
-                  </>
-                )}
-              </p>
+              <CardTitle as="h3" sub="하루에 한 번, 계좌 현금까지 더해 기록합니다">일별 투자 잔고</CardTitle>
               {investmentBalanceChartData.length === 0 ? (
                 <div className="flex h-[120px] items-center justify-center text-sm text-text-muted">
                   이 달의 잔고 기록이 없습니다
@@ -1413,9 +1421,8 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                       <tbody className="tabular-nums">
                         {visibleInvestmentPositions.map((position) => {
                           const weight =
-                            visibleInvestmentTotalKrw > 0
-                              ? (position.marketValueKrw / visibleInvestmentTotalKrw) * 100
-                              : null;
+                            // 증권 화면의 '종목 비중'처럼 현금을 뺀 종목끼리
+                            visiblePositionsKrw > 0 ? (position.marketValueKrw / visiblePositionsKrw) * 100 : null;
                           return (
                             <tr key={`${position.accountId}-${position.symbol}`} className="border-b border-[var(--border)] last:border-b-0">
                               <th scope="row" className="py-3 pr-3 font-medium text-text-primary">

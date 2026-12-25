@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ToastProvider } from '@/contexts/ToastContext';
-import ConnectBrokerSheet from '../ConnectBrokerSheet';
+import ConnectBrokerSheet, { RenewKeysSheet } from '../ConnectBrokerSheet';
 
 const reply = (status: number, body: unknown) => ({ ok: status < 400, status, json: async () => body }) as Response;
 
@@ -60,5 +60,28 @@ describe('ConnectBrokerSheet', () => {
     expect(await screen.findByText(/연결을 확인했습니다/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/앱 키/), { target: { value: 'key2' } });
     expect(screen.queryByText(/연결을 확인했습니다/)).not.toBeInTheDocument();
+  });
+
+  it('새 키만 묻고, 증권사가 거절하면 창을 닫지 않는다', async () => {
+    const onSaved = jest.fn();
+    const onClose = jest.fn();
+    fetchMock.mockResolvedValue(reply(400, { success: false, error: '증권사 키가 올바르지 않습니다' }));
+    render(<RenewKeysSheet connectionId="c1" broker="KIS" onClose={onClose} onSaved={onSaved} />, { wrapper: ToastProvider });
+
+    fireEvent.click(screen.getByRole('button', { name: '저장' }));
+    expect(screen.getAllByRole('alert').map((el) => el.textContent)).toEqual(['앱 키를 입력해주세요', '앱 시크릿을 입력해주세요']);
+    expect(screen.queryByLabelText('계좌번호')).toBeNull();
+
+    fireEvent.change(screen.getByLabelText(/앱 키/), { target: { value: 'new' } });
+    fireEvent.change(screen.getByLabelText(/앱 시크릿/), { target: { value: 'secret' } });
+    fireEvent.click(screen.getByRole('button', { name: '저장' }));
+    expect(await screen.findByText('증권사 키가 올바르지 않습니다')).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
+
+    fetchMock.mockResolvedValue(reply(200, { success: true, data: { id: 'c1' } }));
+    fireEvent.click(screen.getByRole('button', { name: '저장' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    const [url, init] = fetchMock.mock.calls.at(-1);
+    expect([url, init.method, JSON.parse(init.body)]).toEqual(['/api/brokerage/connections/c1', 'PUT', { credentials: { appKey: 'new', appSecret: 'secret' } }]);
   });
 });

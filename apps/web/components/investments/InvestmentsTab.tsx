@@ -20,7 +20,7 @@ import { tellOtherTabs } from '@/lib/client/tab-sync';
 import { SYNC_LIMIT_MS, withTimeLimit } from '@/lib/client/time-limit';
 import { errorText } from '@/lib/client/error-text';
 import { DOT } from '@/lib/utils/dot';
-import ConnectBrokerSheet, { type Broker } from './ConnectBrokerSheet';
+import ConnectBrokerSheet, { RenewKeysSheet, type Broker } from './ConnectBrokerSheet';
 
 interface Position {
   symbol: string;
@@ -114,6 +114,11 @@ function priceDayChange(
   const amount = currency === 'KRW' ? formatCurrency(Math.round(abs)) : currency === 'USD' ? formatUsd(abs) : `${abs.toFixed(2)} ${currency}`;
   return { rate, delta: `${sign}${amount}` };
 }
+/** 달러 종목이나 달러 현금에 적힌 환율. 증권사는 원화 종목에는 환율을 주지 않는다 */
+function usdRate(account: Account): string | null {
+  const known = [...account.positions, ...account.cashBalances].find((item) => item.currency === 'USD' && Number(item.fxRateToKrw) > 0);
+  return known?.fxRateToKrw ?? null;
+}
 /** USD 포맷 */
 function formatUsd(v: number): string {
   return `$${Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -205,6 +210,8 @@ export default function InvestmentsTab() {
   const [syncingId, setSyncingId] = useState<string | null>(null);
   const [syncingAll, setSyncingAll] = useState(false);
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [renaming, setRenaming] = useState<Account | null>(null);
+  const [renewing, setRenewing] = useState<Connection | null>(null);
   const [selectedConnectionId, setSelectedConnectionId] = useState<string | null>(null);
   const [displayCurrency, setDisplayCurrency] = useState<'KRW' | 'USD'>('KRW');
 
@@ -336,6 +343,31 @@ export default function InvestmentsTab() {
         />
       )}
 
+      {/* 시트는 기둥 밖에서 연다 — 따라오는 기둥 안에서는 옆 기둥이 시트 위로 올라온다 */}
+      {renaming && (
+        <RenameSheet
+          title="계좌 별명 변경"
+          label="별명"
+          value={renaming.nickname ?? ''}
+          placeholder={renaming.displayName}
+          hint="비워 두면 증권사가 준 이름으로 보입니다"
+          onSave={(next) => handleRename(renaming.id, next)}
+          failure="별명을 저장하지 못했습니다"
+          onClose={() => setRenaming(null)}
+        />
+      )}
+      {renewing && (
+        <RenewKeysSheet
+          connectionId={renewing.id}
+          broker={renewing.broker as Broker}
+          onClose={() => setRenewing(null)}
+          onSaved={() => {
+            showToast('새 키로 바꿨습니다', 'success');
+            void handleSync(renewing.id);
+          }}
+        />
+      )}
+
       <PageColumns
         // 연결이 없으면 0만 늘어놓은 요약 대신 무엇을 할 수 있는지부터
         summary={summary.hasConnections && (
@@ -385,7 +417,8 @@ export default function InvestmentsTab() {
                 // 하나뿐이면 위의 '동기화'와 같은 일이다
                 onSync={data.connections.length > 1 ? handleSync : undefined}
                 onDelete={setDeleteConnectionId}
-                onRename={handleRename}
+                onRename={setRenaming}
+                onRenewKeys={() => setRenewing(selectedConnection)}
                 displayCurrency={displayCurrency}
                 onToggleCurrency={() => setDisplayCurrency((c) => (c === 'KRW' ? 'USD' : 'KRW'))}
               />
@@ -494,6 +527,7 @@ function ConnectionCard({
   onSync,
   onDelete,
   onRename,
+  onRenewKeys,
   displayCurrency,
   onToggleCurrency,
 }: {
@@ -503,12 +537,20 @@ function ConnectionCard({
   syncingId: string | null;
   onSync?: (connectionId: string) => void;
   onDelete: (connectionId: string) => void;
-  onRename: (accountId: string, nickname: string) => Promise<void>;
+  onRename: (account: Account) => void;
+  onRenewKeys: () => void;
   displayCurrency: 'KRW' | 'USD';
   onToggleCurrency: () => void;
 }) {
   const isSyncing = syncingId === connection.id;
   const isSoleAccount = isOnly && connection.accounts.length === 1;
+  const isKeyRefused = connection.status === 'ERROR' && connection.failureReason === 'auth';
+  // 키는 해마다 만료된다. 지우고 다시 연결하면 별명과 지난 잔고가 끊긴다
+  const renewKeys = (
+    <QuietButton accent={isKeyRefused} onClick={onRenewKeys} aria-label={`${brokerName(connection.broker)} 새 키 입력`}>
+      새 키 입력
+    </QuietButton>
+  );
 
   return (
     <section className={CARD}>
@@ -540,6 +582,7 @@ function ConnectionCard({
         <div role="alert" className={`text-sm ${isOnly ? 'mt-2' : 'mt-3'} ${isSoleAccount ? 'border-b border-[var(--border)] pb-4' : ''}`}>
           <p className="text-accent-coral">{syncFailure(connection.failureReason).what}</p>
           <p className="mt-0.5 text-text-muted">{syncFailure(connection.failureReason).todo}</p>
+          {isKeyRefused && <div className="mt-3">{renewKeys}</div>}
         </div>
       )}
 
@@ -563,7 +606,8 @@ function ConnectionCard({
       )}
 
       {/* 되돌릴 수 없는 일은 맨 아래에 */}
-      <div className="mt-4 flex justify-end">
+      <div className="mt-4 flex justify-end gap-2">
+        {!isKeyRefused && renewKeys}
         <QuietButton danger onClick={() => onDelete(connection.id)} aria-label={`${brokerName(connection.broker)} 연결 삭제`}>
           연결 삭제
         </QuietButton>
@@ -586,12 +630,13 @@ function AccountBlock({
   showTotal: boolean;
   displayCurrency: 'KRW' | 'USD';
   onToggleCurrency: () => void;
-  onRename: (accountId: string, nickname: string) => Promise<void>;
+  onRename: (account: Account) => void;
 }) {
-  const [editing, setEditing] = useState(false);
-  // 달러 종목이 없으면 바꿔 볼 것이 없다
-  const hasUsd = account.positions.some((p) => p.currency === 'USD');
-  const displayCurrency = hasUsd ? chosenCurrency : 'KRW';
+  const rate = usdRate(account);
+  // 달러 종목이 없으면 바꿔 볼 것이 없고, 환율을 모르면 원화 종목을 달러로 적을 수 없다
+  const canShowUsd = rate !== null && account.positions.some((p) => p.currency === 'USD');
+  const displayCurrency = canShowUsd ? chosenCurrency : 'KRW';
+  const positions = account.positions.map((p) => ({ ...p, fxRateToKrw: p.fxRateToKrw ?? rate }));
   const foreignCash = account.cashBalances.filter((cash) => cash.currency !== 'KRW');
   const dayChange = account.dayChangeKrw == null ? null : Number(account.dayChangeKrw);
 
@@ -603,25 +648,13 @@ function AccountBlock({
         </span>
         <button
           type="button"
-          onClick={() => setEditing(true)}
+          onClick={() => onRename(account)}
           aria-label={`${account.nickname?.trim() || account.displayName} 별명 변경`}
           className="tap-target shrink-0 cursor-pointer p-1 text-text-muted transition-colors hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/70"
         >
           <FaPencilAlt className="text-xs" />
         </button>
       </div>
-      {editing && (
-        <RenameSheet
-          title="계좌 별명 변경"
-          label="별명"
-          value={account.nickname ?? ''}
-          placeholder={account.displayName}
-          hint="비워 두면 증권사가 준 이름으로 보입니다"
-          onSave={(next) => onRename(account.id, next)}
-          failure="별명을 저장하지 못했습니다"
-          onClose={() => setEditing(false)}
-        />
-      )}
       {/* 별명을 붙이면 어느 계좌인지 알 수 없어진다. 계좌번호를 아래에 남긴다. */}
       <div className="mt-0.5 text-xs text-text-muted empty:hidden lg:text-sm">
         {[account.nickname?.trim() && account.displayName, !isSole && formatDateTime(account.asOf)].filter(Boolean).join(DOT)}
@@ -665,14 +698,14 @@ function AccountBlock({
             as="h3"
             className="mb-0"
             count={`${account.positions.length}개`}
-            action={hasUsd && (
+            action={canShowUsd && (
               <CardAction onClick={onToggleCurrency}>{displayCurrency === 'KRW' ? '달러로 보기' : '원화로 보기'}</CardAction>
             )}
           >
             보유 종목
           </CardTitle>
           <div className="divide-y divide-[var(--border)] lg:hidden">
-            {account.positions.map((p) => (
+            {positions.map((p) => (
               <PositionCard key={`${p.symbol}:${p.market ?? ''}`} position={p} displayCurrency={displayCurrency} />
             ))}
           </div>
@@ -696,7 +729,7 @@ function AccountBlock({
                 </tr>
               </thead>
               <tbody>
-                {account.positions.map((p) => {
+                {positions.map((p) => {
                   const pnl = displayPnl(p, displayCurrency);
                   const pnlRate = p.unrealizedPnl == null ? null : pnlPercent(Number(p.unrealizedPnl), p.marketValueKrw);
                   return (
