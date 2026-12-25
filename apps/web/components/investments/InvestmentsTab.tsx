@@ -318,7 +318,7 @@ export default function InvestmentsTab() {
       {deleteTarget && (
         <ConfirmModal
           title={`${brokerName(deleteTarget.broker)} 연결을 삭제할까요?`}
-          message="저장된 연결 정보(앱 키)는 바로 지워집니다. 지금까지 모은 자산 기록은 남습니다."
+          message="저장된 연결 정보(앱 키)는 바로 지워집니다. 월말 자산 기록은 남지만, 다시 연결해도 날마다 모은 잔고는 이어지지 않습니다. 키만 바뀌었다면 '새 키 입력'으로 바꿔주세요."
           failure="증권사 연결을 삭제하지 못했습니다"
           onConfirm={async () => {
             await unwrap(await send(`/api/brokerage/connections/${deleteTarget.id}`, 'DELETE'));
@@ -544,6 +544,7 @@ function ConnectionCard({
 }) {
   const isSyncing = syncingId === connection.id;
   const isSoleAccount = isOnly && connection.accounts.length === 1;
+  const failure = syncFailure(connection.failureReason, connection.accounts.length === 0);
   const isKeyRefused = connection.status === 'ERROR' && connection.failureReason === 'auth';
   // 키는 해마다 만료된다. 지우고 다시 연결하면 별명과 지난 잔고가 끊긴다
   const renewKeys = (
@@ -580,14 +581,16 @@ function ConnectionCard({
 
       {connection.status === 'ERROR' && (
         <div role="alert" className={`text-sm ${isOnly ? 'mt-2' : 'mt-3'} ${isSoleAccount ? 'border-b border-[var(--border)] pb-4' : ''}`}>
-          <p className="text-accent-coral">{syncFailure(connection.failureReason).what}</p>
-          <p className="mt-0.5 text-text-muted">{syncFailure(connection.failureReason).todo}</p>
+          <p className="text-accent-coral">{failure.what}</p>
+          <p className="mt-0.5 text-text-muted">{failure.todo}</p>
           {isKeyRefused && <div className="mt-3">{renewKeys}</div>}
         </div>
       )}
 
       {connection.accounts.length === 0 ? (
-        <p className="mt-4 text-sm text-text-muted">{isSyncing ? '잔고를 가져오는 중…' : '동기화하면 보유 종목과 평가금액을 보여줍니다'}</p>
+        <p className="mt-4 text-sm text-text-muted empty:hidden">
+          {isSyncing ? '잔고를 가져오는 중…' : connection.status !== 'ERROR' && '동기화하면 보유 종목과 평가금액을 보여줍니다'}
+        </p>
       ) : (
         <div className="mt-4 flex flex-col gap-4">
           {connection.accounts.map((acct) => (

@@ -7,6 +7,12 @@ describe('syncFailure', () => {
     expect(what + todo).not.toMatch(/[a-z]/i);
   });
 
+  it('한 번도 못 받아온 연결은 계좌번호를 의심하게 한다', () => {
+    expect(syncFailure('upstream', true).todo).toContain('계좌번호');
+    expect(syncFailure('upstream').todo).toBe('잠시 뒤 다시 동기화해주세요');
+    expect(syncFailure('network', true).todo).toBe('잠시 뒤 다시 동기화해주세요');
+  });
+
   it('키 문제는 새 키를 입력하라고 안내한다', () => {
     expect(syncFailure('auth').todo).toContain('새 키를 입력');
   });
