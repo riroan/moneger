@@ -15,8 +15,11 @@ export default function RowActions({ name, onEdit, onDelete, children }: RowActi
   return (
     <div className="flex flex-wrap items-center gap-2">
       {children}
-      <QuietButton aria-label={`${name} 수정`} onClick={onEdit}>수정</QuietButton>
-      <QuietButton danger className="ml-auto" aria-label={`${name} 삭제`} onClick={onDelete}>삭제</QuietButton>
+      {/* 한 줄에 안 들어가면 둘이 같이 내려간다 — 폰의 큰 글씨에서 '삭제'만 혼자 다음 줄에 떨어졌다 */}
+      <div className="flex flex-1 justify-between gap-2">
+        <QuietButton aria-label={`${name} 수정`} onClick={onEdit}>수정</QuietButton>
+        <QuietButton danger aria-label={`${name} 삭제`} onClick={onDelete}>삭제</QuietButton>
+      </div>
     </div>
   );
 }

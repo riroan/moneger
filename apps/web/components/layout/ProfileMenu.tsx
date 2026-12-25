@@ -8,6 +8,7 @@ import type { Plan } from '@prisma/client';
 import { PlanBadge } from '@/components/common';
 import type { Feature } from '@/lib/entitlements';
 import ThemeSwitch from './ThemeSwitch';
+import { AVATAR, avatarText } from './avatar';
 import NavGrid from './NavGrid';
 
 interface ProfileMenuProps {
@@ -48,9 +49,9 @@ export default function ProfileMenu({ userName, userEmail, plan, features, onLog
       >
         <button aria-label="프로필 메뉴" aria-haspopup="menu" aria-expanded={isProfileMenuOpen}
           onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
-          className="h-11 w-11 rounded-[12px] bg-gradient-to-br from-accent-purple to-accent-coral flex items-center justify-center font-semibold text-base cursor-pointer transition-transform hover:scale-105"
+          className={`${AVATAR} cursor-pointer transition-transform hover:scale-105`}
         >
-          {userName ? userName.charAt(0) : (userEmail ? userEmail.charAt(0) : '?')}
+          {avatarText(userName, userEmail)}
         </button>
       </div>
 

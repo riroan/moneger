@@ -6,6 +6,7 @@ import type { Plan } from '@prisma/client';
 import { PlanBadge } from '@/components/common';
 import { useBottomSheet, useEscapeKey } from '@/hooks';
 import type { Feature } from '@/lib/entitlements';
+import { AVATAR, avatarText } from './avatar';
 import NavGrid from './NavGrid';
 import ThemeSwitch from './ThemeSwitch';
 
@@ -42,11 +43,8 @@ export default function MenuSheet({ features, plan, userName, userEmail, onClose
           onClick={onClose}
           className="mr-10 flex min-h-11 items-center gap-3 rounded-[12px]"
         >
-          <span
-            aria-hidden
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-gradient-to-br from-accent-purple to-accent-coral text-base font-bold text-white"
-          >
-            {(userName || userEmail || 'U').charAt(0)}
+          <span aria-hidden className={AVATAR}>
+            {avatarText(userName, userEmail)}
           </span>
           <span className="min-w-0">
             <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
