@@ -12,6 +12,7 @@ import {
   getStorageTotalsAt,
   linkGoalToAccount,
   recordBalance,
+  recordBalances,
   AccountError,
 } from '../account.service';
 
@@ -19,7 +20,7 @@ jest.mock('@/lib/prisma', () => ({
   prisma: {
     transaction: { aggregate: jest.fn() },
     account: { findFirst: jest.fn(), findMany: jest.fn(), count: jest.fn(), create: jest.fn() },
-    accountBalance: { findFirst: jest.fn(), create: jest.fn() },
+    accountBalance: { findFirst: jest.fn(), create: jest.fn(), createMany: jest.fn() },
     accountTransfer: { aggregate: jest.fn(), create: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
     savingsGoal: { findFirst: jest.fn(), update: jest.fn() },
     $transaction: jest.fn(),
@@ -227,6 +228,39 @@ describe('쓰기', () => {
       accountFind.mockResolvedValueOnce(living);
       await expect(recordBalance('u1', 'living', { amount }, now)).rejects.toThrow('금액을 확인');
     }
+  });
+
+  describe('여러 계좌 잔액을 한 번에', () => {
+    const owned = (...ids: string[]) => {
+      accountFind.mockImplementation(async ({ where }) => (ids.includes(where.id) ? { id: where.id, isLiving: false } : null));
+      balanceFind.mockResolvedValue(null);
+    };
+    const createMany = () => prisma.accountBalance.createMany as jest.Mock;
+
+    it('적은 계좌를 모두 그 시각의 잔액으로 남긴다', async () => {
+      owned('a', 'b');
+      await expect(recordBalances('u1', [{ accountId: 'a', amount: 100 }, { accountId: 'b', amount: 0 }], now)).resolves.toEqual({ count: 2 });
+      expect(createMany().mock.calls[0][0].data).toEqual([
+        expect.objectContaining({ userId: 'u1', accountId: 'a', amount: 100, date: now }),
+        expect.objectContaining({ userId: 'u1', accountId: 'b', amount: 0, date: now }),
+      ]);
+    });
+
+    it('하나라도 틀리면 아무것도 적지 않는다', async () => {
+      owned('a');
+      for (const input of [
+        undefined,
+        [],
+        [null],
+        [{ accountId: 'a', amount: 1 }, { accountId: 'a', amount: 2 }],
+        [{ accountId: 'a', amount: 1 }, { accountId: '남의 것', amount: 1 }],
+        [{ accountId: 'a', amount: '' }],
+        [{ accountId: 'a', amount: -1 }],
+      ]) {
+        await expect(recordBalances('u1', input, now)).rejects.toBeInstanceOf(AccountError);
+      }
+      expect(createMany()).not.toHaveBeenCalled();
+    });
   });
 
   it('저축 목표는 생활 계좌에 연결할 수 없다', async () => {

@@ -376,28 +376,44 @@ export async function deleteAccount(userId: string, accountId: string, now = new
 /**
  * 실제 잔액 입력. 생활 계좌면 '잔액 맞추기' — 그때 Moneger가 계산한 잔액을 같이 남겨 차이(보정액)를 보여 준다.
  */
+/** 확인한 잔액 한 줄. 그때 Moneger가 계산하던 금액도 같이 남겨 보정액을 알 수 있게 한다 */
+async function balanceRow(userId: string, accountId: string, input: { amount?: unknown; note?: unknown }, now: Date) {
+  const account = await ownedAccount(userId, accountId);
+  const amount = validAmount(input.amount, { allowNegative: account.isLiving });
+  const computed = account.isLiving
+    ? await getCashBalanceAt(userId, now)
+    : ((await getStorageBalanceAt(account.id, now)) ?? 0);
+  return {
+    userId,
+    accountId: account.id,
+    date: now,
+    amount,
+    computedAmount: Math.round(computed),
+    note: cleanText(input.note, ACCOUNT_LIMITS.NOTE_MAX),
+  };
+}
+
 export async function recordBalance(
   userId: string,
   accountId: string,
   input: { amount?: unknown; note?: unknown },
   now = new Date()
 ) {
-  const account = await ownedAccount(userId, accountId);
-  const amount = validAmount(input.amount, { allowNegative: account.isLiving });
-  const computed = account.isLiving
-    ? await getCashBalanceAt(userId, now)
-    : ((await getStorageBalanceAt(account.id, now)) ?? 0);
-  const row = await prisma.accountBalance.create({
-    data: {
-      userId,
-      accountId: account.id,
-      date: now,
-      amount,
-      computedAmount: Math.round(computed),
-      note: cleanText(input.note, ACCOUNT_LIMITS.NOTE_MAX),
-    },
-  });
-  return { ...row, adjustment: amount - Math.round(computed) };
+  const data = await balanceRow(userId, accountId, input, now);
+  const row = await prisma.accountBalance.create({ data });
+  return { ...row, adjustment: data.amount - data.computedAmount };
+}
+
+/** 여러 계좌의 잔액을 한 번에. 하나라도 틀리면 아무것도 적지 않는다 */
+export async function recordBalances(userId: string, input: unknown, now = new Date()) {
+  const items: { accountId?: unknown; amount?: unknown }[] = Array.isArray(input) ? input : [];
+  const ids = items.map((item) => item?.accountId).filter((id) => typeof id === 'string');
+  if (ids.length === 0 || ids.length !== items.length || ids.length > ACCOUNT_LIMITS.MAX_COUNT || new Set(ids).size !== ids.length) {
+    throw new AccountError('계좌를 다시 골라주세요');
+  }
+  const data = await Promise.all(items.map(({ amount }, i) => balanceRow(userId, ids[i], { amount }, now)));
+  await prisma.accountBalance.createMany({ data });
+  return { count: data.length };
 }
 
 export interface TransferInput {

@@ -7,6 +7,7 @@ import { useModalStore } from '@/stores';
 import { useToast } from '@/contexts/ToastContext';
 import AccountFormSheet from './AccountFormSheet';
 import BalanceSheet from './BalanceSheet';
+import BalancesSheet from './BalancesSheet';
 import TransferSheet from './TransferSheet';
 import {
   KIND_LABELS,
@@ -28,6 +29,7 @@ import { DOT } from '@/lib/utils/dot';
 type SheetState =
   | { type: 'form'; account: Account | null; presetLiving?: boolean }
   | { type: 'balance'; account: Account }
+  | { type: 'balances' }
   | { type: 'transfer'; toId?: string }
   | null;
 
@@ -220,7 +222,12 @@ export default function AccountsTab() {
     <div className="animate-[fadeIn_0.2s_ease-out]">
       <PageColumns
         summary={accounts.length > 0 && (
-          <SummaryHero label="계좌 잔액 합계" value={formatCurrency(total)} sub={`계좌 ${accounts.length}개${DOT}자산에 포함됩니다`}>
+          <SummaryHero
+            label="계좌 잔액 합계"
+            value={formatCurrency(total)}
+            sub={`계좌 ${accounts.length}개${DOT}자산에 포함됩니다`}
+            action={storage.length > 1 && <CardAction onClick={() => setSheet({ type: 'balances' })}>한 번에 갱신</CardAction>}
+          >
             {/* 생활 계좌는 아래 목록 첫 줄에 있다. 여기엔 할 일이 있을 때만(등록·맞추기) */}
             {living && (livingStale || (cash && cash.cashMonthEnd !== living.balance)) && (
               <div className="mt-3 border-t border-[var(--border)] pt-3">
@@ -300,6 +307,17 @@ export default function AccountsTab() {
           onClose={() => setSheet(null)}
           onSaved={() => {
             setSheet(null);
+            refresh();
+          }}
+        />
+      )}
+      {sheet?.type === 'balances' && (
+        <BalancesSheet
+          accounts={storage}
+          onClose={() => setSheet(null)}
+          onSaved={() => {
+            setSheet(null);
+            showToast(`계좌 ${storage.length}개의 잔액을 갱신했습니다`, 'success');
             refresh();
           }}
         />
