@@ -38,7 +38,7 @@ export default function GroupFormSheet({ group, onClose, onSave }: GroupFormShee
         icon,
         color,
       });
-    }, group ? '그룹을 수정하지 못했습니다' : '그룹을 만들지 못했습니다');
+    }, group ? '그룹을 수정하지 못했습니다' : '그룹을 만들지 못했습니다', group ? undefined : '그룹을 만들었습니다');
   };
 
   return (

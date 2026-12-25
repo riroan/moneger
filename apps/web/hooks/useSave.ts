@@ -26,14 +26,15 @@ export function useSave(onClose?: () => void) {
     };
   }, []);
 
-  /** run이 던지면 실패다. 됐으면 true */
+  /** run이 던지면 실패다. 됐으면 true. done은 됐을 때의 알림 — 추가한 줄은 목록 아래에 들어가 안 보일 수 있다 */
   const save = useCallback(
-    async (run: () => Promise<unknown>, failure = '저장하지 못했습니다'): Promise<boolean> => {
+    async (run: () => Promise<unknown>, failure = '저장하지 못했습니다', done?: string): Promise<boolean> => {
       setIsSaving(true);
       setError('');
       try {
         await run();
         if (isOpen.current) latestClose.current?.();
+        if (done) showToast(done, 'success');
         return true;
       } catch (e) {
         const reason = errorText(e, failure);

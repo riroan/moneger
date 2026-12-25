@@ -10,7 +10,7 @@ import ConfirmModal from '@/components/settings/ConfirmModal';
 import { CARD, CardTitle, DisclosureRow, DotList, EmptyState, HeroSkeleton, History, HistoryRow, IconTile, ListAddButton, LoadError, LoadMore, PageColumns, PageSkeleton, QuietButton, RowActions, ShareBar, SummaryHero } from '@/components/common';
 import { formatCurrency, seoulTime } from '@moneger/shared';
 import { getIconComponent } from '@/components/settings/constants';
-import { useApi } from '@/lib/client/api';
+import { useApi, settle } from '@/lib/client/api';
 import { useMoreHistory } from '@/hooks/useMoreHistory';
 import { useMutate } from '@/hooks/useMutate';
 import { useToast } from '@/contexts/ToastContext';
@@ -95,8 +95,9 @@ export default function RecurringTab({ onDataChange }: RecurringTabProps) {
   const [deleteTargetExpense, setDeleteTargetExpense] = useState<RecurringExpense | null>(null);
   const openEditModal = useModalStore((s) => s.openEditModal);
 
-  const fetchData = async () => {
-    await Promise.all([refetch(), refetchSummary()]);
+  const fetchData = () => {
+    onDataChange?.();
+    return settle(Promise.all([refetch(), refetchSummary()]));
   };
 
   const handleToggleActive = async (expense: RecurringExpense) => {
@@ -105,7 +106,6 @@ export default function RecurringTab({ onDataChange }: RecurringTabProps) {
       expense.isActive ? '고정비를 일시정지했습니다' : '고정비를 재개했습니다');
     if (!saved) return;
     await fetchData();
-    onDataChange?.();
   };
 
   // 쓰는 중인 것 먼저, 다음 결제일이 가까운 순
@@ -285,7 +285,6 @@ export default function RecurringTab({ onDataChange }: RecurringTabProps) {
             showToast('고정비를 삭제했습니다', 'success');
             await fetchData();
             setDeleteTargetExpense(null);
-            onDataChange?.();
           }}
         />
       )}
@@ -294,7 +293,7 @@ export default function RecurringTab({ onDataChange }: RecurringTabProps) {
       {isAddModalOpen && (
         <AddRecurringModal
           onClose={() => setIsAddModalOpen(false)}
-          onSave={() => { fetchData(); onDataChange?.(); }}
+          onSave={fetchData}
         />
       )}
 
@@ -302,7 +301,7 @@ export default function RecurringTab({ onDataChange }: RecurringTabProps) {
         <EditRecurringModal
           expense={selectedExpense}
           onClose={() => setSelectedExpense(null)}
-          onSave={() => { fetchData(); onDataChange?.(); }}
+          onSave={fetchData}
         />
       )}
     </div>

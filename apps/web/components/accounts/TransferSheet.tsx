@@ -17,7 +17,7 @@ interface Props {
   /** 처음 고를 받는 계좌(목록에서 그 계좌의 '이체'로 열었을 때) */
   defaultToId?: string;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: () => Promise<unknown>;
 }
 
 interface AccountSelectProps {
@@ -90,7 +90,7 @@ export default function TransferSheet({ accounts, defaultToId, onClose, onSaved 
         date: isToday ? undefined : dateTime,
         note: note.trim() || null,
       }));
-      onSaved();
+      await onSaved();
     });
   };
 

@@ -121,6 +121,13 @@ export function refreshMountedApi() {
   });
 }
 
+/**
+ * 저장한 뒤 새 목록을 잠깐만 기다린다. 기다리지 않으면 창이 닫힌 자리에 옛 목록이 보였다 바뀌고,
+ * 끝까지 기다리면 그 사이 신호가 끊겼을 때 이미 저장된 창이 20초 동안 '저장 중…'에 머문다.
+ */
+export const settle = (reload: Promise<unknown>, limitMs = 800): Promise<unknown> =>
+  Promise.race([reload, new Promise((resolve) => setTimeout(resolve, limitMs))]);
+
 /** 받아 둔 적이 있을 때만 뒤에서 새로 받는다 — 지금 화면에 없는 '최근 기록'이 다음에 열 때 뒤바뀌지 않게 */
 export function refreshCachedApi(url: string) {
   if (entries.has(url)) void loadApi(url, { force: true });

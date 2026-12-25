@@ -4,7 +4,7 @@ import { useState, use } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore, useModalStore } from '@/stores';
 import { LoadError, PageColumns, PageSkeleton } from '@/components/common';
-import { refreshMountedApi, useApi } from '@/lib/client/api';
+import { refreshMountedApi, useApi, settle } from '@/lib/client/api';
 import { GroupHero, GroupTransactions } from '@/components/groups/GroupCards';
 import { useGroupTransactions } from '@/hooks/useGroupTransactions';
 import { useToast } from '@/contexts/ToastContext';
@@ -56,7 +56,7 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
 
   const handleEditGroup = async (groupData: { id: string; name: string; description?: string; icon?: string; color?: string }) => {
     await unwrap(await send(`/api/groups/${groupData.id}`, 'PATCH', groupData));
-    await refetch();
+    await settle(refetch());
   };
 
   const handleDeleteGroup = async (groupId: string) => {

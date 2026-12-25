@@ -10,7 +10,7 @@ import type { TransactionWithCategory } from '@/types';
 import { CARD, CardTitle, DisclosureRow, EmptyState, IconTile, ListAddButton, ListSkeleton, LoadError, LoadMore, PageColumns, PageSkeleton, QuietButton, RowActions, RowText, StatRows, SummaryHero } from '@/components/common';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
-import { peekApi, refreshMountedApi, useApi } from '@/lib/client/api';
+import { refreshMountedApi, useApi, settle } from '@/lib/client/api';
 import { useGroupTransactions } from '@/hooks/useGroupTransactions';
 import { useToast } from '@/contexts/ToastContext';
 import { send, unwrap } from '@/lib/client/post-once';
@@ -89,27 +89,25 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
   };
 
   const handleAddGroup = async (groupData: { name: string; description?: string; icon?: string; color?: string }) => {
-    await unwrap(await send('/api/groups', 'POST', groupData));
-    const known = new Set(groups.map((group) => group.id));
-    await fetchGroups();
+    const created = await unwrap<{ id: string }>(await send('/api/groups', 'POST', groupData));
+    await settle(fetchGroups());
     // 만들자마자 펼친다 — 다음에 할 일(내역 넣기)이 그 안에 있다
-    const created = peekApi<GroupSummary[]>('/api/groups')?.find((group) => !known.has(group.id));
-    if (created) setSelectedGroupId(created.id);
+    setSelectedGroupId(created.id);
     onDataChange?.();
   };
 
   const handleEditGroup = async (groupData: { id: string; name: string; description?: string; icon?: string; color?: string }) => {
     await unwrap(await send(`/api/groups/${groupData.id}`, 'PATCH', groupData));
-    await fetchGroups();
+    await settle(fetchGroups());
     onDataChange?.();
   };
 
   const handleDeleteGroup = async (id: string) => {
     await unwrap(await send(`/api/groups/${id}`, 'DELETE'));
     showToast('그룹을 삭제했습니다', 'success');
+    await settle(fetchGroups());
     setShowDeleteConfirm(false);
     setSelectedGroupId(null);
-    await fetchGroups();
     onDataChange?.();
   };
 

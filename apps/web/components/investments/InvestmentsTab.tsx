@@ -8,7 +8,7 @@ import {
   FaPlus,
   FaSyncAlt,
 } from 'react-icons/fa';
-import { useApi } from '@/lib/client/api';
+import { useApi, settle } from '@/lib/client/api';
 import { useToast } from '@/contexts/ToastContext';
 import { send, unwrap } from '@/lib/client/post-once';
 import ConfirmModal from '@/components/settings/ConfirmModal';
@@ -211,7 +211,7 @@ export default function InvestmentsTab() {
   const handleRename = useCallback(
     async (accountId: string, nickname: string) => {
       await unwrap(await send(`/api/brokerage/accounts/${accountId}`, 'PATCH', { nickname }));
-      await fetchOverview();
+      await settle(fetchOverview());
     },
     [fetchOverview]
   );
@@ -313,8 +313,8 @@ export default function InvestmentsTab() {
           onConfirm={async () => {
             await unwrap(await send(`/api/brokerage/connections/${deleteTarget.id}`, 'DELETE'));
             showToast('증권사 연결을 삭제했습니다', 'success');
+            await settle(fetchOverview());
             setDeleteConnectionId(null);
-            await fetchOverview();
           }}
           onCancel={() => setDeleteConnectionId(null)}
         />

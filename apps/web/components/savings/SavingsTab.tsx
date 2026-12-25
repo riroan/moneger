@@ -10,7 +10,7 @@ import GoalAmount from './GoalAmount';
 import { getGoalIcon } from './constants';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { CARD, CardTitle, DisclosureRow, DotList, EmptyState, History, HistoryRow, IconTile, ListAddButton, LoadError, LoadMore, PageColumns, PageSkeleton, QuietButton, RowActions, SummaryHero } from '@/components/common';
-import { loadApi, refreshCachedApi, useApi } from '@/lib/client/api';
+import { loadApi, refreshCachedApi, useApi, settle } from '@/lib/client/api';
 import { useMoreHistory } from '@/hooks/useMoreHistory';
 import { useMutate } from '@/hooks/useMutate';
 import { useToast } from '@/contexts/ToastContext';
@@ -131,7 +131,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
     accountId: string | null;
   }) => {
     await unwrap(await send('/api/savings', 'POST', goalData));
-    await fetchSavingsGoals();
+    await settle(fetchSavingsGoals());
     onDataChange?.();
   };
 
@@ -147,7 +147,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
     brokerageAccountIds?: string[];
   }) => {
     await unwrap(await send(`/api/savings/${goalData.id}`, 'PUT', goalData));
-    await Promise.all([fetchSavingsGoals(), fetchGoalValuations()]);
+    await settle(Promise.all([fetchSavingsGoals(), fetchGoalValuations()]));
     onDataChange?.();
   };
 
@@ -165,7 +165,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
     showToast('저축을 기록했습니다', 'success');
     // 펼쳐 둔 저축 내역까지 다시 받는다 — 회차만 밀리고 방금 저축한 것이 빠져 있었다
     useModalStore.getState().notifyTransactionChange();
-    await loadApi('/api/savings');
+    await settle(loadApi('/api/savings'));
     onDataChange?.();
   };
 
@@ -343,7 +343,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
           onConfirm={async () => {
             await unwrap(await send(`/api/savings/${deleteTargetGoal.id}`, 'DELETE'));
             showToast('목표를 삭제했습니다', 'success');
-            await fetchSavingsGoals();
+            await settle(fetchSavingsGoals());
             setDeleteTargetGoal(null);
             onDataChange?.();
           }}

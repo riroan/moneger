@@ -11,7 +11,7 @@ const DAYS = Array.from({ length: 31 }, (_, i) => ({ value: i + 1, label: `매�
 
 interface AddRecurringModalProps {
   onClose: () => void;
-  onSave: () => void;
+  onSave: () => Promise<unknown>;
 }
 
 export default function AddRecurringModal({ onClose, onSave }: AddRecurringModalProps) {
@@ -54,8 +54,8 @@ export default function AddRecurringModal({ onClose, onSave }: AddRecurringModal
         categoryId: categoryId || null,
         dayOfMonth,
       }));
-      onSave();
-    }, '고정비를 추가하지 못했습니다');
+      await onSave();
+    }, '고정비를 추가하지 못했습니다', '고정비를 추가했습니다');
   };
 
   return (

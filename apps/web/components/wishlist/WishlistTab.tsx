@@ -7,7 +7,7 @@ import { WISHLIST_LIMITS } from '@/lib/constants';
 import { daysUntilReady, findDropHint } from '@/lib/utils/wishlist';
 import type { WishlistItem } from './types';
 import { CARD, CardTitle, EmptyState, ListAddButton, LoadError, PageColumns, PageSkeleton, SummaryHero, RowText } from '@/components/common';
-import { useApi } from '@/lib/client/api';
+import { useApi, settle } from '@/lib/client/api';
 
 const WishlistFormModal = lazyClient(() => import('./WishlistFormModal'));
 const WishlistItemSheet = lazyClient(() => import('./WishlistItemSheet'));
@@ -56,6 +56,8 @@ export default function WishlistTab() {
   const dropHint = findDropHint(selectedItems, disposable);
 
   if (isLoading) return <PageSkeleton />;
+  const reload = () => settle(fetchData());
+
   if (!data) return <LoadError message={error ?? ''} onRetry={fetchData} />;
 
   // 다 사거나 뺀 뒤에도 '안 산 금액'은 남는다 — 한 번도 담은 적 없을 때만 빈 화면
@@ -173,7 +175,7 @@ export default function WishlistTab() {
             setFormItem(item);
             setIsFormOpen(true);
           }}
-          onDone={fetchData}
+          onDone={reload}
         />
       )}
 
@@ -181,7 +183,7 @@ export default function WishlistTab() {
         <WishlistFormModal
           item={formItem}
           onClose={() => setIsFormOpen(false)}
-          onSaved={fetchData}
+          onSaved={reload}
         />
       )}
     </div>

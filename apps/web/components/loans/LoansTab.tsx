@@ -8,7 +8,7 @@ import { formatDateOnly } from '@/utils/formatters';
 import type { Loan } from './types';
 import { LOAN_LIMITS } from '@/lib/constants';
 import { CARD, CardTitle, DisclosureRow, DotList, EmptyState, ListAddButton, LoadError, PageColumns, PageSkeleton, QuietButton, RowActions, SummaryHero } from '@/components/common';
-import { useApi } from '@/lib/client/api';
+import { useApi, settle } from '@/lib/client/api';
 import { useToast } from '@/contexts/ToastContext';
 import { send, unwrap } from '@/lib/client/post-once';
 import ConfirmModal from '@/components/settings/ConfirmModal';
@@ -50,6 +50,8 @@ export default function LoansTab() {
 
 
   if (isLoading) return <PageSkeleton />;
+  const reload = () => settle(fetchData());
+
   if (!data) return <LoadError message={loadError ?? ''} onRetry={fetchData} />;
 
   // 다음 달 이후에 시작하는 대출은 자산 화면의 부채에도 아직 없다
@@ -146,7 +148,7 @@ export default function LoansTab() {
         <LoanFormModal
           loan={formLoan}
           onClose={() => setIsFormOpen(false)}
-          onSaved={fetchData}
+          onSaved={reload}
         />
       )}
 
@@ -158,8 +160,8 @@ export default function LoansTab() {
           onConfirm={async () => {
             await unwrap(await send(`/api/loans/${deleteLoan.id}`, 'DELETE'));
             showToast('대출을 삭제했습니다', 'success');
+            await reload();
             setDeleteLoan(null);
-            fetchData();
           }}
           onCancel={() => setDeleteLoan(null)}
         />
@@ -169,7 +171,7 @@ export default function LoansTab() {
         <LoanBalanceSheet
           loan={balanceLoan}
           onClose={() => setBalanceLoan(null)}
-          onSaved={fetchData}
+          onSaved={reload}
         />
       )}
 
@@ -177,7 +179,7 @@ export default function LoansTab() {
         <LoanExtendModal
           loan={extendLoan}
           onClose={() => setExtendLoan(null)}
-          onSaved={fetchData}
+          onSaved={reload}
         />
       )}
     </div>

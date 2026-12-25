@@ -56,4 +56,12 @@ describe('useSave', () => {
     await act(async () => finish());
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it('추가했으면 창을 닫고 한 줄로 알린다. 하지 못했으면 알리지 않는다', async () => {
+    const { result } = renderHook(() => useSave(), { wrapper });
+    await act(async () => { await result.current.save(reject(''), undefined, '대출을 추가했습니다'); });
+    expect(screen.queryByText('대출을 추가했습니다')).toBeNull();
+    await act(async () => { await result.current.save(async () => {}, undefined, '대출을 추가했습니다'); });
+    expect(screen.getByText('대출을 추가했습니다')).toBeInTheDocument();
+  });
 });

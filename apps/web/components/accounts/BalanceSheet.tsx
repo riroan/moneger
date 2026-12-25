@@ -14,7 +14,7 @@ import { moreOrLessAmount } from '@/lib/utils/percent';
 interface Props {
   account: Account;
   onClose: () => void;
-  onSaved: (adjustment: number) => void;
+  onSaved: (adjustment: number) => Promise<unknown>;
   /** 생활 계좌: 차이가 기록 안 한 내역 때문이면 먼저 내역을 추가하러 간다 */
   onAddTransaction?: () => void;
 }
@@ -35,7 +35,7 @@ export default function BalanceSheet({ account, onClose, onSaved, onAddTransacti
     if (entered === null) return setAmountError('잔액을 입력해주세요');
     await runSave(async () => {
       const saved = await unwrap<{ adjustment?: number } | undefined>(await send(`/api/accounts/${account.id}/balance`, 'POST', { amount: entered }));
-      onSaved(saved?.adjustment ?? 0);
+      await onSaved(saved?.adjustment ?? 0);
     });
   };
 

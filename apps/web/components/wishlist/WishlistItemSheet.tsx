@@ -16,7 +16,7 @@ interface WishlistItemSheetProps {
   onClose: () => void;
   onEdit: (item: WishlistItem) => void;
   /** 항목이 닫히거나 삭제된 뒤 (목록 재조회) */
-  onDone: () => void;
+  onDone: () => Promise<unknown>;
 }
 
 export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: WishlistItemSheetProps) {
@@ -31,7 +31,7 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
     save(async () => {
       await unwrap(await request());
       showToast(done, 'success', { action });
-      onDone();
+      await onDone();
     }, '처리하지 못했습니다');
 
   // 두 단추가 나란히 있어 잘못 누르기 쉽다
@@ -41,7 +41,7 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
       try {
         const res = await send(`/api/wishlist/${item.id}/resolve`, 'DELETE');
         if (!res.ok) throw new Error((await res.json()).error);
-        onDone();
+        void onDone();
         showToast('위시리스트에 다시 담았습니다', 'success');
       } catch (error) {
         showToast(errorText(error, '되돌리지 못했습니다'), 'error');
@@ -60,8 +60,8 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
   const remove = async () => {
     await unwrap(await send(`/api/wishlist/${item.id}`, 'DELETE'));
     showToast('위시리스트에서 삭제했습니다', 'success');
+    await onDone();
     onClose();
-    onDone();
   };
 
   return (

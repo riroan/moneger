@@ -11,7 +11,7 @@ interface WishlistFormModalProps {
   /** null이면 새로 담기, 있으면 수정 */
   item: WishlistItem | null;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: () => Promise<unknown>;
 }
 
 export default function WishlistFormModal({ item, onClose, onSaved }: WishlistFormModalProps) {
@@ -31,8 +31,8 @@ export default function WishlistFormModal({ item, onClose, onSaved }: WishlistFo
 
     await runSave(async () => {
       await unwrap(await saveItem('/api/wishlist', item?.id, { name: name.trim(), amount: parsedAmount, note: note.trim() || null }));
-      onSaved();
-    });
+      await onSaved();
+    }, undefined, item ? undefined : '위시리스트에 담았습니다');
   };
 
   return (

@@ -13,7 +13,7 @@ import Footer from '@/components/layout/Footer';
 import Header, { APP_FRAME } from '@/components/layout/Header';
 import BottomNav from '@/components/layout/BottomNav';
 import { useModalStore, useCategoryStore } from '@/stores';
-import { peekApi, useApi } from '@/lib/client/api';
+import { peekApi, useApi, settle } from '@/lib/client/api';
 import { AccountTab, CategoryTab, BudgetTab } from '@/components/settings';
 import type { CategoryFormData } from '@/components/settings';
 import { LoadError, PageBar, PageSkeleton, Segmented } from '@/components/common';
@@ -196,17 +196,17 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
       }));
     }
 
-    await reloadCategories();
+    await settle(reloadCategories());
   };
 
   // 카테고리 삭제
   const handleDeleteCategory = async (id: string) => {
     await unwrap(await send(`/api/categories/${id}`, 'DELETE'));
+    showToast('카테고리를 삭제했습니다', 'success');
+    await settle(reloadCategories());
     setIsDeleteCategoryConfirmOpen(false);
     setIsCategoryModalOpen(false);
     setEditingCategory(null);
-    showToast('카테고리를 삭제했습니다', 'success');
-    await reloadCategories();
   };
 
   // 예산 모달 열기
@@ -226,7 +226,7 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
       year: budgetDate.getFullYear(),
       month: budgetDate.getMonth() + 1,
     }));
-    await Promise.all([refetchBudgets(), everyMonth && reloadCategories()]);
+    await settle(Promise.all([refetchBudgets(), everyMonth && reloadCategories()]));
   };
 
   const handleDeleteBudget = async () => {
@@ -236,7 +236,7 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
       `/api/budgets?categoryId=${editingBudgetCategory.id}&year=${budgetDate.getFullYear()}&month=${budgetDate.getMonth() + 1}`,
       'DELETE'
     ));
-    await refetchBudgets();
+    await settle(refetchBudgets());
   };
 
   const handleSaveTotalBudget = async (amount: number) => {
@@ -248,7 +248,7 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
       year: budgetDate.getFullYear(),
       month: budgetDate.getMonth() + 1,
     }));
-    await refetchBudgets();
+    await settle(refetchBudgets());
   };
 
   const handleDeleteTotalBudget = async () => {
@@ -258,7 +258,7 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
       `/api/budgets?scope=total&year=${budgetDate.getFullYear()}&month=${budgetDate.getMonth() + 1}`,
       'DELETE'
     ));
-    await refetchBudgets();
+    await settle(refetchBudgets());
   };
 
   const handleSaveDefaultBudget = async (amount: number) => {
@@ -268,14 +268,14 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
       scope: 'default',
       amount,
     }));
-    await refetchDefaultBudget();
+    await settle(refetchDefaultBudget());
   };
 
   const handleDeleteDefaultBudget = async () => {
     if (!userId) return;
 
     await unwrap(await send(`/api/budgets?scope=default`, 'DELETE'));
-    await refetchDefaultBudget();
+    await settle(refetchDefaultBudget());
   };
 
   // 세션을 확인하는 동안에도 머리글·탭·하단 바는 제자리에 — 첫 HTML부터 보인다

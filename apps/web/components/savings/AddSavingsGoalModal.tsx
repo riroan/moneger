@@ -79,7 +79,7 @@ export default function AddSavingsGoalModal({ onClose, onSave }: AddSavingsGoalM
         targetMonth,
         accountId: accountId || null,
       });
-    }, '목표를 추가하지 못했습니다');
+    }, '목표를 추가하지 못했습니다', '목표를 추가했습니다');
   };
 
   return (

@@ -61,7 +61,7 @@ export default function CategoryFormModal({
         color: categoryColor,
         defaultBudget: categoryDefaultBudget,
       });
-    }, '카테고리를 저장하지 못했습니다');
+    }, '카테고리를 저장하지 못했습니다', mode === 'add' ? '카테고리를 추가했습니다' : undefined);
   };
 
   return (

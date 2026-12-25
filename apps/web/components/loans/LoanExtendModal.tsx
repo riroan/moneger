@@ -11,7 +11,7 @@ import { send, unwrap } from '@/lib/client/post-once';
 interface LoanExtendModalProps {
   loan: Loan;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: () => Promise<unknown>;
 }
 
 export default function LoanExtendModal({ loan, onClose, onSaved }: LoanExtendModalProps) {
@@ -34,7 +34,7 @@ export default function LoanExtendModal({ loan, onClose, onSaved }: LoanExtendMo
 
     await runSave(async () => {
       await unwrap(await send(`/api/loans/${loan.id}/extend`, 'POST', { maturityDate, interestRate: parsedRate }));
-      onSaved();
+      await onSaved();
     }, '연장하지 못했습니다');
   };
 

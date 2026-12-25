@@ -20,7 +20,7 @@ interface Props {
   /** 내역 기록만으로 쌓은 지금 잔액 — 생활 계좌를 등록할 때 바뀌는 폭을 미리 보여 준다 */
   recordedNow: number | null;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: () => Promise<unknown>;
 }
 
 export default function AccountFormSheet({ account, presetLiving = false, hasLiving, recordedNow, onClose, onSaved }: Props) {
@@ -47,8 +47,8 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
         kind,
         ...(!isEdit && { isLiving, balance: Number(balance) }),
       }));
-      onSaved();
-    });
+      await onSaved();
+    }, undefined, isEdit ? undefined : '계좌를 추가했습니다');
   };
 
   return (

@@ -22,7 +22,7 @@ import { ACCOUNT_LIMITS } from '@/lib/constants';
 import { CARD, CardAction, CardTitle, DisclosureRow, DotList, EmptyState, History, HistoryRow, ListAddButton, LoadError, PageColumns, PageSkeleton, QuietButton, RowActions, SelectBox, SummaryHero } from '@/components/common';
 import { formatListDay } from '@/utils/formatters';
 import ConfirmModal from '@/components/settings/ConfirmModal';
-import { useApi } from '@/lib/client/api';
+import { useApi, settle } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
 import { send, unwrap } from '@/lib/client/post-once';
 import { DOT } from '@/lib/utils/dot';
@@ -53,11 +53,7 @@ export default function AccountsTab() {
   const { showToast } = useToast();
   const mutate = useMutate();
 
-  const refresh = () => {
-    void refetch();
-    void refetchGoals();
-    void refetchHistory();
-  };
+  const refresh = () => settle(Promise.all([refetch(), refetchGoals(), refetchHistory()]));
 
   const toggle = (id: string) => setExpandedId(expandedId === id ? null : id);
 
@@ -66,30 +62,29 @@ export default function AccountsTab() {
   const [transferToDelete, setTransferToDelete] = useState<Extract<AccountHistoryEntry, { type: 'transfer' }> | null>(null);
   const deleteTransfer = async (id: string) => {
     await unwrap(await send(`/api/accounts/transfers/${id}`, 'DELETE'));
-    setTransferToDelete(null);
     showToast('이체 기록을 삭제했습니다', 'success');
-    refresh();
+    await refresh();
+    setTransferToDelete(null);
   };
 
   const [accountToDelete, setAccountToDelete] = useState<Account | null>(null);
   const deleteAccount = async (id: string) => {
     await unwrap(await send(`/api/accounts/${id}`, 'DELETE'));
-    setAccountToDelete(null);
     showToast('계좌를 삭제했습니다', 'success');
     // 지운 계좌의 기록은 다시 찾지 않는다
     setExpandedId(null);
-    void refetch();
-    void refetchGoals();
+    await settle(Promise.all([refetch(), refetchGoals()]));
+    setAccountToDelete(null);
   };
 
   const linkGoal = async (goalId: string, accountId: string) => {
-    if (await mutate('/api/accounts/goal-link', 'POST', { goalId, accountId }, '연결하지 못했습니다', '저축 목표를 연결했습니다')) refresh();
+    if (await mutate('/api/accounts/goal-link', 'POST', { goalId, accountId }, '연결하지 못했습니다', '저축 목표를 연결했습니다')) void refresh();
   };
   const unlinkGoal = async (goalId: string) => {
     await unwrap(await send('/api/accounts/goal-link', 'POST', { goalId, accountId: null }));
-    setConfirmUnlink(null);
     showToast('연결을 풀었습니다', 'success');
-    refresh();
+    await refresh();
+    setConfirmUnlink(null);
   };
 
   if (isLoading) return <PageSkeleton />;
@@ -308,7 +303,7 @@ export default function AccountsTab() {
           onClose={() => setSheet(null)}
           onSaved={() => {
             showToast(`계좌 ${storage.length}개의 잔액을 갱신했습니다`, 'success');
-            refresh();
+            return refresh();
           }}
         />
       )}
@@ -320,7 +315,7 @@ export default function AccountsTab() {
             if (sheet.account.isLiving) {
               showToast(adjustment === 0 ? '잔액이 딱 맞습니다' : `잔액을 맞췄습니다 (보정 ${formatSignedCurrency(adjustment)})`, 'success');
             }
-            refresh();
+            return refresh();
           }}
           onAddTransaction={
             sheet.account.isLiving
@@ -376,7 +371,7 @@ export default function AccountsTab() {
           onClose={() => setSheet(null)}
           onSaved={() => {
             showToast('이체를 기록했습니다', 'success');
-            refresh();
+            return refresh();
           }}
         />
       )}

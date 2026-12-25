@@ -12,7 +12,7 @@ interface Props {
   /** 생활 계좌는 빼고 준다 — 차이를 보고 맞춰야 해서 따로 '잔액 맞추기'로 */
   accounts: Account[];
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: () => Promise<unknown>;
 }
 
 /** 모으는 계좌의 잔액을 은행 앱을 보며 한 번에 적는다. 계좌마다 펼치고 저장하면 네 개에 열여섯 번을 눌러야 했다 */
@@ -31,7 +31,7 @@ export default function BalancesSheet({ accounts, onClose, onSaved }: Props) {
       await unwrap(await send('/api/accounts/balances', 'POST', {
         balances: accounts.map((a) => ({ accountId: a.id, amount: Number(amounts[a.id]) })),
       }));
-      onSaved();
+      await onSaved();
     });
   };
 

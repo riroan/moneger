@@ -11,7 +11,7 @@ interface LoanFormModalProps {
   /** null이면 새 대출, 있으면 수정 */
   loan: Loan | null;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: () => Promise<unknown>;
 }
 
 export default function LoanFormModal({ loan, onClose, onSaved }: LoanFormModalProps) {
@@ -49,8 +49,8 @@ export default function LoanFormModal({ loan, onClose, onSaved }: LoanFormModalP
         startDate,
         maturityDate,
       }));
-      onSaved();
-    });
+      await onSaved();
+    }, undefined, loan ? undefined : '대출을 추가했습니다');
   };
 
   return (

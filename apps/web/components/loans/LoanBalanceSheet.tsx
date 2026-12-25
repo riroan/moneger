@@ -10,7 +10,7 @@ import type { Loan } from './types';
 interface Props {
   loan: Loan;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: () => Promise<unknown>;
 }
 
 /** 다달이 갚아 줄어든 잔액만 고친다. 계좌의 '잔액 갱신'과 같은 자리, 같은 모양 */
@@ -25,7 +25,7 @@ export default function LoanBalanceSheet({ loan, onClose, onSaved }: Props) {
     if (amount === '') return setAmountError('잔액을 입력해주세요. 다 갚았으면 0을 적어주세요');
     await runSave(async () => {
       await unwrap(await send(`/api/loans/${loan.id}`, 'PATCH', { balance: Number(amount) }));
-      onSaved();
+      await onSaved();
     });
   };
 

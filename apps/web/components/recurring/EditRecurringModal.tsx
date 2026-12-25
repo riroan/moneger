@@ -35,7 +35,7 @@ function passedDay({ isActive, dayOfMonth, nextDueDate }: RecurringExpense, pick
 interface EditRecurringModalProps {
   expense: RecurringExpense;
   onClose: () => void;
-  onSave: () => void;
+  onSave: () => Promise<unknown>;
 }
 
 export default function EditRecurringModal({ expense, onClose, onSave }: EditRecurringModalProps) {
@@ -79,7 +79,7 @@ export default function EditRecurringModal({ expense, onClose, onSave }: EditRec
         categoryId: categoryId || null,
         dayOfMonth,
       }));
-      onSave();
+      await onSave();
     }, '고정비를 수정하지 못했습니다');
   };
 
