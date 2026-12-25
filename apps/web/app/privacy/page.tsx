@@ -1,4 +1,7 @@
 import LegalPage, { LegalSection } from '@/components/legal/LegalPage';
+import { named } from '@/lib/page-meta';
+
+export const metadata = named('개인정보 처리방침');
 
 export default function PrivacyPage() {
   return (

@@ -1,9 +1,9 @@
-import type { Metadata } from 'next';
 import Link from 'next/link';
 import StatusPage from '@/components/common/StatusPage';
 import { PRIMARY_BTN } from '@/components/common/button-class';
+import { named } from '@/lib/page-meta';
 
-export const metadata: Metadata = { title: '없는 화면 - Moneger' };
+export const metadata = named('없는 화면');
 
 export default function NotFound() {
   return (

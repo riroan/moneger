@@ -1,4 +1,7 @@
 import LegalPage, { LegalSection } from '@/components/legal/LegalPage';
+import { named } from '@/lib/page-meta';
+
+export const metadata = named('이용약관');
 
 export default function TermsPage() {
   return (
