@@ -9,7 +9,7 @@ export const PAGE_TITLE = 'mr-auto hidden shrink-0 text-2xl font-bold tracking-t
  */
 export default function PageBar({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className={`mb-4 items-center gap-2 lg:flex lg:min-h-14 ${children ? 'flex' : 'hidden'}`}>
+    <div className={`mb-4 flex-wrap items-center gap-2 lg:flex lg:min-h-14 ${children ? 'flex' : 'hidden'}`}>
       <h1 className={PAGE_TITLE}>{title}</h1>
       {children}
     </div>

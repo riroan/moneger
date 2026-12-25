@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { heroSize, subHeroSize } from '@/lib/utils/line-fit';
+import { heroSize } from '@/lib/utils/line-fit';
 import { CARD } from './card';
 import Meter from './Meter';
 
@@ -81,7 +81,9 @@ export default function SummaryHero({ label, value, valueTone = 'text-text-prima
         <div className="min-w-0 flex-1 basis-32 text-sm text-text-secondary">{label}</div>
         {action && <div className="ml-auto flex min-h-5 shrink-0 items-center gap-4">{action}</div>}
       </div>
-      <p className={`mt-1 whitespace-nowrap font-bold leading-tight tracking-tight tabular-nums ${isSub ? subHeroSize(value) : heroSize(value)} ${valueTone}`}>{value}</p>
+      <div className="@container mt-1">
+        <p className={`whitespace-nowrap font-bold leading-tight tracking-tight tabular-nums ${valueTone}`} style={heroSize(value, isSub)}>{value}</p>
+      </div>
       {progress !== undefined && <Meter value={progress} className="mt-3" />}
       {sub && <p className={`${progress === undefined ? 'mt-1' : 'mt-2'} text-sm text-text-muted`}>{sub}</p>}
       {children}

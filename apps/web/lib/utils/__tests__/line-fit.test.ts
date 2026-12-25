@@ -28,10 +28,21 @@ describe('needsOwnLine', () => {
 });
 
 describe('heroSize', () => {
-  it('금액이 길수록 작아지고, 좁은 화면에서만 줄이는 구간이 있다', () => {
-    expect(heroSize(formatSignedCurrency(-1_450_000))).toContain('min(2.25rem,');
-    expect(heroSize(formatSignedCurrency(-36_737_622))).toContain('max-[359px]:text-[min(1.875rem,');
-    expect(heroSize(formatSignedCurrency(-136_737_622))).toContain('min(1.875rem,');
-    expect(heroSize(formatSignedCurrency(-99_997_878_943))).toContain('min(1.5rem,');
+  const rem = (won: number, isSub?: boolean) => heroSize(formatSignedCurrency(won), isSub).fontSize.match(/^min\(([\d.]+)rem, ([\d.]+)cqi\)$/)!.slice(1).map(Number);
+
+  it('금액이 길수록 작아지고, 보조 화면은 한 단계 작다', () => {
+    expect(rem(-36_737_622)[0]).toBe(2.25);
+    expect(rem(-136_737_622)[0]).toBe(1.875);
+    expect(rem(-99_997_878_943)[0]).toBe(1.5);
+    expect(rem(-1_450_000, true)[0]).toBe(1.875);
+  });
+
+  // 글자를 키우면 카드 안쪽 폭이 줄어 화면 폭(vw)으로 잡은 상한은 넘쳤다
+  it('어떤 금액이든 상한 크기로 그리면 카드 안쪽 폭 안에 든다', () => {
+    for (const won of [0, -1_450_000, -36_737_622, 291_700_000, -99_997_878_943]) {
+      const text = formatSignedCurrency(won);
+      const width = [...text].reduce((sum, ch) => sum + (ch === ',' ? 0.301 : ch === '-' ? 0.346 : 0.565), 0);
+      expect((rem(won)[1] / 100) * width).toBeLessThanOrEqual(1);
+    }
   });
 });

@@ -32,16 +32,16 @@ export function needsOwnLine(name: string, amount: string, hasArrow = false): bo
   return lineCount(name, room) < lineCount(name, Math.max(room - widthOf(amount), 3));
 }
 
-/**
- * 요약의 큰 금액. 긴 금액은 한 단계 작게 — 잘리는 것보다 작은 편이 낫다. 12자(-₩36,737,622)는 좁은 화면에서만.
- * vw는 글자를 130%까지 키운 320px에서 카드를 넘지 않는 상한이다. 115%까지는 크기가 그대로다.
- */
-export function heroSize(text: string): string {
-  if (text.length >= 15) return 'text-[min(1.5rem,9vw)]';
-  if (text.length >= 13) return 'text-[min(1.875rem,10.8vw)]';
-  if (text.length === 12) return 'text-4xl max-[359px]:text-[min(1.875rem,11.5vw)]';
-  return text.length === 11 ? 'text-[min(2.25rem,12.9vw)]' : 'text-[min(2.25rem,13.5vw)]';
-}
+/** 굵은 숫자의 실제 글자 폭(em). 숫자·₩·+는 같은 폭이고 쉼표·점·빼기만 좁다 */
+const NARROW: Record<string, number> = { ',': 0.31, '.': 0.31, '-': 0.35, ' ': 0.26 };
+const emOf = (text: string) => [...text].reduce((sum, ch) => sum + (NARROW[ch] ?? (/[가-힣%]/.test(ch) ? 0.95 : 0.57)), 0);
 
-/** 보조 화면(비교·리포트·연간)의 요약 금액. heroSize보다 한 단계 작다 */
-export const subHeroSize = (text: string): string => (text.length >= 15 ? 'text-2xl' : 'text-3xl');
+/**
+ * 요약의 큰 금액. 긴 금액은 한 단계 작게, 그래도 넘치면 카드 안쪽 폭에 꼭 맞게 — 잘리는 것보다 작은 편이 낫다.
+ * cqi는 부모(`@container`)의 폭이라 화면 폭이나 글자 배율이 무엇이든 카드를 넘지 않는다.
+ * isSub는 보조 화면(비교·리포트·연간)의 금액으로 한 단계 작다.
+ */
+export function heroSize(text: string, isSub = false): { fontSize: string } {
+  const rem = text.length >= 15 ? 1.5 : isSub || text.length >= 13 ? 1.875 : 2.25;
+  return { fontSize: `min(${rem}rem, ${Math.floor(1000 / emOf(text)) / 10}cqi)` };
+}

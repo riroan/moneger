@@ -14,10 +14,10 @@ interface StepperProps {
   isLast?: boolean;
 }
 
-/** 앞뒤로 넘기기(달·해). 좁은 화면에서는 남는 폭을 다 쓴다 */
+/** 앞뒤로 넘기기(달·해). 좁은 화면에서는 남는 폭을 다 쓰고, 글자를 키워 모자라면 `PageBar`의 다음 줄로 내려간다 */
 export default function Stepper({ label, unit, onPrevious, onNext, isFirst = false, isLast = false }: StepperProps) {
   return (
-    <div className="flex min-w-0 flex-1 select-none items-center justify-between rounded-[12px] border border-[var(--border)] bg-bg-card lg:flex-none">
+    <div className="flex flex-1 select-none items-center justify-between rounded-[12px] border border-[var(--border)] bg-bg-card lg:flex-none">
       <button type="button" className={STEP_BTN} aria-label={`이전 ${unit}`} disabled={isFirst} onClick={onPrevious}>
         <MdChevronLeft aria-hidden />
       </button>

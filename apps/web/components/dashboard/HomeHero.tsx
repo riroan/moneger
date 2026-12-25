@@ -55,8 +55,13 @@ function HomeHero(props: HomeHeroProps) {
     >
       <button type="button" onClick={props.onBalanceClick} className="block w-full text-left cursor-pointer">
         <span className="block text-sm text-text-secondary">잔액</span>
-        <span className={`mt-1 block font-bold leading-tight tracking-tight tabular-nums whitespace-nowrap text-text-primary ${isLoading ? 'py-1' : heroSize(balanceText)}`}>
-          {isLoading ? <Skeleton className="h-[37px] w-48" /> : balanceText}
+        <span className="@container mt-1 block">
+          <span
+            className={`block font-bold leading-tight tracking-tight tabular-nums whitespace-nowrap text-text-primary ${isLoading ? 'py-1' : ''}`}
+            style={isLoading ? undefined : heroSize(balanceText)}
+          >
+            {isLoading ? <Skeleton className="h-[37px] w-48" /> : balanceText}
+          </span>
         </span>
         <span className="mt-1 block text-sm text-text-muted">
           {/* '지난달보다'라고 하면 첫 달에도 견주고, 잔액을 맞춘 달에는 실제 지난달 잔액과 어긋난다.

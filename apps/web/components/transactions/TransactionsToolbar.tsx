@@ -52,7 +52,7 @@ export default function TransactionsToolbar({
             enterKeyHint="search"
             onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && e.currentTarget.blur()}
             placeholder="내역 검색"
-            aria-label="내역 검색, 내용·카테고리·금액"
+            aria-label="내역 검색, 내용·카테고리·그룹·금액"
             className="h-11 w-full rounded-[12px] border border-[var(--border)] bg-bg-card pl-10 pr-3 text-base text-text-primary focus:outline-none focus:border-accent-blue"
           />
         </div>
