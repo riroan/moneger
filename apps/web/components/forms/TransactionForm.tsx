@@ -4,7 +4,6 @@ import { useEffect, useEffectEvent } from 'react';
 import { useTransactionForm, kstDateInputValue, type TransactionFormData } from '@/hooks/useTransactionForm';
 import { usePlan } from '@/hooks/usePlan';
 import { clearDraft, saveDraft } from '@/lib/client/draft';
-import { hasKeyboard } from '@/lib/client/has-keyboard';
 import AmountInput from './AmountInput';
 import CategoryDropdown from './CategoryDropdown';
 import DescriptionInput from './DescriptionInput';
@@ -151,8 +150,6 @@ export default function TransactionForm({
         error={errors.amountError}
         // 고칠 때는 더하기보다 새로 친다(칸을 누르면 전체 선택)
         quickAdd={mode === 'add'}
-        // 화면 키보드가 없는 기기는 열자마자 금액을 친다 — 금액 칸까지 Tab을 열세 번 눌러야 했다
-        autoFocus={mode === 'add' && !formState.amount && hasKeyboard()}
       />
 
       {/* Category Dropdown */}
