@@ -463,8 +463,9 @@ export default function AuthScreen({ startWithSignup = false }: AuthScreenProps)
             <FcGoogle className="text-lg" />
             Google로 계속하기
           </a>
-          <p className="text-xs text-text-muted text-center mt-2">
-            처음이면 Google 계정으로 가입되며,{' '}
+          {/* 글꼴을 받기 전에도 두 줄이어야 한다 — 세 줄이었다가 줄어들며 카드가 한 번 밀렸다 */}
+          <p className="mx-auto mt-2 max-w-[19rem] text-center text-xs text-text-muted">
+            처음이면 가입되며,{' '}
             <Link href="/terms" target="_blank" className="underline">이용약관</Link>과{' '}
             <Link href="/privacy" target="_blank" className="underline">개인정보 처리방침</Link>에 동의하는 것으로 봅니다.
           </p>
