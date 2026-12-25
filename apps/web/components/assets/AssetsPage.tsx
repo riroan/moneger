@@ -671,7 +671,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           {
             key: 'late',
             label: '뒤늦게 적은 내역',
-            description: '월말 기록이 끝난 뒤에 적거나 고친 수입·지출',
+            description: '월말이 지난 뒤 적거나 고친 돈',
             value: lateEntryKrw,
           },
           {
