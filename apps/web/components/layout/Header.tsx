@@ -11,6 +11,7 @@ import MonthNav from './MonthNav';
 import ProfileMenu from './ProfileMenu';
 import TransactionsMonth from './TransactionsMonth';
 import { PAGES_WITH_OWN_H1, desktopNav, isRootTab, pageTitle } from './nav';
+import { enterByMenu } from '@/hooks/useFilterHandlers';
 import type { Feature } from '@/lib/entitlements';
 import { seoulTime } from '@moneger/shared';
 
@@ -148,6 +149,7 @@ export default function Header({
           <Link
             key={item.href}
             href={item.href}
+            onClick={() => enterByMenu(item.href)}
             aria-current={item.active ? 'page' : undefined}
             className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-[12px] px-3.5 text-sm transition-colors ${
               item.active

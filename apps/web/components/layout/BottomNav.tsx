@@ -7,6 +7,7 @@ import { MdHome, MdMenu, MdReceiptLong } from 'react-icons/md';
 import type { Plan } from '@prisma/client';
 import type { Feature } from '@/lib/entitlements';
 import MenuSheet from './MenuSheet';
+import { enterByMenu } from '@/hooks/useFilterHandlers';
 import { NAV_SECTIONS, fourthTab } from './nav';
 
 interface BottomNavProps {
@@ -46,9 +47,10 @@ export default function BottomNav({ features, plan, userName, userEmail, onAdd, 
       href={tab.href}
       aria-current={tab.active ? 'page' : undefined}
       onClick={(e) => {
-        // 지금 보는 탭을 다시 누르면 맨 위로 — 긴 목록에서 되짚어 올라가지 않게
-        if (pathname !== tab.href) return;
+        // 지금 보는 탭을 다시 누르면 맨 위로 — 긴 목록에서 되짚어 올라가지 않게. 이미 맨 위면 처음 상태로
+        if (pathname !== tab.href) return enterByMenu(tab.href);
         e.preventDefault();
+        if (window.scrollY <= 0) enterByMenu(tab.href);
         const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
         window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
       }}

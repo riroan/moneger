@@ -135,5 +135,3 @@ export const logger = {
     log('error', message, err, meta);
   },
 };
-
-export default logger;

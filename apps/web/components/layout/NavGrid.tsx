@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { enterByMenu } from '@/hooks/useFilterHandlers';
 import type { Feature } from '@/lib/entitlements';
 import { visibleSections } from './nav';
 
@@ -24,7 +25,10 @@ export default function NavGrid({ features, onPick }: NavGridProps) {
             <li key={item.href}>
               <Link
                 href={item.href}
-                onClick={onPick}
+                onClick={() => {
+                  enterByMenu(item.href);
+                  onPick();
+                }}
                 aria-current={active ? 'page' : undefined}
                 className={`flex min-h-11 items-center gap-3 rounded-[12px] px-2 text-base font-medium transition-colors lg:min-h-9 lg:gap-2 lg:text-sm ${
                   active
