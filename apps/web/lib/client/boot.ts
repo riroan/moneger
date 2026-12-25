@@ -9,7 +9,8 @@ import { KST_OFFSET_MS } from '@moneger/shared';
  *
  * 주소는 화면이 쓰는 것과 글자까지 같아야 한다. 다르면 두 번 부르게 되므로 개발 중에는 콘솔로 알린다.
  * {y} 해, {m} 달(1~12), {mm} 두 자리 달,
- * {ry}·{rm} 연 단위 화면이 처음 여는 해와 그 마지막 달(1월에는 지난해 12월 — hooks/useShownYear.ts), {uid} 사용자
+ * {ry}·{rmm} 연 단위 화면이 처음 여는 해와 그 마지막 달(1월에는 지난해 12월 — hooks/useShownYear.ts),
+ * {rn} 그 해의 달 수에 앞 해 12월을 더한 것(연간 자산이 견주는 기준), {uid} 사용자
  */
 type BootRequest = string | [url: string, feature: Feature];
 
@@ -33,7 +34,7 @@ const BOOT_REQUESTS: Record<string, BootRequest[]> = {
     [REPORT('6'), 'ASSETS'],
     ['/api/assets/ai-summary?month={y}-{mm}', 'AI_SUMMARY'],
   ],
-  '/assets/year': [['/api/assets/monthly-report?month={ry}-{rmm}&range={rm}', 'ASSETS']],
+  '/assets/year': [['/api/assets/monthly-report?month={ry}-{rmm}&range={rn}', 'ASSETS']],
   '/analytics': [
     ['/api/analytics?months=6', 'ANALYTICS'],
     [REPORT('6'), 'ASSETS'],
@@ -65,7 +66,7 @@ export const BOOT_FETCH_SCRIPT =
   `q=${JSON.stringify(BOOT_REQUESTS)}[p]||(p.indexOf('/groups/')==0&&[]);` +
   `q&&${JSON.stringify(EVERY_PAGE)}.concat(location.search?[]:q).forEach(function(r){` +
   `if(typeof r!='string'){if(f.indexOf(r[1])<0)return;r=r[0]}` +
-  `r=r.replace('{y}',y).replace('{ry}',m==1?y-1:y).replace('{rmm}',('0'+k).slice(-2)).replace('{rm}',k).replace('{mm}',('0'+m).slice(-2)).replace('{m}',m).replace('{uid}',s.userId);` +
+  `r=r.replace('{y}',y).replace('{ry}',m==1?y-1:y).replace('{rmm}',('0'+k).slice(-2)).replace('{rn}',k+1).replace('{mm}',('0'+m).slice(-2)).replace('{m}',m).replace('{uid}',s.userId);` +
   `b[r]=fetch(r,{signal:AbortSignal.timeout?AbortSignal.timeout(${LOAD_LIMIT_MS}):null}).catch(function(){})})`;
 
 declare global {

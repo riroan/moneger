@@ -20,7 +20,8 @@ import { isMonthRecorded, recordedFromDay } from '@/lib/utils/recorded-month';
 import { getOldestTransactionDate } from './transaction.service';
 
 const DEFAULT_RANGE = 6;
-const MAX_RANGE = 12;
+/** 한 해와 그 앞 해 12월(연간 자산이 견주는 기준) */
+const MAX_RANGE = 13;
 
 type DecimalLike = { toString(): string } | null | undefined;
 

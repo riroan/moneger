@@ -24,10 +24,10 @@ describe('첫 스크립트가 먼저 부르는 데이터', () => {
     expect(boot('/', [])).toContain('/api/dashboard/bootstrap?year=2026&month=3&recentLimit=10');
     expect(boot('/transactions', [])).toContain('/api/categories?userId=u1');
     expect(boot('/assets', ['ASSETS'])).toContain(assetReportUrl(currentMonthKey()));
-    expect(boot('/assets/year', ['ASSETS'])).toContain('/api/assets/monthly-report?month=2026-03&range=3');
+    expect(boot('/assets/year', ['ASSETS'])).toContain('/api/assets/monthly-report?month=2026-03&range=4');
     expect(boot('/analytics/year', ['ANALYTICS'])).toContain('/api/analytics/year?year=2026');
     // 1월에는 막 끝난 지난해부터 연다(useShownYear)
-    expect(boot('/assets/year', ['ASSETS'], '2027-01-03T10:00:00')).toContain('/api/assets/monthly-report?month=2026-12&range=12');
+    expect(boot('/assets/year', ['ASSETS'], '2027-01-03T10:00:00')).toContain('/api/assets/monthly-report?month=2026-12&range=13');
     expect(boot('/analytics/year', ['ANALYTICS'], '2027-01-03T10:00:00')).toContain('/api/analytics/year?year=2026');
   });
 

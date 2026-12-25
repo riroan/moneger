@@ -28,6 +28,12 @@ function lastMonthOfYear(year: number, now: Date): number {
   return year === now.getFullYear() ? now.getMonth() + 1 : 12;
 }
 
+/** 기록을 시작한 달부터. 앞 해에 이미 자산이 있었으면 이 해의 ₩0은 정말 0원인 달이다 */
+function recordedMonths(before: YearSnapshot | undefined, snapshots: YearSnapshot[]): YearSnapshot[] {
+  if (before?.totalAssetKrw) return snapshots;
+  return snapshots.slice(Math.max(0, snapshots.findIndex((s) => s.totalAssetKrw !== 0)));
+}
+
 /** 막대를 읽기 전에 결론부터. 늘어난 달과 줄어든 달을 하나씩 */
 function changeSentence(points: { label: string; delta: number }[]): string {
   const up = points.reduce((a, b) => (b.delta > a.delta ? b : a));
@@ -43,30 +49,32 @@ export default function AssetYearPage({ userId }: { userId: string }) {
   const { year, thisYear, setYear, skipIfEmpty, isFirstYear } = useShownYear();
   const range = lastMonthOfYear(year, seoulTime());
   const { data, isLoading, isStale, error, refetch } = useApi<{ snapshots: YearSnapshot[] }>(
-    userId ? `/api/assets/monthly-report?month=${year}-${String(range).padStart(2, '0')}&range=${range}` : null,
+    userId ? `/api/assets/monthly-report?month=${year}-${String(range).padStart(2, '0')}&range=${range + 1}` : null,
     { keepPrevious: true }
   );
-  const snapshots = useMemo(() => data?.snapshots ?? [], [data]);
+  // 앞 해 12월부터 받는다 — 1월부터 견주면 1월에 늘고 준 돈이 한 해 증감에서 빠진다
+  const [before, snapshots] = useMemo(() => [data?.snapshots[0], data?.snapshots.slice(1) ?? []], [data]);
 
   skipIfEmpty(snapshots.length > 0 && snapshots[0].month.startsWith(String(year)) && snapshots.every((s) => s.totalAssetKrw === 0));
 
-  // 내역보다 자산을 먼저 등록했을 수 있다 — 1월에 이미 자산이 있으면 그 앞 해도 볼 수 있다
-  const isFirst = isFirstYear && snapshots.length > 0 && snapshots[0].totalAssetKrw === 0;
+  // 내역보다 자산을 먼저 등록했을 수 있다 — 앞 해 12월에 이미 자산이 있으면 그 해도 볼 수 있다
+  const isFirst = isFirstYear && before?.totalAssetKrw === 0;
 
   const stats = useMemo(() => {
     if (snapshots.length === 0) return null;
 
-    // 앱을 연중에 시작했으면 1월 총자산은 0이다. 0을 기준으로 삼으면 증가율이 거짓말이 되므로
+    // 앞 해 12월이 기준이다. 앱을 연중에 시작했으면 그때 총자산은 0이고, 0을 기준으로 삼으면 증가율이 거짓말이 되므로
     // 실제 자산이 잡힌 첫 달을 기준월로 쓰고, 그 달을 화면에 표시한다.
-    const baseIndex = snapshots.findIndex((s) => s.totalAssetKrw !== 0);
-    if (baseIndex === -1) return null;
+    const active = recordedMonths(before, snapshots);
+    if (active.every((s) => s.totalAssetKrw === 0)) return null;
 
-    const base = snapshots[baseIndex];
+    const isFromLastYear = before !== undefined && before.totalAssetKrw !== 0;
+    const base = isFromLastYear ? before : active[0];
+    const baseLabel = `${isFromLastYear ? `${before.month.slice(0, 4)}년 ` : ''}${monthNumber(base.month)}월`;
     const latest = snapshots[snapshots.length - 1];
     const delta = latest.totalAssetKrw - base.totalAssetKrw;
     const percent = base.totalAssetKrw > 0 ? (delta / base.totalAssetKrw) * 100 : null;
 
-    const active = snapshots.slice(baseIndex);
     const peak = active.reduce((a, b) => (b.totalAssetKrw > a.totalAssetKrw ? b : a));
     const trough = active.reduce((a, b) => (b.totalAssetKrw < a.totalAssetKrw ? b : a));
 
@@ -77,20 +85,20 @@ export default function AssetYearPage({ userId }: { userId: string }) {
     // 기록이 이번 달뿐이면 견줄 달이 없다 — '12월 대비 12월 ₩0'이라고 하지 않는다
     const hasComparison = base !== latest;
 
-    return { base, latest, delta, percent, peak, trough, income, expense, savings, left: income - expense - savings, hasComparison };
-  }, [snapshots]);
+    return { base, baseLabel, isFromLastYear, latest, delta, percent, peak, trough, income, expense, savings, left: income - expense - savings, hasComparison };
+  }, [before, snapshots]);
 
   // 기록을 시작한 달부터. 그 전 달의 ₩0은 자산이 0원이었다는 뜻이 아니다(마이너스인 달은 기록이 있는 달이다)
   const rows = useMemo(() => {
-    const active = snapshots.slice(Math.max(0, snapshots.findIndex((s) => s.totalAssetKrw !== 0)));
+    const active = recordedMonths(before, snapshots);
     return active.map((snapshot, i) => ({
       month: snapshot.month,
       total: snapshot.totalAssetKrw,
-      momDelta: i === 0 ? null : snapshot.totalAssetKrw - active[i - 1].totalAssetKrw,
+      momDelta: i > 0 ? snapshot.totalAssetKrw - active[i - 1].totalAssetKrw : before?.totalAssetKrw ? snapshot.totalAssetKrw - before.totalAssetKrw : null,
     }));
-  }, [snapshots]);
+  }, [before, snapshots]);
 
-  // 첫 달은 비교 대상이 없어 증감이 정의되지 않는다. 0으로 그리면 "변화 없음"처럼 보이므로 뺀다.
+  // 기록을 시작한 달은 비교 대상이 없어 증감이 정의되지 않는다. 0으로 그리면 "변화 없음"처럼 보이므로 뺀다.
   const deltaChart = useMemo(
     () =>
       rows
@@ -123,15 +131,15 @@ export default function AssetYearPage({ userId }: { userId: string }) {
             summary={
               stats.hasComparison ? (
                 <SummaryHero
-                  label={`${monthNumber(stats.base.month)}월보다`}
+                  label={`${stats.baseLabel}보다`}
                   value={formatSignedCurrency(stats.delta)}
                   valueTone={stats.delta > 0 ? 'text-accent-mint' : stats.delta < 0 ? 'text-accent-coral' : undefined}
                   sub={stats.delta === 0 ? '달라지지 않았습니다' : stats.percent !== null && percentText(stats.percent, { signed: true })}
                   stats={[
                     {
-                      label: `${monthNumber(stats.base.month)}월 자산`,
+                      label: `${stats.baseLabel} 자산`,
                       value: formatCurrency(stats.base.totalAssetKrw),
-                      sub: monthNumber(stats.base.month) !== 1 && '기록 시작',
+                      sub: !stats.isFromLastYear && '기록 시작',
                     },
                     { label: `${monthNumber(stats.latest.month)}월 자산`, value: formatCurrency(stats.latest.totalAssetKrw) },
                     { label: `최고 ${monthNumber(stats.peak.month)}월`, value: formatCurrency(stats.peak.totalAssetKrw) },
