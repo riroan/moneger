@@ -32,7 +32,7 @@ export default function DisclosureRow({ title, value, meta, leading, expanded, o
         className={`flex min-h-11 w-full cursor-pointer items-center gap-3 text-left ${isMuted ? 'opacity-60' : ''}`}
       >
         {leading}
-        <RowText title={title} value={value} meta={meta} hasArrow={!!leading} />
+        <RowText title={title} value={value} meta={meta} hasIcon={!!leading} hasArrow />
         <MdKeyboardArrowDown aria-hidden className={`-mr-1 shrink-0 text-xl text-text-muted transition-transform ${expanded ? 'rotate-180' : ''}`} />
       </button>
       {always}

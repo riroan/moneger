@@ -156,7 +156,7 @@ function CompareGroup({ title, rows, goodWhenUp, showTotal = true }: { title: st
         {rows.map((row) => (
           <li key={row.key} className="flat-row">
             <RowText
-              isPlain
+              hasIcon={false}
               title={row.name}
               value={deltaText(row.deltaKrw)}
               valueTone={deltaTone(row.deltaKrw, goodWhenUp)}

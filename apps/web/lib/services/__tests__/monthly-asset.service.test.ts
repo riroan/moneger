@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { getCashBalanceAt } from '../account.service';
 import { getMonthlyAssetReport } from '../monthly-asset.service';
 import { buildMonthWindow, formatMonthKey, kstMonthKey } from '@/lib/utils/asset-month';
 
@@ -13,6 +14,7 @@ jest.mock('@/lib/prisma', () => ({
       groupBy: jest.fn(),
     },
     savingsGoal: { findMany: jest.fn() },
+    account: { count: jest.fn(async () => 0) },
     assetSnapshot: { aggregate: jest.fn() },
     loan: { aggregate: jest.fn() },
     brokerageSnapshot: {
@@ -229,29 +231,49 @@ describe('getMonthlyAssetReport', () => {
   });
 
   it('저장된 달도 수입·지출·저축은 내역에서 다시 더한다', async () => {
-    const endMonthKey = kstMonthKey(new Date());
-    const [prevMonth] = buildMonthWindow(endMonthKey, 2);
+    const [prevMonth] = buildMonthWindow(kstMonthKey(new Date()), 2);
     (prisma.monthlyAssetSnapshot.findMany as jest.Mock).mockResolvedValue([{ ...storedRow(prevMonth, 5000), monthlyExpenseKrw: 1000000 }]);
     // 마감 뒤에 100,000을 더 적었다
     (prisma.$queryRaw as jest.Mock).mockResolvedValueOnce([{ month: formatMonthKey(prevMonth), income: '0', expense: '1100000', savings: '0' }]);
 
-    const report = await getMonthlyAssetReport('user-1', endMonthKey, 2);
+    const report = await getMonthlyAssetReport('user-1', kstMonthKey(new Date()), 2);
 
-    expect(report.snapshots[0]).toMatchObject({ savingsKrw: 5000, monthlyExpenseKrw: 1100000, enteredLaterKrw: -100000 });
-    // 이번 달 잔고에는 그 100,000이 들어 있다 — 이번 달 증감의 원인에 이름을 붙인다
-    expect(report.report.lateEntryKrw).toBe(-100000);
+    expect(report.snapshots[0]).toMatchObject({ savingsKrw: 5000, monthlyExpenseKrw: 1100000 });
   });
 
-  it('저장된 달의 증감 원인에서 마감 뒤에 적은 돈을 뺀다', async () => {
+  it('이달에 등록한 계좌로 옮겨 적은 목표는 맞춤에서 지난달 몫을 뺀다', async () => {
+    (prisma.monthlyAssetSnapshot.findMany as jest.Mock).mockResolvedValue([]);
+    (prisma.savingsGoal.findMany as jest.Mock).mockImplementation(async ({ where }) =>
+      where.deletedAt
+        ? []
+        : [{ id: 'g1', name: '적금', currentAmount: 33000, targetAmount: 100000, targetYear: 2030, targetMonth: 1, createdAt: new Date('2020-01-01'), account: { balances: [{ date: new Date() }] }, brokerageAccounts: [] }]
+    );
+    const { report } = await getMonthlyAssetReport('user-1', kstMonthKey(new Date()), 2);
+    expect(report).toMatchObject({ accountAdjustmentKrw: -33000, newGoalKrw: 0 });
+  });
+
+  describe('월말을 저장한 뒤에 바뀐 돈', () => {
     const [prevMonth] = buildMonthWindow(kstMonthKey(new Date()), 2);
-    (prisma.monthlyAssetSnapshot.findMany as jest.Mock).mockResolvedValue([{ ...storedRow(prevMonth, 5000), monthlyExpenseKrw: 200000 }]);
-    // 마감 뒤에 월급 3,000,000을 그 달 날짜로 적었다
-    (prisma.$queryRaw as jest.Mock).mockResolvedValueOnce([{ month: formatMonthKey(prevMonth), income: '3000000', expense: '200000', savings: '0' }]);
+    // 저장할 때 33,000이던 그달 말이 다시 세면 20,000이다
+    const saved = () => (prisma.monthlyAssetSnapshot.findMany as jest.Mock).mockResolvedValue([storedRow(prevMonth, 33000)]);
+    beforeEach(() => {
+      (prisma.savingsGoal.findMany as jest.Mock).mockResolvedValue([]);
+      (getCashBalanceAt as jest.Mock).mockResolvedValue(20000);
+    });
+    afterEach(() => (getCashBalanceAt as jest.Mock).mockResolvedValue(0));
 
-    const { report, current } = await getMonthlyAssetReport('user-1', prevMonth, 1);
+    it('이번 달 증감에는 그 차이가 들어 있고, 저장된 그달의 증감에서는 뺀다', async () => {
+      saved();
+      expect((await getMonthlyAssetReport('user-1', kstMonthKey(new Date()), 2)).report.lateEntryKrw).toBe(-13000);
+      expect((await getMonthlyAssetReport('user-1', prevMonth, 1)).report.lateEntryKrw).toBe(13000);
+    });
 
-    expect(current.monthlyIncomeKrw).toBe(3000000);
-    expect(report.lateEntryKrw).toBe(-3000000);
+    it('그사이 계좌를 지웠으면 계좌 쪽 변화다', async () => {
+      saved();
+      (prisma.account.count as jest.Mock).mockResolvedValueOnce(1);
+      const { report } = await getMonthlyAssetReport('user-1', kstMonthKey(new Date()), 2);
+      expect(report).toMatchObject({ lateEntryKrw: 0, accountAdjustmentKrw: -13000 });
+    });
   });
 
   it('앞날로 적어 둔 지출만 있으면 지난달과 견주지 않는다', async () => {

@@ -2,37 +2,32 @@ import { formatSignedCurrency } from '@moneger/shared';
 import { heroSize, needsOwnLine } from '../line-fit';
 
 describe('needsOwnLine', () => {
-  it('짧은 이름은 금액 옆에 둔다', () => {
-    expect(needsOwnLine('점심', '-₩9,000')).toBe(false);
-    expect(needsOwnLine('스타벅스', '-₩14,400')).toBe(false);
+  // 320px 화면에서 잰 폭: 아이콘 있는 줄 202px, 화살표까지 있으면 174px, 화살표만 226px, 글자만 254px
+  it('금액 옆에 들어가는 이름은 내리지 않는다', () => {
+    expect(needsOwnLine('W목표에서 꺼냄', '-₩10,000')).toBe(false); // 94 + 63px
+    expect(needsOwnLine('크리스마스 선물', '-₩129,000')).toBe(false); // 94 + 72px
+    expect(needsOwnLine('회사 점심', '₩2,724,100', { hasArrow: true })).toBe(false); // 56 + 80px
+    expect(needsOwnLine('휴대폰 요금', '₩55,000', { hasArrow: true })).toBe(false); // 68 + 58px
   });
 
   it('금액 옆에서 꺾일 이름은 한 줄을 다 쓴다', () => {
-    expect(needsOwnLine('회사 점심', '₩2,724,100', { hasArrow: true })).toBe(true);
-    expect(needsOwnLine('쿠팡 로켓배송 생필품', '-₩7,100')).toBe(true);
-    expect(needsOwnLine('헬스장 PT 10회권', '-₩990,000')).toBe(true);
+    expect(needsOwnLine('쿠팡 로켓배송 생필품', '-₩1,007,100')).toBe(true);
     expect(needsOwnLine('동네 마트에서 장보기 (우유, 계란, 과일, 세제, 휴지)', '-₩8,900')).toBe(true);
     expect(needsOwnLine('제주도 가족 여행 2026 여름휴가 4박 5일', '₩1,254,400')).toBe(true);
   });
 
-  it('금액이 길수록 이름 자리가 줄어든다', () => {
-    expect(needsOwnLine('전세 보증금', '-₩10,000')).toBe(false);
-    expect(needsOwnLine('전세 보증금', '-₩9,999,999,999')).toBe(true);
+  it('금액이 길수록, 오른쪽에 화살표가 있으면 이름 자리가 줄어든다', () => {
+    expect(needsOwnLine('부모님 용돈 이체', '-₩10,000')).toBe(false);
+    expect(needsOwnLine('부모님 용돈 이체', '-₩9,999,999,999')).toBe(true);
+    expect(needsOwnLine('부모님 용돈 이체', '₩650,000', { hasArrow: true })).toBe(true);
   });
 
   it('금액이 설명 옆에도 못 들어가면 이름을 꺾는다 — 세 번째 줄에 금액만 남지 않게', () => {
-    const wide = { isPlain: true };
-    expect(needsOwnLine('금 실물 (골드바 100g)', '+₩420,000', wide)).toBe(true);
-    expect(needsOwnLine('금 실물 (골드바 100g)', '+₩420,000', { ...wide, meta: '₩14,220,000 → ₩14,640,000' })).toBe(false);
-    expect(needsOwnLine('부모님께 빌려드린 돈', '그대로', { ...wide, meta: '₩20,000,000' })).toBe(false);
+    const name = '금 실물 (골드바 100g 두 개)';
+    expect(needsOwnLine(name, '+₩14,420,000', { hasIcon: false })).toBe(true);
+    expect(needsOwnLine(name, '+₩14,420,000', { hasIcon: false, meta: '₩14,220,000 → ₩28,640,000' })).toBe(false);
     // 아이콘이 있는 줄은 이름 자리가 좁아 꺾으면 더 길어진다
     expect(needsOwnLine('아이패드 프로 13인치 M4 1TB 셀룰러', '₩3,890,000', { meta: '₩2,637,000 부족' })).toBe(true);
-  });
-
-  it('오른쪽에 펼침 화살표가 있으면 이름 자리가 더 좁다', () => {
-    expect(needsOwnLine('월세 이체', '₩650,000')).toBe(false);
-    expect(needsOwnLine('월세 이체', '₩650,000', { hasArrow: true })).toBe(true);
-    expect(needsOwnLine('보험료', '₩128,000', { hasArrow: true })).toBe(false);
   });
 });
 

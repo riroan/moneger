@@ -212,9 +212,14 @@ export async function getAccountAdjustmentTotal(userId: string, startDate: Date,
     getStorageTotalsAt(userId, endDate),
     getStorageTotalsAt(userId, before),
     rawCashFlow(userId, { after: before, upTo: endDate }),
-    // 연결된 목표의 저축하기는 생활 계좌에서 보관 계좌로 옮긴 돈이다
+    // 연결된 목표의 저축하기는 생활 계좌에서 보관 계좌로 옮긴 돈이다. 계좌를 등록하기 전 달의 것은 아직 목표 금액으로 센다
     prisma.transaction.aggregate({
-      where: { userId, deletedAt: null, date: { gte: startDate, lte: endDate }, savingsGoal: { account: { isLiving: false, deletedAt: null } } },
+      where: {
+        userId,
+        deletedAt: null,
+        date: { gte: startDate, lte: endDate },
+        savingsGoal: { account: { isLiving: false, deletedAt: null, balances: { some: { date: { lte: endDate } } } } },
+      },
       _sum: { amount: true },
     }),
   ]);

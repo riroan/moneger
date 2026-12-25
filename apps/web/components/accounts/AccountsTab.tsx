@@ -186,13 +186,14 @@ export default function AccountsTab() {
                       </HistoryRow>
                     );
                   }
-                  const isIn = e.type === 'deposit' || e.direction === 'in';
+                  // 저축에서 꺼낸 돈은 음수로 온다
+                  const change = e.type === 'deposit' || e.direction === 'in' ? e.amount : -e.amount;
                   return (
                     <HistoryRow
                       key={`${e.type}-${e.id}`}
                       date={e.date}
-                      amount={formatSignedCurrency(isIn ? e.amount : -e.amount)}
-                      amountTone={isIn ? 'text-accent-mint' : undefined}
+                      amount={formatSignedCurrency(change)}
+                      amountTone={change > 0 ? 'text-accent-mint' : undefined}
                       action={
                         e.type === 'transfer' ? (
                           <button
@@ -206,7 +207,7 @@ export default function AccountsTab() {
                         ) : slot
                       }
                     >
-                      {e.type === 'deposit' ? `저축하기${DOT}${e.goalName}` : `${e.direction === 'in' ? '←' : '→'} ${e.counterpart}${e.note ? `${DOT}${e.note}` : ''}`}
+                      {e.type === 'deposit' ? `${change > 0 ? '저축하기' : '꺼내기'}${DOT}${e.goalName}` : `${e.direction === 'in' ? '←' : '→'} ${e.counterpart}${e.note ? `${DOT}${e.note}` : ''}`}
                     </HistoryRow>
                   );
                 })}

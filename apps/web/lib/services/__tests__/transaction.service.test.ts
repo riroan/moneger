@@ -432,7 +432,7 @@ describe('transaction.service', () => {
       await getTransactions({ userId: 'user-1', search: '12,000원' });
 
       const { where } = (prisma.transaction.findMany as jest.Mock).mock.calls.at(-1)[0];
-      expect(where.AND[0].AND[0].OR).toContainEqual({ amount: 12000 });
+      expect(where.AND[0].AND[0].OR).toContainEqual({ amount: { in: [12000, -12000] } });
     });
 
     describe('띄어 쓴 검색어', () => {
@@ -447,7 +447,7 @@ describe('transaction.service', () => {
         expect(AND).toHaveLength(2);
         expect(AND[0].OR).toContainEqual({ description: { contains: '택시' } });
         expect(AND[0].OR).toContainEqual({ group: { name: { contains: '택시' } } });
-        expect(AND[1].OR).toContainEqual({ amount: 3800 });
+        expect(AND[1].OR).toContainEqual({ amount: { in: [3800, -3800] } });
       });
 
       it("'미분류'로도 찾되 저축은 빼고, 한 글자로는 찾지 않는다", async () => {
@@ -457,7 +457,7 @@ describe('transaction.service', () => {
       });
 
       it('띄어 쓴 금액은 한 금액으로도 본다', async () => {
-        expect((await conditionsFor('12 000원')).OR).toContainEqual({ amount: 12000 });
+        expect((await conditionsFor('12 000원')).OR).toContainEqual({ amount: { in: [12000, -12000] } });
       });
 
       it('치는 중간의 낱자는 빼고, 낱자만 있으면 그대로 찾는다', async () => {
@@ -549,7 +549,8 @@ describe('transaction.service', () => {
       expect(prisma.transaction.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
-            amount: { gte: 5000, lte: 50000 },
+            // 저축에서 꺼낸 돈은 음수로 적혀 있다
+            AND: [{ OR: [{ amount: { gte: 5000, lte: 50000 } }, { amount: { gte: -50000, lte: -5000 } }] }],
           }),
         })
       );

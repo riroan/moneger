@@ -235,6 +235,17 @@ describe('recurring.service', () => {
         const { data } = await run({ dayOfMonth: 20, nextDueDate: new Date('2027-01-20T00:00:00Z') }, { dayOfMonth: 31 }, { id: 'tx' });
         expect(data.nextDueDate).toEqual(new Date('2027-01-31T00:00:00Z'));
       });
+
+      it('건너뛴 달은 결제일을 고치거나 멈췄다 재개해도 다시 돌아오지 않는다', async () => {
+        const skipped = { dayOfMonth: 25, nextDueDate: new Date('2027-01-25T00:00:00Z'), createdAt: new Date('2026-03-02T00:00:00Z') };
+        expect((await run(skipped, { dayOfMonth: 28 }, null)).data.nextDueDate).toEqual(new Date('2027-01-28T00:00:00Z'));
+        expect((await run({ ...skipped, isActive: false }, { isActive: true }, null)).data.nextDueDate).toEqual(new Date('2027-01-25T00:00:00Z'));
+      });
+
+      it('결제일이 지난 뒤에 등록해 다음 달부터인 것은 이번 달 새 결제일로 당긴다', async () => {
+        const late = { dayOfMonth: 20, nextDueDate: new Date('2027-01-20T00:00:00Z'), createdAt: new Date('2026-12-22T00:00:00Z') };
+        expect((await run(late, { dayOfMonth: 28 }, null)).data.nextDueDate).toEqual(new Date('2026-12-28T00:00:00Z'));
+      });
     });
 
     describe('이번 달 건너뛰기', () => {

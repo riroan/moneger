@@ -252,7 +252,8 @@ const MAX_SEARCH_WORDS = 6;
 function searchWhere(search: string): Prisma.TransactionWhereInput {
   const amountOf = (text: string) => {
     const digits = text.replace(/[,\s₩원]/g, '');
-    return /^\d{1,12}$/.test(digits) ? [{ amount: Number(digits) }] : [];
+    // 저축에서 꺼낸 돈은 음수로 적혀 있다
+    return /^\d{1,12}$/.test(digits) ? [{ amount: { in: [Number(digits), -Number(digits)] } }] : [];
   };
   const words = search
     .trim()
@@ -324,9 +325,10 @@ function buildTransactionWhere(input: GetTransactionsInput): Prisma.TransactionW
 
   // 금액 범위 필터
   if (input.minAmount !== undefined || input.maxAmount !== undefined) {
-    where.amount = {};
-    if (input.minAmount !== undefined) where.amount.gte = input.minAmount;
-    if (input.maxAmount !== undefined) where.amount.lte = input.maxAmount;
+    // 얼마짜리인지로 거른다. 저축에서 꺼낸 돈은 음수라 '1만 이하'에 50만원이 섞이고 '10만 이상'에서는 빠졌다
+    const { minAmount: min = 0, maxAmount: max } = input;
+    const inRange = { OR: [{ amount: { gte: min, lte: max } }, { amount: { lte: -min, ...(max !== undefined && { gte: -max }) } }] };
+    where.AND = [...(Array.isArray(where.AND) ? where.AND : []), inRange];
   }
 
   // 정기 지출 필터

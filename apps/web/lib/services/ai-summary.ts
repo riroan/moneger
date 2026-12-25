@@ -239,7 +239,8 @@ export function buildAiFacts(report: MonthlyAssetReport, now = new Date()): AiFa
           }`,
     expenseMomText:
       report.report.expenseMomPercent == null ? null : `지출은 ${comparedTo(thanSameDay.slice(0, -2), report.report.expenseMomPercent)} ${moreOrLess(report.report.expenseMomPercent)}`,
-    savingsRateText: report.report.savingsRate == null ? null : ratio(report.report.savingsRate),
+    // 넣은 돈보다 꺼낸 돈이 많은 달을 '-20%를 저축했다'고 하지 않는다
+    savingsRateText: report.report.savingsRate == null || report.report.savingsRate < 0 ? null : ratio(report.report.savingsRate),
     savingsRateChangeText: savingsRateChange == null ? null : `${thanSameDay} ${percentagePoint(savingsRateChange)}`,
     emergencyMonthsText:
       report.report.emergencyMonths == null ? null : `${report.report.emergencyMonths.toFixed(1)}개월`,

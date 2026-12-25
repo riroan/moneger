@@ -100,6 +100,16 @@ function unpaidDueDate(expense: { isActive: boolean; nextDueDate: Date }, dayOfM
 }
 
 /**
+ * 그 달(due)을 건너뛰어 다음 달로 넘겨 둔 것인지. 손으로 적었거나 내지 않은 달이라, 결제일을 고치거나 멈췄다 재개해도 다시 적으면 안 된다.
+ * 결제일이 지난 뒤에 등록한 것도 다음 결제일은 다음 달이지만 건너뛴 것이 아니다.
+ */
+function isSkipped(expense: { nextDueDate: Date; dayOfMonth: number; createdAt: Date }, due: Date): boolean {
+  const monthOf = (date: Date) => date.getUTCFullYear() * 12 + date.getUTCMonth();
+  const original = new Date(Date.UTC(due.getUTCFullYear(), due.getUTCMonth(), clampDayOfMonth(due.getUTCFullYear(), due.getUTCMonth() + 1, expense.dayOfMonth)));
+  return monthOf(expense.nextDueDate) > monthOf(due) && toKSTDateForDB(expense.createdAt) <= original;
+}
+
+/**
  * 이 고정비로 만들어진 내역이 그 달(KST)에 이미 있는지.
  * 지난달 몫을 이 달 날짜로 옮긴 것(31일 → 은행이 받아 간 2일)은 이 달 몫이 아니다 — 세면 이 달 지출이 통째로 빠진다.
  */
@@ -176,8 +186,8 @@ export async function updateRecurringExpense(
       const owed = resumed ? null : unpaidDueDate(existing, day);
       const next = owed ?? calculateNextDueDate(day);
       // 이번 달 몫이 이미 나갔으면 다음 달부터. 안 그러면 '남은 고정비'에 같은 달 것이 한 번 더 잡힌다
-      const processed = await findProcessedInMonth(tx, id, next);
-      updateData.nextDueDate = processed ? advanceNextDueDate(next, day) : next;
+      const isDone = isSkipped(existing, next) || (await findProcessedInMonth(tx, id, next));
+      updateData.nextDueDate = isDone ? advanceNextDueDate(next, day) : next;
     }
     if (input.skipMonth !== undefined) {
       const due = dueThisMonth(existing.dayOfMonth);
