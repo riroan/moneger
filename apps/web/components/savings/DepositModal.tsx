@@ -21,8 +21,6 @@ interface SavingsGoal {
 interface DepositModalProps {
   isOpen: boolean;
   goal: SavingsGoal | null;
-  /** 이번 달에 더 넣어야 할 돈. 목록에 적힌 금액을 외워 다시 치지 않게 한다 */
-  monthlyNeed?: number;
   onClose: () => void;
   /** date: 오늘이 아닐 때만 YYYY-MM-DD */
   onDeposit: (goalId: string, amount: number, date?: string) => Promise<boolean>;
@@ -30,7 +28,7 @@ interface DepositModalProps {
 
 const QUICK_AMOUNTS = [10000, 50000, 100000, 500000];
 
-export default function DepositModal({ isOpen, goal, monthlyNeed = 0, onClose, onDeposit }: DepositModalProps) {
+export default function DepositModal({ isOpen, goal, onClose, onDeposit }: DepositModalProps) {
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(() => kstDateInputValue());
   const [isDepositing, setIsDepositing] = useState(false);
@@ -73,8 +71,10 @@ export default function DepositModal({ isOpen, goal, monthlyNeed = 0, onClose, o
   const adding = parseInt(amount || '0', 10);
   const newAmount = goal.currentAmount + adding;
   const newProgress = filledPercent(newAmount, goal.targetAmount);
+  const { monthlyRequired } = goal;
+  // 목록에 적힌 금액을 외워 다시 치지 않게 한다
   const fills = [
-    { value: monthlyNeed, label: `이번 달 필요한 ${formatCurrency(monthlyNeed)} 채우기`, isShown: monthlyNeed > 0 && monthlyNeed < remainingAmount },
+    { value: monthlyRequired, label: `이번 달 필요한 ${formatCurrency(monthlyRequired)} 채우기`, isShown: monthlyRequired > 0 && monthlyRequired < remainingAmount },
     { value: remainingAmount, label: `남은 ${formatCurrency(remainingAmount)} 모두 채우기`, isShown: remainingAmount > 0 },
   ].filter((fill) => fill.isShown);
 

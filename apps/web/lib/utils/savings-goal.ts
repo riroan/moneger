@@ -20,3 +20,10 @@ export function monthlyTarget(goal: GoalPlan, now: YearMonth): number {
   if (months <= 0) return 0;
   return Math.ceil(Math.max(0, goal.targetAmount - goal.currentAmount) / months);
 }
+
+/**
+ * 이번 달 몫. 이번 달에 넣기 전의 잔액으로 나눈다 —
+ * 넣은 뒤의 잔액으로 나누고 넣은 돈을 또 빼면 두 번 빠져, 60,000원을 넣은 100,000원짜리 목표가 '이번 달 목표 달성'이 됐다.
+ */
+export const thisMonthTarget = (goal: GoalPlan, savedThisMonth: number, now: YearMonth): number =>
+  monthlyTarget({ ...goal, currentAmount: goal.currentAmount - savedThisMonth }, now);

@@ -3,7 +3,7 @@
 import { useToast } from '@/contexts/ToastContext';
 import { useState, useEffect } from 'react';
 import { formatCurrency } from '@moneger/shared';
-import { CurrencyInput, LABEL, PRIMARY_BTN, QuietButton, SECONDARY_BTN, saveLabel, Segmented, Sheet } from '@/components/common';
+import { CurrencyInput, FieldError, LABEL, PRIMARY_BTN, QuietButton, SECONDARY_BTN, saveLabel, Segmented, Sheet } from '@/components/common';
 import type { Category } from '@/types';
 import { errorText } from '@/lib/client/error-text';
 import { spendingHints, type PastSpending } from '@/lib/utils/past-spending';
@@ -45,6 +45,7 @@ export default function BudgetEditModal({
   onDelete,
 }: BudgetEditModalProps) {
   const [budgetAmount, setBudgetAmount] = useState('');
+  const [amountError, setAmountError] = useState('');
   const { showToast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -56,6 +57,7 @@ export default function BudgetEditModal({
     if (isOpen) {
       setBudgetAmount((initialAmount ?? everyMonthAmount)?.toString() ?? '');
       setSpan(hasOverride ? 'month' : 'every');
+      setAmountError('');
     }
   }, [isOpen, initialAmount, everyMonthAmount, hasOverride]);
 
@@ -64,6 +66,12 @@ export default function BudgetEditModal({
   };
 
   const handleSave = async () => {
+    // '모든 달'은 비우면 예산이 없어진다. '이 달'은 0원짜리 예산이 되어 기본 예산까지 가리므로, 비운 채로는 저장하지 않는다
+    const isThisMonthOnly = mode === 'total' || (mode === 'category' && span === 'month');
+    if (budgetAmount === '' && isThisMonthOnly) {
+      setAmountError('금액을 입력해주세요');
+      return;
+    }
     const amount = parseInt(budgetAmount || '0', 10);
     setIsSaving(true);
     try {
@@ -75,6 +83,11 @@ export default function BudgetEditModal({
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const fill = (value: string) => {
+    setBudgetAmount(value);
+    if (value) setAmountError('');
   };
 
   const handleDelete = async () => {
@@ -125,12 +138,13 @@ export default function BudgetEditModal({
       }
     >
       <label htmlFor="budget-edit-modal-1" className={LABEL}>금액</label>
-      <CurrencyInput id="budget-edit-modal-1" value={budgetAmount} onChange={setBudgetAmount} autoFocus />
+      <CurrencyInput id="budget-edit-modal-1" value={budgetAmount} onChange={fill} hasError={!!amountError} autoFocus />
+      {amountError && <FieldError>{amountError}</FieldError>}
       {/* 얼마로 정할지는 얼마를 써 왔는지에서 나온다 — 누르면 그 금액으로 채운다 */}
       {hints.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-2">
           {hints.map((hint) => (
-            <QuietButton key={hint.label} data-fill className="gap-1.5" onClick={() => setBudgetAmount(String(hint.amount))}>
+            <QuietButton key={hint.label} data-fill className="gap-1.5" onClick={() => fill(String(hint.amount))}>
               {hint.label} <span className="font-semibold tabular-nums text-text-primary">{formatCurrency(hint.amount)}</span>
             </QuietButton>
           ))}

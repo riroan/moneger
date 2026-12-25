@@ -46,4 +46,25 @@ describe('카테고리 예산 시트', () => {
     open({ mode: 'total' });
     expect(screen.queryByRole('button', { name: '매달' })).not.toBeInTheDocument();
   });
+
+  it.each([
+    ['이 달 예산', { mode: 'total' as const }, null],
+    ['카테고리의 이 달만', {}, '이 달만'],
+  ])('%s은 비운 채 저장하지 않는다 — 0원짜리 예산이 기본 예산을 가린다', async (_, props, span) => {
+    const onSave = open(props);
+    if (span) fireEvent.click(screen.getByRole('button', { name: span }));
+    await save();
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.getByText('금액을 입력해주세요')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('금액'), { target: { value: '0' } });
+    await save();
+    expect(onSave).toHaveBeenCalledWith(0, false);
+  });
+
+  it('매달 예산은 비우면 없앤다', async () => {
+    const onSave = open({ category: category(200000) });
+    fireEvent.change(screen.getByLabelText('금액'), { target: { value: '' } });
+    await save();
+    expect(onSave).toHaveBeenCalledWith(0, true);
+  });
 });

@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { getKSTDateParts, getMonthRangeKST, getSameDayInKST, toKST } from '@/lib/date-utils';
+import { thisMonthTarget } from '@/lib/utils/savings-goal';
 
 /** 카테고리 없이 만든 고정비 등. 상위 카테고리 선으로 그리지 않고 '기타'에 더한다 */
 const UNCATEGORIZED = 'uncategorized';
@@ -90,7 +91,7 @@ export async function getAnalytics(userId: string, months: number): Promise<Anal
     // 3. primary 저축 목표
     prisma.savingsGoal.findFirst({
       where: { userId, isPrimary: true, deletedAt: null },
-      select: { targetAmount: true, currentAmount: true, targetYear: true, targetMonth: true },
+      select: { id: true, targetAmount: true, currentAmount: true, targetYear: true, targetMonth: true },
     }),
   ]);
 
@@ -138,16 +139,15 @@ export async function getAnalytics(userId: string, months: number): Promise<Anal
   }, 0);
   const expenseByToday = pastMonths.length > 0 ? Math.round(spentByToday / pastMonths.length) : null;
 
-  // 월 필요 납입액
+  // 대표 목표의 이번 달 몫(저축 화면과 같은 계산). 다 모았거나 날짜가 지난 목표에는 기준선을 긋지 않는다
   let monthlyTarget: number | null = null;
   if (primaryGoal) {
-    const targetDate = new Date(primaryGoal.targetYear, primaryGoal.targetMonth - 1, 1);
-    const nowDate = new Date(currentYear, currentMonth - 1, 1);
-    const remainingMonths = Math.max(
-      1,
-      (targetDate.getFullYear() - nowDate.getFullYear()) * 12 + (targetDate.getMonth() - nowDate.getMonth()) + 1
+    const { startDate: monthStart } = getMonthRangeKST(currentYear, currentMonth);
+    const savedThisMonth = incomeAndSavings.reduce(
+      (sum, tx) => (tx.savingsGoalId === primaryGoal.id && tx.date >= monthStart ? sum + tx.amount : sum),
+      0
     );
-    monthlyTarget = Math.ceil(Math.max(0, primaryGoal.targetAmount - primaryGoal.currentAmount) / remainingMonths);
+    monthlyTarget = thisMonthTarget(primaryGoal, savedThisMonth, { year: currentYear, month: currentMonth }) || null;
   }
 
   // 카테고리 트렌드

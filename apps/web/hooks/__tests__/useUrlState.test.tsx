@@ -22,6 +22,31 @@ describe('useUrlState', () => {
     await waitFor(() => expect(window.location.search).toBe('?tab=a'));
   });
 
+  it('같은 화면에서 메뉴로 새로 열면 처음 상태로, 뒤로 오면 다시 그 달로', async () => {
+    const { result, rerender } = open('');
+    act(() => result.current[1]('2026-07'));
+    await waitFor(() => expect(window.location.search).toBe('?month=2026-07'));
+    rerender();
+    window.history.pushState(null, '', '/assets');
+    rerender();
+    expect(result.current[0]).toBeNull();
+    expect(window.location.search).toBe('');
+    window.history.replaceState(null, '', '/assets?month=2026-07');
+    rerender();
+    expect(result.current[0]).toBe('2026-07');
+  });
+
+  it('주소가 늦게 따라와도 마지막에 고른 값이 남는다', async () => {
+    const { result, rerender } = open('');
+    act(() => result.current[1]('2026-07'));
+    act(() => result.current[1]('2026-06'));
+    act(() => result.current[1]('2026-05'));
+    await waitFor(() => expect(window.location.search).toBe('?month=2026-05'));
+    rerender();
+    expect(result.current[0]).toBe('2026-05');
+    expect(window.location.search).toBe('?month=2026-05');
+  });
+
   it('잘못된 값은 버리고 주소에서도 지운다', async () => {
     expect(open('?month=abc').result.current[0]).toBeNull();
     await waitFor(() => expect(window.location.search).toBe(''));

@@ -3,7 +3,7 @@ import EditSavingsGoalModal from '../savings/EditSavingsGoalModal';
 
 const goal = {
   id: 'g1', name: '여행', icon: 'home', targetDate: '2027년 12월 목표',
-  currentAmount: 1350000, depositTotal: 150000, targetAmount: 3000000, progressPercent: 45, monthlyRequired: 0,
+  currentAmount: 1350000, depositTotal: 150000, targetAmount: 3000000, progressPercent: 45, monthlyRequired: 0, thisMonthSavings: 0,
 };
 const overview = { data: { connections: [{ broker: 'TOSS', accounts: [{ id: 'b1', displayName: '123-45', nickname: null, savingsGoalId: 'g1' }] }] } };
 

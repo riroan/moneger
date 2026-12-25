@@ -3,6 +3,8 @@
 import { useCallback, useState } from 'react';
 import { useUrlState } from './useUrlState';
 
+const isShownYear = (value: string) => /^20\d{2}$/.test(value) && Number(value) <= new Date().getFullYear();
+
 /**
  * 연 단위 화면(연말 결산·연간 자산)이 보여 줄 해. 1월에는 막 끝난 지난해부터 — 새해 첫 주에 열면 볼 것이 없었다.
  * 지난해 기록이 없는 사람은 `isEmpty`로 알려 주면 올해로 넘어간다. 직접 고른 해는 비어 있어도 그대로 둔다.
@@ -12,7 +14,7 @@ import { useUrlState } from './useUrlState';
 export function useShownYear() {
   const now = new Date();
   const thisYear = now.getFullYear();
-  const [param, setParam] = useUrlState('year', (value) => /^20\d{2}$/.test(value) && Number(value) <= thisYear);
+  const [param, setParam] = useUrlState('year', isShownYear);
   const picked = param === null ? null : Number(param);
   const setYear = useCallback((next: number) => setParam(String(next)), [setParam]);
   const [skipLastYear, setSkipLastYear] = useState(now.getMonth() > 0);

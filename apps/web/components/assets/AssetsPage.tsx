@@ -1122,7 +1122,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                         budget={budget > 0 ? { spent: category.amount, amount: budget } : undefined}
                         // 막대의 기준은 하나만 — 예산 막대와 몫 막대를 섞으면 예산 없는 쪽이 더 많이 쓴 것처럼 보인다
                         bar={hasCategoryBudget ? null : share}
-                        onClick={() => viewTransactions('EXPENSE', [category.categoryId], { year: shownYear, month: shownMonth })}
+                        onClick={() => viewTransactions('EXPENSE', [category.categoryId], { year: Number(current.month.slice(0, 4)), month: Number(current.month.slice(5, 7)) })}
                       />
                     );
                   })}

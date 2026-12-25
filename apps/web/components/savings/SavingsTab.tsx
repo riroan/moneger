@@ -30,8 +30,8 @@ interface SavingsGoal {
   currentAmount: number;
   targetAmount: number;
   progressPercent: number;
+  /** 이번 달에 더 넣어야 할 돈. 다 모았거나 목표일이 지났으면 0 */
   monthlyRequired: number;
-  monthlyTarget: number;
   thisMonthSavings: number;
   isPrimary: boolean;
   /** 목표일이 지난 목표 — 연장하거나 정리하도록 표시한다 */
@@ -72,9 +72,6 @@ function valuationsByGoal(overview: BrokerageOverview | undefined) {
 }
 
 const isDone = (goal: SavingsGoal) => goal.currentAmount >= goal.targetAmount;
-
-/** 이번 달에 더 넣어야 할 돈. 다 모았거나 목표일이 지난 목표에는 없다 */
-const monthlyNeed = (goal: SavingsGoal) => (isDone(goal) || goal.isExpired ? 0 : Math.max(0, goal.monthlyTarget - goal.thisMonthSavings));
 
 /** 목표를 지우면 무엇이 달라지는지. 계좌에 연결된 목표는 자산을 계좌 잔액으로 세므로 총자산은 그대로다 */
 function deleteMessage(goal: SavingsGoal | null) {
@@ -120,7 +117,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
   const activeGoalCount = savingsGoals.filter((goal) => !goal.isExpired).length;
   // 각 목표별 남은 금액의 합 (초과 달성 시 0)
   const totalMonthlyRemaining = savingsGoals.reduce(
-    (sum, goal) => sum + monthlyNeed(goal),
+    (sum, goal) => sum + goal.monthlyRequired,
     0
   );
 
@@ -212,11 +209,11 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
             <span className="font-medium text-accent-mint">목표를 다 모았습니다</span>
           ) : goal.isExpired ? (
             <span className="text-text-muted">수정에서 목표일을 늘릴 수 있습니다</span>
-          ) : monthlyNeed(goal) === 0 ? (
+          ) : goal.monthlyRequired === 0 ? (
             <span className="font-medium text-accent-mint">이번 달 목표 달성</span>
           ) : (
             <span className="text-text-secondary">
-              이번 달 더 필요 <span className="whitespace-nowrap">{formatCurrency(monthlyNeed(goal))}</span>
+              이번 달 더 필요 <span className="whitespace-nowrap">{formatCurrency(goal.monthlyRequired)}</span>
             </span>
           )}
         </p>
@@ -396,7 +393,6 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
       <DepositModal
         isOpen={isDepositModalOpen}
         goal={depositGoal}
-        monthlyNeed={depositGoal ? monthlyNeed(depositGoal) : 0}
         onClose={() => {
           setIsDepositModalOpen(false);
           setDepositGoal(null);

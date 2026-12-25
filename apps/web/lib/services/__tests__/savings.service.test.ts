@@ -24,7 +24,8 @@ describe('getActiveSavingsGoalsWithProgress', () => {
 
   it('매달 몫과 이번 달에 더 필요한 금액을 숫자로 준다. 지난 목표는 0', async () => {
     (prisma.savingsGoal.findMany as jest.Mock).mockResolvedValue([
-      goal({}),
+      // 이번 달에 넣은 30,000원은 잔액에도 들어 있다
+      goal({ currentAmount: 30_000 }),
       goal({ id: 'old', targetYear: 2026, targetMonth: 11 }),
     ]);
     (prisma.transaction.groupBy as jest.Mock)
