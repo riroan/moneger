@@ -314,10 +314,19 @@ describe('LoginPage', () => {
     await user.type(pw, 'Password-123');
     await user.type(confirm, 'Password-123');
     for (const box of screen.getAllByRole('checkbox')) await user.click(box);
-    await user.click(screen.getByRole('button', { name: '회원가입' }));
+    await user.click(screen.getByText('회원가입'));
 
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/'));
     const urls = mockFetch.mock.calls.map(([url]) => url);
     expect(urls.slice(-2)).toEqual(['/api/auth/signup', '/api/auth/login']);
+  });
+
+  it('빠뜨린 칸이 있으면 맨 위의 그 칸으로 옮긴다', async () => {
+    const user = userEvent.setup();
+    await renderLoginForm();
+    await user.click(screen.getByText('회원가입'));
+    await user.type(screen.getByLabelText('이메일'), 'a@b.com');
+    await user.click(screen.getByRole('button', { name: '회원가입' }));
+    await waitFor(() => expect(screen.getByLabelText('닉네임')).toHaveFocus());
   });
 });

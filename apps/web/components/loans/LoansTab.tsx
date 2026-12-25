@@ -33,7 +33,8 @@ function maturityStatus({ balance, maturityDate }: Loan): { text: string; tone: 
 export default function LoansTab() {
   usePreload([LoanFormModal, LoanExtendModal, LoanBalanceSheet]);
   const { data, isLoading, error: loadError, refetch: fetchData } = useApi<{ loans: Loan[]; totalBalance: number }>('/api/loans');
-  const loans = data?.loans ?? [];
+  // 서버가 만기 임박순으로 준다. 다 갚은 것은 만기가 일러도 뒤로
+  const loans = [...(data?.loans ?? [])].sort((a, b) => Number(a.balance === 0) - Number(b.balance === 0));
   const totalBalance = data?.totalBalance ?? 0;
   const [formLoan, setFormLoan] = useState<Loan | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -48,7 +49,6 @@ export default function LoansTab() {
     setIsFormOpen(true);
   };
 
-
   if (isLoading) return <PageSkeleton />;
   const reload = () => settle(fetchData());
 
@@ -56,7 +56,7 @@ export default function LoansTab() {
 
   // 다음 달 이후에 시작하는 대출은 자산 화면의 부채에도 아직 없다
   const hasLater = loans.reduce((sum, loan) => sum + loan.balance, 0) !== totalBalance;
-  const nearest = loans.find((loan) => loan.balance > 0) ?? null; // 서버가 만기 임박순으로 내려준다
+  const nearest = loans.find((loan) => loan.balance > 0) ?? null;
 
   return (
     <div className="animate-[fadeIn_0.2s_ease-out]">

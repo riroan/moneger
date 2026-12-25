@@ -123,8 +123,9 @@ export default function LoginPage() {
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const form = e.currentTarget;
     setError('');
 
     // 유효성 검사
@@ -175,6 +176,8 @@ export default function LoginPage() {
     }
 
     if (hasError) {
+      // 큰글씨에서는 버튼까지 내려오면 잘못된 칸이 화면 위로 지나가 있다. 오류가 그려진 뒤에 그 칸으로
+      setTimeout(() => form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
       return;
     }
 
@@ -445,8 +448,8 @@ export default function LoginPage() {
           </a>
           <p className="text-xs text-text-muted text-center mt-2">
             처음이면 Google 계정으로 가입되며,{' '}
-            <Link href="/terms" className="underline">이용약관</Link>과{' '}
-            <Link href="/privacy" className="underline">개인정보 처리방침</Link>에 동의하는 것으로 봅니다.
+            <Link href="/terms" target="_blank" className="underline">이용약관</Link>과{' '}
+            <Link href="/privacy" target="_blank" className="underline">개인정보 처리방침</Link>에 동의하는 것으로 봅니다.
           </p>
 
           {/* Toggle */}
