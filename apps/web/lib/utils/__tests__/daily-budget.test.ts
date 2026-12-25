@@ -1,4 +1,4 @@
-import { dailyBudget } from '../daily-budget';
+import { dailyBudget, restOfMonth } from '../daily-budget';
 
 const now = new Date('2026-12-24T03:00:00Z');
 
@@ -18,5 +18,16 @@ describe('dailyBudget (하루에 쓸 수 있는 돈)', () => {
   it('날짜는 한국 시각으로 센다', () => {
     // UTC로는 아직 11월 30일, 한국은 12월 1일
     expect(dailyBudget(310_000, 2026, 12, new Date('2026-11-30T16:00:00Z'))).toBe(10_000);
+  });
+});
+
+describe('restOfMonth (오늘 뒤로 더 나갈 돈)', () => {
+  it('고정비는 하루 평균에서 빼고 남은 것만 그대로 더한다', () => {
+    // 20일 동안 월세 60만원과 장보기 40만원, 남은 10일에 통신비 5만원
+    expect(restOfMonth({ spent: 1_000_000, days: 20, daysLeft: 10, fixed: { paid: 600_000, upcoming: 50_000 } })).toBe(250_000);
+  });
+
+  it('고정비만 나갔으면 남은 고정비가 전부', () => {
+    expect(restOfMonth({ spent: 600_000, days: 20, daysLeft: 10, fixed: { paid: 600_000, upcoming: 0 } })).toBe(0);
   });
 });

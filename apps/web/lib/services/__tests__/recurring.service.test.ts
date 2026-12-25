@@ -107,6 +107,32 @@ describe('recurring.service', () => {
       const callArgs = (mockPrisma.recurringExpense.create as jest.Mock).mock.calls[0][0];
       expect(callArgs.data.type).toBe('EXPENSE');
     });
+
+    describe('결제일이 지난 뒤에 등록하면', () => {
+      // 12월 23일 12:00 KST
+      beforeEach(() => jest.useFakeTimers().setSystemTime(new Date('2026-12-23T03:00:00Z')));
+      afterEach(() => jest.useRealTimers());
+
+      const add = async (includeThisMonth: boolean) => {
+        (mockPrisma.recurringExpense.create as jest.Mock).mockImplementation(async ({ data }) => ({ ...mockRecurring, ...data }));
+        const created = await createRecurringExpense({ userId: 'user-1', amount: 1000, description: '월세', dayOfMonth: 1, includeThisMonth });
+        return created.nextDueDate.toISOString().slice(0, 10);
+      };
+
+      it('다음 달부터 적는다', async () => {
+        expect(await add(false)).toBe('2027-01-01');
+        expect(mockPrisma.recurringExpense.update).not.toHaveBeenCalled();
+      });
+
+      it('이번 달 것도 적기로 하면 지난 결제일로 바로 적고 다음 달로 넘긴다', async () => {
+        const created = jest.fn().mockResolvedValue({ id: 'tx' });
+        (mockPrisma.transaction.findFirst as jest.Mock).mockResolvedValue(null);
+        (mockPrisma.$transaction as jest.Mock).mockImplementation(async () => created());
+        expect(await add(true)).toBe('2026-12-01');
+        expect(created).toHaveBeenCalledTimes(1);
+        expect((mockPrisma.recurringExpense.update as jest.Mock).mock.calls[0][0].data.nextDueDate).toEqual(new Date('2027-01-01T00:00:00Z'));
+      });
+    });
   });
 
   describe('updateRecurringExpense', () => {
@@ -208,6 +234,35 @@ describe('recurring.service', () => {
       it('이번 달 몫이 이미 나갔으면 다음 달로 잡는다 (31일은 1월 31일)', async () => {
         const { data } = await run({ dayOfMonth: 20, nextDueDate: new Date('2027-01-20T00:00:00Z') }, { dayOfMonth: 31 }, { id: 'tx' });
         expect(data.nextDueDate).toEqual(new Date('2027-01-31T00:00:00Z'));
+      });
+    });
+
+    describe('이번 달 건너뛰기', () => {
+      // 12월 23일 12:00 KST
+      beforeEach(() => jest.useFakeTimers().setSystemTime(new Date('2026-12-23T03:00:00Z')));
+      afterEach(() => jest.useRealTimers());
+
+      const run = async (nextDueDate: string, skipMonth: boolean, processed: unknown = null) => {
+        const update = jest.fn().mockResolvedValue(mockRecurring);
+        (mockPrisma.$transaction as jest.Mock).mockImplementation(async (cb) =>
+          cb({
+            recurringExpense: { findFirst: jest.fn().mockResolvedValue({ ...mockRecurring, dayOfMonth: 31, nextDueDate: new Date(nextDueDate) }), update },
+            transaction: { findFirst: jest.fn().mockResolvedValue(processed) },
+          })
+        );
+        await updateRecurringExpense('rec-1', 'user-1', { skipMonth });
+        return update.mock.calls[0][0].data.nextDueDate?.toISOString().slice(0, 10);
+      };
+
+      it('다음 달 결제일로 넘기고, 두 번 눌러도 한 달만', async () => {
+        expect(await run('2026-12-31', true)).toBe('2027-01-31');
+        expect(await run('2027-01-31', true)).toBeUndefined();
+      });
+
+      it('되돌리면 이번 달 결제일로. 이미 적힌 달은 되돌리지 않는다', async () => {
+        expect(await run('2027-01-31', false)).toBe('2026-12-31');
+        expect(await run('2027-01-31', false, { id: 'tx' })).toBeUndefined();
+        expect(await run('2026-12-31', false)).toBeUndefined();
       });
     });
 

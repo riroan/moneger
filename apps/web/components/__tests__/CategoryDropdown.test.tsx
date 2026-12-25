@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import CategoryDropdown, { lookFor } from '@/components/forms/CategoryDropdown';
+import CategoryDropdown from '@/components/forms/CategoryDropdown';
+import { lookFor } from '@/components/settings/constants';
 import { useAuthStore, useCategoryStore } from '@/stores';
 import type { Category } from '@/types';
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { useToast } from '@/contexts/ToastContext';
+import { useToast, type ToastAction } from '@/contexts/ToastContext';
 import { errorText } from '@/lib/client/error-text';
 import { isOutdatedError, send, unwrap } from '@/lib/client/post-once';
 
@@ -10,6 +10,8 @@ interface MutateOptions {
   failure: string;
   /** 됐을 때의 알림 */
   done: string;
+  /** 알림에 붙일 버튼(되돌리기) */
+  action?: ToastAction;
   /** 이어서 새로 받기. 다 받을 때까지 버튼을 잠근다 */
   reload: () => Promise<unknown>;
 }
@@ -23,11 +25,11 @@ export function useMutate() {
   const [pending, setPending] = useState<string | null>(null);
 
   const mutate = useCallback(
-    async (url: string, method: 'POST' | 'PUT' | 'PATCH', body: unknown, { failure, done, reload }: MutateOptions): Promise<void> => {
+    async (url: string, method: 'POST' | 'PUT' | 'PATCH', body: unknown, { failure, done, action, reload }: MutateOptions): Promise<void> => {
       setPending(url);
       try {
         await unwrap(await send(url, method, body));
-        showToast(done, 'success');
+        showToast(done, 'success', { action });
         await reload();
       } catch (error) {
         showToast(errorText(error, failure), 'error');

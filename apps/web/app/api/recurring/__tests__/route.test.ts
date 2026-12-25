@@ -96,6 +96,7 @@ describe('POST /api/recurring', () => {
       type: 'EXPENSE',
       categoryId: null,
       dayOfMonth: 25,
+      includeThisMonth: false,
     });
   });
 });

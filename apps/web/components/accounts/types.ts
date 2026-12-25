@@ -10,7 +10,7 @@ export interface Account {
   balance: number;
   confirmedAt: string | null;
   lastAdjustment: number | null;
-  linkedGoals: { id: string; name: string }[];
+  linkedGoals: { id: string; name: string; currentAmount: number }[];
 }
 
 export type AccountHistoryEntry =

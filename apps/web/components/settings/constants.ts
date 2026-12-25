@@ -88,16 +88,33 @@ export const COLOR_LIST = [
 
 const rgb = (hex: string): number[] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
+/** 목록에서 가장 비슷한 색. 기본 카테고리(식비·교통비 등)의 색은 목록에 없다 */
+function nearestColor(hex: string) {
+  const from = rgb(hex);
+  const gap = (value: string) => rgb(value).reduce((sum, v, i) => sum + (v - from[i]) ** 2, 0);
+  return COLOR_LIST.reduce((best, c) => (gap(c.value) < gap(best.value) ? c : best));
+}
+
+const isHex = (color: string | null | undefined): color is string => !!color && /^#[0-9a-f]{6}$/i.test(color);
+
 /**
- * 수정 창의 색 목록. 기본 카테고리(교통비·문화생활 등)의 색은 목록에 없어, 지금 색이 표시되지 않고
- * 다른 색을 눌러 보면 되돌아갈 수도 없었다. 가장 비슷한 칸을 지금 색으로 바꿔 줄 수는 그대로 둔다.
+ * 수정 창의 색 목록. 지금 색이 목록에 없으면 표시되지 않고 다른 색을 눌러 보면 되돌아갈 수도 없었다.
+ * 가장 비슷한 칸을 지금 색으로 바꿔 줄 수는 그대로 둔다.
  */
 export function colorListWith(current: string | null | undefined): { name: string; value: string }[] {
-  if (!current || !/^#[0-9a-f]{6}$/i.test(current) || COLOR_LIST.some((c) => c.value === current.toUpperCase())) return COLOR_LIST;
-  const from = rgb(current);
-  const gap = (hex: string) => rgb(hex).reduce((sum, v, i) => sum + (v - from[i]) ** 2, 0);
-  const nearest = COLOR_LIST.reduce((best, c) => (gap(c.value) < gap(best.value) ? c : best));
+  if (!isHex(current) || COLOR_LIST.some((c) => c.value === current.toUpperCase())) return COLOR_LIST;
+  const nearest = nearestColor(current);
   return COLOR_LIST.map((c) => (c === nearest ? { name: '지금 색', value: current } : c));
+}
+
+/** 이름만 받고 만들 때의 아이콘·색: 이름과 맞는 아이콘, 가장 덜 쓴 색. 설정에서 바꿀 수 있다 */
+export function lookFor(name: string, sameType: { color?: string | null }[]) {
+  const used = sameType.map((c) => c.color).filter(isHex).map((color) => nearestColor(color).value);
+  const uses = (color: string) => used.filter((value) => value === color).length;
+  return {
+    icon: ICON_LIST.find((id) => ICON_LABELS[id].length > 1 && name.includes(ICON_LABELS[id])) ?? 'star',
+    color: COLOR_LIST.map((c) => c.value).reduce((best, c) => (uses(c) < uses(best) ? c : best)),
+  };
 }
 
 // 가입할 때 만들어 주는 기본 카테고리는 한동안 이모지로 저장됐다. 화면은 아이콘 ID만 알아서

@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { COLOR_LIST, getIconComponent, ICON_LABELS, ICON_LIST } from '@/components/settings/constants';
+import { getIconComponent, lookFor } from '@/components/settings/constants';
 import { refreshCachedApi } from '@/lib/client/api';
 import { createItem } from '@/lib/client/create-item';
 import { useAuthStore, useCategoryStore } from '@/stores';
@@ -29,15 +29,6 @@ interface CategoryDropdownProps {
 function toOption(category: CategoryLike): SelectOption {
   const Icon = getIconComponent(category.icon ?? null);
   return { id: category.id, name: category.name, icon: <Icon />, color: category.color || DEFAULT_COLOR };
-}
-
-/** 이름만 받고 만들 때의 아이콘·색: 이름과 맞는 아이콘, 가장 덜 쓴 색. 설정에서 바꿀 수 있다 */
-export function lookFor(name: string, sameType: CategoryLike[]) {
-  const uses = (color: string) => sameType.filter((c) => c.color?.toUpperCase() === color).length;
-  return {
-    icon: ICON_LIST.find((id) => ICON_LABELS[id].length > 1 && name.includes(ICON_LABELS[id])) ?? 'star',
-    color: COLOR_LIST.map((c) => c.value).reduce((best, c) => (uses(c) < uses(best) ? c : best)),
-  };
 }
 
 export default function CategoryDropdown({ categories, selectedId, current, onSelect, type, error, byUse = false }: CategoryDropdownProps) {

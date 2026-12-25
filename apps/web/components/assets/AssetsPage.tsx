@@ -24,7 +24,7 @@ import { useApi } from '@/lib/client/api';
 import { bootFetch } from '@/lib/client/boot';
 import { assetReportUrl, currentMonthKey } from '@/lib/client/asset-report-url';
 import { brokerName } from '@/lib/utils/broker-name';
-import { dailyBudget } from '@/lib/utils/daily-budget';
+import { dailyBudget, restOfMonth } from '@/lib/utils/daily-budget';
 import { errorText } from '@/lib/client/error-text';
 import { LOAD_LIMIT_MS, withTimeLimit } from '@/lib/client/time-limit';
 import { DOT } from '@/lib/utils/dot';
@@ -176,6 +176,7 @@ interface AssetReport {
     /** 예산과 견줄 쓴 돈. 카테고리에만 예산을 정했으면 지출 합계보다 적다 */
     expenseBudgetSpentKrw: number;
     upcomingFixedKrw: number;
+    fixedKrw: { paid: number; upcoming: number };
     expenseBudgetUsedPercent: number | null;
     expenseMomPercent: number | null;
     /** 견줄 지난달 값. 진행 중인 달이면 지난달 같은 날까지 */
@@ -723,9 +724,11 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
   const isOngoing = elapsedDays < totalDaysInSelectedMonth;
   /** 달 중간에는 지난달 같은 날까지와 견준다 */
   const versusName = isOngoing ? '지난달 이맘때' : prevMonthName;
-  // 첫 주에는 말하지 않는다 — 1일에 월세가 나가면 '월말 예상 2,000만 원'이 된다. 끝난 달은 위의 합계와 같은 값이다
+  // 첫 주에는 말하지 않는다 — 며칠 치로는 한 달을 알 수 없다. 끝난 달은 위의 합계와 같은 값이다
   const projectedMonthlyExpense =
-    isOngoing && recordedDays >= 7 ? averageDailyExpense * (totalDaysInSelectedMonth - elapsedDays) + current.monthlyExpenseKrw : 0;
+    isOngoing && recordedDays >= 7
+      ? current.monthlyExpenseKrw + restOfMonth({ spent: spentByToday, days: recordedDays, daysLeft: totalDaysInSelectedMonth - elapsedDays, fixed: data.report.fixedKrw })
+      : 0;
   // 예산을 정하지 않은 카테고리까지 든 예상은 예산과 견줄 수 없다
   const projectedBudgetDelta =
     data.report.expenseBudgetKrw > 0 && data.report.expenseBudgetSpentKrw === current.monthlyExpenseKrw ? projectedMonthlyExpense - data.report.expenseBudgetKrw : null;

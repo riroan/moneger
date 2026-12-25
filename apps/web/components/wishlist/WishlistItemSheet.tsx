@@ -54,7 +54,7 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
 
   // 산 값과 이름을 이미 안다 — 내역에 처음부터 다시 치게 하지 않는다
   const buyAndRecord = async () => {
-    if (await resolve('BOUGHT')) openTransactionModalWith({ description: item.name, amount: item.amount });
+    if (await resolve('BOUGHT', undo)) openTransactionModalWith({ description: item.name, amount: item.amount });
   };
 
   const remove = async () => {

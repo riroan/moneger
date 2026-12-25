@@ -214,7 +214,7 @@ export interface AccountView {
   confirmedAt: string | null;
   /** 생활 계좌: 마지막 맞추기 때의 차이(실제 − Moneger 계산) */
   lastAdjustment: number | null;
-  linkedGoals: { id: string; name: string }[];
+  linkedGoals: { id: string; name: string; currentAmount: number }[];
 }
 
 export async function listAccounts(userId: string, now = new Date()): Promise<AccountView[]> {
@@ -222,7 +222,7 @@ export async function listAccounts(userId: string, now = new Date()): Promise<Ac
     where: { userId, deletedAt: null },
     orderBy: [{ isLiving: 'desc' }, { order: 'asc' }, { createdAt: 'asc' }],
     include: {
-      savingsGoals: { where: { deletedAt: null }, select: { id: true, name: true } },
+      savingsGoals: { where: { deletedAt: null }, select: { id: true, name: true, currentAmount: true } },
       balances: { orderBy: [{ date: 'desc' }, { createdAt: 'desc' }], take: 1 },
     },
   });

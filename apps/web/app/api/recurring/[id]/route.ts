@@ -19,7 +19,7 @@ export const PUT = authenticatedHandlerWithParams<{ id: string }>(
   'update recurring expense',
   async (request, { id }, { userId }) => {
     const body = await request.json();
-    const { amount, categoryId, dayOfMonth, isActive } = body;
+    const { amount, categoryId, dayOfMonth, isActive, skipMonth } = body;
 
     const featureError = await requireFeature(userId, 'RECURRING');
     if (featureError) return featureError;
@@ -34,6 +34,7 @@ export const PUT = authenticatedHandlerWithParams<{ id: string }>(
     }
 
     if (isActive !== undefined && typeof isActive !== 'boolean') return errorResponse('isActive must be a boolean', 400);
+    if (skipMonth !== undefined && typeof skipMonth !== 'boolean') return errorResponse('skipMonth must be a boolean', 400);
 
     const description = body.description === undefined ? undefined : parseRequiredText(body.description, '이름을');
     if (isErrorResponse(description)) return description;
@@ -50,6 +51,7 @@ export const PUT = authenticatedHandlerWithParams<{ id: string }>(
       categoryId,
       dayOfMonth: dayOfMonth !== undefined ? parseInt(dayOfMonth) : undefined,
       isActive,
+      skipMonth,
     });
 
     if (!result) {

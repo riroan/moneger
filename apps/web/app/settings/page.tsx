@@ -91,6 +91,12 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
   const [categoryModalType, setCategoryModalType] = useState<'INCOME' | 'EXPENSE'>('EXPENSE');
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [isDeleteCategoryConfirmOpen, setIsDeleteCategoryConfirmOpen] = useState(false);
+  // 지우려는 카테고리로 매달 적히는 고정비
+  const { data: recurring } = useApi<{ description: string; category: { id: string } | null }[]>(
+    isDeleteCategoryConfirmOpen && features?.includes('RECURRING') ? '/api/recurring' : null
+  );
+  const usedBy = (recurring ?? []).filter((expense) => expense.category?.id === editingCategory?.id);
+  const stillUsedBy = usedBy.length > 0 && `'${usedBy[0].description}'${usedBy.length > 1 ? ` 외 ${usedBy.length - 1}건` : ''}`;
 
   // 계정 삭제 상태
   const [isDeleteAccountModalOpen, setIsDeleteAccountModalOpen] = useState(false);
@@ -416,7 +422,7 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
       {isDeleteCategoryConfirmOpen && editingCategory && (
         <ConfirmModal
           title={`'${editingCategory.name}' 카테고리를 삭제할까요?`}
-          message="지금까지의 내역은 이 이름으로 그대로 남고, 예산은 사라집니다. 되돌릴 수 없습니다."
+          message={`지금까지의 내역은 이 이름으로 그대로 남고, 예산은 사라집니다.${stillUsedBy ? ` 고정비 ${stillUsedBy}도 계속 이 이름으로 적힙니다.` : ''} 되돌릴 수 없습니다.`}
           failure="카테고리를 삭제하지 못했습니다"
           onConfirm={() => handleDeleteCategory(editingCategory.id)}
           onCancel={() => setIsDeleteCategoryConfirmOpen(false)}

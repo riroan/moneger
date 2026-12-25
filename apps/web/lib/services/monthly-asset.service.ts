@@ -137,8 +137,10 @@ export interface MonthlyAssetReport {
     expenseBudgetKrw: number;
     /** 예산과 견줄 쓴 돈. 카테고리에만 예산을 정했으면 그 카테고리 것만이라 지출 합계보다 적다 */
     expenseBudgetSpentKrw: number;
-    /** 이번 달에 아직 나갈 고정비 */
+    /** 이번 달에 아직 나갈 고정비 중 예산에 드는 것 */
     upcomingFixedKrw: number;
+    /** 이번 달에 나갔거나 나갈 고정비 전체. 하루하루 쓰는 돈이 아니라 월말 예상에서 따로 센다 */
+    fixedKrw: { paid: number; upcoming: number };
     expenseBudgetUsedPercent: number | null;
     expenseMomPercent: number | null;
     /** 견줄 지난달 값. 진행 중인 달이면 지난달 같은 날까지, 끝난 달이면 한 달 전체. 지난달을 온전히 적지 않았으면 null */
@@ -567,7 +569,7 @@ interface ExpenseOnDay {
   amount: number;
 }
 
-async function getDailyExpenses(userId: string, startDate: Date, endDate: Date): Promise<ExpenseOnDay[]> {
+async function getDailyExpenses(userId: string, startDate: Date, endDate: Date): Promise<(ExpenseOnDay & { isFixed: boolean })[]> {
   const rows = await prisma.transaction.findMany({
     where: {
       userId,
@@ -576,9 +578,9 @@ async function getDailyExpenses(userId: string, startDate: Date, endDate: Date):
       type: 'EXPENSE',
       savingsGoalId: null,
     },
-    select: { date: true, amount: true, categoryId: true },
+    select: { date: true, amount: true, categoryId: true, recurringExpenseId: true },
   });
-  return rows.map((row) => ({ day: getKSTDateParts(row.date).day, categoryId: row.categoryId, amount: row.amount }));
+  return rows.map((row) => ({ day: getKSTDateParts(row.date).day, categoryId: row.categoryId, amount: row.amount, isFixed: row.recurringExpenseId !== null }));
 }
 
 async function getFixedExpenses(userId: string, year: number, month: number): Promise<ExpenseOnDay[]> {
@@ -1119,6 +1121,10 @@ async function getCurrentMonthReportDetail(
     expenseBudgetSpentKrw: roundWon(budgetSpent),
     expenseBudgetUsedPercent: budget.amount > 0 ? filledPercent(budgetSpent, budget.amount) : null,
     upcomingFixedKrw: roundWon(amountInBudget(budget, upcomingFixed)),
+    fixedKrw: {
+      paid: roundWon(dailyExpenseRows.reduce((sum, row) => (row.isFixed ? sum + row.amount : sum), 0)),
+      upcoming: roundWon(upcomingFixed.reduce((sum, row) => sum + row.amount, 0)),
+    },
     // 아직 한 푼도 안 쓴 날에 '100% 적음'이라고 하지 않는다
     expenseMomPercent: previousFlow && flowSoFar.expenseKrw > 0 ? percentDelta(flowSoFar.expenseKrw, previousFlow.expenseKrw) : null,
     flowSoFar,

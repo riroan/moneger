@@ -40,6 +40,13 @@ interface Goal {
   accountId: string | null;
 }
 
+/** 연결이 풀린 목표는 모은 금액을 따로 센다 — 적금을 월급통장으로 옮기고 계좌를 지웠더니 총자산이 그만큼 불어났다 */
+function storageDeleteMessage(goals: Account['linkedGoals']) {
+  const amount = goals.reduce((sum, goal) => sum + goal.currentAmount, 0);
+  if (!amount) return `자산에서 빠집니다.${goals.length > 0 ? ' 연결된 저축 목표는 연결만 풀립니다.' : ''}`;
+  return `계좌 잔액은 자산에서 빠지고, 연결된 목표 ${goals.map((goal) => `'${goal.name}'`).join(', ')}의 ${formatCurrency(amount)}은 저축으로 따로 셉니다. 이미 옮겼거나 쓴 돈이면 목표도 삭제해주세요.`;
+}
+
 export default function AccountsTab() {
   const { data, isLoading, error, refetch } = useApi<{ accounts: Account[]; cash: CashOverview | null }>('/api/accounts');
   const { data: goalData, refetch: refetchGoals } = useApi<Goal[]>('/api/savings');
@@ -348,7 +355,7 @@ export default function AccountsTab() {
                     ? ` (홈 잔액 ${formatCurrency(accountToDelete.balance)} → ${formatCurrency(cash.recordedNow)}). 다른 계좌로 옮긴 돈은 그 계좌에 그대로 남습니다.`
                     : '.'
                 }`
-              : '자산에서 빠지고, 연결된 저축 목표는 연결만 풀립니다.'
+              : storageDeleteMessage(accountToDelete.linkedGoals)
           }
           failure="계좌를 삭제하지 못했습니다"
           onConfirm={() => deleteAccount(accountToDelete.id)}
