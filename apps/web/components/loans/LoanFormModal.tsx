@@ -35,8 +35,8 @@ export default function LoanFormModal({ loan, onClose, onSaved }: LoanFormModalP
     if (loan ? !balance : !(parsedBalance > 0)) errors.balance = loan ? '잔액을 입력해주세요. 다 갚았으면 0을 적어주세요' : '잔액을 입력해주세요';
     if (!Number.isFinite(parsedRate) || parsedRate < 0) errors.rate = '금리를 입력해주세요';
     else if (parsedRate > 100) errors.rate = '금리는 0~100% 사이로 입력해주세요';
-    if (!startDate) errors.startDate = '시작일을 입력해주세요';
-    if (!maturityDate) errors.maturityDate = '만기일을 입력해주세요';
+    if (!startDate) errors.startDate = '시작일을 선택해주세요';
+    if (!maturityDate) errors.maturityDate = '만기일을 선택해주세요';
     else if (startDate && maturityDate <= startDate) errors.maturityDate = '만기일은 시작일보다 늦어야 합니다';
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;

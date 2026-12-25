@@ -26,7 +26,7 @@ export default function LoanExtendModal({ loan, onClose, onSaved }: LoanExtendMo
   const handleSave = async () => {
     const parsedRate = parseFloat(rate);
     const nextDateError = !maturityDate
-      ? '새 만기일을 입력해주세요'
+      ? '새 만기일을 선택해주세요'
       : maturityDate <= current ? '새 만기일은 현재 만기보다 늦어야 합니다' : '';
     const nextRateError = !Number.isFinite(parsedRate) || parsedRate < 0 ? '금리를 입력해주세요' : '';
     setDateError(nextDateError);
