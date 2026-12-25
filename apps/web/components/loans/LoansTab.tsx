@@ -116,7 +116,8 @@ export default function LoansTab() {
                   >
                     <RowActions name={loan.name} onEdit={() => openForm(loan)} onDelete={() => setDeleteLoan(loan)}>
                       <QuietButton onClick={() => setBalanceLoan(loan)}>잔액 갱신</QuietButton>
-                      <QuietButton onClick={() => setExtendLoan(loan)}>만기 연장</QuietButton>
+                      {/* 다 갚은 대출은 미룰 만기가 없다 */}
+                      {loan.balance > 0 && <QuietButton onClick={() => setExtendLoan(loan)}>만기 연장</QuietButton>}
                     </RowActions>
                     <p className="mt-3 text-xs text-text-muted tabular-nums lg:text-sm">
                       <span className="whitespace-nowrap">{dateText(loan.startDate)} 시작</span>
@@ -127,7 +128,7 @@ export default function LoansTab() {
                       <div className="mt-4">
                         <p className="mb-1 text-xs font-medium text-text-secondary">연장 이력</p>
                         <ul className="flex flex-col gap-1">
-                          {loan.extensions.slice(0, 3).map((ext) => (
+                          {loan.extensions.map((ext) => (
                             <li key={ext.id} className="text-xs text-text-muted tabular-nums">
                               {formatDateOnly(ext.createdAt)} 연장{DOT}만기 {dateText(ext.previousMaturityDate)} → {dateText(ext.newMaturityDate)}
                               {ext.previousRate !== ext.newRate && `${DOT}금리 ${ext.previousRate}% → ${ext.newRate}%`}
