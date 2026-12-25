@@ -15,6 +15,7 @@ interface PrimaryGoal {
   currentAmount: number;
   targetAmount: number;
   targetDate: string;
+  isExpired?: boolean;
   progressPercent: number;
 }
 
@@ -62,7 +63,12 @@ function SavingsCard({
           progress={primaryGoal.progressPercent}
           rows={[
             { label: '목표 금액', value: formatCurrency(primaryGoal.targetAmount) },
-            { label: '목표일', value: primaryGoal.targetDate.replace(/ 목표$/, '') },
+            {
+              label: '목표일',
+              value: primaryGoal.targetDate.replace(/ 목표$/, ''),
+              // 저축 목록의 '목표일 지남'과 같은 색
+              sub: primaryGoal.isExpired && <span className="font-medium text-accent-yellow">지남</span>,
+            },
           ]}
         />
       ) : goals && goals.count > 0 ? (

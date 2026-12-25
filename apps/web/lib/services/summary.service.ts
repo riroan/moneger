@@ -362,7 +362,8 @@ export async function getTransactionSummary(userId: string, year: number, month:
             icon: primaryGoal.icon,
             currentAmount: primaryGoal.currentAmount,
             targetAmount: primaryGoal.targetAmount,
-            targetDate: `${primaryGoal.targetYear}년 ${primaryGoal.targetMonth}월${isExpiredGoal(primaryGoal) ? ' (기한 지남)' : ' 목표'}`,
+            targetDate: `${primaryGoal.targetYear}년 ${primaryGoal.targetMonth}월 목표`,
+            isExpired: isExpiredGoal(primaryGoal),
             progressPercent: filledPercent(primaryGoal.currentAmount, primaryGoal.targetAmount),
           }
         : null,

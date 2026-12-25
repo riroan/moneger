@@ -312,10 +312,6 @@ function monthLabel(month: string): string {
   return `${Number(m)}월`;
 }
 
-function targetMonthLabel(year: number, month: number): string {
-  return `${year}.${String(month).padStart(2, '0')}`;
-}
-
 function daysInMonth(month: string): number {
   const [year, rawMonth] = month.split('-').map(Number);
   return new Date(year, rawMonth, 0).getDate();
@@ -1223,10 +1219,12 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                             title={goal.name}
                             value={`${goal.progressPercent}%`}
                             meta={
-                              <>
-                                {goal.isPrimary && <span className="whitespace-nowrap font-medium text-accent-yellow">대표{DOT}</span>}
-                                <span className="whitespace-nowrap">{targetMonthLabel(goal.targetYear, goal.targetMonth)} 목표</span>
-                              </>
+                              <DotList
+                                items={[
+                                  goal.isPrimary && <span key="primary" className="font-medium text-accent-yellow">대표</span>,
+                                  `${goal.targetYear}년 ${goal.targetMonth}월 목표`,
+                                ]}
+                              />
                             }
                           />
                         </div>

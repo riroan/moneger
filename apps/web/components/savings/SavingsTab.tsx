@@ -9,7 +9,7 @@ import type { TransactionWithCategory } from '@/types';
 import GoalAmount from './GoalAmount';
 import { getGoalIcon } from './constants';
 import ConfirmModal from '@/components/settings/ConfirmModal';
-import { CARD, CardTitle, DisclosureRow, EmptyState, History, HistoryRow, IconTile, ListAddButton, LoadError, LoadMore, PageColumns, PageSkeleton, QuietButton, RowActions, SummaryHero } from '@/components/common';
+import { CARD, CardTitle, DisclosureRow, DotList, EmptyState, History, HistoryRow, IconTile, ListAddButton, LoadError, LoadMore, PageColumns, PageSkeleton, QuietButton, RowActions, SummaryHero } from '@/components/common';
 import { loadApi, refreshCachedApi, useApi } from '@/lib/client/api';
 import { useMoreHistory } from '@/hooks/useMoreHistory';
 import { useMutate } from '@/hooks/useMutate';
@@ -329,11 +329,13 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                     title={goal.name}
                     value={`${goal.progressPercent}%`}
                     meta={
-                      <>
-                        {goal.isPrimary && <span className="whitespace-nowrap font-medium text-accent-yellow">대표 · </span>}
-                        {goal.isExpired && <span className="whitespace-nowrap font-medium text-accent-yellow">목표일 지남 · </span>}
-                        <span className="whitespace-nowrap">{goal.targetDate}</span>
-                      </>
+                      <DotList
+                        items={[
+                          goal.isPrimary && <span key="primary" className="font-medium text-accent-yellow">대표</span>,
+                          goal.isExpired && <span key="expired" className="font-medium text-accent-yellow">목표일 지남</span>,
+                          goal.targetDate,
+                        ]}
+                      />
                     }
                     expanded={expandedGoals.has(goal.id)}
                     onToggle={() => toggleExpand(goal.id)}

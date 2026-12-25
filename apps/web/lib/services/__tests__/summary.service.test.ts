@@ -312,7 +312,7 @@ describe('summary.service', () => {
       const { savings } = await getTransactionSummary(userId, year, month);
 
       expect(savings.targetAmount).toBe(0);
-      expect(savings.primaryGoal).toMatchObject({ id: 'old', targetDate: '2024년 3월 (기한 지남)' });
+      expect(savings.primaryGoal).toMatchObject({ id: 'old', targetDate: '2024년 3월 목표', isExpired: true });
     });
 
     it('대표가 없으면: 목표가 하나면 그것을, 여럿이면 전체 합을 준다', async () => {
