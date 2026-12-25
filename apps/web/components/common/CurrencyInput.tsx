@@ -5,7 +5,7 @@ import { formatNumber } from '@/utils/formatters';
 import { AMOUNT_LIMITS } from '@/lib/constants';
 import { useWholeWon } from '@/hooks/useWholeWon';
 import { readAmountEdit } from '@/lib/client/amount-edit';
-import { selectAllOnFocus } from '@/lib/client/select-all';
+import { selectAllProps } from '@/lib/client/select-all';
 
 interface CurrencyInputProps {
   value: string;
@@ -71,7 +71,7 @@ export default function CurrencyInput({
         inputMode="numeric"
         value={won.value}
         onChange={handleChange}
-        onFocus={selectAllOnFocus}
+        {...selectAllProps}
         onBlur={won.clearDot}
         placeholder={placeholder}
         disabled={disabled}

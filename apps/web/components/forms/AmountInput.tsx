@@ -3,7 +3,7 @@
 import { FieldError, LABEL } from '@/components/common';
 import { useWholeWon } from '@/hooks/useWholeWon';
 import { readAmountEdit } from '@/lib/client/amount-edit';
-import { selectAllOnFocus } from '@/lib/client/select-all';
+import { selectAllProps } from '@/lib/client/select-all';
 import QuickAmounts from './QuickAmounts';
 
 interface AmountInputProps {
@@ -50,7 +50,7 @@ export default function AmountInput({
           placeholder={placeholder}
           value={won.value}
           onChange={handleChange}
-          onFocus={selectAllOnFocus}
+          {...selectAllProps}
           onBlur={won.clearDot}
           aria-invalid={!!error}
           className="w-full bg-bg-secondary border border-[var(--border)] rounded-[12px] text-right text-text-primary text-lg focus:outline-none focus:border-accent-blue aria-invalid:border-accent-coral transition-colors py-3.5 pr-4 pl-8"

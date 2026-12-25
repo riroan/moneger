@@ -479,50 +479,53 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
       />
 
       {/* Budget Edit Modal */}
-      <BudgetEditModal
-        isOpen={isBudgetModalOpen}
-        category={editingBudgetCategory}
-        budgetDate={budgetDate}
-        pastSpending={pastSpending}
-        initialAmount={editingBudgetCategory ? getBudgetForCategory(editingBudgetCategory.id)?.amount : undefined}
-        hasOverride={editingBudgetCategory ? getBudgetForCategory(editingBudgetCategory.id) != null : false}
-        onClose={() => {
-          setIsBudgetModalOpen(false);
-          setEditingBudgetCategory(null);
-        }}
-        onSave={handleSaveBudget}
-        onDelete={handleDeleteBudget}
-      />
+      {isBudgetModalOpen && (
+        <BudgetEditModal
+          category={editingBudgetCategory}
+          budgetDate={budgetDate}
+          pastSpending={pastSpending}
+          initialAmount={editingBudgetCategory ? getBudgetForCategory(editingBudgetCategory.id)?.amount : undefined}
+          hasOverride={editingBudgetCategory ? getBudgetForCategory(editingBudgetCategory.id) != null : false}
+          onClose={() => {
+            setIsBudgetModalOpen(false);
+            setEditingBudgetCategory(null);
+          }}
+          onSave={handleSaveBudget}
+          onDelete={handleDeleteBudget}
+        />
+      )}
 
-      <BudgetEditModal
-        isOpen={isTotalBudgetModalOpen}
-        mode="total"
-        category={null}
-        budgetDate={budgetDate}
-        pastSpending={pastSpending}
-        initialAmount={getTotalBudget()?.amount}
-        hasOverride={getTotalBudget() != null}
-        fallbackAmount={defaultExpenseBudget != null && defaultExpenseBudget > 0 ? defaultExpenseBudget : getCategoryBudgetTotal()}
-        fallbackLabel={defaultExpenseBudget != null && defaultExpenseBudget > 0 ? '기본 예산' : '카테고리 합산'}
-        onClose={() => setIsTotalBudgetModalOpen(false)}
-        onSave={handleSaveTotalBudget}
-        onDelete={handleDeleteTotalBudget}
-      />
+      {isTotalBudgetModalOpen && (
+        <BudgetEditModal
+          mode="total"
+          category={null}
+          budgetDate={budgetDate}
+          pastSpending={pastSpending}
+          initialAmount={getTotalBudget()?.amount}
+          hasOverride={getTotalBudget() != null}
+          fallbackAmount={defaultExpenseBudget != null && defaultExpenseBudget > 0 ? defaultExpenseBudget : getCategoryBudgetTotal()}
+          fallbackLabel={defaultExpenseBudget != null && defaultExpenseBudget > 0 ? '기본 예산' : '카테고리 합산'}
+          onClose={() => setIsTotalBudgetModalOpen(false)}
+          onSave={handleSaveTotalBudget}
+          onDelete={handleDeleteTotalBudget}
+        />
+      )}
 
-      <BudgetEditModal
-        isOpen={isDefaultBudgetModalOpen}
-        mode="defaultTotal"
-        category={null}
-        budgetDate={budgetDate}
-        pastSpending={pastSpending}
-        initialAmount={defaultExpenseBudget ?? undefined}
-        hasOverride={defaultExpenseBudget != null && defaultExpenseBudget > 0}
-        fallbackAmount={getCategoryBudgetTotal()}
-        fallbackLabel="카테고리 합산"
-        onClose={() => setIsDefaultBudgetModalOpen(false)}
-        onSave={handleSaveDefaultBudget}
-        onDelete={handleDeleteDefaultBudget}
-      />
+      {isDefaultBudgetModalOpen && (
+        <BudgetEditModal
+          mode="defaultTotal"
+          category={null}
+          budgetDate={budgetDate}
+          pastSpending={pastSpending}
+          initialAmount={defaultExpenseBudget ?? undefined}
+          hasOverride={defaultExpenseBudget != null && defaultExpenseBudget > 0}
+          fallbackAmount={getCategoryBudgetTotal()}
+          fallbackLabel="카테고리 합산"
+          onClose={() => setIsDefaultBudgetModalOpen(false)}
+          onSave={handleSaveDefaultBudget}
+          onDelete={handleDeleteDefaultBudget}
+        />
+      )}
 
       {/* Delete Account Modal */}
       {userId && (

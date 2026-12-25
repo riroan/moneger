@@ -1,7 +1,7 @@
 'use client';
 
 import { useToast } from '@/contexts/ToastContext';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { formatCurrency } from '@moneger/shared';
 import { CurrencyInput, FieldError, LABEL, PRIMARY_BTN, QuietButton, SECONDARY_BTN, saveLabel, Segmented, Sheet } from '@/components/common';
 import type { Category } from '@/types';
@@ -14,7 +14,6 @@ const SPANS = [
 ] as const;
 
 interface BudgetEditModalProps {
-  isOpen: boolean;
   category: Category | null;
   budgetDate: Date;
   initialAmount?: number;
@@ -31,7 +30,6 @@ interface BudgetEditModalProps {
 }
 
 export default function BudgetEditModal({
-  isOpen,
   category,
   budgetDate,
   initialAmount,
@@ -44,22 +42,15 @@ export default function BudgetEditModal({
   onSave,
   onDelete,
 }: BudgetEditModalProps) {
-  const [budgetAmount, setBudgetAmount] = useState('');
+  const everyMonthAmount = mode === 'category' ? category?.defaultBudget : null;
+  // 처음부터 채워 둔다 — 열린 뒤에 채우면 금액 칸이 빈 줄 알고 전체 선택을 하지 않는다
+  const [budgetAmount, setBudgetAmount] = useState(() => (initialAmount ?? everyMonthAmount)?.toString() ?? '');
   const [amountError, setAmountError] = useState('');
   const { showToast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   // 예산은 매달 같은 것이 보통이다. 이 달만 정하면 다음 달에 사라지는데 시트가 말해 주지 않았다
-  const [span, setSpan] = useState<'every' | 'month'>('every');
-  const everyMonthAmount = mode === 'category' ? category?.defaultBudget : null;
-
-  useEffect(() => {
-    if (isOpen) {
-      setBudgetAmount((initialAmount ?? everyMonthAmount)?.toString() ?? '');
-      setSpan(hasOverride ? 'month' : 'every');
-      setAmountError('');
-    }
-  }, [isOpen, initialAmount, everyMonthAmount, hasOverride]);
+  const [span, setSpan] = useState<'every' | 'month'>(hasOverride ? 'month' : 'every');
 
   const formatYearMonth = (date: Date) => {
     return `${date.getFullYear()}년 ${date.getMonth() + 1}월`;
@@ -104,7 +95,7 @@ export default function BudgetEditModal({
     }
   };
 
-  if (!isOpen || (mode === 'category' && !category)) return null;
+  if (mode === 'category' && !category) return null;
 
   const isTotalBudget = mode === 'total';
   const isDefaultTotalBudget = mode === 'defaultTotal';

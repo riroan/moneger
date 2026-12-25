@@ -10,7 +10,7 @@ const open = (props: Partial<ComponentProps<typeof BudgetEditModal>>) => {
   const onSave = jest.fn().mockResolvedValue(undefined);
   render(
     <ToastProvider>
-      <BudgetEditModal isOpen category={category(null)} budgetDate={new Date(2026, 11, 1)} onClose={jest.fn()} onSave={onSave} {...props} />
+      <BudgetEditModal category={category(null)} budgetDate={new Date(2026, 11, 1)} onClose={jest.fn()} onSave={onSave} {...props} />
     </ToastProvider>
   );
   return onSave;
