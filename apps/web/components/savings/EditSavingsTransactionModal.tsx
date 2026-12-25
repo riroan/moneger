@@ -29,7 +29,11 @@ function Content({
   onDelete,
 }: Omit<EditSavingsTransactionModalProps, 'isOpen' | 'transaction'> & { transaction: TransactionWithCategory }) {
   const initialDate = toDateInputValue(new Date(transaction.date));
-  const [amount, setAmount] = useState(String(transaction.amount));
+  /** 꺼낸 내역은 음수로 적혀 있다. 창에서는 크기만 고친다 */
+  const isWithdrawal = transaction.amount < 0;
+  const size = Math.abs(transaction.amount);
+  const amountLabel = isWithdrawal ? '꺼낸 금액' : '저축 금액';
+  const [amount, setAmount] = useState(String(size));
   const [date, setDate] = useState(initialDate);
   const [amountError, setAmountError] = useState('');
   const recentDays = useRecentDays();
@@ -39,7 +43,7 @@ function Content({
 
   const save = () => {
     const parsed = parseInt(amount || '0', 10);
-    if (parsed <= 0) setAmountError('저축 금액을 입력해주세요');
+    if (parsed <= 0) setAmountError(`${amountLabel}을 입력해주세요`);
     if (!date) setDateError(DATE_REQUIRED);
     if (parsed <= 0 || !date) return;
     // 바꾸지 않은 날짜는 보내지 않는다 — 적은 시각이 사라진다
@@ -48,7 +52,7 @@ function Content({
 
   return (
     <Sheet
-      title="저축 내역 수정"
+      title={isWithdrawal ? '꺼낸 내역 수정' : '저축 내역 수정'}
       sub={transaction.description || undefined}
       onClose={onClose}
       error={error}
@@ -68,8 +72,8 @@ function Content({
       }
       after={
         isDeleteConfirmOpen && <ConfirmModal
-          title="이 저축 내역을 삭제할까요?"
-          message={`저축 목표의 금액에서 ${formatCurrency(transaction.amount)}이 빠집니다.`}
+          title={isWithdrawal ? '꺼낸 내역을 삭제할까요?' : '이 저축 내역을 삭제할까요?'}
+          message={isWithdrawal ? `${formatCurrency(size)}이 저축 목표로 돌아갑니다.` : `저축 목표의 금액에서 ${formatCurrency(size)}이 빠집니다.`}
           failure="저축 내역을 삭제하지 못했습니다"
           onCancel={() => setIsDeleteConfirmOpen(false)}
           onConfirm={onDelete}
@@ -77,7 +81,7 @@ function Content({
       }
     >
       <div className="mb-5">
-        <label htmlFor="edit-savings-amount" className={LABEL}>저축 금액</label>
+        <label htmlFor="edit-savings-amount" className={LABEL}>{amountLabel}</label>
         <CurrencyInput
           id="edit-savings-amount"
           value={amount}

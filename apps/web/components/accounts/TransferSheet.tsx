@@ -11,6 +11,7 @@ import type { Account } from './types';
 import { useRecentDays } from '@/hooks/useRecentDays';
 import { useSave } from '@/hooks/useSave';
 import { postOnce, unwrap } from '@/lib/client/post-once';
+import { dateFromInput } from '@/lib/date-utils';
 
 interface Props {
   accounts: Account[];
@@ -89,7 +90,7 @@ export default function TransferSheet({ accounts: current, defaultToId, onClose,
         fromAccountId: fromId,
         toAccountId: toId,
         amount: Number(amount),
-        date: isToday ? undefined : dateTime,
+        date: isToday ? undefined : date,
         note: note.trim() || null,
       }));
       await onSaved();
@@ -104,12 +105,12 @@ export default function TransferSheet({ accounts: current, defaultToId, onClose,
   const pickFrom = (id: string) => (id === toId ? swap() : setFromId(id));
   const pickTo = (id: string) => (id === fromId ? swap() : setToId(id));
   const moved = fromId === toId ? 0 : Number(amount) || 0;
-  // 생활비에서 목표가 걸린 적금으로 보내는 것은 보통 저축이다. 이체로 적으면 목표와 저축률이 그대로라 따로 알린다
-  const linkedGoals = accounts.find((a) => a.id === fromId)?.isLiving ? accounts.find((a) => a.id === toId)?.linkedGoals ?? [] : [];
+  // 생활비와 목표가 걸린 적금 사이를 오가는 돈은 보통 저축이다. 이체로 적으면 목표와 저축률이 그대로라 따로 알린다
+  const [from, to] = [fromId, toId].map((id) => accounts.find((a) => a.id === id));
+  const linkedGoals = (from?.isLiving ? to?.linkedGoals : to?.isLiving ? from?.linkedGoals : null) ?? [];
   const isToday = date === recentDays[0].value;
-  // 오늘이면 지금 시각(맞추기 기준점보다 뒤로), 다른 날이면 그날 KST 정오
-  const dateTime = `${date}T12:00:00+09:00`;
-  const movedAt = isToday ? null : new Date(dateTime);
+  // 오늘이면 지금 시각(맞추기 기준점보다 뒤로), 다른 날이면 서버가 적을 시각
+  const movedAt = isToday ? null : dateFromInput(date);
 
   return (
     <Sheet
@@ -145,7 +146,7 @@ export default function TransferSheet({ accounts: current, defaultToId, onClose,
         <AccountSelect id="transfer-to" label="받는 계좌" accounts={accounts} value={toId} onChange={pickTo} delta={moved} at={movedAt} />
         {linkedGoals.length > 0 && (
           <p className="mt-2 text-xs leading-5 text-text-secondary">
-            목표 {linkedGoals.map((goal) => `'${goal.name}'`).join(', ')}에 모으는 돈이면 저축 화면에서 &apos;저축하기&apos;로 적어주세요
+            목표 {linkedGoals.map((goal) => `'${goal.name}'`).join(', ')}{from?.isLiving ? '에 모으는 돈이면 저축 화면에서 \'저축하기\'로' : '에서 꺼내는 돈이면 저축 화면에서 \'꺼내기\'로'} 적어주세요
           </p>
         )}
       </div>

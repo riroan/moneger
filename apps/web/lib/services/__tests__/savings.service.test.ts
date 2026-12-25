@@ -30,7 +30,8 @@ describe('getActiveSavingsGoalsWithProgress', () => {
     ]);
     (prisma.transaction.groupBy as jest.Mock)
       .mockResolvedValueOnce([{ savingsGoalId: 'g1', _sum: { amount: 30_000 } }])
-      .mockResolvedValueOnce([{ savingsGoalId: 'g1', _count: { _all: 1 } }]);
+      .mockResolvedValueOnce([{ savingsGoalId: 'g1', _count: { _all: 1 } }])
+      .mockResolvedValueOnce([]);
 
     const [active, expired] = await getActiveSavingsGoalsWithProgress('u1');
 

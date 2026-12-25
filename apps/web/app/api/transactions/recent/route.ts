@@ -43,7 +43,7 @@ export const GET = authenticatedHandler('fetch recent transactions', async (requ
         },
       },
     },
-    orderBy: [{ date: 'desc' }, { id: 'desc' }],
+    orderBy: [{ date: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
     take: limit,
     skip: offset,
   });

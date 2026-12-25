@@ -312,9 +312,7 @@ describe('transaction.service', () => {
           },
           savingsGoal: {
             update: jest.fn().mockImplementation((args) => {
-              if (args.data.currentAmount?.decrement) {
-                savingsGoalDecremented = true;
-              }
+              savingsGoalDecremented = args.data.currentAmount?.increment === -50000;
               return Promise.resolve({});
             }),
           },
@@ -559,7 +557,7 @@ describe('transaction.service', () => {
       expect(prisma.transaction.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           // 같은 금액끼리도 순서가 정해져야 커서 페이지가 겹치거나 빠지지 않는다
-          orderBy: [{ amount: 'desc' }, { date: 'desc' }, { id: 'desc' }],
+          orderBy: [{ amount: 'desc' }, { date: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
         })
       );
     });
@@ -575,7 +573,7 @@ describe('transaction.service', () => {
         // 앞날로 미리 적어 둔 내역은 '최근'이 아니다
         where: { userId: 'user-1', deletedAt: null, date: { lte: expect.any(Date) } },
         include: { category: { select: expect.any(Object) } },
-        orderBy: [{ date: 'desc' }, { id: 'desc' }],
+        orderBy: [{ date: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
         take: 5,
       });
       expect(result).toEqual([mockTransaction]);

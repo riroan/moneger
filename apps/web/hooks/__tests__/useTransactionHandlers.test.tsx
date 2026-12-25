@@ -13,10 +13,10 @@ const wrapper = ({ children }: { children: ReactNode }) => (
   </ToastProvider>
 );
 
-async function save(budgetLeft: number | null, date = new Date().toISOString()) {
+async function save(budgetLeft: number | null, date = new Date().toISOString(), beforeReconciled = false) {
   (global.fetch as jest.Mock).mockResolvedValue({
     ok: true,
-    json: () => Promise.resolve({ success: true, data: { id: 't1', date, budgetLeft, category: { name: '식비' } } }),
+    json: () => Promise.resolve({ success: true, data: { id: 't1', date, budgetLeft, beforeReconciled, category: { name: '식비' } } }),
   });
   const { result } = renderHook(() => useTransactionHandlers(), { wrapper });
   await act(async () => {
@@ -50,6 +50,11 @@ describe('내역을 추가한 뒤 알림', () => {
   it('다른 달이면 예산도 그 달 것이라고 말한다', async () => {
     await save(5000, '2020-03-04T15:00:00.000Z');
     expect(screen.getByRole('status')).toHaveTextContent('2020년 3월 식비 예산 ₩5,000 남음');
+  });
+
+  it('잔액을 맞추기 전 날짜면 잔액이 그대로인 까닭을 덧붙인다', async () => {
+    await save(5000, undefined, true);
+    expect(screen.getByRole('status')).toHaveTextContent('식비 예산 ₩5,000 남음 · 잔액을 맞추기 전 날짜라 잔액에는 반영하지 않습니다');
   });
 });
 

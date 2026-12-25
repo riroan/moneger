@@ -45,7 +45,7 @@ function DayTotals({ transactions }: { transactions: TransactionWithCategory[] }
     <span className="flex flex-wrap justify-end gap-x-2 whitespace-nowrap font-medium tabular-nums">
       {income > 0 && <span className="text-accent-mint">{formatSignedCurrency(income)}</span>}
       {expense > 0 && <span className="text-accent-coral">{formatSignedCurrency(-expense)}</span>}
-      {savings > 0 && <span className="text-accent-blue">{formatCurrency(savings)}</span>}
+      {savings !== 0 && <span className="text-accent-blue">{formatCurrency(savings)}</span>}
     </span>
   );
 }

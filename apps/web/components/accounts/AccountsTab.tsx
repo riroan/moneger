@@ -54,6 +54,8 @@ export default function AccountsTab() {
   const cash = data?.cash ?? null;
   const goals = goalData ?? [];
   const [sheet, setSheet] = useState<SheetState>(null);
+  /** 잔액 맞추기에서 '내역 먼저 추가'로 나갈 때 적던 통장 잔액. 돌아오면 그대로 있다 */
+  const [enteredBalance, setEnteredBalance] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const { data: history, error: historyError, refetch: refetchHistory } = useApi<AccountHistoryEntry[]>(expandedId && `/api/accounts/${expandedId}/history`);
   const openTransactionModal = useModalStore((s) => s.openTransactionModal);
@@ -318,15 +320,18 @@ export default function AccountsTab() {
         <BalanceSheet
           account={sheet.account}
           onClose={() => setSheet(null)}
+          initialAmount={enteredBalance}
           onSaved={(adjustment) => {
             if (sheet.account.isLiving) {
+              setEnteredBalance('');
               showToast(adjustment === 0 ? '잔액이 딱 맞습니다' : `잔액을 맞췄습니다 (보정 ${formatSignedCurrency(adjustment)})`, 'success');
             }
             return refresh();
           }}
           onAddTransaction={
             sheet.account.isLiving
-              ? () => {
+              ? (entered) => {
+                  setEnteredBalance(entered);
                   setSheet(null);
                   openTransactionModal();
                 }

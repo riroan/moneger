@@ -88,7 +88,7 @@ describe('POST /api/savings/[id]/deposit', () => {
       );
 
     expect((await send('2026-12-20')).status).toBe(200);
-    const day = new Date('2026-12-20');
+    const day = new Date('2026-12-20T18:00:00+09:00');
     expect((savingsService.depositToSavingsGoal as jest.Mock).mock.calls[0][5]).toEqual(day);
     expect((dailyBalanceService.updateDailyBalanceInTransaction as jest.Mock).mock.calls[0][2]).toEqual(day);
 

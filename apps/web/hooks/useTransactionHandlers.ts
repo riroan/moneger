@@ -22,9 +22,15 @@ function monthMoved(from: Date, to?: string): { month: string; day: number } | n
   return { month: `${b.year === thisYear ? '' : `${b.year}년 `}${b.month}월`, day: b.day };
 }
 
+/** 잔액만 안 움직이면 고장처럼 보인다 */
+export const BEFORE_RECONCILED = '잔액을 맞추기 전 날짜라 잔액에는 반영하지 않습니다';
+
+const joined = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' · ') || undefined;
+
 interface SavedTransaction {
   date?: string;
   budgetLeft?: number | null;
+  beforeReconciled?: boolean;
   category?: { name: string } | null;
 }
 
@@ -68,7 +74,7 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
 
     // 검색·필터를 걸어 둔 화면에서는 새 내역이 목록에 안 보일 수 있다
     showToast('내역을 추가했습니다', 'success', {
-      detail: savedText(saved),
+      detail: joined(savedText(saved), saved?.beforeReconciled && BEFORE_RECONCILED),
       // 오늘이 아니면 밀린 날을 몰아 적는 중일 때가 많다. +로 다시 열면 날짜가 오늘로 돌아가 매번 바꿔야 했다
       action: data.date
         ? { label: '이날 하나 더', isShortcut: true, onClick: () => useModalStore.getState().openTransactionModalWith({ date: data.date, groupId }) }
@@ -80,11 +86,13 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
   const handleEditTransaction = useCallback(async (data: Partial<TransactionFormData>): Promise<void> => {
     if (!userId || !editingTransaction) throw new Error('Unauthorized');
 
-    await unwrap(await send(`/api/transactions/${editingTransaction.id}`, 'PATCH', data));
+    const saved = await unwrap<SavedTransaction | undefined>(await send(`/api/transactions/${editingTransaction.id}`, 'PATCH', data));
 
     // 날짜를 다른 달로 옮기면 보고 있던 목록에서 사라진다
     const moved = monthMoved(new Date(editingTransaction.date), data.date);
-    showToast('내역을 수정했습니다', 'success', { detail: moved ? `${moved.month} ${moved.day}일로 옮겼습니다` : undefined });
+    showToast('내역을 수정했습니다', 'success', {
+      detail: joined(moved && `${moved.month} ${moved.day}일로 옮겼습니다`, saved?.beforeReconciled && BEFORE_RECONCILED),
+    });
     void refresh();
   }, [userId, editingTransaction, refresh, showToast]);
 

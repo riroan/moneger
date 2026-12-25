@@ -92,6 +92,20 @@ function latestBalanceAt(accountId: string, at: Date) {
   });
 }
 
+/**
+ * 생활 계좌 잔액을 마지막으로 맞추기 전의 날짜인가. 맞춘 잔액에 이미 들어 있는 돈으로 보아 지금 잔액을 바꾸지 않는다.
+ * 저장한 뒤 알림에만 쓴다.
+ */
+export async function isBeforeReconciled(userId: string, date: Date, now = new Date()): Promise<boolean> {
+  try {
+    const living = await getLivingAccount(userId);
+    const anchor = living && (await latestBalanceAt(living.id, now));
+    return !!anchor && date <= anchor.date;
+  } catch {
+    return false; // 저장은 이미 끝났다
+  }
+}
+
 export function getLivingAccount(userId: string) {
   return prisma.account.findFirst({ where: { userId, isLiving: true, deletedAt: null } });
 }
@@ -463,7 +477,7 @@ async function recordTransfer(userId: string, input: TransferInput, now: Date, i
     const known = balances.filter((balance) => balance !== null);
     const available = known.length > 0 ? Math.min(...known) : Infinity;
     if (amount > available) {
-      throw new AccountError(`${from.name} 잔액(₩${Math.round(available).toLocaleString('ko-KR')})보다 많이 보낼 수 없습니다`);
+      throw new AccountError(`${from.name} 잔액(₩${Math.round(available).toLocaleString('ko-KR')})보다 많이 보낼 수 없습니다. 이자가 붙었으면 잔액을 먼저 갱신해주세요`);
     }
   }
   return prisma.accountTransfer.create({

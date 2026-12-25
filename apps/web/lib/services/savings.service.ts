@@ -1,10 +1,27 @@
 import { prisma } from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
+import { formatCurrency } from '@moneger/shared';
 import { getKSTDateParts, getMonthRangeKST } from '@/lib/date-utils';
 import { thisMonthTarget } from '@/lib/utils/savings-goal';
 import { filledPercent } from '@/lib/utils/percent';
+import { Refusal } from '@/lib/refusal';
 
 type TransactionClient = Prisma.TransactionClient;
+
+const ALREADY_TAKEN = '이미 꺼낸 돈이 있어 이만큼 줄일 수 없습니다. 꺼낸 내역을 먼저 삭제해주세요';
+
+/**
+ * 목표의 모은 돈에 더한다(음수면 뺀다). 읽어 둔 값에 더하면 거의 동시에 들어온 것 하나가 사라져 DB에서 더한다.
+ * 꺼낸 적이 있는 목표가 마이너스가 되면 던져서 함께 적던 내역까지 되돌린다.
+ */
+export async function addToGoal(tx: TransactionClient, goalId: string, amount: number) {
+  const goal = await tx.savingsGoal.update({ where: { id: goalId }, data: { currentAmount: { increment: amount } } });
+  if (amount < 0 && goal.currentAmount < 0) {
+    const taken = await tx.transaction.findFirst({ where: { savingsGoalId: goalId, amount: { lt: 0 }, deletedAt: null }, select: { id: true } });
+    if (taken) throw new Refusal(ALREADY_TAKEN);
+  }
+  return goal;
+}
 
 /**
  * 저축 목표 조회 (soft delete 제외)
@@ -50,7 +67,9 @@ export async function updateSavingsGoalWithPrimary(
         tx.transaction.aggregate({ where: { savingsGoalId: id, deletedAt: null }, _sum: { amount: true } }),
       ]);
       // 저축하기와 겹쳐도 그 몫을 잃지 않게 덮어쓰지 않고 차이만 더한다
-      currentAmount = { increment: startAmount - (goal.currentAmount - (deposits._sum.amount ?? 0)) };
+      const change = startAmount - (goal.currentAmount - (deposits._sum.amount ?? 0));
+      if (change < 0 && goal.currentAmount + change < 0) throw new Refusal(ALREADY_TAKEN);
+      currentAmount = { increment: change };
     }
 
     return tx.savingsGoal.update({ where: { id }, data: { ...rest, currentAmount } });
@@ -87,7 +106,8 @@ export async function deleteSavingsGoal(id: string) {
 }
 
 /**
- * 저축 입금 (목표 금액 업데이트 + 거래 생성 + DailyBalance 업데이트)
+ * 저축하기(양수)와 꺼내기(음수). 저축 합계·잔액·계좌는 모두 저축 내역의 합으로 세므로, 꺼낸 돈은 음수 저축 한 건이면 된다 —
+ * 수입으로 적으면 쓴 적 없는 수입이 늘고, 목표 금액만 줄이면 지난달 자산까지 바뀐다.
  */
 export async function depositToSavingsGoal(
   tx: TransactionClient,
@@ -99,11 +119,13 @@ export async function depositToSavingsGoal(
   /** 앱이 붙인 번호(createOnce) */
   transactionId?: string
 ) {
-  const updatedGoal = await tx.savingsGoal.update({
-    where: { id: goalId },
-    // 읽어 둔 값에 더하면 거의 동시에 들어온 저축하기 하나가 사라진다 — DB에서 더한다
-    data: { currentAmount: { increment: amount } },
-  });
+  if (amount < 0) {
+    const { currentAmount } = await tx.savingsGoal.findUniqueOrThrow({ where: { id: goalId }, select: { currentAmount: true } });
+    if (currentAmount + amount < 0) {
+      throw new Refusal(`모은 돈(${formatCurrency(Math.round(currentAmount))})보다 많이 꺼낼 수 없습니다. 이자까지 받았으면 이자는 수입으로 적어주세요`);
+    }
+  }
+  const updatedGoal = await addToGoal(tx, goalId, amount);
 
   const transaction = await tx.transaction.create({
     data: {
@@ -112,7 +134,7 @@ export async function depositToSavingsGoal(
       amount,
       type: 'EXPENSE',
       // '○○ 저축'이라는 이름의 목표가 '○○ 저축 저축'으로 적히지 않게
-      description: goalName.trim().endsWith('저축') ? goalName : `${goalName} 저축`,
+      description: amount < 0 ? `${goalName}에서 꺼냄` : goalName.trim().endsWith('저축') ? goalName : `${goalName} 저축`,
       categoryId: null,
       savingsGoalId: goalId,
       date,
@@ -143,7 +165,7 @@ export async function getActiveSavingsGoalsWithProgress(userId: string) {
   const { startDate: thisMonthStart, endDate: thisMonthEnd } = getMonthRangeKST(currentYear, currentMonth);
 
   const goalIds = activeGoals.map((goal) => goal.id);
-  const [thisMonthTransactions, recentLists, depositCounts] = await Promise.all([
+  const [thisMonthTransactions, recentLists, depositCounts, withdrawalCounts] = await Promise.all([
     prisma.transaction.groupBy({
       by: ['savingsGoalId'],
       where: {
@@ -160,7 +182,7 @@ export async function getActiveSavingsGoalsWithProgress(userId: string) {
       goalIds.map((goalId) =>
         prisma.transaction.findMany({
           where: { savingsGoalId: goalId, type: 'EXPENSE', deletedAt: null },
-          orderBy: [{ date: 'desc' }, { id: 'desc' }],
+          orderBy: [{ date: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
           take: 5,
           select: { id: true, amount: true, type: true, description: true, date: true, savingsGoalId: true },
         })
@@ -173,6 +195,12 @@ export async function getActiveSavingsGoalsWithProgress(userId: string) {
       where: { savingsGoalId: { in: goalIds }, type: 'EXPENSE', deletedAt: null },
       _count: { _all: true },
       _sum: { amount: true },
+    }),
+    // 꺼낸 것은 회차로 세지 않는다
+    prisma.transaction.groupBy({
+      by: ['savingsGoalId'],
+      where: { savingsGoalId: { in: goalIds }, amount: { lt: 0 }, deletedAt: null },
+      _count: { _all: true },
     }),
   ]);
 
@@ -200,6 +228,7 @@ export async function getActiveSavingsGoalsWithProgress(userId: string) {
   );
 
   const depositsByGoal = new Map(depositCounts.map((d) => [d.savingsGoalId, d]));
+  const withdrawalsByGoal = new Map(withdrawalCounts.map((d) => [d.savingsGoalId, d._count._all]));
 
   // 진행률 및 월별 필요 금액 계산
   return activeGoals.map((goal) => {
@@ -209,7 +238,7 @@ export async function getActiveSavingsGoalsWithProgress(userId: string) {
     const expired = isExpired(goal);
     const thisMonthSavings = thisMonthSavingsMap.get(goal.id) || 0;
     const monthlyTarget = thisMonthTarget(goal, thisMonthSavings, { year: currentYear, month: currentMonth });
-    const monthlyRequired = Math.max(0, monthlyTarget - thisMonthSavings);
+    const monthlyRequired = Math.max(0, monthlyTarget - Math.max(0, thisMonthSavings));
     const progressPercent = filledPercent(goal.currentAmount, goal.targetAmount);
 
     return {
@@ -233,6 +262,7 @@ export async function getActiveSavingsGoalsWithProgress(userId: string) {
       isExpired: expired,
       recentDeposits: recentByGoal.get(goal.id) ?? [],
       depositCount: depositsByGoal.get(goal.id)?._count._all ?? 0,
+      withdrawalCount: withdrawalsByGoal.get(goal.id) ?? 0,
       // 나머지(currentAmount - depositTotal)가 목표를 만들 때 이미 있던 돈이다
       depositTotal: depositsByGoal.get(goal.id)?._sum?.amount ?? 0,
     };

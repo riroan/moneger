@@ -11,6 +11,7 @@ import { getGoalIcon } from './constants';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { CARD, CardTitle, DisclosureRow, DotList, EmptyState, History, HistoryRow, IconTile, ListAddButton, LoadError, LoadMore, PageColumns, PageSkeleton, QuietButton, RowActions, SummaryHero } from '@/components/common';
 import { loadApi, refreshCachedApi, useApi, settle } from '@/lib/client/api';
+import { BEFORE_RECONCILED } from '@/hooks/useTransactionHandlers';
 import { useMoreHistory } from '@/hooks/useMoreHistory';
 import { useMutate } from '@/hooks/useMutate';
 import { useToast } from '@/contexts/ToastContext';
@@ -41,7 +42,9 @@ interface SavingsGoal {
   /** 연결한 계좌 */
   accountId?: string | null;
   recentDeposits: TransactionWithCategory[];
+  /** 저축하기와 꺼내기를 합친 건수 */
   depositCount: number;
+  withdrawalCount: number;
   depositTotal: number;
 }
 
@@ -78,7 +81,7 @@ const isDone = (goal: SavingsGoal) => goal.currentAmount >= goal.targetAmount;
 /** 목표를 지우면 무엇이 달라지는지. 계좌에 연결된 목표는 자산을 계좌 잔액으로 세므로 총자산은 그대로다 */
 function deleteMessage(goal: SavingsGoal) {
   if (!goal.currentAmount) return '되돌릴 수 없습니다.';
-  return `저축한 내역은 남지만, 모은 ${formatCurrency(goal.currentAmount)}은 저축 합계${goal.accountId ? '에서' : '와 총자산에서'} 빠집니다. 되돌릴 수 없습니다.`;
+  return `저축한 내역은 남지만, 모은 ${formatCurrency(goal.currentAmount)}은 저축 합계${goal.accountId ? '에서' : '와 총자산에서'} 빠집니다.${goal.accountId ? '' : ' 아직 가진 돈이면 먼저 꺼내기로 잔액에 돌려놓아주세요.'} 되돌릴 수 없습니다.`;
 }
 
 export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
@@ -97,7 +100,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
   const { showToast } = useToast();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedGoal, setSelectedGoal] = useState<SavingsGoal | null>(null);
-  const [depositGoal, setDepositGoal] = useState<SavingsGoal | null>(null);
+  const [moving, setMoving] = useState<{ goal: SavingsGoal; withdraw: boolean } | null>(null);
   const [deleteTargetGoal, setDeleteTargetGoal] = useState<SavingsGoal | null>(null);
   const [expandedGoals, setExpandedGoals] = useState<Set<string>>(new Set());
   const { historyOf, loadMore } = useMoreHistory('savingsGoalId');
@@ -157,12 +160,12 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
 
   const handleDepositClick = (e: React.MouseEvent, goal: SavingsGoal) => {
     e.stopPropagation();
-    setDepositGoal(goal);
+    setMoving({ goal, withdraw: false });
   };
 
-  const handleDeposit = async (goalId: string, amount: number, date?: string) => {
-    await unwrap(await send(`/api/savings/${goalId}/deposit`, 'POST', { amount, date }));
-    showToast('저축을 기록했습니다', 'success');
+  const handleMove = async (goalId: string, withdraw: boolean, amount: number, date?: string) => {
+    const saved = await unwrap<{ beforeReconciled?: boolean } | undefined>(await send(`/api/savings/${goalId}/deposit`, 'POST', { amount, date, withdraw }));
+    showToast(withdraw ? '꺼낸 돈을 기록했습니다' : '저축을 기록했습니다', 'success', { detail: saved?.beforeReconciled ? BEFORE_RECONCILED : undefined });
     // 펼쳐 둔 저축 내역까지 다시 받는다 — 회차만 밀리고 방금 저축한 것이 빠져 있었다
     useModalStore.getState().notifyTransactionChange();
     await settle(loadApi('/api/savings'));
@@ -211,6 +214,8 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
     const valuation = goalValuations[goal.id];
     const pnl = (valuation?.marketValueKrw ?? 0) - goal.currentAmount;
     const { items: deposits, hasMore, isLoading: isLoadingMore } = historyOf(goal.id, goal.recentDeposits, goal.depositCount);
+    // 최근 것부터. 꺼낸 것은 회차로 세지 않는다
+    let nth = goal.depositCount - goal.withdrawalCount;
     return (
       <>
         <RowActions name={goal.name} onEdit={() => handleGoalClick(goal)} onDelete={() => setDeleteTargetGoal(goal)}>
@@ -221,6 +226,9 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
           >
             {goal.isPrimary ? '대표 해제' : '대표 설정'}
           </QuietButton>
+          {goal.currentAmount > 0 && (
+            <QuietButton aria-label={`${goal.name}에서 꺼내기`} onClick={() => setMoving({ goal, withdraw: true })}>꺼내기</QuietButton>
+          )}
         </RowActions>
 
         {/* 증권 계좌를 연결한 목표: 넣은 돈 대비 평가금액. 손익 색은 증권 화면과 같다 */}
@@ -242,9 +250,9 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
 
         <div>
           <History title="저축 내역" count={goal.depositCount} empty={deposits.length === 0 ? '아직 저축한 내역이 없습니다' : undefined}>
-            {deposits.map((deposit, index) => (
+            {deposits.map((deposit) => (
               <HistoryRow key={deposit.id} date={deposit.date} amount={formatCurrency(deposit.amount)} onClick={() => openSavingsTransactionModal(deposit)}>
-                {goal.depositCount - index}회차
+                {deposit.amount < 0 ? '꺼냄' : `${nth--}회차`}
               </HistoryRow>
             ))}
           </History>
@@ -357,7 +365,14 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
       {selectedGoal && <EditSavingsGoalModal goal={selectedGoal} onClose={() => setSelectedGoal(null)} onSave={handleEditGoal} />}
 
       {/* 저축하기 모달 */}
-      {depositGoal && <DepositModal goal={depositGoal} onClose={() => setDepositGoal(null)} onDeposit={handleDeposit} />}
+      {moving && (
+        <DepositModal
+          goal={moving.goal}
+          withdraw={moving.withdraw}
+          onClose={() => setMoving(null)}
+          onSave={(amount, date) => handleMove(moving.goal.id, moving.withdraw, amount, date)}
+        />
+      )}
     </div>
   );
 }

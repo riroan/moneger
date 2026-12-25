@@ -29,7 +29,7 @@ describe('GET /api/transactions/recent', () => {
     jest.useRealTimers();
     const { where, orderBy } = (prisma.transaction.findMany as jest.Mock).mock.calls[0][0];
     expect(where.date.lte).toEqual(new Date('2026-12-25T14:59:59.999Z'));
-    expect(orderBy).toEqual([{ date: 'desc' }, { id: 'desc' }]);
+    expect(orderBy).toEqual([{ date: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }]);
   });
 
   it('최근 거래를 성공적으로 반환해야 함', async () => {
@@ -103,7 +103,7 @@ describe('GET /api/transactions/recent', () => {
           },
         },
       },
-      orderBy: [{ date: 'desc' }, { id: 'desc' }],
+      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
       take: 10,
       skip: 0,
     });

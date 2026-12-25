@@ -16,15 +16,17 @@ interface Props {
   onClose: () => void;
   onSaved: (adjustment: number) => Promise<unknown>;
   /** 생활 계좌: 차이가 기록 안 한 내역 때문이면 먼저 내역을 추가하러 간다 */
-  onAddTransaction?: () => void;
+  onAddTransaction?: (entered: string) => void;
+  /** 내역을 추가하러 가기 전에 적던 금액 */
+  initialAmount?: string;
 }
 
 /**
  * 보관 계좌: 지금 잔액 갱신.
  * 생활 계좌: 잔액 맞추기 — 실제 통장 잔액을 넣으면 Moneger 계산과의 차이를 보여 주고, 차액으로 맞춘다.
  */
-export default function BalanceSheet({ account, onClose, onSaved, onAddTransaction }: Props) {
-  const [amount, setAmount] = useState(account.isLiving ? '' : String(account.balance));
+export default function BalanceSheet({ account, onClose, onSaved, onAddTransaction, initialAmount = '' }: Props) {
+  const [amount, setAmount] = useState(account.isLiving ? initialAmount : String(account.balance));
   const { isSaving, error, save: runSave } = useSave(onClose);
   const [amountError, setAmountError] = useState('');
 
@@ -103,7 +105,7 @@ export default function BalanceSheet({ account, onClose, onSaved, onAddTransacti
               {onAddTransaction && (
                 <button
                   type="button"
-                  onClick={onAddTransaction}
+                  onClick={() => onAddTransaction(amount)}
                   className="tap-target ml-1 font-medium text-accent-blue underline-offset-2 hover:underline cursor-pointer"
                 >
                   내역 먼저 추가

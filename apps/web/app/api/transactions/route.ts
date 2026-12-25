@@ -13,6 +13,7 @@ import {
 import { dateFromInput, isValidDateInput } from '@/lib/date-utils';
 import { authenticatedHandler } from '@/lib/auth-handler';
 import { onceId } from '@/lib/services/create-once';
+import { isBeforeReconciled } from '@/lib/services/account.service';
 import { getCategoryBudgetLeft } from '@/lib/services/category-budget.service';
 import { findGroup } from '@/lib/services/group.service';
 import {
@@ -130,7 +131,10 @@ export const POST = authenticatedHandler('create transaction', async (request, {
   });
 
   // 방금 적은 돈으로 그 카테고리 예산이 얼마 남았는지 — 알림에 같이 보인다
-  const budgetLeft = type === 'EXPENSE' && categoryId ? await getCategoryBudgetLeft(userId, categoryId, transaction.date) : null;
+  const [budgetLeft, beforeReconciled] = await Promise.all([
+    type === 'EXPENSE' && categoryId ? getCategoryBudgetLeft(userId, categoryId, transaction.date) : null,
+    date ? isBeforeReconciled(userId, transaction.date) : false,
+  ]);
 
-  return successResponseWithMessage({ ...transaction, budgetLeft }, 'Transaction created successfully', 201);
+  return successResponseWithMessage({ ...transaction, budgetLeft, beforeReconciled }, 'Transaction created successfully', 201);
 });

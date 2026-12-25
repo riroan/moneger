@@ -112,6 +112,13 @@ export default function TransactionForm({
     mode === 'add' && type === 'EXPENSE' && features.includes('SAVINGS') &&
     categories.some((category) => category.id === selectedCategory && category.name === '저축');
 
+  // 수입으로 적으면 예산과 카테고리 지출은 그대로 남는다
+  const incomeHint =
+    mode !== 'add' || type !== 'INCOME' ? null
+    : /환불|반품|취소/.test(description) ? '원래 지출의 금액을 줄이면 예산과 카테고리에도 반영됩니다'
+    : /적금|예금|저축|만기|해지/.test(description) && features.includes('SAVINGS') ? "저축 목표에서 꺼낸 돈이면 저축 화면에서 '꺼내기'로 적어주세요"
+    : null;
+
   return (
     <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
       {preset?.groupId && groupField}
@@ -160,6 +167,7 @@ export default function TransactionForm({
       )}
 
       <DescriptionInput value={formState.description} onChange={setters.setDescription} categoryId={formState.selectedCategory} />
+      {incomeHint && <p className="-mt-3 text-xs leading-5 text-text-secondary">{incomeHint}</p>}
 
       {!preset?.date && dateField}
 

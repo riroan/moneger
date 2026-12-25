@@ -44,7 +44,7 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
   const { months, averages, expenseSoFar, monthlyTarget, categoryTrends, dowPattern } = data;
 
   // 기록을 시작하기 전 달은 그리지 않는다 — 12개월을 고르면 빈 달이 반을 차지해 막대가 실처럼 가늘었다
-  const isRecorded = (m: AnalyticsResult['months'][number]) => m.income > 0 || m.expense > 0 || m.savingsDeposit > 0;
+  const isRecorded = (m: AnalyticsResult['months'][number]) => m.income > 0 || m.expense > 0 || m.savingsDeposit !== 0;
   const firstRecorded = Math.max(0, months.findIndex(isRecorded));
   const trends = { ...categoryTrends, data: categoryTrends.data.slice(firstRecorded) };
 

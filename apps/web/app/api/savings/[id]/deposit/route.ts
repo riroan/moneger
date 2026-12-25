@@ -5,13 +5,14 @@ import { requireFeature } from '@/lib/entitlements-server';
 import { prisma } from '@/lib/prisma';
 import { lockUser } from '@/lib/user-lock';
 import { updateDailyBalanceInTransaction } from '@/lib/services/daily-balance.service';
+import { isBeforeReconciled } from '@/lib/services/account.service';
 import { createOnce, onceId } from '@/lib/services/create-once';
 import { findSavingsGoal, depositToSavingsGoal } from '@/lib/services/savings.service';
 
-// POST /api/savings/[id]/deposit - 저축 목표에 입금 (거래 내역도 함께 생성)
+// POST /api/savings/[id]/deposit - 저축하기, withdraw면 꺼내기 (저축 내역도 함께 생성)
 export const POST = authenticatedHandlerWithParams<{ id: string }>('deposit to savings goal', async (request, { id }, { userId }) => {
   const body = await request.json();
-  const { amount, date } = body;
+  const { amount, date, withdraw } = body;
 
   const featureError = await requireFeature(userId, 'SAVINGS');
   if (featureError) return featureError;
@@ -36,7 +37,7 @@ export const POST = authenticatedHandlerWithParams<{ id: string }>('deposit to s
   const deposit = (transactionId?: string) =>
     prisma.$transaction(async (tx) => {
       await lockUser(tx, userId);
-      const result = await depositToSavingsGoal(tx, id, userId, amount, savingsGoal.name, transactionDate, transactionId);
+      const result = await depositToSavingsGoal(tx, id, userId, withdraw === true ? -amount : amount, savingsGoal.name, transactionDate, transactionId);
       await updateDailyBalanceInTransaction(tx, userId, transactionDate);
       return result;
     });
@@ -46,5 +47,5 @@ export const POST = authenticatedHandlerWithParams<{ id: string }>('deposit to s
     return saved && { updatedGoal: savingsGoal, transaction: saved };
   });
 
-  return successResponse({ savingsGoal: updatedGoal, transaction });
+  return successResponse({ savingsGoal: updatedGoal, transaction, beforeReconciled: !!date && (await isBeforeReconciled(userId, transactionDate)) });
 });

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { logger } from '@/lib/logger';
 import { errorResponse } from '@/lib/api-utils';
 import { rejectUnsafeRequest } from '@/lib/request-guard';
+import { Refusal } from '@/lib/refusal';
 import { getTokenFromRequest, verifySessionToken } from '@/lib/session';
 
 export interface AuthContext {
@@ -27,6 +28,7 @@ export function authenticatedHandler(
       }
       return await handler(request, { userId: session.userId, sessionToken: token });
     } catch (error) {
+      if (error instanceof Refusal) return errorResponse(error.message, 400);
       logger.error(`Failed to ${operationName}`, error);
       return errorResponse(`Failed to ${operationName}`, 500);
     }
@@ -52,6 +54,7 @@ export function authenticatedHandlerWithParams<P extends Record<string, string>>
       const resolvedParams = await params;
       return await handler(request, resolvedParams, { userId: session.userId, sessionToken: token });
     } catch (error) {
+      if (error instanceof Refusal) return errorResponse(error.message, 400);
       logger.error(`Failed to ${operationName}`, error);
       return errorResponse(`Failed to ${operationName}`, 500);
     }

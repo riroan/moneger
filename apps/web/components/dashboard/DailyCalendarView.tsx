@@ -38,7 +38,7 @@ function dayLabel(month: number, data: DailyData, day: number) {
   const parts = [
     data.income > 0 && `수입 ${formatNumber(data.income)}원`,
     data.expense > 0 && `지출 ${formatNumber(data.expense)}원`,
-    (data.savings || 0) > 0 && `저축 ${formatNumber(data.savings)}원`,
+    !!data.savings && `저축 ${formatNumber(data.savings)}원`,
   ].filter(Boolean);
   return [`${month}월 ${day}일`, ...parts].join(', ');
 }
@@ -186,7 +186,7 @@ function DailyCalendarView({
               const isToday = isCurrentMonth && day === todayDate;
               const hasIncome = dayData.income > 0;
               const hasExpense = dayData.expense > 0;
-              const hasSavings = (dayData.savings || 0) > 0;
+              const hasSavings = !!dayData.savings;
               const isSunday = dayIndex === 0;
               const isSaturday = dayIndex === 6;
               const isHoliday = holidayDays.has(day);
@@ -241,7 +241,7 @@ function DailyCalendarView({
                       )}
                       {hasSavings && (
                         <div className="text-xs font-medium truncate w-full text-center text-accent-blue">
-                          ₩{cellAmount(dayData.savings)}
+                          {dayData.savings < 0 && '-'}₩{cellAmount(Math.abs(dayData.savings))}
                         </div>
                       )}
                     </div>
@@ -275,7 +275,7 @@ function DailyCalendarView({
               {selectedDayData.expense > 0 && (
                 <span className="text-accent-coral">{formatSignedCurrency(-selectedDayData.expense)}</span>
               )}
-              {(selectedDayData.savings || 0) > 0 && (
+              {!!selectedDayData.savings && (
                 <span className="text-accent-blue">{formatCurrency(selectedDayData.savings)}</span>
               )}
             </div>

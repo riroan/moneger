@@ -132,9 +132,13 @@ const dayText = (date: Date) => toKST(date).toISOString().slice(0, 10);
 /**
  * 입력한 날짜를 저장할 시각으로. 날짜만 온 '오늘'은 지금 시각이다 — 그대로 읽으면 오전 9시가 되어,
  * 오후 2시에 맞춘 생활 계좌 잔액에 3시에 오늘로 고친 지출이 빠지고, 새벽에는 아직 오지 않은 시각이 된다.
+ *
+ * 다른 날은 그날 오후 6시(KST)다. 오전 9시로 두면 아침에 잔액을 맞추고 저녁에 쓴 돈을 다음 날 '어제'로 적었을 때
+ * 맞추기 전에 쓴 돈이 되어 잔액에서 영영 빠지지 않았다. 밤에 맞춘 날의 것은 그대로 이미 반영된 돈이다. 정각이라 목록에는 시각이 안 보인다.
  */
 export function dateFromInput(value: string | number, now: Date = new Date()): Date {
-  return value === dayText(now) ? now : new Date(value);
+  if (value === dayText(now)) return now;
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T18:00:00+09:00`) : new Date(value);
 }
 
 /** 수정에서 날짜만 왔고 원래와 같은 날이면 적힌 시각을 그대로 둔다 */

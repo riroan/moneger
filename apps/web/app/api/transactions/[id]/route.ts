@@ -6,6 +6,7 @@ import {
 } from '@/lib/api-utils';
 import { editedDate, isValidDateInput } from '@/lib/date-utils';
 import { authenticatedHandlerWithParams } from '@/lib/auth-handler';
+import { isBeforeReconciled } from '@/lib/services/account.service';
 import { findGroup } from '@/lib/services/group.service';
 import {
   findTransaction,
@@ -83,7 +84,9 @@ export const PATCH = authenticatedHandlerWithParams<{ id: string }>('update tran
 
   if (!transaction) return errorResponse('다른 곳에서 방금 바뀐 내역입니다. 닫고 다시 열어 확인해주세요', 409);
 
-  return successResponseWithMessage(transaction, 'Transaction updated successfully');
+  // 금액이나 날짜를 고쳤는데 잔액이 그대로인 까닭
+  const beforeReconciled = (amount !== undefined || !!date) && (await isBeforeReconciled(userId, transaction.date));
+  return successResponseWithMessage({ ...transaction, beforeReconciled }, 'Transaction updated successfully');
 });
 
 // DELETE /api/transactions/[id] - 거래 삭제 (Soft Delete)

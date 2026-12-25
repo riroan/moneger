@@ -262,7 +262,7 @@ export async function getRecurringExpenses(userId: string) {
     expenseIds.map((id) =>
       prisma.transaction.findMany({
         where: { recurringExpenseId: id, deletedAt: null },
-        orderBy: [{ date: 'desc' }, { id: 'desc' }],
+        orderBy: [{ date: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
         take: 5,
         select: {
           id: true, amount: true, type: true, description: true, date: true,

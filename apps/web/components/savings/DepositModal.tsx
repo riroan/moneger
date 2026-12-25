@@ -22,50 +22,54 @@ interface SavingsGoal {
 
 interface DepositModalProps {
   goal: SavingsGoal;
+  /** 넣는 대신 모은 돈을 꺼낸다 */
+  withdraw?: boolean;
   onClose: () => void;
   /** date: 오늘이 아닐 때만 YYYY-MM-DD */
-  onDeposit: (goalId: string, amount: number, date?: string) => Promise<void>;
+  onSave: (amount: number, date?: string) => Promise<void>;
 }
 
 const QUICK_AMOUNTS = [10000, 50000, 100000, 500000];
 
-export default function DepositModal({ goal, onClose, onDeposit }: DepositModalProps) {
+export default function DepositModal({ goal, withdraw = false, onClose, onSave }: DepositModalProps) {
+  const verb = withdraw ? '꺼내기' : '저축하기';
   const [amount, setAmount] = useState('');
   const recentDays = useRecentDays();
   const [date, setDate] = useState(() => kstDateInputValue());
-  const { isSaving: isDepositing, error, save: runSave } = useSave(onClose);
+  const { isSaving, error, save: runSave } = useSave(onClose);
   const [amountError, setAmountError] = useState('');
   const [dateError, setDateError] = useState('');
 
-  const handleDeposit = async () => {
-    const depositAmount = parseInt(amount || '0', 10);
-    if (depositAmount <= 0) setAmountError('저축 금액을 입력해주세요');
-    if (!date) setDateError(DATE_REQUIRED);
-    if (depositAmount <= 0 || !date) return;
+  const moving = parseInt(amount || '0', 10);
 
-    await runSave(() => onDeposit(goal.id, depositAmount, date !== kstDateInputValue() ? date : undefined), '저축을 기록하지 못했습니다');
+  const handleSave = async () => {
+    const isTooMuch = withdraw && moving > goal.currentAmount;
+    if (moving <= 0) setAmountError(withdraw ? '꺼낼 금액을 입력해주세요' : '저축 금액을 입력해주세요');
+    else if (isTooMuch) setAmountError(`모은 돈은 ${formatCurrency(goal.currentAmount)}입니다. 이자까지 받았으면 이자는 수입으로 적어주세요`);
+    if (!date) setDateError(DATE_REQUIRED);
+    if (moving <= 0 || isTooMuch || !date) return;
+
+    await runSave(() => onSave(moving, date !== kstDateInputValue() ? date : undefined), withdraw ? '꺼낸 돈을 기록하지 못했습니다' : '저축을 기록하지 못했습니다');
   };
 
   const handleQuickAmount = (quickAmount: number) => {
-    const current = parseInt(amount || '0', 10);
-    setAmount((current + quickAmount).toString());
+    setAmount((moving + quickAmount).toString());
     setAmountError('');
   };
 
   const remainingAmount = goal.targetAmount - goal.currentAmount;
-  const adding = parseInt(amount || '0', 10);
-  const newAmount = goal.currentAmount + adding;
+  const newAmount = Math.max(0, goal.currentAmount + (withdraw ? -moving : moving));
   const newProgress = filledPercent(newAmount, goal.targetAmount);
   const { monthlyRequired } = goal;
   // 목록에 적힌 금액을 외워 다시 치지 않게 한다
-  const fills = [
+  const fills = withdraw ? [{ value: goal.currentAmount, label: `모은 ${formatCurrency(goal.currentAmount)} 모두 꺼내기` }] : [
     { value: monthlyRequired, label: `이번 달 필요한 ${formatCurrency(monthlyRequired)} 채우기`, isShown: monthlyRequired > 0 && monthlyRequired < remainingAmount },
     { value: remainingAmount, label: `남은 ${formatCurrency(remainingAmount)} 모두 채우기`, isShown: remainingAmount > 0 },
   ].filter((fill) => fill.isShown);
 
   return (
     <Sheet
-      title="저축하기"
+      title={verb}
       sub={goal.name}
       onClose={onClose}
       error={error}
@@ -75,17 +79,17 @@ export default function DepositModal({ goal, onClose, onDeposit }: DepositModalP
             type="button"
             onClick={onClose}
             className={SECONDARY_BTN}
-            disabled={isDepositing}
+            disabled={isSaving}
           >
             취소
           </button>
           <button
             type="button"
-            onClick={handleDeposit}
-            disabled={isDepositing}
+            onClick={handleSave}
+            disabled={isSaving}
             className={PRIMARY_BTN}
           >
-            {isDepositing ? '저축 중…' : '저축하기'}
+            {isSaving ? (withdraw ? '저장 중…' : '저축 중…') : verb}
           </button>
         </>
       }
@@ -93,7 +97,7 @@ export default function DepositModal({ goal, onClose, onDeposit }: DepositModalP
       {/* 저축 금액 입력 */}
       <div className="mb-4">
         <label htmlFor="deposit-modal-1" className={LABEL}>
-          저축 금액
+          {withdraw ? '꺼낼 금액' : '저축 금액'}
         </label>
         <CurrencyInput id="deposit-modal-1"
           value={amount}
@@ -104,6 +108,9 @@ export default function DepositModal({ goal, onClose, onDeposit }: DepositModalP
           hasError={!!amountError}
         />
         {amountError && <FieldError>{amountError}</FieldError>}
+        {withdraw && !amountError && (
+          <p className="mt-2 text-xs leading-5 text-text-muted">꺼낸 돈은 잔액으로 돌아옵니다. 이미 쓴 돈이면 지출도 적어주세요.</p>
+        )}
       </div>
 
       {/* 빠른 금액 버튼 */}
@@ -125,12 +132,12 @@ export default function DepositModal({ goal, onClose, onDeposit }: DepositModalP
         ))}
       </div>
 
-      {/* 넣기 전에는 지금, 금액을 적으면 넣은 뒤의 모습 — 상자 대신 막대 하나 */}
+      {/* 적기 전에는 지금, 금액을 적으면 넣은(꺼낸) 뒤의 모습 — 상자 대신 막대 하나 */}
       <div aria-live="polite">
         <Meter value={newProgress} />
         <p className="mt-2 flex flex-wrap justify-between gap-x-3 text-sm tabular-nums text-text-muted">
           <span className="whitespace-nowrap">
-            {adding > 0 ? '넣은 뒤 ' : '지금 '}
+            {moving > 0 ? (withdraw ? '꺼낸 뒤 ' : '넣은 뒤 ') : '지금 '}
             <b className="font-semibold text-text-primary">{formatCurrency(newAmount)}</b> · {newProgress}%
           </span>
           <span className="whitespace-nowrap">목표 {formatCurrency(goal.targetAmount)}</span>

@@ -3,6 +3,7 @@ import { TransactionType, Prisma } from '@prisma/client';
 import { lockUser } from '@/lib/user-lock';
 import { updateDailyBalanceInTransaction } from './daily-balance.service';
 import { createOnce } from './create-once';
+import { addToGoal } from './savings.service';
 import { CATEGORY_SELECT } from '@/lib/prisma-selects';
 import { getDayRangeKST, getMonthRangeKST, getKSTDayStartUTC, getKSTDayEndUTC, getKSTDateParts } from '@/lib/date-utils';
 import { PAGINATION, UNCATEGORIZED_ID } from '@/lib/constants';
@@ -59,12 +60,13 @@ interface GetTransactionsInput {
 }
 
 // 정렬 옵션 매핑 (모듈 레벨 상수)
-// id를 마지막 기준으로 붙인다: 날짜·금액이 같은 거래끼리 순서가 정해지지 않으면 커서로 다음 쪽을 부를 때 빠지거나 겹친다.
+// 지난 날짜로 적은 것은 시각이 모두 같다 — 적은 순서(createdAt)로 둔다. 앱이 붙인 id는 무작위라 영수증 다섯 장이 뒤섞였다.
+// id를 마지막 기준으로 붙인다: 순서가 정해지지 않으면 커서로 다음 쪽을 부를 때 빠지거나 겹친다.
 const TRANSACTION_ORDER_BY: Record<string, Prisma.TransactionOrderByWithRelationInput[]> = {
-  recent: [{ date: 'desc' }, { id: 'desc' }],
-  oldest: [{ date: 'asc' }, { id: 'asc' }],
-  expensive: [{ amount: 'desc' }, { date: 'desc' }, { id: 'desc' }],
-  cheapest: [{ amount: 'asc' }, { date: 'desc' }, { id: 'desc' }],
+  recent: [{ date: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+  oldest: [{ date: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
+  expensive: [{ amount: 'desc' }, { date: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+  cheapest: [{ amount: 'asc' }, { date: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
 };
 
 /**
@@ -108,9 +110,11 @@ export async function updateTransaction(
   existingTransaction: { date: Date; amount: number; savingsGoalId: string | null }
 ) {
   const updateData: Prisma.TransactionUpdateInput = {};
+  // 저축 목표에서 꺼낸 내역은 음수다. 고치는 창은 크기만 보낸다
+  const amount = input.amount !== undefined && existingTransaction.amount < 0 ? -input.amount : input.amount;
 
   if (input.type !== undefined) updateData.type = input.type;
-  if (input.amount !== undefined) updateData.amount = input.amount;
+  if (amount !== undefined) updateData.amount = amount;
   if (input.description !== undefined) updateData.description = input.description || null;
   if (input.categoryId !== undefined) {
     updateData.category = input.categoryId ? { connect: { id: input.categoryId } } : { disconnect: true };
@@ -120,7 +124,7 @@ export async function updateTransaction(
   }
   if (input.date !== undefined) updateData.date = input.date;
 
-  const goalChange = existingTransaction.savingsGoalId && input.amount !== undefined ? input.amount - existingTransaction.amount : 0;
+  const goalChange = existingTransaction.savingsGoalId && amount !== undefined ? amount - existingTransaction.amount : 0;
 
   return prisma.$transaction(async (tx) => {
     await lockUser(tx, userId);
@@ -128,7 +132,7 @@ export async function updateTransaction(
     if (goalChange !== 0) {
       const { count } = await tx.transaction.updateMany({
         where: { id, userId, amount: existingTransaction.amount, deletedAt: null },
-        data: { amount: input.amount },
+        data: { amount },
       });
       if (count === 0) return null;
     }
@@ -149,10 +153,7 @@ export async function updateTransaction(
 
     // 저축 목표가 연결된 거래인 경우 저축 목표 금액 업데이트
     if (existingTransaction.savingsGoalId && goalChange !== 0) {
-      await tx.savingsGoal.update({
-        where: { id: existingTransaction.savingsGoalId },
-        data: { currentAmount: { increment: goalChange } },
-      });
+      await addToGoal(tx, existingTransaction.savingsGoalId, goalChange);
     }
 
     return transaction;
@@ -180,12 +181,7 @@ export async function deleteTransaction(
 
     // 저축 목표가 연결된 거래인 경우 저축 목표 금액 차감
     if (existingTransaction.savingsGoalId) {
-      await tx.savingsGoal.update({
-        where: { id: existingTransaction.savingsGoalId },
-        data: {
-          currentAmount: { decrement: existingTransaction.amount },
-        },
-      });
+      await addToGoal(tx, existingTransaction.savingsGoalId, -existingTransaction.amount);
     }
   });
 }
@@ -216,10 +212,7 @@ export async function restoreTransaction(id: string, userId: string, now: Date =
     await updateDailyBalanceInTransaction(tx, userId, deleted.date);
 
     if (deleted.savingsGoalId) {
-      await tx.savingsGoal.update({
-        where: { id: deleted.savingsGoalId },
-        data: { currentAmount: { increment: deleted.amount } },
-      });
+      await addToGoal(tx, deleted.savingsGoalId, deleted.amount);
     }
     return { id: deleted.id };
   });
