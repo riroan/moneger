@@ -13,6 +13,8 @@ export interface TransactionDraft {
   categoryId: string;
   groupId: string;
   date: string;
+  /** 위시리스트에서 산 것을 적던 중이면 그 물건 */
+  wishlistItemId?: string;
 }
 
 export function saveDraft(userId: string, draft: TransactionDraft, now: number = Date.now()) {

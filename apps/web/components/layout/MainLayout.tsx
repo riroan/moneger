@@ -119,7 +119,7 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
   useEffect(() => {
     const draft = userId ? takeDraft(userId) : null;
     if (!draft) return;
-    useModalStore.getState().openTransactionModalWith({ draft });
+    useModalStore.getState().openTransactionModalWith({ draft, wishlistItemId: draft.wishlistItemId });
     showToast('적던 내용을 불러왔습니다', 'info');
   }, [userId, showToast]);
 

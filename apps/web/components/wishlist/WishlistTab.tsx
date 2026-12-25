@@ -82,7 +82,7 @@ export default function WishlistTab() {
             }
             // 고를 때마다 줄이 생기고 없어지면 누르던 목록이 밀린다 — 계산은 위 한 줄로만
             stats={[
-              ...(stats && stats.buyRate !== null
+              ...(stats && stats.skippedTotal > 0
                 ? [{ label: '담아뒀다 안 산 금액', value: formatCurrency(stats.skippedTotal) }]
                 : []),
             ]}

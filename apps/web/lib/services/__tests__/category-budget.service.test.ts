@@ -31,6 +31,11 @@ describe('getCategoryBudgetLeft', () => {
     expect(await left()).toBe(-12000);
   });
 
+  it('이 달을 0원으로 정했으면 쓴 만큼이 넘긴 돈이다', async () => {
+    given(300000, 0, 5000);
+    expect(await left()).toBe(-5000);
+  });
+
   it('예산이 없거나 계산하지 못하면 null — 저장은 이미 끝났다', async () => {
     given(null, null, 5000);
     expect(await left()).toBeNull();

@@ -57,7 +57,7 @@ export default function TransactionForm({
     if (document.visibilityState === 'visible' || !hasInput) return clearDraft();
     // 컴퓨터에서는 탭을 옮길 때마다 가려진다 — 새로 연 탭에 적던 시트가 뜨지 않게
     if (!window.matchMedia?.('(hover: none)').matches) return;
-    saveDraft(userId, { type, amount, description, categoryId: selectedCategory, groupId: selectedGroup, date });
+    saveDraft(userId, { type, amount, description, categoryId: selectedCategory, groupId: selectedGroup, date, wishlistItemId: preset?.wishlistItemId });
   });
   useEffect(() => {
     if (mode !== 'add') return;

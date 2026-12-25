@@ -65,6 +65,7 @@ describe('recurring.service', () => {
     categoryId: 'cat-1',
     dayOfMonth: 25,
     nextDueDate: new Date('2026-04-25'),
+    skippedMonth: null,
     isActive: true,
     createdAt: new Date(),
     updatedAt: new Date(),
@@ -237,13 +238,13 @@ describe('recurring.service', () => {
       });
 
       it('건너뛴 달은 결제일을 고치거나 멈췄다 재개해도 다시 돌아오지 않는다', async () => {
-        const skipped = { dayOfMonth: 25, nextDueDate: new Date('2027-01-25T00:00:00Z'), createdAt: new Date('2026-03-02T00:00:00Z') };
+        const skipped = { dayOfMonth: 25, nextDueDate: new Date('2027-01-25T00:00:00Z'), skippedMonth: new Date('2026-12-25T00:00:00Z') };
         expect((await run(skipped, { dayOfMonth: 28 }, null)).data.nextDueDate).toEqual(new Date('2027-01-28T00:00:00Z'));
         expect((await run({ ...skipped, isActive: false }, { isActive: true }, null)).data.nextDueDate).toEqual(new Date('2027-01-25T00:00:00Z'));
       });
 
-      it('결제일이 지난 뒤에 등록해 다음 달부터인 것은 이번 달 새 결제일로 당긴다', async () => {
-        const late = { dayOfMonth: 20, nextDueDate: new Date('2027-01-20T00:00:00Z'), createdAt: new Date('2026-12-22T00:00:00Z') };
+      it('건너뛴 적 없이 다음 달부터인 것(지난 뒤 등록·재개)은 이번 달 새 결제일로 당긴다 — 한 달이 빠지지 않게', async () => {
+        const late = { dayOfMonth: 20, nextDueDate: new Date('2027-01-20T00:00:00Z'), skippedMonth: new Date('2026-08-20T00:00:00Z') };
         expect((await run(late, { dayOfMonth: 28 }, null)).data.nextDueDate).toEqual(new Date('2026-12-28T00:00:00Z'));
       });
     });
@@ -253,27 +254,29 @@ describe('recurring.service', () => {
       beforeEach(() => jest.useFakeTimers().setSystemTime(new Date('2026-12-23T03:00:00Z')));
       afterEach(() => jest.useRealTimers());
 
-      const run = async (nextDueDate: string, skipMonth: boolean, processed: unknown = null) => {
+      const run = async (nextDueDate: string, skippedMonth: string | null, skipMonth: boolean, processed: unknown = null) => {
         const update = jest.fn().mockResolvedValue(mockRecurring);
         (mockPrisma.$transaction as jest.Mock).mockImplementation(async (cb) =>
           cb({
-            recurringExpense: { findFirst: jest.fn().mockResolvedValue({ ...mockRecurring, dayOfMonth: 31, nextDueDate: new Date(nextDueDate) }), update },
+            recurringExpense: { findFirst: jest.fn().mockResolvedValue({ ...mockRecurring, dayOfMonth: 31, nextDueDate: new Date(nextDueDate), skippedMonth: skippedMonth && new Date(skippedMonth) }), update },
             transaction: { findFirst: jest.fn().mockResolvedValue(processed) },
           })
         );
         await updateRecurringExpense('rec-1', 'user-1', { skipMonth });
-        return update.mock.calls[0][0].data.nextDueDate?.toISOString().slice(0, 10);
+        const { data } = update.mock.calls[0][0];
+        const day = (date?: Date | null) => date?.toISOString().slice(0, 10);
+        return data.nextDueDate && [day(data.nextDueDate), day(data.skippedMonth)];
       };
 
       it('다음 달 결제일로 넘기고, 두 번 눌러도 한 달만', async () => {
-        expect(await run('2026-12-31', true)).toBe('2027-01-31');
-        expect(await run('2027-01-31', true)).toBeUndefined();
+        expect(await run('2026-12-31', null, true)).toEqual(['2027-01-31', '2026-12-31']);
+        expect(await run('2027-01-31', '2026-12-31', true)).toBeUndefined();
       });
 
       it('되돌리면 이번 달 결제일로. 이미 적힌 달은 되돌리지 않는다', async () => {
-        expect(await run('2027-01-31', false)).toBe('2026-12-31');
-        expect(await run('2027-01-31', false, { id: 'tx' })).toBeUndefined();
-        expect(await run('2026-12-31', false)).toBeUndefined();
+        expect(await run('2027-01-31', '2026-12-31', false)).toEqual(['2026-12-31', undefined]);
+        expect(await run('2027-01-31', '2026-12-31', false, { id: 'tx' })).toBeUndefined();
+        expect(await run('2026-12-31', null, false)).toBeUndefined();
       });
     });
 

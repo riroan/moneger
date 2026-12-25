@@ -99,14 +99,9 @@ function unpaidDueDate(expense: { isActive: boolean; nextDueDate: Date }, dayOfM
   return new Date(Date.UTC(year, month, clampDayOfMonth(year, month + 1, dayOfMonth)));
 }
 
-/**
- * 그 달(due)을 건너뛰어 다음 달로 넘겨 둔 것인지. 손으로 적었거나 내지 않은 달이라, 결제일을 고치거나 멈췄다 재개해도 다시 적으면 안 된다.
- * 결제일이 지난 뒤에 등록한 것도 다음 결제일은 다음 달이지만 건너뛴 것이 아니다.
- */
-function isSkipped(expense: { nextDueDate: Date; dayOfMonth: number; createdAt: Date }, due: Date): boolean {
-  const monthOf = (date: Date) => date.getUTCFullYear() * 12 + date.getUTCMonth();
-  const original = new Date(Date.UTC(due.getUTCFullYear(), due.getUTCMonth(), clampDayOfMonth(due.getUTCFullYear(), due.getUTCMonth() + 1, expense.dayOfMonth)));
-  return monthOf(expense.nextDueDate) > monthOf(due) && toKSTDateForDB(expense.createdAt) <= original;
+/** 그 달(due)을 건너뛰었는지. 손으로 적었거나 내지 않은 달이라, 결제일을 고치거나 멈췄다 재개해도 다시 적으면 안 된다 */
+function isSkipped({ skippedMonth }: { skippedMonth: Date | null }, due: Date): boolean {
+  return skippedMonth !== null && skippedMonth.getUTCFullYear() === due.getUTCFullYear() && skippedMonth.getUTCMonth() === due.getUTCMonth();
 }
 
 /**
@@ -194,9 +189,9 @@ export async function updateRecurringExpense(
       const skipped = advanceNextDueDate(due, existing.dayOfMonth);
       // 두 번 눌러도 두 달을 건너뛰지 않는다
       if (input.skipMonth) {
-        if (existing.nextDueDate < skipped) updateData.nextDueDate = skipped;
-      } else if (existing.nextDueDate.getTime() === skipped.getTime() && !(await findProcessedInMonth(tx, id, due))) {
-        updateData.nextDueDate = due;
+        if (existing.nextDueDate < skipped) Object.assign(updateData, { nextDueDate: skipped, skippedMonth: due });
+      } else if (isSkipped(existing, due) && !(await findProcessedInMonth(tx, id, due))) {
+        Object.assign(updateData, { nextDueDate: due, skippedMonth: null });
       }
     }
 
