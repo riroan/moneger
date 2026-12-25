@@ -9,7 +9,8 @@ import type { Loan } from './types';
 import { LOAN_LIMITS } from '@/lib/constants';
 import { CARD, CardTitle, DisclosureRow, DotList, EmptyState, ListAddButton, LoadError, PageColumns, PageSkeleton, QuietButton, RowActions, SummaryHero } from '@/components/common';
 import { useApi } from '@/lib/client/api';
-import { useMutate } from '@/hooks/useMutate';
+import { useToast } from '@/contexts/ToastContext';
+import { send, unwrap } from '@/lib/client/post-once';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { DOT } from '@/lib/utils/dot';
 
@@ -39,24 +40,14 @@ export default function LoansTab() {
   const [extendLoan, setExtendLoan] = useState<Loan | null>(null);
   const [balanceLoan, setBalanceLoan] = useState<Loan | null>(null);
   const [deleteLoan, setDeleteLoan] = useState<Loan | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const mutate = useMutate();
+  const { showToast } = useToast();
 
   const openForm = (loan: Loan | null) => {
     setFormLoan(loan);
     setIsFormOpen(true);
   };
 
-  const handleDelete = async () => {
-    if (!deleteLoan) return;
-    setIsDeleting(true);
-    const deleted = await mutate(`/api/loans/${deleteLoan.id}`, 'DELETE', undefined, '대출을 삭제하지 못했습니다', '대출을 삭제했습니다');
-    setIsDeleting(false);
-    if (!deleted) return;
-    setDeleteLoan(null);
-    fetchData();
-  };
 
   if (isLoading) return <PageSkeleton />;
   if (!data) return <LoadError message={loadError ?? ''} onRetry={fetchData} />;
@@ -162,15 +153,20 @@ export default function LoansTab() {
         />
       )}
 
-      <ConfirmModal
-        isOpen={!!deleteLoan}
-        title={`'${deleteLoan?.name ?? ''}' 대출을 삭제할까요?`}
-        message="연장 이력도 함께 삭제되고, 순자산 계산에서 빠집니다."
-        confirmText="삭제"
-        isLoading={isDeleting}
-        onConfirm={handleDelete}
-        onCancel={() => setDeleteLoan(null)}
-      />
+      {deleteLoan && (
+        <ConfirmModal
+          title={`'${deleteLoan.name}' 대출을 삭제할까요?`}
+          message="연장 이력도 함께 삭제되고, 순자산 계산에서 빠집니다."
+          failure="대출을 삭제하지 못했습니다"
+          onConfirm={async () => {
+            await unwrap(await send(`/api/loans/${deleteLoan.id}`, 'DELETE'));
+            showToast('대출을 삭제했습니다', 'success');
+            setDeleteLoan(null);
+            fetchData();
+          }}
+          onCancel={() => setDeleteLoan(null)}
+        />
+      )}
 
       {balanceLoan && (
         <LoanBalanceSheet

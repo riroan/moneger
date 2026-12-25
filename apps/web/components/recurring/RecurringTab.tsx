@@ -13,6 +13,8 @@ import { getIconComponent } from '@/components/settings/constants';
 import { useApi } from '@/lib/client/api';
 import { useMoreHistory } from '@/hooks/useMoreHistory';
 import { useMutate } from '@/hooks/useMutate';
+import { useToast } from '@/contexts/ToastContext';
+import { send, unwrap } from '@/lib/client/post-once';
 
 const AddRecurringModal = lazyClient(() => import('./AddRecurringModal'));
 const EditRecurringModal = lazyClient(() => import('./EditRecurringModal'));
@@ -85,25 +87,16 @@ export default function RecurringTab({ onDataChange }: RecurringTabProps) {
   const { data: summary, error: summaryError, refetch: refetchSummary } = useApi<RecurringSummary>('/api/recurring/summary');
   const expenses = data ?? [];
   const mutate = useMutate();
+  const { showToast } = useToast();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedExpense, setSelectedExpense] = useState<RecurringExpense | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const { historyOf, loadMore } = useMoreHistory('recurringExpenseId');
   const [deleteTargetExpense, setDeleteTargetExpense] = useState<RecurringExpense | null>(null);
   const openEditModal = useModalStore((s) => s.openEditModal);
-  const [isDeleting, setIsDeleting] = useState(false);
 
   const fetchData = async () => {
     await Promise.all([refetch(), refetchSummary()]);
-  };
-
-  const handleDelete = async (id: string) => {
-    const deleted = await mutate(`/api/recurring/${id}`, 'DELETE', undefined, '고정비를 삭제하지 못했습니다', '고정비를 삭제했습니다');
-    if (deleted) {
-      await fetchData();
-      onDataChange?.();
-    }
-    return deleted;
   };
 
   const handleToggleActive = async (expense: RecurringExpense) => {
@@ -281,23 +274,21 @@ export default function RecurringTab({ onDataChange }: RecurringTabProps) {
         </section>
       </PageColumns>
 
-      <ConfirmModal
-        isOpen={deleteTargetExpense !== null}
-        title={`'${deleteTargetExpense?.description ?? ''}' 고정비를 삭제할까요?`}
-        message="이미 적힌 내역은 그대로 남습니다."
-        confirmText="삭제"
-        isLoading={isDeleting}
-        onCancel={() => setDeleteTargetExpense(null)}
-        onConfirm={async () => {
-          if (!deleteTargetExpense) return;
-          setIsDeleting(true);
-          try {
-            if (await handleDelete(deleteTargetExpense.id)) setDeleteTargetExpense(null);
-          } finally {
-            setIsDeleting(false);
-          }
-        }}
-      />
+      {deleteTargetExpense && (
+        <ConfirmModal
+          title={`'${deleteTargetExpense.description}' 고정비를 삭제할까요?`}
+          message="이미 적힌 내역은 그대로 남습니다."
+          failure="고정비를 삭제하지 못했습니다"
+          onCancel={() => setDeleteTargetExpense(null)}
+          onConfirm={async () => {
+            await unwrap(await send(`/api/recurring/${deleteTargetExpense.id}`, 'DELETE'));
+            showToast('고정비를 삭제했습니다', 'success');
+            await fetchData();
+            setDeleteTargetExpense(null);
+            onDataChange?.();
+          }}
+        />
+      )}
 
       {/* 모달 */}
       {isAddModalOpen && (

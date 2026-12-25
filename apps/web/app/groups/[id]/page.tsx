@@ -7,7 +7,7 @@ import { LoadError, PageColumns, PageSkeleton } from '@/components/common';
 import { refreshMountedApi, useApi } from '@/lib/client/api';
 import { GroupHero, GroupTransactions } from '@/components/groups/GroupCards';
 import { useGroupTransactions } from '@/hooks/useGroupTransactions';
-import { useMutate } from '@/hooks/useMutate';
+import { useToast } from '@/contexts/ToastContext';
 import { send, unwrap } from '@/lib/client/post-once';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import MainLayout from '@/components/layout/MainLayout';
@@ -35,7 +35,7 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
   const { id } = use(params);
   const router = useRouter();
   const userId = useAuthStore((state) => state.userId);
-  const mutate = useMutate();
+  const { showToast } = useToast();
   const { openEditModal, openSavingsTransactionModal, openTransactionModalWith } = useModalStore();
   const { data: group, isLoading, error, refetch } = useApi<GroupDetail>(userId ? `/api/groups/${id}` : null);
   const { transactions, isLoading: isLoadingTransactions, isLoadingMore, error: listError, refetch: refetchTransactions, loadMore } =
@@ -43,7 +43,6 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isPickOpen, setIsPickOpen] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
 
   const handleTransactionClick = (tx: TransactionWithCategory) => {
     if (tx.savingsGoalId) {
@@ -61,7 +60,8 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
   };
 
   const handleDeleteGroup = async (groupId: string) => {
-    if (!(await mutate(`/api/groups/${groupId}`, 'DELETE', undefined, '그룹을 삭제하지 못했습니다', '그룹을 삭제했습니다'))) return;
+    await unwrap(await send(`/api/groups/${groupId}`, 'DELETE'));
+    showToast('그룹을 삭제했습니다', 'success');
     // 지운 그룹의 화면을 방문 기록에 남기지 않는다
     setShowDeleteConfirm(false);
     await leaveDialogGuard();
@@ -106,19 +106,15 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
         </PageColumns>
       </div>
 
-      <ConfirmModal
-        isOpen={showDeleteConfirm}
-        title={`'${group.name}' 그룹을 삭제할까요?`}
-        message="내역은 그대로 남고 그룹 표시만 사라집니다."
-        confirmText="삭제"
-        isLoading={isDeleting}
-        onConfirm={async () => {
-          setIsDeleting(true);
-          await handleDeleteGroup(group.id);
-          setIsDeleting(false);
-        }}
-        onCancel={() => setShowDeleteConfirm(false)}
-      />
+      {showDeleteConfirm && (
+        <ConfirmModal
+          title={`'${group.name}' 그룹을 삭제할까요?`}
+          message="내역은 그대로 남고 그룹 표시만 사라집니다."
+          failure="그룹을 삭제하지 못했습니다"
+          onConfirm={() => handleDeleteGroup(group.id)}
+          onCancel={() => setShowDeleteConfirm(false)}
+        />
+      )}
 
       {isPickOpen && <PickTransactionsSheet group={group} onClose={() => setIsPickOpen(false)} onSaved={refreshMountedApi} />}
 

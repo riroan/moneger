@@ -14,7 +14,7 @@ interface EditSavingsTransactionModalProps {
   transaction: TransactionWithCategory | null;
   onClose: () => void;
   onSave: (data: { amount: number; date?: string }) => Promise<void>;
-  onDelete: () => void;
+  onDelete: () => Promise<void>;
   isSubmitting?: boolean;
 }
 
@@ -69,17 +69,12 @@ function Content({
         </>
       }
       after={
-        <ConfirmModal
-          isOpen={isDeleteConfirmOpen}
+        isDeleteConfirmOpen && <ConfirmModal
           title="이 저축 내역을 삭제할까요?"
           message={`저축 목표의 금액에서 ${formatCurrency(transaction.amount)}이 빠집니다.`}
-          confirmText="삭제"
-          isLoading={isSubmitting}
+          failure="저축 내역을 삭제하지 못했습니다"
           onCancel={() => setIsDeleteConfirmOpen(false)}
-          onConfirm={() => {
-            onDelete();
-            setIsDeleteConfirmOpen(false);
-          }}
+          onConfirm={onDelete}
         />
       }
     >

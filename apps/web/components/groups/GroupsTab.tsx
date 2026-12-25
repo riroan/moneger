@@ -12,7 +12,7 @@ import ConfirmModal from '@/components/settings/ConfirmModal';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { peekApi, refreshMountedApi, useApi } from '@/lib/client/api';
 import { useGroupTransactions } from '@/hooks/useGroupTransactions';
-import { useMutate } from '@/hooks/useMutate';
+import { useToast } from '@/contexts/ToastContext';
 import { send, unwrap } from '@/lib/client/post-once';
 import { useUrlState } from '@/hooks/useUrlState';
 import { DOT } from '@/lib/utils/dot';
@@ -59,12 +59,11 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
 
   const { data: groupData, isLoading, error, refetch: fetchGroups } = useApi<GroupSummary[]>('/api/groups');
   const groups = useMemo(() => groupData ?? [], [groupData]);
-  const mutate = useMutate();
+  const { showToast } = useToast();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isPickOpen, setIsPickOpen] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
 
   // 데스크톱: 선택된 그룹 상세
   const [pickedGroupId, setSelectedGroupId] = useUrlState('group', isId);
@@ -106,12 +105,12 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
   };
 
   const handleDeleteGroup = async (id: string) => {
-    const saved = await mutate(`/api/groups/${id}`, 'DELETE', undefined, '그룹을 삭제하지 못했습니다', '그룹을 삭제했습니다');
-    if (saved) {
-      setSelectedGroupId(null);
-      await fetchGroups();
-      onDataChange?.();
-    }
+    await unwrap(await send(`/api/groups/${id}`, 'DELETE'));
+    showToast('그룹을 삭제했습니다', 'success');
+    setShowDeleteConfirm(false);
+    setSelectedGroupId(null);
+    await fetchGroups();
+    onDataChange?.();
   };
 
   const handleTransactionClick = (tx: TransactionWithCategory) => {
@@ -278,21 +277,15 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
         <GroupFormSheet onClose={() => setIsAddModalOpen(false)} onSave={handleAddGroup} />
       )}
 
-      <ConfirmModal
-        isOpen={showDeleteConfirm && !!selectedGroup}
-        title={`'${selectedGroup?.name ?? ''}' 그룹을 삭제할까요?`}
-        message="내역은 그대로 남고 그룹 표시만 사라집니다."
-        confirmText="삭제"
-        isLoading={isDeleting}
-        onConfirm={async () => {
-          if (!selectedGroup) return;
-          setIsDeleting(true);
-          await handleDeleteGroup(selectedGroup.id);
-          setIsDeleting(false);
-          setShowDeleteConfirm(false);
-        }}
-        onCancel={() => setShowDeleteConfirm(false)}
-      />
+      {showDeleteConfirm && selectedGroup && (
+        <ConfirmModal
+          title={`'${selectedGroup.name}' 그룹을 삭제할까요?`}
+          message="내역은 그대로 남고 그룹 표시만 사라집니다."
+          failure="그룹을 삭제하지 못했습니다"
+          onConfirm={() => handleDeleteGroup(selectedGroup.id)}
+          onCancel={() => setShowDeleteConfirm(false)}
+        />
+      )}
 
       {isPickOpen && selectedGroup && (
         <PickTransactionsSheet group={selectedGroup} onClose={() => setIsPickOpen(false)} onSaved={refreshMountedApi} />

@@ -24,6 +24,7 @@ import { formatListDay } from '@/utils/formatters';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
+import { send, unwrap } from '@/lib/client/post-once';
 import { DOT } from '@/lib/utils/dot';
 
 type SheetState =
@@ -61,40 +62,33 @@ export default function AccountsTab() {
   const toggle = (id: string) => setExpandedId(expandedId === id ? null : id);
 
   const [confirmUnlink, setConfirmUnlink] = useState<{ id: string; name: string } | null>(null);
-  const [isUnlinking, setIsUnlinking] = useState(false);
 
   const [transferToDelete, setTransferToDelete] = useState<Extract<AccountHistoryEntry, { type: 'transfer' }> | null>(null);
-  const [isDeletingTransfer, setIsDeletingTransfer] = useState(false);
-  const deleteTransfer = async () => {
-    if (!transferToDelete) return;
-    setIsDeletingTransfer(true);
-    const deleted = await mutate(`/api/accounts/transfers/${transferToDelete.id}`, 'DELETE', undefined, '이체 기록을 삭제하지 못했습니다');
-    setIsDeletingTransfer(false);
+  const deleteTransfer = async (id: string) => {
+    await unwrap(await send(`/api/accounts/transfers/${id}`, 'DELETE'));
     setTransferToDelete(null);
-    if (!deleted) return;
     showToast('이체 기록을 삭제했습니다', 'success');
     refresh();
   };
 
   const [accountToDelete, setAccountToDelete] = useState<Account | null>(null);
-  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
-  const deleteAccount = async () => {
-    if (!accountToDelete) return;
-    setIsDeletingAccount(true);
-    const deleted = await mutate(`/api/accounts/${accountToDelete.id}`, 'DELETE', undefined, '계좌를 삭제하지 못했습니다', '계좌를 삭제했습니다');
-    setIsDeletingAccount(false);
+  const deleteAccount = async (id: string) => {
+    await unwrap(await send(`/api/accounts/${id}`, 'DELETE'));
     setAccountToDelete(null);
-    if (!deleted) return;
+    showToast('계좌를 삭제했습니다', 'success');
     // 지운 계좌의 기록은 다시 찾지 않는다
     setExpandedId(null);
     void refetch();
     void refetchGoals();
   };
 
-  const linkGoal = async (goalId: string, accountId: string | null) => {
-    const saved = await mutate('/api/accounts/goal-link', 'POST', { goalId, accountId }, accountId ? '연결하지 못했습니다' : '연결을 풀지 못했습니다');
-    if (!saved) return;
-    showToast(accountId ? '저축 목표를 연결했습니다' : '연결을 풀었습니다', 'success');
+  const linkGoal = async (goalId: string, accountId: string) => {
+    if (await mutate('/api/accounts/goal-link', 'POST', { goalId, accountId }, '연결하지 못했습니다', '저축 목표를 연결했습니다')) refresh();
+  };
+  const unlinkGoal = async (goalId: string) => {
+    await unwrap(await send('/api/accounts/goal-link', 'POST', { goalId, accountId: null }));
+    setConfirmUnlink(null);
+    showToast('연결을 풀었습니다', 'success');
     refresh();
   };
 
@@ -344,47 +338,42 @@ export default function AccountsTab() {
         />
       )}
       {/* 연결을 풀면 목표 금액이 다시 따로 자산에 잡히고, 연결 뒤 저축하기는 이 계좌 잔액에서 빠진다 */}
-      <ConfirmModal
-        isOpen={confirmUnlink !== null}
-        title={`'${confirmUnlink?.name ?? ''}' 목표의 연결을 풀까요?`}
-        message="목표 금액이 이 계좌와 따로 자산에 다시 더해지고, 연결한 뒤의 저축하기는 이 계좌 잔액에서 빠집니다. 돈이 실제로 이 계좌에 있다면 연결을 유지해주세요."
-        confirmText="연결 풀기"
-        isLoading={isUnlinking}
-        onConfirm={async () => {
-          if (!confirmUnlink) return;
-          setIsUnlinking(true);
-          await linkGoal(confirmUnlink.id, null);
-          setIsUnlinking(false);
-          setConfirmUnlink(null);
-        }}
-        onCancel={() => setConfirmUnlink(null)}
-      />
-      <ConfirmModal
-        isOpen={accountToDelete !== null}
-        title={`'${accountToDelete?.name ?? ''}' 계좌를 삭제할까요?`}
-        message={
-          accountToDelete?.isLiving
-            ? `잔액이 다시 내역 기록만으로 계산됩니다${
-                cash
-                  ? ` (홈 잔액 ${formatCurrency(accountToDelete.balance)} → ${formatCurrency(cash.recordedNow)}). 다른 계좌로 옮긴 돈은 그 계좌에 그대로 남습니다.`
-                  : '.'
-              }`
-            : '자산에서 빠지고, 연결된 저축 목표는 연결만 풀립니다.'
-        }
-        confirmText="삭제"
-        isLoading={isDeletingAccount}
-        onConfirm={deleteAccount}
-        onCancel={() => setAccountToDelete(null)}
-      />
-      <ConfirmModal
-        isOpen={transferToDelete !== null}
-        title="이체 기록을 삭제할까요?"
-        message="이 이체를 뺀 잔액으로 두 계좌를 다시 계산합니다. 되돌릴 수 없습니다."
-        confirmText="삭제"
-        isLoading={isDeletingTransfer}
-        onConfirm={deleteTransfer}
-        onCancel={() => setTransferToDelete(null)}
-      />
+      {confirmUnlink && (
+        <ConfirmModal
+          title={`'${confirmUnlink.name}' 목표의 연결을 풀까요?`}
+          message="목표 금액이 이 계좌와 따로 자산에 다시 더해지고, 연결한 뒤의 저축하기는 이 계좌 잔액에서 빠집니다. 돈이 실제로 이 계좌에 있다면 연결을 유지해주세요."
+          confirmText="연결 풀기"
+          failure="연결을 풀지 못했습니다"
+          onConfirm={() => unlinkGoal(confirmUnlink.id)}
+          onCancel={() => setConfirmUnlink(null)}
+        />
+      )}
+      {accountToDelete && (
+        <ConfirmModal
+          title={`'${accountToDelete.name}' 계좌를 삭제할까요?`}
+          message={
+            accountToDelete.isLiving
+              ? `잔액이 다시 내역 기록만으로 계산됩니다${
+                  cash
+                    ? ` (홈 잔액 ${formatCurrency(accountToDelete.balance)} → ${formatCurrency(cash.recordedNow)}). 다른 계좌로 옮긴 돈은 그 계좌에 그대로 남습니다.`
+                    : '.'
+                }`
+              : '자산에서 빠지고, 연결된 저축 목표는 연결만 풀립니다.'
+          }
+          failure="계좌를 삭제하지 못했습니다"
+          onConfirm={() => deleteAccount(accountToDelete.id)}
+          onCancel={() => setAccountToDelete(null)}
+        />
+      )}
+      {transferToDelete && (
+        <ConfirmModal
+          title="이체 기록을 삭제할까요?"
+          message="이 이체를 뺀 잔액으로 두 계좌를 다시 계산합니다. 되돌릴 수 없습니다."
+          failure="이체 기록을 삭제하지 못했습니다"
+          onConfirm={() => deleteTransfer(transferToDelete.id)}
+          onCancel={() => setTransferToDelete(null)}
+        />
+      )}
       {sheet?.type === 'transfer' && (
         <TransferSheet
           accounts={accounts}

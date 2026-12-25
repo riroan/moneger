@@ -3,20 +3,16 @@
 import ConfirmModal from '@/components/settings/ConfirmModal';
 
 interface DeleteConfirmModalProps {
-  isOpen: boolean;
   onClose: () => void;
-  onConfirm: () => void;
-  isSubmitting: boolean;
+  onConfirm: () => Promise<void>;
 }
 
-export default function DeleteConfirmModal({ isOpen, onClose, onConfirm, isSubmitting }: DeleteConfirmModalProps) {
+export default function DeleteConfirmModal({ onClose, onConfirm }: DeleteConfirmModalProps) {
   return (
     <ConfirmModal
-      isOpen={isOpen}
       title="내역을 삭제할까요?"
       message="삭제 직후 알림의 '되돌리기'로 되살릴 수 있습니다."
-      confirmText="삭제"
-      isLoading={isSubmitting}
+      failure="내역을 삭제하지 못했습니다"
       onConfirm={onConfirm}
       onCancel={onClose}
     />

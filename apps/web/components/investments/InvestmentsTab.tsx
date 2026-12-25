@@ -9,7 +9,7 @@ import {
   FaSyncAlt,
 } from 'react-icons/fa';
 import { useApi } from '@/lib/client/api';
-import { useMutate } from '@/hooks/useMutate';
+import { useToast } from '@/contexts/ToastContext';
 import { send, unwrap } from '@/lib/client/post-once';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { monthChangeLabel } from '@/lib/utils/month-key';
@@ -207,7 +207,7 @@ export default function InvestmentsTab() {
   const [selectedConnectionId, setSelectedConnectionId] = useState<string | null>(null);
   const [displayCurrency, setDisplayCurrency] = useState<'KRW' | 'USD'>('KRW');
 
-  const mutate = useMutate();
+  const { showToast } = useToast();
   const handleRename = useCallback(
     async (accountId: string, nickname: string) => {
       await unwrap(await send(`/api/brokerage/accounts/${accountId}`, 'PATCH', { nickname }));
@@ -261,22 +261,6 @@ export default function InvestmentsTab() {
   }, [fetchOverview]);
 
   const [deleteConnectionId, setDeleteConnectionId] = useState<string | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const handleDelete = async () => {
-    if (!deleteConnectionId) return;
-    setIsDeleting(true);
-    const deleted = await mutate(
-      `/api/brokerage/connections/${deleteConnectionId}`,
-      'DELETE',
-      undefined,
-      '증권사 연결을 삭제하지 못했습니다',
-      '증권사 연결을 삭제했습니다'
-    );
-    setIsDeleting(false);
-    if (!deleted) return;
-    setDeleteConnectionId(null);
-    await fetchOverview();
-  };
   const deleteTarget = data?.connections.find((c) => c.id === deleteConnectionId);
 
   const summary = useMemo(() => {
@@ -321,15 +305,20 @@ export default function InvestmentsTab() {
 
   return (
     <div className="flex flex-col gap-4 animate-[fadeIn_0.2s_ease-out]">
-      <ConfirmModal
-        isOpen={!!deleteTarget}
-        title={`${deleteTarget ? brokerName(deleteTarget.broker) : ''} 연결을 삭제할까요?`}
-        message="저장된 연결 정보(앱 키)는 바로 지워집니다. 지금까지 모은 자산 기록은 남습니다."
-        confirmText="삭제"
-        isLoading={isDeleting}
-        onConfirm={handleDelete}
-        onCancel={() => setDeleteConnectionId(null)}
-      />
+      {deleteTarget && (
+        <ConfirmModal
+          title={`${brokerName(deleteTarget.broker)} 연결을 삭제할까요?`}
+          message="저장된 연결 정보(앱 키)는 바로 지워집니다. 지금까지 모은 자산 기록은 남습니다."
+          failure="증권사 연결을 삭제하지 못했습니다"
+          onConfirm={async () => {
+            await unwrap(await send(`/api/brokerage/connections/${deleteTarget.id}`, 'DELETE'));
+            showToast('증권사 연결을 삭제했습니다', 'success');
+            setDeleteConnectionId(null);
+            await fetchOverview();
+          }}
+          onCancel={() => setDeleteConnectionId(null)}
+        />
+      )}
       {isAddOpen && (
         <ConnectBrokerSheet
           brokers={availableBrokers}

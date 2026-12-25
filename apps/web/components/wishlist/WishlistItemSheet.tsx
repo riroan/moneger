@@ -58,8 +58,9 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
   };
 
   const remove = async () => {
-    await run(() => send(`/api/wishlist/${item.id}`, 'DELETE'), '위시리스트에서 삭제했습니다');
-    setConfirmDelete(false);
+    await unwrap(await send(`/api/wishlist/${item.id}`, 'DELETE'));
+    showToast('위시리스트에서 삭제했습니다', 'success');
+    onDone();
   };
 
   return (
@@ -90,12 +91,9 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
         )
       }
       after={
-        <ConfirmModal
-          isOpen={confirmDelete}
+        confirmDelete && <ConfirmModal
           title={`'${item.name}' 항목을 삭제할까요?`}
           message="삭제하면 되돌릴 수 없습니다."
-          confirmText="삭제"
-          isLoading={isBusy}
           onConfirm={remove}
           onCancel={() => setConfirmDelete(false)}
         />

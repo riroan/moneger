@@ -127,7 +127,6 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
 
   const mountTransactionModal = useOpenedOnce(isTransactionModalOpen);
   const mountEditModal = useOpenedOnce(isEditModalOpen);
-  const mountDeleteConfirm = useOpenedOnce(isDeleteConfirmOpen);
   const mountSavingsModal = useOpenedOnce(isSavingsTransactionModalOpen);
 
   const hasGroups = features.includes('GROUPS');
@@ -331,12 +330,9 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
             isSubmitting={isSubmitting}
           />}
 
-          {mountDeleteConfirm && <DeleteConfirmModal
-            isOpen={isDeleteConfirmOpen}
-            onClose={useModalStore.getState().closeDeleteConfirm}
-            onConfirm={handleDeleteTransaction}
-            isSubmitting={isSubmitting}
-          />}
+          {isDeleteConfirmOpen && (
+            <DeleteConfirmModal onClose={useModalStore.getState().closeDeleteConfirm} onConfirm={handleDeleteTransaction} />
+          )}
 
           {mountSavingsModal && <EditSavingsTransactionModal
             isOpen={isSavingsTransactionModalOpen}

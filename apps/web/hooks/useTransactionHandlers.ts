@@ -102,7 +102,7 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
 
   /** 지우고, 잘못 지웠으면 되돌릴 수 있게 한다(KRDS 스낵바). 서버는 삭제 후 10분 안에만 복구를 받는다 */
   const removeTransaction = useCallback(async (close: () => void, noun: '내역' | '저축 내역') => {
-    if (!userId || !editingTransaction) return;
+    if (!userId || !editingTransaction) throw new Error('Unauthorized');
 
     const refresh = async () => {
       notifyTransactionChange();
@@ -140,8 +140,6 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
           },
         },
       });
-    } catch (error) {
-      showToast(errorText(error, `${noun}을 삭제하지 못했습니다`), 'error');
     } finally {
       setSubmitting(false);
     }

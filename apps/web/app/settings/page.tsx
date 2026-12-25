@@ -17,8 +17,7 @@ import { peekApi, useApi } from '@/lib/client/api';
 import { AccountTab, CategoryTab, BudgetTab } from '@/components/settings';
 import type { CategoryFormData } from '@/components/settings';
 import { LoadError, PageBar, PageSkeleton, Segmented } from '@/components/common';
-import { send } from '@/lib/client/post-once';
-import { errorText } from '@/lib/client/error-text';
+import { send, unwrap } from '@/lib/client/post-once';
 import type { PastSpending } from '@/lib/utils/past-spending';
 import { leaveDialogGuard } from '@/lib/client/dialog-layers';
 import { seoulTime } from '@moneger/shared';
@@ -84,7 +83,6 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
   const [categoryModalType, setCategoryModalType] = useState<'INCOME' | 'EXPENSE'>('EXPENSE');
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [isDeleteCategoryConfirmOpen, setIsDeleteCategoryConfirmOpen] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // 계정 삭제 상태
   const [isDeleteAccountModalOpen, setIsDeleteAccountModalOpen] = useState(false);
@@ -182,62 +180,33 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
         throw new Error(`${data.type === 'INCOME' ? '수입' : '지출'} 카테고리는 최대 ${CATEGORY_LIMITS.MAX_PER_TYPE}개까지만 추가할 수 있습니다`);
       }
 
-      const response = await send('/api/categories', 'POST', {
+      await unwrap(await send('/api/categories', 'POST', {
         name: data.name,
         type: data.type,
         icon: data.icon,
         color: data.color,
         defaultBudget: defaultBudgetAmount,
-      });
-
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(errorText(result.error, '카테고리를 추가하지 못했습니다'));
-      }
+      }));
     } else if (editingCategory) {
-      const response = await send(`/api/categories/${editingCategory.id}`, 'PATCH', {
+      await unwrap(await send(`/api/categories/${editingCategory.id}`, 'PATCH', {
         name: data.name,
         icon: data.icon,
         color: data.color,
         defaultBudget: defaultBudgetAmount,
-      });
-
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(errorText(result.error, '카테고리를 수정하지 못했습니다'));
-      }
+      }));
     }
 
     await reloadCategories();
   };
 
   // 카테고리 삭제
-  const handleDeleteCategory = async () => {
-    if (!userId || !editingCategory) return;
-
-    setIsSubmitting(true);
-
-    try {
-      const response = await send(`/api/categories/${editingCategory.id}`, 'DELETE');
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(errorText(data.error, '카테고리를 삭제하지 못했습니다'));
-      }
-
-      setIsDeleteCategoryConfirmOpen(false);
-      setIsCategoryModalOpen(false);
-      setEditingCategory(null);
-      showToast('카테고리를 삭제했습니다', 'success');
-
-      await reloadCategories();
-    } catch (error) {
-      console.error('Failed to delete category:', error instanceof Error ? error.message : 'Unknown error');
-      showToast(errorText(error, '카테고리를 삭제하지 못했습니다'), 'error');
-    } finally {
-      setIsSubmitting(false);
-    }
+  const handleDeleteCategory = async (id: string) => {
+    await unwrap(await send(`/api/categories/${id}`, 'DELETE'));
+    setIsDeleteCategoryConfirmOpen(false);
+    setIsCategoryModalOpen(false);
+    setEditingCategory(null);
+    showToast('카테고리를 삭제했습니다', 'success');
+    await reloadCategories();
   };
 
   // 예산 모달 열기
@@ -250,96 +219,62 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
   const handleSaveBudget = async (amount: number, everyMonth: boolean) => {
     if (!userId || !editingBudgetCategory) return;
 
-    const response = await send('/api/budgets', 'POST', {
+    await unwrap(await send('/api/budgets', 'POST', {
       categoryId: editingBudgetCategory.id,
       amount,
       everyMonth,
       year: budgetDate.getFullYear(),
       month: budgetDate.getMonth() + 1,
-    });
-
-    const data = await response.json();
-    if (!response.ok || !data.success) {
-      throw new Error(errorText(data.error, '예산을 저장하지 못했습니다'));
-    }
+    }));
     await Promise.all([refetchBudgets(), everyMonth && reloadCategories()]);
   };
 
   const handleDeleteBudget = async () => {
     if (!userId || !editingBudgetCategory) return;
 
-    const response = await send(
+    await unwrap(await send(
       `/api/budgets?categoryId=${editingBudgetCategory.id}&year=${budgetDate.getFullYear()}&month=${budgetDate.getMonth() + 1}`,
       'DELETE'
-    );
-
-    const data = await response.json();
-    if (!response.ok || !data.success) {
-      throw new Error(errorText(data.error, '예산을 지우지 못했습니다'));
-    }
-
+    ));
     await refetchBudgets();
   };
 
   const handleSaveTotalBudget = async (amount: number) => {
     if (!userId) return;
 
-    const response = await send('/api/budgets', 'POST', {
+    await unwrap(await send('/api/budgets', 'POST', {
       categoryId: null,
       amount,
       year: budgetDate.getFullYear(),
       month: budgetDate.getMonth() + 1,
-    });
-
-    const data = await response.json();
-    if (!response.ok || !data.success) {
-      throw new Error(errorText(data.error, '예산을 저장하지 못했습니다'));
-    }
+    }));
     await refetchBudgets();
   };
 
   const handleDeleteTotalBudget = async () => {
     if (!userId) return;
 
-    const response = await send(
+    await unwrap(await send(
       `/api/budgets?scope=total&year=${budgetDate.getFullYear()}&month=${budgetDate.getMonth() + 1}`,
       'DELETE'
-    );
-
-    const data = await response.json();
-    if (!response.ok || !data.success) {
-      throw new Error(errorText(data.error, '예산을 지우지 못했습니다'));
-    }
-
+    ));
     await refetchBudgets();
   };
 
   const handleSaveDefaultBudget = async (amount: number) => {
     if (!userId) return;
 
-    const response = await send('/api/budgets', 'POST', {
+    await unwrap(await send('/api/budgets', 'POST', {
       scope: 'default',
       amount,
-    });
-
-    const data = await response.json();
-    if (!response.ok || !data.success) {
-      throw new Error(errorText(data.error, '기본 예산을 저장하지 못했습니다'));
-    }
-
+    }));
     await refetchDefaultBudget();
   };
 
   const handleDeleteDefaultBudget = async () => {
     if (!userId) return;
 
-    const response = await send(`/api/budgets?scope=default`, 'DELETE');
-
-    const data = await response.json();
-    if (!response.ok || !data.success) {
-      throw new Error(errorText(data.error, '기본 예산을 지우지 못했습니다'));
-    }
-
+    await unwrap(await send(`/api/budgets?scope=default`, 'DELETE'));
     await refetchDefaultBudget();
   };
 
@@ -469,15 +404,15 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
       )}
 
       {/* Delete Category Confirmation Modal */}
-      <ConfirmModal
-        isOpen={isDeleteCategoryConfirmOpen && !!editingCategory}
-        title={`'${editingCategory?.name ?? ''}' 카테고리를 삭제할까요?`}
-        message="지금까지의 내역은 이 이름으로 그대로 남고, 예산은 사라집니다. 되돌릴 수 없습니다."
-        confirmText="삭제"
-        isLoading={isSubmitting}
-        onConfirm={handleDeleteCategory}
-        onCancel={() => setIsDeleteCategoryConfirmOpen(false)}
-      />
+      {isDeleteCategoryConfirmOpen && editingCategory && (
+        <ConfirmModal
+          title={`'${editingCategory.name}' 카테고리를 삭제할까요?`}
+          message="지금까지의 내역은 이 이름으로 그대로 남고, 예산은 사라집니다. 되돌릴 수 없습니다."
+          failure="카테고리를 삭제하지 못했습니다"
+          onConfirm={() => handleDeleteCategory(editingCategory.id)}
+          onCancel={() => setIsDeleteCategoryConfirmOpen(false)}
+        />
+      )}
 
       {/* Budget Edit Modal */}
       {isBudgetModalOpen && (
@@ -529,13 +464,7 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
       )}
 
       {/* Delete Account Modal */}
-      {userId && (
-        <DeleteAccountModal
-          isOpen={isDeleteAccountModalOpen}
-          userId={userId}
-          onClose={() => setIsDeleteAccountModalOpen(false)}
-        />
-      )}
+      {isDeleteAccountModalOpen && <DeleteAccountModal onClose={() => setIsDeleteAccountModalOpen(false)} />}
     </>
   );
 }

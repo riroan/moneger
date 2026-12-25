@@ -76,8 +76,8 @@ function valuationsByGoal(overview: BrokerageOverview | undefined) {
 const isDone = (goal: SavingsGoal) => goal.currentAmount >= goal.targetAmount;
 
 /** 목표를 지우면 무엇이 달라지는지. 계좌에 연결된 목표는 자산을 계좌 잔액으로 세므로 총자산은 그대로다 */
-function deleteMessage(goal: SavingsGoal | null) {
-  if (!goal?.currentAmount) return '되돌릴 수 없습니다.';
+function deleteMessage(goal: SavingsGoal) {
+  if (!goal.currentAmount) return '되돌릴 수 없습니다.';
   return `저축한 내역은 남지만, 모은 ${formatCurrency(goal.currentAmount)}은 저축 합계${goal.accountId ? '에서' : '와 총자산에서'} 빠집니다. 되돌릴 수 없습니다.`;
 }
 
@@ -99,7 +99,6 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
   const [selectedGoal, setSelectedGoal] = useState<SavingsGoal | null>(null);
   const [depositGoal, setDepositGoal] = useState<SavingsGoal | null>(null);
   const [deleteTargetGoal, setDeleteTargetGoal] = useState<SavingsGoal | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
   const [expandedGoals, setExpandedGoals] = useState<Set<string>>(new Set());
   const { historyOf, loadMore } = useMoreHistory('savingsGoalId');
   const openSavingsTransactionModal = useModalStore((s) => s.openSavingsTransactionModal);
@@ -150,15 +149,6 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
     await unwrap(await send(`/api/savings/${goalData.id}`, 'PUT', goalData));
     await Promise.all([fetchSavingsGoals(), fetchGoalValuations()]);
     onDataChange?.();
-  };
-
-  const handleDeleteGoal = async (id: string) => {
-    const saved = await mutate(`/api/savings/${id}`, 'DELETE', undefined, '목표를 삭제하지 못했습니다', '목표를 삭제했습니다');
-    if (saved) {
-      await fetchSavingsGoals();
-      onDataChange?.();
-    }
-    return saved;
   };
 
   const handleGoalClick = (goal: SavingsGoal) => {
@@ -344,23 +334,21 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
         </section>
       </PageColumns>
 
-      <ConfirmModal
-        isOpen={deleteTargetGoal !== null}
-        title={`'${deleteTargetGoal?.name ?? ''}' 목표를 삭제할까요?`}
-        message={deleteMessage(deleteTargetGoal)}
-        confirmText="삭제"
-        isLoading={isDeleting}
-        onCancel={() => setDeleteTargetGoal(null)}
-        onConfirm={async () => {
-          if (!deleteTargetGoal) return;
-          setIsDeleting(true);
-          try {
-            if (await handleDeleteGoal(deleteTargetGoal.id)) setDeleteTargetGoal(null);
-          } finally {
-            setIsDeleting(false);
-          }
-        }}
-      />
+      {deleteTargetGoal && (
+        <ConfirmModal
+          title={`'${deleteTargetGoal.name}' 목표를 삭제할까요?`}
+          message={deleteMessage(deleteTargetGoal)}
+          failure="목표를 삭제하지 못했습니다"
+          onCancel={() => setDeleteTargetGoal(null)}
+          onConfirm={async () => {
+            await unwrap(await send(`/api/savings/${deleteTargetGoal.id}`, 'DELETE'));
+            showToast('목표를 삭제했습니다', 'success');
+            await fetchSavingsGoals();
+            setDeleteTargetGoal(null);
+            onDataChange?.();
+          }}
+        />
+      )}
 
       {/* 저축 목표 추가 모달 */}
       {isAddModalOpen && <AddSavingsGoalModal onClose={() => setIsAddModalOpen(false)} onSave={handleAddGoal} />}

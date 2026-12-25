@@ -1,37 +1,37 @@
 'use client';
 
 import { useRef } from 'react';
-import { CONFIRM_DANGER_BTN, DIALOG, SECONDARY_BTN } from '@/components/common';
+import { CONFIRM_DANGER_BTN, DIALOG, SaveError, SECONDARY_BTN } from '@/components/common';
 import { useDialogFocus, useEscapeKey } from '@/hooks';
+import { useSave } from '@/hooks/useSave';
 
 interface ConfirmModalProps {
-  isOpen: boolean;
   title: string;
   message: React.ReactNode;
   confirmText?: string;
-  cancelText?: string;
   /** 아직 누를 수 없을 때(비밀번호를 안 적음) */
   isDisabled?: boolean;
-  isLoading?: boolean;
-  onConfirm: () => void;
+  /** 됐으면 창을 닫는다. 하지 못했으면 던진다 — 창을 그대로 두고 이유를 보인다 */
+  onConfirm: () => Promise<void>;
+  /** 이유를 모를 때의 안내 */
+  failure?: string;
   onCancel: () => void;
 }
 
+/** 되돌리기 어려운 일을 한 번 더 묻는다. 묻는 동안에만 그린다 */
 export default function ConfirmModal({
-  isOpen,
   title,
   message,
-  confirmText = '확인',
-  cancelText = '취소',
+  confirmText = '삭제',
   isDisabled = false,
-  isLoading = false,
   onConfirm,
+  failure = '삭제하지 못했습니다',
   onCancel,
 }: ConfirmModalProps) {
-  useEscapeKey(isOpen, onCancel);
+  useEscapeKey(true, onCancel);
   const panelRef = useRef<HTMLDivElement>(null);
-  useDialogFocus(panelRef, isOpen, isOpen);
-  if (!isOpen) return null;
+  useDialogFocus(panelRef, true, true);
+  const { isSaving, error, save } = useSave();
 
   return (
     <div
@@ -50,20 +50,13 @@ export default function ConfirmModal({
         <h2 className="text-lg font-bold leading-7 text-text-primary [overflow-wrap:anywhere] [word-break:keep-all]">{title}</h2>
         <div className="mt-2 mb-6 text-sm leading-6 text-text-secondary [overflow-wrap:anywhere] [word-break:keep-all]">{message}</div>
 
-        <div className="flex gap-3">
-          <button
-            onClick={onCancel}
-            className={SECONDARY_BTN}
-            disabled={isLoading}
-          >
-            {cancelText}
+        <div className="flex flex-wrap gap-3">
+          <SaveError>{error}</SaveError>
+          <button type="button" onClick={onCancel} className={SECONDARY_BTN} disabled={isSaving}>
+            취소
           </button>
-          <button
-            onClick={onConfirm}
-            disabled={isLoading || isDisabled}
-            className={CONFIRM_DANGER_BTN}
-          >
-            {isLoading ? '처리 중…' : confirmText}
+          <button type="button" onClick={() => void save(onConfirm, failure)} disabled={isSaving || isDisabled} className={CONFIRM_DANGER_BTN}>
+            {isSaving ? '처리 중…' : confirmText}
           </button>
         </div>
       </div>
