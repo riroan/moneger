@@ -8,6 +8,7 @@ import {
   MdEmojiEvents,
   MdEventRepeat,
   MdFolder,
+  MdOutlineDonutLarge,
   MdOutlineAccountBalance,
   MdReceiptLong,
   MdSavings,
@@ -31,6 +32,7 @@ export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
     title: '쓰고 모으기',
     items: [
       { href: '/transactions', label: '내역', icon: MdReceiptLong },
+      { href: '/settings?tab=budget', label: '예산', icon: MdOutlineDonutLarge },
       { href: '/recurring', label: '고정비', icon: MdEventRepeat, feature: 'RECURRING' },
       { href: '/savings', label: '저축', icon: MdSavings, feature: 'SAVINGS' },
       { href: '/groups', label: '그룹', icon: MdFolder, feature: 'GROUPS' },

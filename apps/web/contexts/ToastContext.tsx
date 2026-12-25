@@ -9,6 +9,8 @@ export type ToastType = 'success' | 'error' | 'warning' | 'info';
 export interface ToastAction {
   label: string;
   onClick: () => void;
+  /** 놓쳐도 다른 길이 있는 지름길. 되돌리기와 달리 새 알림·새 창에 자리를 내준다 */
+  isShortcut?: boolean;
 }
 
 interface ToastOptions {
@@ -48,6 +50,9 @@ const REMOVE_GRACE_MS = 600;
 /** 이만큼 지난 완료 알림은 새 창이 열리면 거둔다. 창과 함께 띄운 알림('적던 내용을 불러왔습니다')은 남는다 */
 const READ_MS = 500;
 
+/** 이때가 아니면 다시 할 수 없는 것(되돌리기)이 달린 알림 */
+const isLastChance = (toast: Toast) => !!toast.action && !toast.action.isShortcut;
+
 const ToastContext = createContext<ToastContextType | undefined>(undefined);
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -62,7 +67,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     () =>
       onDialogOpen(() =>
         setToasts((prev) => {
-          const kept = prev.filter((t) => t.action || t.type === 'error' || t.type === 'warning' || Date.now() - t.shownAt < READ_MS);
+          const kept = prev.filter((t) => isLastChance(t) || t.type === 'error' || t.type === 'warning' || Date.now() - t.shownAt < READ_MS);
           return kept.length === prev.length ? prev : kept;
         })
       ),
@@ -74,7 +79,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     const newToast: Toast = { id, message, type, ...options, shownAt: Date.now() };
 
     // 새 알림이 앞 알림을 갈아 끼운다 — 두 장이 쌓이면 작은 화면의 3분의 1을 덮었다. 되돌리기가 있는 것만 제 시간을 채운다
-    setToasts((prev) => [...prev.filter((toast) => toast.action), newToast]);
+    setToasts((prev) => [...prev.filter(isLastChance), newToast]);
 
     // 보통은 ToastItem이 퇴장 애니메이션 끝에 지운다. 탭이 백그라운드라 transitionend가 안 오는 경우의 안전장치.
     setTimeout(() => {

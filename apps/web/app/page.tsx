@@ -40,6 +40,7 @@ export default function Home() {
                 onTransactionClick={handleTransactionClick}
                 onViewAllTransactions={() => router.push('/transactions')}
                 onViewSavings={() => router.push('/savings')}
+                onViewBudget={(month) => router.push(`/settings?tab=budget${month ? `&month=${month}` : ''}`)}
                 onViewGroups={() => router.push('/groups')}
                 onViewRecurring={() => router.push('/recurring')}
               />

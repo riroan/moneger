@@ -108,7 +108,9 @@ export default function RecurringTab({ onDataChange }: RecurringTabProps) {
   };
 
   const handleToggleActive = async (expense: RecurringExpense) => {
-    const saved = await mutate(`/api/recurring/${expense.id}`, 'PUT', { isActive: !expense.isActive }, '고정비 상태를 바꾸지 못했습니다');
+    const saved = await mutate(`/api/recurring/${expense.id}`, 'PUT', { isActive: !expense.isActive }, '고정비 상태를 바꾸지 못했습니다',
+      // 멈춘 것은 목록 끝으로 가서 눌러도 사라진 것처럼 보였다
+      expense.isActive ? '고정비를 일시정지했습니다' : '고정비를 재개했습니다');
     if (!saved) return;
     await fetchData();
     onDataChange?.();

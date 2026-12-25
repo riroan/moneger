@@ -52,13 +52,15 @@ function DayTotals({ transactions }: { transactions: TransactionWithCategory[] }
 
 interface DayGroupProps {
   date: string;
+  /** 같은 날의 내역이 다음 쪽에 더 있을 수 있다 */
+  isPartial: boolean;
   transactions: TransactionWithCategory[];
   onTransactionClick: (transaction: TransactionWithCategory) => void;
 }
 
 /** 다음 쪽을 붙이거나 필터를 누를 때 내용이 그대로인 날은 다시 그리지 않는다 — 200줄쯤 내리면 눈에 띄게 느렸다 */
 const DayGroup = memo(
-  function DayGroup({ date, transactions, onTransactionClick }: DayGroupProps) {
+  function DayGroup({ date, isPartial, transactions, onTransactionClick }: DayGroupProps) {
     return (
       // 화면 밖의 날은 브라우저가 배치를 건너뛴다 — 오래 내린 목록에서 시트를 열 때 전체를 다시 배치하느라 멈칫했다.
       // 상자 밖은 잘리므로 초점 테두리 몫(4px)만큼 넓혀 둔다
@@ -69,7 +71,8 @@ const DayGroup = memo(
         {/* 하루에 여러 건이면 머리글이 위로 사라져 어느 날인지 알 수 없었다 → 그날이 끝날 때까지 위에 붙어 있는다 */}
         <div className="sticky top-[var(--sticky-top)] z-10 flex items-baseline justify-between gap-3 border-b border-[var(--border)] bg-bg-card py-2 text-xs">
           <h3 className="shrink-0 font-semibold text-text-secondary">{formatDateHeader(date)}</h3>
-          <DayTotals transactions={transactions} />
+          {/* 덜 받은 날의 합계는 틀린 숫자다 */}
+          {!isPartial && <DayTotals transactions={transactions} />}
         </div>
         <div className="flex flex-col divide-y divide-[var(--border)]">
           {transactions.map((tx) => (
@@ -81,6 +84,7 @@ const DayGroup = memo(
   },
   (prev, next) =>
     prev.date === next.date &&
+    prev.isPartial === next.isPartial &&
     prev.onTransactionClick === next.onTransactionClick &&
     prev.transactions.length === next.transactions.length &&
     prev.transactions.every((tx, i) => tx === next.transactions[i])
@@ -128,8 +132,8 @@ const TransactionList = forwardRef<HTMLDivElement, TransactionListProps>(
     if (showDateHeaders && groupedTransactions) {
       return (
         <div className="-mt-2 flex flex-col gap-4">
-          {groupedTransactions.map((group) => (
-            <DayGroup key={group.date} date={group.date} transactions={group.transactions} onTransactionClick={onTransactionClick} />
+          {groupedTransactions.map((group, index) => (
+            <DayGroup key={group.date} date={group.date} isPartial={hasMore && index === groupedTransactions.length - 1} transactions={group.transactions} onTransactionClick={onTransactionClick} />
           ))}
 
           {/* 무한 스크롤 트리거 */}

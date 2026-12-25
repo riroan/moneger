@@ -43,6 +43,8 @@ interface DashboardTabProps {
   onTransactionClick: (tx: TransactionWithCategory) => void;
   onViewAllTransactions: () => void;
   onViewSavings: () => void;
+  /** 예산 정하기. 지난 달을 보고 있었으면 그 달(YYYY-MM) */
+  onViewBudget: (month?: string) => void;
   onViewGroups: () => void;
   onViewRecurring?: () => void;
 }
@@ -51,6 +53,7 @@ export default function DashboardTab({
   onTransactionClick,
   onViewAllTransactions,
   onViewSavings,
+  onViewBudget,
   onViewGroups,
   onViewRecurring,
 }: DashboardTabProps) {
@@ -107,6 +110,8 @@ export default function DashboardTab({
   const { data: monthTransactions, isLoading: isLoadingMonth } = useApi<TransactionWithCategory[]>(
     userId && !isThisMonth ? `/api/transactions?year=${year}&month=${month}&limit=10&includeSavings=true` : null
   );
+  const budgetMonth = isThisMonth ? undefined : `${year}-${String(month).padStart(2, '0')}`;
+  const handleBudgetClick = useCallback(() => onViewBudget(budgetMonth), [onViewBudget, budgetMonth]);
   const listed = isThisMonth ? recentTransactions : monthTransactions ?? [];
   const isLoadingList = isThisMonth ? isLoadingTransactions : isLoadingMonth;
 
@@ -169,6 +174,7 @@ export default function DashboardTab({
             onIncomeClick={handleIncomeClick}
             onExpenseClick={handleExpenseClick}
             onSavingsClick={onViewSavings}
+            onBudgetClick={handleBudgetClick}
           />
 
           {/* 곧 나갈 고정비는 지금 이야기다 — 지난 달을 돌아볼 때는 내지 않는다 */}

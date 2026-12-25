@@ -29,6 +29,8 @@ interface HomeHeroProps {
   onIncomeClick?: () => void;
   onExpenseClick?: () => void;
   onSavingsClick?: () => void;
+  /** 예산 정하기로 */
+  onBudgetClick?: () => void;
 }
 
 /**
@@ -76,19 +78,20 @@ function HomeHero(props: HomeHeroProps) {
         </div>
       )}
       {!isLoading && budget > 0 && (
-        <BudgetMeter
-          className="mt-4"
-          spent={totalExpense}
-          budget={budget}
-          // 얼마나 썼는지는 막대가 말한다. 오늘 쓸 수 있는 돈이 매일 보는 숫자다
-          right={
-            dailyBudget !== null && dailyBudget > 0 && dailyBudget < budget - totalExpense ? (
-              <>
-                하루 <span className="font-medium text-text-primary">{formatCurrency(dailyBudget)}</span>
-              </>
-            ) : undefined
-          }
-        />
+        <button type="button" onClick={props.onBudgetClick} className="-mb-2 mt-2 block w-full cursor-pointer py-2 text-left active:opacity-70">
+          <BudgetMeter
+            spent={totalExpense}
+            budget={budget}
+            // 얼마나 썼는지는 막대가 말한다. 오늘 쓸 수 있는 돈이 매일 보는 숫자다
+            right={
+              dailyBudget !== null && dailyBudget > 0 && dailyBudget < budget - totalExpense ? (
+                <>
+                  하루 <span className="font-medium text-text-primary">{formatCurrency(dailyBudget)}</span>
+                </>
+              ) : undefined
+            }
+          />
+        </button>
       )}
 
       <ul className="mt-3 divide-y divide-[var(--border)] border-t border-[var(--border)]">

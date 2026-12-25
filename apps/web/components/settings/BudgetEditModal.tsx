@@ -6,6 +6,7 @@ import { formatCurrency } from '@moneger/shared';
 import { CurrencyInput, LABEL, PRIMARY_BTN, QuietButton, SECONDARY_BTN, saveLabel, Segmented, Sheet } from '@/components/common';
 import type { Category } from '@/types';
 import { errorText } from '@/lib/client/error-text';
+import { spendingHints, type PastSpending } from '@/lib/utils/past-spending';
 
 const SPANS = [
   { value: 'every', label: '매달' },
@@ -21,6 +22,8 @@ interface BudgetEditModalProps {
   mode?: 'category' | 'total' | 'defaultTotal';
   fallbackAmount?: number;
   fallbackLabel?: string;
+  /** 지난 달들의 지출. 아직 못 받았으면 없이 연다 */
+  pastSpending?: PastSpending;
   onClose: () => void;
   /** everyMonth는 카테고리 예산에서만 고른다 */
   onSave: (amount: number, everyMonth: boolean) => Promise<void>;
@@ -36,6 +39,7 @@ export default function BudgetEditModal({
   mode = 'category',
   fallbackAmount = 0,
   fallbackLabel = '카테고리 합산',
+  pastSpending,
   onClose,
   onSave,
   onDelete,
@@ -91,6 +95,7 @@ export default function BudgetEditModal({
 
   const isTotalBudget = mode === 'total';
   const isDefaultTotalBudget = mode === 'defaultTotal';
+  const hints = spendingHints(pastSpending, category?.id);
   const title = isDefaultTotalBudget ? '기본 예산' : isTotalBudget ? '이 달 예산' : `${category?.name} 예산`;
 
   return (
@@ -121,6 +126,16 @@ export default function BudgetEditModal({
     >
       <label htmlFor="budget-edit-modal-1" className={LABEL}>금액</label>
       <CurrencyInput id="budget-edit-modal-1" value={budgetAmount} onChange={setBudgetAmount} autoFocus />
+      {/* 얼마로 정할지는 얼마를 써 왔는지에서 나온다 — 누르면 그 금액으로 채운다 */}
+      {hints.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-2">
+          {hints.map((hint) => (
+            <QuietButton key={hint.label} className="gap-1.5" onClick={() => setBudgetAmount(String(hint.amount))}>
+              {hint.label} <span className="font-semibold tabular-nums text-text-primary">{formatCurrency(hint.amount)}</span>
+            </QuietButton>
+          ))}
+        </div>
+      )}
       {mode !== 'category' && fallbackAmount > 0 && !hasOverride && (
         <p className="mt-2 text-xs tabular-nums text-text-muted">
           지금은 {fallbackLabel} {formatCurrency(fallbackAmount)}이 적용됩니다

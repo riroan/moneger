@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useState, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { lazyClient, usePreload } from '@/lib/client/lazy-client';
 import { useToast } from '@/contexts/ToastContext';
 import { useBodyScrollLock, usePlan } from '@/hooks';
@@ -17,6 +17,8 @@ import { AccountTab, CategoryTab, BudgetTab } from '@/components/settings';
 import type { CategoryFormData } from '@/components/settings';
 import { LoadError, PageBar, PageSkeleton, Segmented } from '@/components/common';
 import { errorText } from '@/lib/client/error-text';
+import type { PastSpending } from '@/lib/utils/past-spending';
+import { leaveDialogGuard } from '@/lib/client/dialog-layers';
 
 const CategoryFormModal = lazyClient(() => import('@/components/settings/CategoryFormModal'));
 const ConfirmModal = lazyClient(() => import('@/components/settings/ConfirmModal'));
@@ -33,13 +35,38 @@ const SETTINGS_TABS = [
   { value: 'budget', label: '예산' },
 ] as const;
 
-export default function SettingsPage() {
+/** '2026-11' → 그 달 1일. 없거나 틀리면 이번 달 */
+function monthFrom(value: string | null): Date {
+  const [year, month] = /^\d{4}-(0[1-9]|1[0-2])$/.test(value ?? '') ? value!.split('-').map(Number) : [];
+  const now = new Date();
+  return year && month ? new Date(year, month - 1, 1) : new Date(now.getFullYear(), now.getMonth(), 1);
+}
+
+export default function SettingsRoutePage() {
+  return (
+    // 미리 만드는 HTML에는 주소의 ?tab=이 없다 — 그동안은 첫 탭을 고른 뼈대가 자리를 지킨다
+    <Suspense fallback={<SettingsPage tab={null} month={null} />}>
+      <SettingsFromUrl />
+    </Suspense>
+  );
+}
+
+function SettingsFromUrl() {
+  const params = useSearchParams();
+  return <SettingsPage tab={params.get('tab')} month={params.get('month')} />;
+}
+
+function SettingsPage({ tab, month }: { tab: string | null; month: string | null }) {
   usePreload([CategoryFormModal, ConfirmModal, BudgetEditModal, DeleteAccountModal]);
   const router = useRouter();
   const { showToast } = useToast();
   const { userId, userName, userEmail, isLoading, fetchSession, logout } = useAuthStore();
   const { plan, features, isUnknown: isPlanUnknown } = usePlan(userId);
-  const [activeTab, setActiveTab] = useState<SettingTab>('account');
+  // 고른 탭은 주소에 둔다 — 새로고침해도 그대로이고, 홈의 예산 막대와 메뉴가 바로 연다
+  const activeTab: SettingTab = SETTINGS_TABS.find((t) => t.value === tab)?.value ?? 'account';
+  const setActiveTab = (next: SettingTab) => {
+    void leaveDialogGuard().then(() => window.history.replaceState(null, '', next === 'account' ? '/settings' : `/settings?tab=${next}`));
+  };
 
   // 카테고리 관리
   const {
@@ -61,10 +88,7 @@ export default function SettingsPage() {
   // 프로필 메뉴 상태
 
   // 예산 관리 상태
-  const [budgetDate, setBudgetDate] = useState(() => {
-    const now = new Date();
-    return new Date(now.getFullYear(), now.getMonth(), 1);
-  });
+  const [budgetDate, setBudgetDate] = useState(() => monthFrom(month));
   const isBudgetTab = !!userId && activeTab === 'budget';
   const {
     data: budgets = [],
@@ -85,6 +109,7 @@ export default function SettingsPage() {
   const [isDefaultBudgetModalOpen, setIsDefaultBudgetModalOpen] = useState(false);
   const [editingBudgetCategory, setEditingBudgetCategory] = useState<Category | null>(null);
   const { data: oldest } = useApi<{ year: number | null; month: number | null }>(isBudgetTab ? '/api/transactions/oldest-date' : null);
+  const { data: pastSpending } = useApi<PastSpending>(isBudgetTab ? '/api/budgets/spending' : null);
   const oldestTransactionDate = oldest?.year && oldest.month ? { year: oldest.year, month: oldest.month } : null;
 
   // 인증 확인
@@ -475,6 +500,7 @@ export default function SettingsPage() {
         isOpen={isBudgetModalOpen}
         category={editingBudgetCategory}
         budgetDate={budgetDate}
+        pastSpending={pastSpending}
         initialAmount={editingBudgetCategory ? getBudgetForCategory(editingBudgetCategory.id)?.amount : undefined}
         hasOverride={editingBudgetCategory ? getBudgetForCategory(editingBudgetCategory.id) != null : false}
         onClose={() => {
@@ -490,6 +516,7 @@ export default function SettingsPage() {
         mode="total"
         category={null}
         budgetDate={budgetDate}
+        pastSpending={pastSpending}
         initialAmount={getTotalBudget()?.amount}
         hasOverride={getTotalBudget() != null}
         fallbackAmount={defaultExpenseBudget != null && defaultExpenseBudget > 0 ? defaultExpenseBudget : getCategoryBudgetTotal()}
@@ -504,6 +531,7 @@ export default function SettingsPage() {
         mode="defaultTotal"
         category={null}
         budgetDate={budgetDate}
+        pastSpending={pastSpending}
         initialAmount={defaultExpenseBudget ?? undefined}
         hasOverride={defaultExpenseBudget != null && defaultExpenseBudget > 0}
         fallbackAmount={getCategoryBudgetTotal()}

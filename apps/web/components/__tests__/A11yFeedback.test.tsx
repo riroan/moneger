@@ -24,10 +24,10 @@ describe('ThemeSwitch (KRDS 토글 스위치)', () => {
   });
 });
 
-function Trigger({ message, type, onAction }: { message: string; type: ToastType; onAction?: () => void }) {
+function Trigger({ message, type, onAction, isShortcut }: { message: string; type: ToastType; onAction?: () => void; isShortcut?: boolean }) {
   const { showToast } = useToast();
   return (
-    <button onClick={() => showToast(message, type, onAction ? { action: { label: '되돌리기', onClick: onAction } } : undefined)}>
+    <button onClick={() => showToast(message, type, onAction ? { action: { label: '되돌리기', onClick: onAction, isShortcut } } : undefined)}>
       show
     </button>
   );
@@ -68,7 +68,7 @@ describe('Toast (KRDS 토스트)', () => {
     render(
       <ToastProvider>
         <Trigger message="삭제했습니다" type="info" onAction={jest.fn()} />
-        <Trigger message="추가했습니다" type="success" />
+        <Trigger message="추가했습니다" type="success" onAction={jest.fn()} isShortcut />
         <Trigger message="저장하지 못했습니다" type="error" />
         <ToastContainer />
       </ToastProvider>
