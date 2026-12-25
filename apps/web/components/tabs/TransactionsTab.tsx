@@ -267,7 +267,7 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
           </>
         }
       >
-        <div className={CARD}>
+        <div data-print-split className={CARD}>
           {/* 찾은 것이 없으면 ₩0 합계는 알려 주는 게 없다 */}
           {(isFirstLoad || totalCount > 0) && <>
           <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3">

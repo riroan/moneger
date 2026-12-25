@@ -520,3 +520,50 @@ input[type="number"]:focus::-webkit-outer-spin-button {
     outline-offset: 2px;
   }
 }
+
+/* 인쇄·PDF 저장(연말 결산을 남기는 자리). 색은 ThemeContext가 찍는 동안만 라이트로 바꾼다 */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  html,
+  body {
+    background: #fff;
+    min-height: 0;
+    overflow: visible;
+  }
+  /* 화면에 고정된 것은 장마다 찍혀 내용을 덮는다 */
+  .fab,
+  .toasts,
+  .app-header nav,
+  .gradient-orb,
+  .noise-overlay,
+  body::before,
+  footer {
+    display: none !important;
+  }
+  /* 막대와 아이콘 배경은 색이 곧 내용이다 */
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  /* 줄·그래프·카드가 두 장에 걸치지 않게(긴 내역 목록만 줄 사이에서 끊는다. 통째로 두면 첫 장이 빈다) */
+  li,
+  dl > div,
+  [role='button'],
+  [role='img'],
+  main .bg-bg-card:not([data-print-split]) {
+    break-inside: avoid;
+  }
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+  /* 그래프는 화면 폭으로 그려져 있어 종이 폭에 맞춘다 */
+  .recharts-responsive-container > div,
+  .recharts-wrapper,
+  .recharts-surface {
+    width: 100% !important;
+    height: 100% !important;
+  }
+}

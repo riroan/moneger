@@ -34,6 +34,19 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('storage', onStorage);
   }, []);
 
+  // 종이는 흰색이다. 다크 그대로 찍으면 흰 종이에 흰 글자라 연말 결산이 거의 안 보였다
+  useEffect(() => {
+    const root = document.documentElement;
+    const toPaper = () => root.setAttribute('data-theme', 'light');
+    const toScreen = () => root.setAttribute('data-theme', theme);
+    window.addEventListener('beforeprint', toPaper);
+    window.addEventListener('afterprint', toScreen);
+    return () => {
+      window.removeEventListener('beforeprint', toPaper);
+      window.removeEventListener('afterprint', toScreen);
+    };
+  }, [theme]);
+
   const toggleTheme = () => {
     const newTheme = theme === 'dark' ? 'light' : 'dark';
     const root = document.documentElement;

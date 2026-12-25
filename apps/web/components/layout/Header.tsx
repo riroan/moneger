@@ -34,7 +34,7 @@ interface HeaderProps {
 }
 
 /** 로그인한 화면의 바깥 틀. 넓은 화면은 화면 높이를 채워, 짧은 내용이나 불러오는 중에도 바닥글이 맨 아래에 있다 */
-export const APP_FRAME = 'relative z-10 mx-auto max-w-[1400px] p-4 pb-22 lg:flex lg:min-h-dvh lg:flex-col lg:pb-4';
+export const APP_FRAME = 'relative z-10 mx-auto max-w-[1400px] p-4 pb-22 lg:flex lg:min-h-dvh lg:flex-col lg:pb-4 print:min-h-0 print:p-0';
 
 export default function Header({
   userName,
