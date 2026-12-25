@@ -16,6 +16,8 @@ import {
 } from 'react-icons/md';
 import type { Feature } from '@/lib/entitlements';
 
+const BUDGET_HREF = '/settings?tab=budget';
+
 export interface NavItem {
   href: string;
   label: string;
@@ -32,7 +34,7 @@ export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
     title: '쓰고 모으기',
     items: [
       { href: '/transactions', label: '내역', icon: MdReceiptLong },
-      { href: '/settings?tab=budget', label: '예산', icon: MdOutlineDonutLarge },
+      { href: BUDGET_HREF, label: '예산', icon: MdOutlineDonutLarge },
       { href: '/recurring', label: '고정비', icon: MdEventRepeat, feature: 'RECURRING' },
       { href: '/savings', label: '저축', icon: MdSavings, feature: 'SAVINGS' },
       { href: '/groups', label: '그룹', icon: MdFolder, feature: 'GROUPS' },
@@ -79,8 +81,12 @@ export function desktopNav(pathname: string | null, features: Feature[] = []) {
   }));
 }
 
-/** 하단 탭의 넷째 칸. 자산을 못 쓰는 요금제는 분석 — 아직 모를 때는 '자산'으로 두어 탭이 바뀌어 보이지 않게 */
-export const fourthTab = (features?: Feature[]) => (!features || features.includes('ASSETS') ? '/assets' : '/analytics');
+/**
+ * 하단 탭의 넷째 칸. 자산을 못 쓰는 요금제는 분석, 그것도 못 쓰면 누구나 쓰는 예산 — 잠긴 화면으로 보내지 않는다.
+ * 아직 모를 때는 '자산'으로 두어 탭이 바뀌어 보이지 않게
+ */
+export const fourthTab = (features?: Feature[]) =>
+  !features || features.includes('ASSETS') ? '/assets' : features.includes('ANALYTICS') ? '/analytics' : BUDGET_HREF;
 
 /** 하단 탭으로 바로 오는 화면은 뒤로 갈 곳이 없다 */
 export const isRootTab = (pathname: string | null, features?: Feature[]) =>

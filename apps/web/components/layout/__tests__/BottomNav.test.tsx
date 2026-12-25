@@ -28,6 +28,12 @@ describe('BottomNav', () => {
     expect(within(nav()).getByRole('link', { name: '분석' })).toHaveAttribute('href', '/analytics');
   });
 
+  it('무료 요금제는 잠긴 분석 대신 예산을 둔다', () => {
+    render(<BottomNav {...props} features={[]} />);
+    expect(within(nav()).queryByRole('link', { name: '분석' })).not.toBeInTheDocument();
+    expect(within(nav()).getByRole('link', { name: '예산' })).toHaveAttribute('href', '/settings?tab=budget');
+  });
+
   it('보고 있는 탭을 다시 누르면 맨 위로 간다', () => {
     const scrollTo = jest.spyOn(window, 'scrollTo').mockImplementation(() => {});
     render(<BottomNav {...props} />);

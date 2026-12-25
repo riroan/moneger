@@ -3,11 +3,11 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { MdAccountBalanceWallet, MdBarChart, MdHome, MdMenu, MdReceiptLong } from 'react-icons/md';
+import { MdHome, MdMenu, MdReceiptLong } from 'react-icons/md';
 import type { Plan } from '@prisma/client';
 import type { Feature } from '@/lib/entitlements';
 import MenuSheet from './MenuSheet';
-import { fourthTab } from './nav';
+import { NAV_SECTIONS, fourthTab } from './nav';
 
 interface BottomNavProps {
   /** undefined는 아직 모름(부팅 중) */
@@ -30,12 +30,13 @@ export default function BottomNav({ features, plan, userName, userEmail, onAdd, 
   const pathname = usePathname() ?? '';
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
+  const fourthHref = fourthTab(features);
+  const fourth = NAV_SECTIONS.flatMap((section) => section.items).find((item) => item.href === fourthHref)!;
   const tabs = [
     { href: '/', label: '홈', icon: MdHome, active: pathname === '/' },
     { href: '/transactions', label: '내역', icon: MdReceiptLong, active: pathname === '/transactions' },
-    fourthTab(features) === '/assets'
-      ? { href: '/assets', label: '자산', icon: MdAccountBalanceWallet, active: pathname.startsWith('/assets') }
-      : { href: '/analytics', label: '분석', icon: MdBarChart, active: pathname.startsWith('/analytics') },
+    // 예산은 설정 안의 탭이라 주소만으로는 켜지지 않고, 설정에 있는 동안은 '전체'가 켜진다
+    { href: fourthHref, label: fourth.label, icon: fourth.icon, active: pathname.startsWith(fourthHref) },
   ];
   const isElsewhere = !tabs.some((tab) => tab.active);
 
