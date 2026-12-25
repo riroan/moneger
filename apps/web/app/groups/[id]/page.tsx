@@ -3,12 +3,13 @@
 import { useState, use } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore, useModalStore } from '@/stores';
-import { LoadError, PageColumns, PageSkeleton } from '@/components/common';
+import { CARD, EmptyState, LoadError, PageColumns, PageSkeleton } from '@/components/common';
 import { refreshMountedApi, useApi, settle } from '@/lib/client/api';
 import { GroupHero, GroupTransactions } from '@/components/groups/GroupCards';
 import { useGroupTransactions } from '@/hooks/useGroupTransactions';
 import { useToast } from '@/contexts/ToastContext';
 import { send, unwrap } from '@/lib/client/post-once';
+import { GONE_ERROR } from '@/lib/client/error-text';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import MainLayout from '@/components/layout/MainLayout';
 import { leaveDialogGuard } from '@/lib/client/dialog-layers';
@@ -73,6 +74,13 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
       <MainLayout requiredFeature="GROUPS">
         {!userId || isLoading ? (
           <PageSkeleton />
+        ) : error === GONE_ERROR ? (
+          // 다른 기기에서 지웠거나 오래된 링크. 다시 시도해도 나오지 않는다
+          <div className={CARD}>
+            <EmptyState title="없는 그룹입니다" action={{ label: '그룹 목록 보기', href: '/groups' }}>
+              이미 삭제했거나 주소가 바뀐 그룹입니다
+            </EmptyState>
+          </div>
         ) : (
           <LoadError
             message={error ?? ''}
