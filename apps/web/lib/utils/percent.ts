@@ -1,3 +1,5 @@
+import { formatCurrency } from '@moneger/shared';
+
 const LIMIT = 999;
 
 /**
@@ -36,6 +38,9 @@ export function moreOrLess(pct: number): string {
   if (size === 0) return '비슷';
   return `${size > LIMIT ? '훨씬' : `${size}%`} ${pct > 0 ? '많음' : '적음'}`;
 }
+
+/** 견준 금액을 말로: '₩100,000 적음' */
+export const moreOrLessAmount = (diff: number): string => `${formatCurrency(Math.abs(diff))} ${diff > 0 ? '많음' : '적음'}`;
 
 /** 문장 끝에 쓸 때: '17% 적습니다' */
 export const moreOrLessSentence = (pct: number): string => moreOrLess(pct).replace(/슷$/, '슷합니다').replace(/음$/, '습니다');

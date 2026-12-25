@@ -15,6 +15,7 @@ import { DOT } from '@/lib/utils/dot';
 
 const LoanFormModal = lazyClient(() => import('./LoanFormModal'));
 const LoanExtendModal = lazyClient(() => import('./LoanExtendModal'));
+const LoanBalanceSheet = lazyClient(() => import('./LoanBalanceSheet'));
 
 // 이 일수 이하로 남으면 만기 임박(coral)으로 표시한다.
 const DUE_SOON_DAYS = 30;
@@ -29,13 +30,14 @@ function maturityStatus({ balance, maturityDate }: Loan): { text: string; tone: 
 }
 
 export default function LoansTab() {
-  usePreload([LoanFormModal, LoanExtendModal]);
+  usePreload([LoanFormModal, LoanExtendModal, LoanBalanceSheet]);
   const { data, isLoading, error: loadError, refetch: fetchData } = useApi<{ loans: Loan[]; totalBalance: number }>('/api/loans');
   const loans = data?.loans ?? [];
   const totalBalance = data?.totalBalance ?? 0;
   const [formLoan, setFormLoan] = useState<Loan | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [extendLoan, setExtendLoan] = useState<Loan | null>(null);
+  const [balanceLoan, setBalanceLoan] = useState<Loan | null>(null);
   const [deleteLoan, setDeleteLoan] = useState<Loan | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -120,6 +122,7 @@ export default function LoansTab() {
                     onToggle={() => setExpandedId(expandedId === loan.id ? null : loan.id)}
                   >
                     <RowActions name={loan.name} onEdit={() => openForm(loan)} onDelete={() => setDeleteLoan(loan)}>
+                      <QuietButton onClick={() => setBalanceLoan(loan)}>잔액 갱신</QuietButton>
                       <QuietButton onClick={() => setExtendLoan(loan)}>만기 연장</QuietButton>
                     </RowActions>
                     <p className="mt-3 text-xs text-text-muted tabular-nums lg:text-sm">
@@ -168,6 +171,17 @@ export default function LoansTab() {
         onConfirm={handleDelete}
         onCancel={() => setDeleteLoan(null)}
       />
+
+      {balanceLoan && (
+        <LoanBalanceSheet
+          loan={balanceLoan}
+          onClose={() => setBalanceLoan(null)}
+          onSaved={() => {
+            setBalanceLoan(null);
+            fetchData();
+          }}
+        />
+      )}
 
       {extendLoan && (
         <LoanExtendModal

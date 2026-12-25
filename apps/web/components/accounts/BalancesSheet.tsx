@@ -5,6 +5,7 @@ import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { CurrencyInput, DetailRows, FieldError, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sheet } from '@/components/common';
 import { errorText } from '@/lib/client/error-text';
 import { send } from '@/lib/client/post-once';
+import { moreOrLessAmount } from '@/lib/utils/percent';
 import type { Account } from './types';
 
 interface Props {
@@ -92,7 +93,7 @@ export default function BalancesSheet({ accounts, onClose, onSaved }: Props) {
       </ul>
       <div className="mt-5 border-t border-[var(--border)] pt-4" aria-live="polite">
         <DetailRows
-          rows={[{ key: 'total', label: '합계', value: formatCurrency(after), sub: after !== before && `지금 합계보다 ${formatCurrency(Math.abs(after - before))} ${after > before ? '많음' : '적음'}` }]}
+          rows={[{ key: 'total', label: '합계', value: formatCurrency(after), sub: after !== before && `지금 합계보다 ${moreOrLessAmount(after - before)}` }]}
         />
       </div>
     </Sheet>

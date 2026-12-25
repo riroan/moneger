@@ -9,6 +9,7 @@ import { LABEL } from '@/components/common/field-class';
 import type { Account } from './types';
 import { send } from '@/lib/client/post-once';
 import { errorText } from '@/lib/client/error-text';
+import { moreOrLessAmount } from '@/lib/utils/percent';
 
 interface Props {
   account: Account;
@@ -70,6 +71,11 @@ export default function BalanceSheet({ account, onClose, onSaved, onAddTransacti
           {account.isLiving ? '지금 통장 잔액' : '지금 잔액'}
         </label>
         <CurrencyInput id="balance-sheet-amount" value={amount} onChange={setAmount} placeholder="은행 앱의 금액" autoFocus allowNegative={account.isLiving} />
+        {!account.isLiving && !!diff && (
+          <p className="mt-2 text-xs text-text-muted tabular-nums" aria-live="polite">
+            지금 잔액보다 {moreOrLessAmount(diff)}
+          </p>
+        )}
       </div>
 
       {account.isLiving && (

@@ -291,9 +291,9 @@ function percent(value: number | null | undefined, digits = 1): string {
   return percentText(value, { digits, signed: true });
 }
 
-function ratioText(value: number | null | undefined, digits = 0): string {
+function ratioText(value: number | null | undefined): string {
   if (value == null || !Number.isFinite(value)) return UNKNOWN;
-  return percentText(value, { digits });
+  return percentText(value);
 }
 
 /** 비중이 달라진 폭. 옆에 적는 비중처럼 정수로 */
@@ -823,7 +823,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
     {
       key: 'savingsRate',
       label: '저축률',
-      value: ratioText(data.report.savingsRate, 0),
+      value: ratioText(data.report.savingsRate),
       sub: savingsRateDelta == null
           ? '수입 가운데 저축한 몫'
           : Math.round(Math.abs(savingsRateDelta)) === 0
@@ -847,7 +847,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
       ? [{
           key: 'investmentCash',
           label: '투자 현금',
-          value: ratioText(investmentCashRatio, 1),
+          value: investmentCashRatio == null ? UNKNOWN : shareText(investmentCashRatio),
           sub: `계좌 현금 ${money(totalInvestmentCashKrw)}`,
           tone: investmentCashTone,
         }]
@@ -1194,7 +1194,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                     delta={flowSoFar.savingsKrw > 0 || !isOngoing ? savingsAmountMomPercent : null}
                     deltaClass={positiveGoodClass(savingsAmountMomPercent)}
                     versus={versusName}
-                    extra={data.report.savingsRate == null ? `${monthName} 수입 기록이 없습니다` : `저축률 ${ratioText(data.report.savingsRate, 0)}`}
+                    extra={data.report.savingsRate == null ? `${monthName} 수입 기록이 없습니다` : `저축률 ${ratioText(data.report.savingsRate)}`}
                   />
                 }
                 stats={[
@@ -1271,8 +1271,9 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                   <ReportSub
                     delta={investmentBalanceMomPercent}
                     deltaClass={signedAmountClass(investmentBalanceMomPercent)}
+                    subject="평가금액은"
                     versus={prevMonthName}
-                    extra={`현금 비중 ${ratioText(investmentCashRatio, 1)}`}
+                    extra={investmentCashRatio == null ? null : `현금 비중 ${shareText(investmentCashRatio)}`}
                   />
                 }
                 stats={[
@@ -1429,21 +1430,25 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
 function ReportSub({
   delta,
   deltaClass,
+  subject,
   versus,
   extra,
 }: {
   /** 견준 달에서 몇 % 달라졌나. 견줄 것이 없으면 null */
   delta: number | null | undefined;
   deltaClass: string;
+  /** 큰 숫자와 다른 것을 견줄 때 무엇인지 */
+  subject?: string;
   /** 견준 달의 이름 */
   versus: string;
-  extra: string;
+  extra: string | null;
 }) {
   return (
     <DotList
       items={[
         delta != null && Number.isFinite(delta) && (
           <>
+            {subject && `${subject} `}
             {comparedTo(versus, delta)} <span className={`font-medium ${moreOrLess(delta) === '비슷' ? '' : deltaClass}`}>{moreOrLess(delta)}</span>
           </>
         ),

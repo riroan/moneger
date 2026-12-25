@@ -1,4 +1,4 @@
-import { comparedTo, filledPercent, moreOrLess, moreOrLessSentence, percentText, shareText } from '../percent';
+import { comparedTo, filledPercent, moreOrLess, moreOrLessAmount, moreOrLessSentence, percentText, shareText } from '../percent';
 
 describe('percentText', () => {
   it('자릿수와 부호', () => {
@@ -51,5 +51,12 @@ describe('moreOrLessSentence', () => {
     [0.2, '비슷합니다'],
   ])('%p → %s', (pct, text) => {
     expect(moreOrLessSentence(pct)).toBe(text);
+  });
+});
+
+describe('moreOrLessAmount', () => {
+  it('부호 대신 많음·적음으로 말한다', () => {
+    expect(moreOrLessAmount(-100_000)).toBe('₩100,000 적음');
+    expect(moreOrLessAmount(2_500)).toBe('₩2,500 많음');
   });
 });
