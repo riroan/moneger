@@ -384,6 +384,8 @@ function checkMark(tone: CheckTone) {
 
 const isShownMonth = (value: string) => /^20\d{2}-(0[1-9]|1[0-2])$/.test(value) && value <= currentMonthKey();
 
+const anyAsset = (s: Snapshot) => [s.cashKrw, s.investmentKrw, s.savingsKrw, s.otherKrw].some((v) => v !== 0);
+
 export default function AssetsPage({ userId }: AssetsPageProps) {
   const [pickedMonth, setPickedMonth] = useUrlState('month', isShownMonth);
   const month = pickedMonth ?? currentMonthKey();
@@ -597,7 +599,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
   const pageBar = (
     <PageBar title="자산">
       <PageLink href="/assets/year" label="연간 자산" short="연간" />
-      <MonthStepper month={month} onChange={setMonth} />
+      <MonthStepper month={month} onChange={setMonth} hasEarlier={data?.current.month === month && anyAsset(data.current)} />
     </PageBar>
   );
 
@@ -617,7 +619,6 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
     data.snapshots[data.snapshots.length - 2] ??
     null;
   const investmentChange = data.report.investment.monthlyChangeKrw ?? 0;
-  const anyAsset = (s: Snapshot) => [s.cashKrw, s.investmentKrw, s.savingsKrw, s.otherKrw].some((v) => v !== 0);
   const hasAssets = anyAsset(current);
   const hasPreviousAssets = previousSnapshot != null && anyAsset(previousSnapshot);
   // 수입·지출·자산 중 하나라도 있는가
