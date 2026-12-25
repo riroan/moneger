@@ -2,7 +2,7 @@
 
 import { useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAppStore, useTransactionStore, type FilterType } from '@/stores';
+import { useAppStore, useTransactionStore, type FilterType, type SortOrder } from '@/stores';
 
 /** 달은 1–12, endMonth를 주면 그 달까지 */
 interface Months {
@@ -12,11 +12,11 @@ interface Months {
 }
 
 /** 내역 화면을 화면에서 본 숫자의 조건으로 맞춘다. 앞서 걸어 둔 조건이 남으면 누른 숫자와 목록이 어긋난다 */
-export function filterTransactions(filterType: FilterType, filterCategories: string[], { year, month, endMonth = month }: Months) {
+export function filterTransactions(filterType: FilterType, filterCategories: string[], { year, month, endMonth = month }: Months, sortOrder: SortOrder = 'recent') {
   useTransactionStore.getState().setFilters({
     filterType,
     filterCategories,
-    sortOrder: 'recent',
+    sortOrder,
     searchKeyword: '',
     amountRange: null,
     recurringFilter: 'all',
@@ -29,8 +29,8 @@ export function useViewTransactions() {
   const router = useRouter();
 
   return useCallback(
-    (filterType: FilterType, filterCategories: string[], months: Months) => {
-      filterTransactions(filterType, filterCategories, months);
+    (...condition: Parameters<typeof filterTransactions>) => {
+      filterTransactions(...condition);
       router.push('/transactions');
     },
     [router]

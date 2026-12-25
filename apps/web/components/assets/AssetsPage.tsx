@@ -741,6 +741,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
     data.report.expenseBudgetKrw > 0 && data.report.expenseBudgetSpentKrw === current.monthlyExpenseKrw ? projectedMonthlyExpense - data.report.expenseBudgetKrw : null;
   const expenseCategories = data.report.expenseCategories ?? data.report.topExpenseCategories ?? [];
   const topExpenseCategory = expenseCategories[0] ?? null;
+  const viewCategory = (id: string) => viewTransactions('EXPENSE', [id], { year: Number(current.month.slice(0, 4)), month: Number(current.month.slice(5, 7)) });
   const topExpenseShare =
     topExpenseCategory && current.monthlyExpenseKrw > 0
       ? (topExpenseCategory.amount / current.monthlyExpenseKrw) * 100
@@ -924,7 +925,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                 stats={
                   current.liabilityKrw > 0
                     ? [
-                        { label: '부채', value: formatSignedCurrency(-current.liabilityKrw), tone: 'text-text-secondary' },
+                        { label: '부채', value: formatSignedCurrency(-current.liabilityKrw), tone: 'text-text-secondary', go: { label: '대출 보기', href: '/loans' } },
                         { label: '순자산', value: money(current.totalAssetKrw - current.liabilityKrw) },
                       ]
                     : []
@@ -1107,6 +1108,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                     label: expenseBudgetRemaining != null && expenseBudgetRemaining < 0 ? '예산 초과' : '남은 예산',
                     value: expenseBudgetRemaining == null ? UNKNOWN : money(Math.abs(expenseBudgetRemaining)),
                     tone: expenseBudgetRemaining != null && expenseBudgetRemaining < 0 ? 'text-accent-coral' : undefined,
+                    go: { label: '예산 보기', href: `/settings?tab=budget&month=${current.month}` },
                   },
                   {
                     label: '하루 쓸 수 있는 돈',
@@ -1118,6 +1120,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                     value: topExpenseCategory
                       ? `${topExpenseCategory.name} ${topExpenseShare == null ? UNKNOWN : `${topExpenseShare.toFixed(0)}%`}`
                       : UNKNOWN,
+                    go: topExpenseCategory && { label: `${topExpenseCategory.name} 내역 보기`, onClick: () => viewCategory(topExpenseCategory.categoryId) },
                   },
                 ].filter((item) => item.value !== UNKNOWN)}
               />
@@ -1176,7 +1179,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                         budget={budget > 0 ? { spent: category.amount, amount: budget } : undefined}
                         // 막대의 기준은 하나만 — 예산 막대와 몫 막대를 섞으면 예산 없는 쪽이 더 많이 쓴 것처럼 보인다
                         bar={hasCategoryBudget ? null : share}
-                        onClick={() => viewTransactions('EXPENSE', [category.categoryId], { year: Number(current.month.slice(0, 4)), month: Number(current.month.slice(5, 7)) })}
+                        onClick={() => viewCategory(category.categoryId)}
                       />
                     );
                   })}

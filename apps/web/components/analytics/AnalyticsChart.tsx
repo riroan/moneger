@@ -5,6 +5,7 @@ import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { comparedTo, moreOrLess, moreOrLessSentence, percentText, shareText } from '@/lib/utils/percent';
 import { useAppStore, useModalStore } from '@/stores';
 import { usePlan } from '@/hooks';
+import { useViewTransactions } from '@/hooks/useFilterHandlers';
 import { CategoryTrendsChart, MonthlyFlowChart, WeekdayChart } from '@/components/charts';
 import { othersLabel } from '@/components/charts/others-label';
 import OngoingMonthNote from '@/components/charts/OngoingMonthNote';
@@ -38,6 +39,7 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
   const isMobile = useAppStore((state) => state.isMobile);
   const { features } = usePlan(userId);
   const openTransactionModal = useModalStore((state) => state.openTransactionModal);
+  const viewTransactions = useViewTransactions();
   const { months, averages, expenseSoFar, monthlyTarget, categoryTrends, dowPattern } = data;
 
   // 기록을 시작하기 전 달은 그리지 않는다 — 12개월을 고르면 빈 달이 반을 차지해 막대가 실처럼 가늘었다
@@ -110,7 +112,12 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
           stats={
             [
               ...(expenseMonths > 0
-                ? [{ label: '가장 많이 쓴 달', value: `${peakMonth.month}월`, sub: formatCurrency(peakMonth.expense) }]
+                ? [{
+                    label: '가장 많이 쓴 달',
+                    value: `${peakMonth.month}월`,
+                    sub: formatCurrency(peakMonth.expense),
+                    go: { label: `${peakMonth.month}월 지출 내역 보기`, onClick: () => viewTransactions('EXPENSE', [], peakMonth) },
+                  }]
                 : []),
               // 수입이 없으면 저축률을 낼 수 없다
               ...(savingsRate !== null

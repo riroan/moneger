@@ -9,6 +9,8 @@ import { formatCurrency, formatSignedCurrency, seoulTime } from '@moneger/shared
 import { percentText } from '@/lib/utils/percent';
 import { useApi } from '@/lib/client/api';
 import { useShownYear } from '@/hooks/useShownYear';
+import { useViewTransactions } from '@/hooks/useFilterHandlers';
+import type { FilterType } from '@/stores';
 import { CARD, CardTitle, EmptyState, LoadError, PageBar, PageColumns, PageLink, PageSkeleton, StatRows, Stepper, SummaryHero } from '@/components/common';
 
 interface YearSnapshot {
@@ -46,6 +48,7 @@ function changeSentence(points: { label: string; delta: number }[]): string {
 
 export default function AssetYearPage({ userId }: { userId: string }) {
   const router = useRouter();
+  const viewTransactions = useViewTransactions();
   const { year, thisYear, setYear, skipIfEmpty, isFirstYear } = useShownYear();
   const range = lastMonthOfYear(year, seoulTime());
   const { data, isLoading, isStale, error, refetch } = useApi<{ snapshots: YearSnapshot[] }>(
@@ -107,6 +110,13 @@ export default function AssetYearPage({ userId }: { userId: string }) {
     [rows]
   );
 
+  /** 연간 현금흐름의 줄에서 더한 달들의 내역으로 */
+  const flowTarget = (name: string, type: FilterType, amount: number) =>
+    amount === 0 ? undefined : {
+      label: `${name} 내역 보기`,
+      onClick: () => viewTransactions(type, [], { year, month: monthNumber(rows[0].month), endMonth: monthNumber(rows[rows.length - 1].month) }),
+    };
+
   return (
     <div className="animate-[fadeIn_0.2s_ease-out]">
       <PageBar title="연간 자산">
@@ -159,9 +169,9 @@ export default function AssetYearPage({ userId }: { userId: string }) {
                 <CardTitle className="mb-1">연간 현금흐름</CardTitle>
                 <StatRows
                   items={[
-                    { label: '총 수입', value: formatSignedCurrency(stats.income), tone: stats.income === 0 ? 'text-text-muted' : 'text-accent-mint' },
-                    { label: '총 지출', value: formatSignedCurrency(-stats.expense), tone: stats.expense === 0 ? 'text-text-muted' : 'text-accent-coral' },
-                    { label: '저축', value: formatCurrency(stats.savings), tone: stats.savings === 0 ? 'text-text-muted' : 'text-accent-blue' },
+                    { label: '총 수입', value: formatSignedCurrency(stats.income), tone: stats.income === 0 ? 'text-text-muted' : 'text-accent-mint', go: flowTarget('총 수입', 'INCOME', stats.income) },
+                    { label: '총 지출', value: formatSignedCurrency(-stats.expense), tone: stats.expense === 0 ? 'text-text-muted' : 'text-accent-coral', go: flowTarget('총 지출', 'EXPENSE', stats.expense) },
+                    { label: '저축', value: formatCurrency(stats.savings), tone: stats.savings === 0 ? 'text-text-muted' : 'text-accent-blue', go: flowTarget('저축', 'SAVINGS', stats.savings) },
                     {
                       // 연말 결산·분석과 같은 값
                       label: '남은 돈',

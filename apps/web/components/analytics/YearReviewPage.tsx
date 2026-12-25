@@ -4,9 +4,9 @@ import { useState } from 'react';
 import { YearFlowChart } from '@/components/charts';
 import OngoingMonthNote from '@/components/charts/OngoingMonthNote';
 import ChartLegend from '@/components/charts/ChartLegend';
-import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
+import { formatCurrency, formatSignedCurrency, seoulTime } from '@moneger/shared';
 import { comparedTo, moreOrLess, shareText } from '@/lib/utils/percent';
-import { useModalStore, type FilterType } from '@/stores';
+import { useModalStore, type FilterType, type SortOrder } from '@/stores';
 import { getGoalIcon } from '@/components/savings/constants';
 import { getIconComponent } from '@/components/settings/constants';
 import type { YearReviewCategory, YearReviewResult } from '@/lib/services/year-review.service';
@@ -97,17 +97,18 @@ function formatShortDate(iso: string): string {
   return `${kst.getUTCMonth() + 1}월 ${kst.getUTCDate()}일`;
 }
 
-function highlights(data: YearReviewResult['highlights']): DetailRow[] {
+function highlights(data: YearReviewResult['highlights'], viewMonth: (month: number, sortOrder?: SortOrder) => void): DetailRow[] {
   const { peakExpenseMonth: peak, lowestExpenseMonth: lowest, largestExpense: largest } = data;
   return [
     // 모르는 값을 '-'로 늘어놓지 않는다
-    peak && { key: 'peak', label: '가장 많이 쓴 달', value: `${peak.month}월`, sub: formatCurrency(peak.amount) },
-    lowest && { key: 'lowest', label: '가장 아낀 달', value: `${lowest.month}월`, sub: formatCurrency(lowest.amount) },
+    peak && { key: 'peak', label: '가장 많이 쓴 달', value: `${peak.month}월`, sub: formatCurrency(peak.amount), go: { label: `${peak.month}월 지출 내역 보기`, onClick: () => viewMonth(peak.month) } },
+    lowest && { key: 'lowest', label: '가장 아낀 달', value: `${lowest.month}월`, sub: formatCurrency(lowest.amount), go: { label: `${lowest.month}월 지출 내역 보기`, onClick: () => viewMonth(lowest.month) } },
     largest && {
       key: 'largest',
       label: '가장 큰 지출',
       value: formatCurrency(largest.amount),
       sub: `${formatShortDate(largest.date)}${DOT}${largest.description || largest.categoryName || '내역 없음'}`,
+      go: { label: '그 달에 많이 쓴 순으로 보기', onClick: () => viewMonth(seoulTime(new Date(largest.date)).getMonth() + 1, 'expensive') },
     },
     {
       key: 'daily',
@@ -129,8 +130,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
   const endMonth = data?.endMonth ?? 12;
   const period = startMonth === endMonth ? `${endMonth}월` : `${startMonth}–${endMonth}월`;
   const viewTransactions = useViewTransactions();
-  const viewCategory = (type: FilterType) => (categoryId: string) =>
-    viewTransactions(type, [categoryId], { year: data?.year ?? year, month: startMonth, endMonth });
+  const viewYear = (type: FilterType, categoryIds: string[] = []) => viewTransactions(type, categoryIds, { year: data?.year ?? year, month: startMonth, endMonth });
   const versus = data?.isCurrentYear ? '작년 이맘때' : '작년';
 
   // 아직 오지 않은 달은 null로 두어 선을 잇지 않고, 기록을 시작하기 전 달은 뺀다. 0으로 그리면 "안 썼다"로 읽힌다.
@@ -177,11 +177,12 @@ export default function YearReviewPage({ userId }: { userId: string }) {
                     )
                   }
                   stats={[
-                    { label: '총 수입', dot: 'bg-accent-mint', tone: 'text-accent-mint', value: formatSignedCurrency(data.totals.income), now: data.totals.income, soFar: data.totalsSoFar.income, prev: data.prevTotals?.income, up: true },
-                    { label: '총 지출', dot: 'bg-accent-coral', tone: 'text-accent-coral', value: formatSignedCurrency(-data.totals.expense), now: data.totals.expense, soFar: data.totalsSoFar.expense, prev: data.prevTotals?.expense, up: false },
-                    { label: '저축', dot: 'bg-accent-blue', tone: 'text-accent-blue', value: formatCurrency(data.totals.savings), now: data.totals.savings, soFar: data.totalsSoFar.savings, prev: data.prevTotals?.savings, up: true },
-                  ].map(({ now, soFar, prev, up, tone, ...row }) => ({
+                    { label: '총 수입', dot: 'bg-accent-mint', tone: 'text-accent-mint', value: formatSignedCurrency(data.totals.income), now: data.totals.income, soFar: data.totalsSoFar.income, prev: data.prevTotals?.income, up: true, type: 'INCOME' as const },
+                    { label: '총 지출', dot: 'bg-accent-coral', tone: 'text-accent-coral', value: formatSignedCurrency(-data.totals.expense), now: data.totals.expense, soFar: data.totalsSoFar.expense, prev: data.prevTotals?.expense, up: false, type: 'EXPENSE' as const },
+                    { label: '저축', dot: 'bg-accent-blue', tone: 'text-accent-blue', value: formatCurrency(data.totals.savings), now: data.totals.savings, soFar: data.totalsSoFar.savings, prev: data.prevTotals?.savings, up: true, type: 'SAVINGS' as const },
+                  ].map(({ now, soFar, prev, up, type, tone, ...row }) => ({
                     ...row,
+                    go: now === 0 ? undefined : { label: `${row.label} 내역 보기`, onClick: () => viewYear(type) },
                     tone: now === 0 ? 'text-text-muted' : tone,
                     below: <YoY current={soFar} prev={prev ?? null} goodWhenUp={up} versus={versus} />,
                   }))}
@@ -190,7 +191,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
                 {/* ② 하이라이트 */}
                 <section className={CARD}>
                   <CardTitle>한 해 돌아보기</CardTitle>
-                  <DetailRows rows={highlights(data.highlights)} />
+                  <DetailRows rows={highlights(data.highlights, (month, sortOrder) => viewTransactions('EXPENSE', [], { year: data.year, month }, sortOrder))} />
                 </section>
               </>
             }
@@ -202,7 +203,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
                   {data.incomeCategories.length === 0 ? (
                     <p className="py-6 text-center text-sm text-text-muted">수입 기록이 없습니다</p>
                   ) : (
-                    <CategoryList categories={data.incomeCategories} showYoY={false} onPick={viewCategory('INCOME')} />
+                    <CategoryList categories={data.incomeCategories} showYoY={false} onPick={(id) => viewYear('INCOME', [id])} />
                   )}
                 </section>
 
@@ -245,7 +246,7 @@ export default function YearReviewPage({ userId }: { userId: string }) {
               {data.expenseCategories.length === 0 ? (
                 <p className="py-6 text-center text-sm text-text-muted">지출 기록이 없습니다</p>
               ) : (
-                <CategoryList categories={data.expenseCategories} showYoY={data.prevTotals !== null} onPick={viewCategory('EXPENSE')} />
+                <CategoryList categories={data.expenseCategories} showYoY={data.prevTotals !== null} onPick={(id) => viewYear('EXPENSE', [id])} />
               )}
             </section>
           </PageColumns>

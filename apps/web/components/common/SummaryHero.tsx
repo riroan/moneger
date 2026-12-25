@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { heroSize } from '@/lib/utils/line-fit';
 import { CARD } from './card';
 import Meter from './Meter';
+import RowGo, { GO_ROW, type RowTarget } from './RowGo';
 
 export interface HeroStat {
   label: string;
@@ -16,6 +17,8 @@ export interface HeroStat {
   dot?: string;
   /** 이름 옆 작은 건수 */
   count?: number;
+  /** 줄을 눌러 갈 곳 */
+  go?: RowTarget;
 }
 
 interface SummaryHeroProps {
@@ -42,7 +45,7 @@ export function StatRows({ items, isCompact = false, className = '' }: { items: 
   return (
     <dl className={`${isCompact ? '' : 'divide-y divide-[var(--border)]'} ${className}`}>
       {items.map((item) => (
-        <div key={item.label} className={`flex items-center justify-between gap-x-3 ${isCompact ? 'py-0.5' : 'min-h-11 py-2'} ${isLong(item.value) ? 'flex-wrap' : ''}`}>
+        <div key={item.label} className={`flex items-center justify-between gap-x-3 ${isCompact ? 'py-0.5' : 'min-h-11 py-2'} ${isLong(item.value) ? 'flex-wrap' : ''} ${item.go ? GO_ROW : ''}`}>
           <dt className="flex shrink-0 items-center gap-2 text-sm text-text-secondary">
             {item.dot && <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${item.dot}`} />}
             {item.label}
@@ -63,6 +66,7 @@ export function StatRows({ items, isCompact = false, className = '' }: { items: 
             {item.sub && <span className="ml-1.5 inline-block text-xs text-text-muted">{item.sub}</span>}
             {item.below && <span className="mt-0.5 block text-xs text-text-muted empty:hidden">{item.below}</span>}
           </dd>
+          {item.go && <dd className="-ml-2 shrink-0"><RowGo {...item.go} /></dd>}
         </div>
       ))}
     </dl>

@@ -10,6 +10,7 @@ jest.mock('@/components/charts', () => ({
   WeekdayChart: () => null,
 }));
 jest.mock('@/components/analytics/AssetTrendCard', () => () => null);
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 jest.mock('@/hooks', () => ({ usePlan: () => ({ features: [] }) }));
 
 /** 1월부터 지출액을 늘어놓는다 */
