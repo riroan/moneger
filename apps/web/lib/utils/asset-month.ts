@@ -24,6 +24,9 @@ export function formatMonthKey(monthKey: Date): string {
   return `${y}-${m}`;
 }
 
+/** 'YYYY-MM'. 13월은 Date가 이듬해 1월로 넘긴다 */
+export const MONTH_KEY = /^\d{4}-(0[1-9]|1[0-2])$/;
+
 export function parseMonthKey(key: string): Date {
   const [y, m] = key.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1, 1));

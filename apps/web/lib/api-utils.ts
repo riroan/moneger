@@ -96,9 +96,9 @@ export function validateTransactionType(type: string | null): NextResponse | nul
 /**
  * 금액 검증
  */
-export function validateAmount(amount: number | null | undefined): NextResponse | null {
-  // Number()로 한 번 걸러 "abc" 같은 값이 NaN으로 DB까지 내려가 500이 되지 않게
-  if (!amount || !Number.isFinite(Number(amount)) || Number(amount) <= 0) {
+export function validateAmount(amount: unknown): NextResponse | null {
+  // "abc"·true처럼 숫자가 아닌 값과, 검사(Number)와 저장(parseFloat)이 다르게 읽는 "0x10" 같은 글자를 막는다
+  if (!isDecimal(amount) || Number(amount) <= 0) {
     return errorResponse('amount must be greater than 0', 400);
   }
   if (Number(amount) > AMOUNT_LIMITS.TRANSACTION_MAX) {
@@ -123,9 +123,29 @@ export function parseRequiredText(value: unknown, label: string, max = 191): str
 
 /** 예산처럼 0도 되는 금액인지 (글자로 온 숫자도 허용) */
 export function isNonNegativeAmount(value: unknown): boolean {
-  if (typeof value !== 'number' && (typeof value !== 'string' || value.trim() === '')) return false;
-  const n = Number(value);
-  return Number.isFinite(n) && n >= 0;
+  return isDecimal(value) && Number(value) >= 0 && Number(value) <= AMOUNT_LIMITS.TRANSACTION_MAX * 1000;
+}
+
+/** 숫자이거나 '1234'·'1.5' 같은 십진수 글자 */
+function isDecimal(value: unknown): boolean {
+  return typeof value === 'number' ? Number.isFinite(value) : typeof value === 'string' && /^-?\d+(\.\d+)?$/.test(value.trim());
+}
+
+/** 달력에 있는 연·월인지. 13월이나 두 자리 연도는 Date가 다른 달로 넘겨 엉뚱한 곳에 저장된다 */
+export function isYearMonth(year: unknown, month: unknown): boolean {
+  const [y, m] = [Number(year), Number(month)];
+  return isDecimal(year) && isDecimal(month) && Number.isInteger(y) && y >= 1900 && y <= 2999 && Number.isInteger(m) && m >= 1 && m <= 12;
+}
+
+/** 주소의 정수. 숫자가 아니면 없는 것으로 친다 */
+export function intParam(searchParams: URLSearchParams, name: string): number | undefined {
+  const n = parseInt(searchParams.get(name) ?? '', 10);
+  return Number.isFinite(n) ? n : undefined;
+}
+
+/** 아이콘 이름·색처럼 짧은 글자인지. 없는 것은 괜찮다 */
+export function isShortText(...values: unknown[]): boolean {
+  return values.every((value) => value == null || (typeof value === 'string' && value.length <= 64));
 }
 
 /**
@@ -142,7 +162,7 @@ export function parseYearMonth(searchParams: URLSearchParams): { year: number; m
   const year = parseInt(yearStr);
   const month = parseInt(monthStr);
 
-  if (isNaN(year) || isNaN(month) || month < 1 || month > 12) {
+  if (!isYearMonth(year, month)) {
     return errorResponse('유효하지 않은 year 또는 month 값입니다', 400);
   }
 

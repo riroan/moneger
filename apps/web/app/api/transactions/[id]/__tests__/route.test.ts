@@ -3,6 +3,8 @@ import { PATCH, DELETE } from '../route';
 import { prisma } from '@/lib/prisma';
 import { __setMockSessionUserId } from '@/lib/session';
 
+jest.mock('@/lib/user-lock', () => ({ lockUser: jest.fn() }));
+
 jest.mock('@/lib/session');
 
 // Prisma mock

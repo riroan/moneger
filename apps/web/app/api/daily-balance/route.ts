@@ -2,6 +2,7 @@ import {
   successResponse,
   successResponseWithMessage,
   errorResponse,
+  intParam,
   parseYearMonth,
   isErrorResponse,
 } from '@/lib/api-utils';
@@ -38,7 +39,7 @@ export const GET = authenticatedHandler('fetch daily balance', async (request, {
   const { searchParams } = new URL(request.url);
   const year = searchParams.get('year');
   const month = searchParams.get('month');
-  const days = parseInt(searchParams.get('days') || '5', 10);
+  const days = Math.min(Math.max(intParam(searchParams, 'days') ?? 5, 1), 366);
 
   // 월별 조회 모드
   if (year && month) {

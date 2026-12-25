@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { InputError } from '@/lib/input-error';
-import { LOAN_LIMITS } from '@/lib/constants';
+import { AMOUNT_LIMITS, LOAN_LIMITS } from '@/lib/constants';
 
 export const LOAN_NAME_MAX_LEN = 30;
 export const LOAN_NOTE_MAX_LEN = 100;
@@ -27,7 +27,7 @@ function assertRate(rate: number) {
 }
 
 function assertBalance(balance: number) {
-  if (!Number.isFinite(balance) || balance < 0) throw new InputError('balance must be non-negative');
+  if (!Number.isFinite(balance) || balance < 0 || balance > AMOUNT_LIMITS.TRANSACTION_MAX * 1000) throw new InputError('balance must be non-negative');
 }
 
 export interface LoanInput {

@@ -83,7 +83,9 @@ export function GroupTransactions({ group, transactions, isLoading, isLoadingMor
             ))}
           </div>
           {group.transactionCount > transactions.length && (
-            <LoadMore onClick={onLoadMore} isLoading={isLoadingMore} shown={transactions.length} total={group.transactionCount} />
+            <LoadMore onClick={onLoadMore} isLoading={isLoadingMore} shown={transactions.length} total={group.transactionCount}>
+              {error ? '더 불러오지 못했습니다. 다시 시도' : undefined}
+            </LoadMore>
           )}
         </>
       ) : (

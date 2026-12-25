@@ -2,6 +2,7 @@ import type { AccountKind, Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { ACCOUNT_LIMITS } from '@/lib/constants';
 import { dateFromInput, getKSTDateParts, getMonthRangeKST, isValidDateInput } from '@/lib/date-utils';
+import { lockUser } from '@/lib/user-lock';
 import { createOnce } from './create-once';
 
 /**
@@ -319,7 +320,7 @@ async function addAccount(userId: string, input: AccountInput, now: Date, id?: s
   const computedAmount = isLiving ? Math.round(await getCashBalanceAt(userId, now)) : null;
   return prisma.$transaction(async (db) => {
     // 두 기기에서 동시에 등록하면 둘 다 '아직 없음'을 보고 생활 계좌가 둘이 된다 — 사용자 행을 잠가 한 줄로 세운다
-    await db.$queryRaw`SELECT id FROM User WHERE id = ${userId} FOR UPDATE`;
+    await lockUser(db, userId);
     const count = await db.account.count({ where: { userId, deletedAt: null } });
     if (count >= ACCOUNT_LIMITS.MAX_COUNT) throw new AccountError(`계좌는 ${ACCOUNT_LIMITS.MAX_COUNT}개까지 등록할 수 있습니다`);
     const living = isLiving ? await db.account.findFirst({ where: { userId, isLiving: true, deletedAt: null } }) : null;

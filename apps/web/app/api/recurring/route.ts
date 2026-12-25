@@ -50,7 +50,7 @@ export const POST = authenticatedHandler('create recurring expense', async (requ
     if (typeError) return typeError;
   }
 
-  if (!Number.isInteger(Number(dayOfMonth)) || dayOfMonth < 1 || dayOfMonth > 31) {
+  if (!/^\d{1,2}$/.test(String(dayOfMonth)) || dayOfMonth < 1 || dayOfMonth > 31) {
     return errorResponse('dayOfMonth must be between 1 and 31', 400);
   }
 

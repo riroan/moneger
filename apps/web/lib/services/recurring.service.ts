@@ -76,6 +76,18 @@ function advanceNextDueDate(currentDueDate: Date, dayOfMonth: number): Date {
 }
 
 /**
+ * 아직 나가지 않은 몫(이번 달이나 그 전)이 있으면 그 달의 새 결제일. 없으면 null.
+ * 지난 날로 바꿔도 그 달 몫은 남는다 — 25일에 28일을 20일로 고치면 이번 달 월세가 기록되지 않고 사라졌다.
+ */
+function unpaidDueDate(expense: { isActive: boolean; nextDueDate: Date }, dayOfMonth: number): Date | null {
+  const kstNow = new Date(Date.now() + 9 * 60 * 60 * 1000);
+  const year = expense.nextDueDate.getUTCFullYear();
+  const month = expense.nextDueDate.getUTCMonth();
+  if (!expense.isActive || year * 12 + month > kstNow.getUTCFullYear() * 12 + kstNow.getUTCMonth()) return null;
+  return new Date(Date.UTC(year, month, clampDayOfMonth(year, month + 1, dayOfMonth)));
+}
+
+/**
  * 이 고정비로 만들어진 내역이 그 달(KST)에 이미 있는지.
  * 지난달 몫을 이 달 날짜로 옮긴 것(31일 → 은행이 받아 간 2일)은 이 달 몫이 아니다 — 세면 이 달 지출이 통째로 빠진다.
  */
@@ -146,7 +158,8 @@ export async function updateRecurringExpense(
     const resumed = input.isActive === true && !existing.isActive;
     if (dayChanged || resumed) {
       const day = input.dayOfMonth ?? existing.dayOfMonth;
-      const next = calculateNextDueDate(day);
+      const owed = resumed ? null : unpaidDueDate(existing, day);
+      const next = owed ?? calculateNextDueDate(day);
       // 이번 달 몫이 이미 나갔으면 다음 달부터. 안 그러면 '남은 고정비'에 같은 달 것이 한 번 더 잡힌다
       const processed = await findProcessedInMonth(tx, id, next);
       updateData.nextDueDate = processed ? advanceNextDueDate(next, day) : next;

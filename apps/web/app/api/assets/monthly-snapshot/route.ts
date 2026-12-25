@@ -5,7 +5,7 @@ import {
 import { authenticatedHandler } from '@/lib/auth-handler';
 import { requireFeature } from '@/lib/entitlements-server';
 import { upsertMonthlyAssetSnapshot } from '@/lib/services/monthly-asset.service';
-import { kstMonthKey, parseMonthKey } from '@/lib/utils/asset-month';
+import { MONTH_KEY, kstMonthKey, parseMonthKey } from '@/lib/utils/asset-month';
 
 export const POST = authenticatedHandler('upsert monthly asset snapshot', async (request, { userId }) => {
   const body = await request.json();
@@ -14,7 +14,7 @@ export const POST = authenticatedHandler('upsert monthly asset snapshot', async 
   const featureError = await requireFeature(userId, 'ASSETS');
   if (featureError) return featureError;
 
-  if (month != null && (typeof month !== 'string' || !/^\d{4}-\d{2}$/.test(month))) {
+  if (month != null && (typeof month !== 'string' || !MONTH_KEY.test(month))) {
     return errorResponse('month must be YYYY-MM', 400);
   }
 

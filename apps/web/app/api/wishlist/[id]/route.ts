@@ -1,7 +1,7 @@
-import { successResponse, errorResponse } from '@/lib/api-utils';
+import { successResponse, errorResponse, validateAmount } from '@/lib/api-utils';
 import { authenticatedHandlerWithParams } from '@/lib/auth-handler';
 import { requireFeature } from '@/lib/entitlements-server';
-import { AMOUNT_LIMITS, WISHLIST_LIMITS } from '@/lib/constants';
+import { WISHLIST_LIMITS } from '@/lib/constants';
 import { updateWishlistItem, deleteWishlistItem } from '@/lib/services/wishlist.service';
 
 // 해결된 항목은 수정·삭제되지 않는다. 서비스의 조건부 updateMany가 count 0을 내면 409.
@@ -17,8 +17,8 @@ export const PATCH = authenticatedHandlerWithParams<{ id: string }>(
     const { name, amount, note } = await request.json();
 
     if (amount !== undefined) {
-      if (isNaN(amount) || amount <= 0) return errorResponse('amount must be greater than 0', 400);
-      if (amount > AMOUNT_LIMITS.TRANSACTION_MAX) return errorResponse('금액이 너무 큽니다', 400);
+      const amountError = validateAmount(amount);
+      if (amountError) return amountError;
     }
     if (name !== undefined && (typeof name !== 'string' || !name.trim())) {
       return errorResponse('name is required', 400);

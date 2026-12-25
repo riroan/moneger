@@ -4,7 +4,7 @@ import { logger } from '@/lib/logger';
 import { hasBearerSecret } from '@/lib/request-guard';
 import { toKST } from '@/lib/date-utils';
 import { upsertMonthlyAssetSnapshot } from '@/lib/services/monthly-asset.service';
-import { formatMonthKey, kstMonthKeyFromYM, parseMonthKey } from '@/lib/utils/asset-month';
+import { MONTH_KEY, formatMonthKey, kstMonthKeyFromYM, parseMonthKey } from '@/lib/utils/asset-month';
 
 function currentKstMonth() {
   const kst = toKST(new Date());
@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
   const force = request.nextUrl.searchParams.get('force') === 'true';
   const monthParam = request.nextUrl.searchParams.get('month');
   const dryRun = request.nextUrl.searchParams.get('dryRun') === 'true';
-  if (monthParam && !/^\d{4}-\d{2}$/.test(monthParam)) {
+  if (monthParam && !MONTH_KEY.test(monthParam)) {
     return NextResponse.json({ error: 'month must be YYYY-MM' }, { status: 400 });
   }
 

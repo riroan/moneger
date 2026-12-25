@@ -37,7 +37,7 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
   const mutate = useMutate();
   const { openEditModal, openSavingsTransactionModal, openTransactionModalWith } = useModalStore();
   const { data: group, isLoading, error, refetch } = useApi<GroupDetail>(userId ? `/api/groups/${id}` : null);
-  const { transactions, isLoading: isLoadingTransactions, isLoadingMore, refetch: refetchTransactions, loadMore } =
+  const { transactions, isLoading: isLoadingTransactions, isLoadingMore, error: listError, refetch: refetchTransactions, loadMore } =
     useGroupTransactions(userId ? id : null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isPickOpen, setIsPickOpen] = useState(false);
@@ -97,6 +97,7 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
             transactions={transactions}
             isLoading={isLoadingTransactions}
             isLoadingMore={isLoadingMore}
+            error={listError && <LoadError inCard message={listError} onRetry={refetchTransactions} />}
             onLoadMore={loadMore}
             onPick={() => setIsPickOpen(true)}
             onAdd={addHere}

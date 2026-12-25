@@ -3,17 +3,16 @@ import { prisma } from '@/lib/prisma';
 import { TransactionType, Prisma } from '@prisma/client';
 import { authenticatedHandler } from '@/lib/auth-handler';
 import { getKSTDayEndUTC } from '@/lib/date-utils';
+import { intParam } from '@/lib/api-utils';
 
 // GET /api/transactions/recent - 최근 거래 목록 조회
 export const GET = authenticatedHandler('fetch recent transactions', async (request, { userId }) => {
   const searchParams = request.nextUrl.searchParams;
-  const limitParam = searchParams.get('limit');
-  const offsetParam = searchParams.get('offset');
   const type = searchParams.get('type') as TransactionType | null;
 
   // 기본값 10개, 최대 100개
-  const limit = limitParam ? Math.min(parseInt(limitParam), 100) : 10;
-  const offset = offsetParam ? parseInt(offsetParam) : 0;
+  const limit = Math.min(Math.max(intParam(searchParams, 'limit') ?? 10, 1), 100);
+  const offset = Math.max(intParam(searchParams, 'offset') ?? 0, 0);
 
   // 필터 조건 구성
   const where: Prisma.TransactionWhereInput = {

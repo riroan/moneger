@@ -3,6 +3,7 @@ import { authenticatedHandlerWithParams } from '@/lib/auth-handler';
 import { dateFromInput, isValidDateInput } from '@/lib/date-utils';
 import { requireFeature } from '@/lib/entitlements-server';
 import { prisma } from '@/lib/prisma';
+import { lockUser } from '@/lib/user-lock';
 import { updateDailyBalanceInTransaction } from '@/lib/services/daily-balance.service';
 import { createOnce, onceId } from '@/lib/services/create-once';
 import { findSavingsGoal, depositToSavingsGoal } from '@/lib/services/savings.service';
@@ -34,6 +35,7 @@ export const POST = authenticatedHandlerWithParams<{ id: string }>('deposit to s
   const transactionDate = date ? dateFromInput(date) : new Date();
   const deposit = (transactionId?: string) =>
     prisma.$transaction(async (tx) => {
+      await lockUser(tx, userId);
       const result = await depositToSavingsGoal(tx, id, userId, amount, savingsGoal.name, transactionDate, transactionId);
       await updateDailyBalanceInTransaction(tx, userId, transactionDate);
       return result;

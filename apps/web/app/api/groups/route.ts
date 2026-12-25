@@ -1,4 +1,4 @@
-import { successResponse, errorResponse, isErrorResponse, parseRequiredText } from '@/lib/api-utils';
+import { successResponse, errorResponse, isErrorResponse, isShortText, parseRequiredText } from '@/lib/api-utils';
 import { authenticatedHandler } from '@/lib/auth-handler';
 import { requireFeature } from '@/lib/entitlements-server';
 import { getGroupsWithSummary, createGroup, findDuplicateGroup } from '@/lib/services/group.service';
@@ -23,6 +23,7 @@ export const POST = authenticatedHandler('create group', async (request, { userI
   const name = parseRequiredText(body.name, '그룹 이름을');
   if (isErrorResponse(name)) return name;
   if (typeof description === 'string' && description.length > 191) return errorResponse('설명이 너무 깁니다', 400);
+  if (!isShortText(icon, color)) return errorResponse('아이콘과 색을 확인해주세요', 400);
 
   const duplicate = await findDuplicateGroup(userId, name);
   if (duplicate) {

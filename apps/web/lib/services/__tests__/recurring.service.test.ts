@@ -10,6 +10,8 @@ import {
 } from '../recurring.service';
 import { getCashBalanceAt } from '../account.service';
 
+jest.mock('@/lib/user-lock', () => ({ lockUser: jest.fn() }));
+
 // Prisma mock
 jest.mock('@/lib/prisma', () => ({
   prisma: {
@@ -187,14 +189,24 @@ describe('recurring.service', () => {
       });
 
       it('이번 달 몫이 아직이면 이번 달 새 결제일로 옮긴다', async () => {
-        const { data, findTx } = await run({ dayOfMonth: 25 }, { dayOfMonth: 28 }, null);
+        const { data, findTx } = await run({ dayOfMonth: 25, nextDueDate: new Date('2026-12-25T00:00:00Z') }, { dayOfMonth: 28 }, null);
         expect(data.nextDueDate).toEqual(new Date('2026-12-28T00:00:00Z'));
         // 12월 1일 0시 ~ 31일 끝 (KST)
         expect(findTx.mock.calls[0][0].where.date.gte).toEqual(new Date('2026-11-30T15:00:00Z'));
       });
 
+      it('아직 안 나간 이번 달 몫은 지난 날로 바꿔도 이번 달에 남는다', async () => {
+        const { data } = await run({ dayOfMonth: 28, nextDueDate: new Date('2026-12-28T00:00:00Z') }, { dayOfMonth: 20 }, null);
+        expect(data.nextDueDate).toEqual(new Date('2026-12-20T00:00:00Z'));
+      });
+
+      it('다음 달부터 시작하는 것은 이번 달로 당기지 않는다', async () => {
+        const { data } = await run({ dayOfMonth: 22, nextDueDate: new Date('2027-01-22T00:00:00Z') }, { dayOfMonth: 20 }, null);
+        expect(data.nextDueDate).toEqual(new Date('2027-01-20T00:00:00Z'));
+      });
+
       it('이번 달 몫이 이미 나갔으면 다음 달로 잡는다 (31일은 1월 31일)', async () => {
-        const { data } = await run({ dayOfMonth: 20 }, { dayOfMonth: 31 }, { id: 'tx' });
+        const { data } = await run({ dayOfMonth: 20, nextDueDate: new Date('2027-01-20T00:00:00Z') }, { dayOfMonth: 31 }, { id: 'tx' });
         expect(data.nextDueDate).toEqual(new Date('2027-01-31T00:00:00Z'));
       });
     });

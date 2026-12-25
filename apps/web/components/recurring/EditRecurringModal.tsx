@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { seoulTime } from '@moneger/shared';
 import { formatNumber } from '@/utils/formatters';
 import { CurrencyInput, DANGER_BTN, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, SelectBox, Sheet, FieldError } from '@/components/common';
 import CategoryDropdown from '@/components/forms/CategoryDropdown';
@@ -22,6 +23,15 @@ interface RecurringExpense {
   isActive: boolean;
   category: { id: string; name: string; type: string; color: string | null; icon: string | null } | null;
   history: { id: string; previousAmount: number; newAmount: number; changedAt: string }[];
+}
+
+/** 아직 안 나간 이번 달 것의 날짜를 이미 지난 날로 고르면 그날 '12월 20일', 아니면 null */
+function passedDay({ isActive, dayOfMonth, nextDueDate }: RecurringExpense, picked: number): string | null {
+  const today = seoulTime();
+  const month = today.getMonth() + 1;
+  const day = Math.min(picked, new Date(today.getFullYear(), month, 0).getDate());
+  const isUnpaid = isActive && nextDueDate.slice(0, 7) === `${today.getFullYear()}-${String(month).padStart(2, '0')}`;
+  return isUnpaid && picked !== dayOfMonth && day < today.getDate() ? `${month}월 ${day}일` : null;
 }
 
 interface EditRecurringModalProps {
@@ -58,6 +68,8 @@ export default function EditRecurringModal({ isOpen, expense, onClose, onSave, o
       setAmountError('');
     }
   }, [isOpen, expense]);
+
+  const pastDue = expense && passedDay(expense, dayOfMonth);
 
   const handleClose = () => {
     setIsDeleteConfirmOpen(false);
@@ -225,6 +237,7 @@ export default function EditRecurringModal({ isOpen, expense, onClose, onSave, o
           지출일
         </label>
         <SelectBox id="edit-recurring-modal-day" options={DAYS} value={dayOfMonth} onChange={setDayOfMonth} />
+        {pastDue && <p className="mt-1.5 text-xs text-text-muted">{`이번 달 것은 ${pastDue} 지출로 적습니다`}</p>}
       </div>
 
       {/* 카테고리 */}

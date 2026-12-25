@@ -5,6 +5,7 @@ import {
   errorResponse,
   isErrorResponse,
   isNonNegativeAmount,
+  isShortText,
   parseRequiredText,
   validateTransactionType,
 } from '@/lib/api-utils';
@@ -42,6 +43,7 @@ export const POST = authenticatedHandler('create category', async (request, { us
   const name = parseRequiredText(body.name, '카테고리 이름을');
   if (isErrorResponse(name)) return name;
   if (defaultBudget != null && !isNonNegativeAmount(defaultBudget)) return errorResponse('예산 금액을 확인해주세요', 400);
+  if (!isShortText(icon, color)) return errorResponse('아이콘과 색을 확인해주세요', 400);
 
   const typeError = validateTransactionType(type);
   if (typeError) return typeError;

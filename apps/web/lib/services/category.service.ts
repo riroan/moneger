@@ -1,6 +1,8 @@
 import { prisma } from '@/lib/prisma';
 import { TransactionType, Prisma } from '@prisma/client';
+import { getKSTDateParts } from '@moneger/shared';
 import { DEFAULT_CATEGORY } from '@/lib/constants';
+import { getMonthRangeKST } from '@/lib/date-utils';
 
 interface CreateCategoryInput {
   userId: string;
@@ -167,9 +169,15 @@ export async function findSoftDeletedCategory(
 }
 
 /**
- * 소프트 삭제된 카테고리 복구
+ * 소프트 삭제된 카테고리 복구. 지우기 전에 이번 달과 그 뒤에 따로 정한 예산은 버린다 —
+ * 새로 만든 사람에게는 정한 적 없는 예산이 되살아난 것으로 보였다. 지난 달의 것은 그달의 기록이라 둔다
  */
 export async function restoreCategory(id: string, updates?: { color?: string; icon?: string; defaultBudget?: number | null }) {
+  const { year, month } = getKSTDateParts(new Date());
+  await prisma.budget.updateMany({
+    where: { categoryId: id, month: { gte: getMonthRangeKST(year, month).startDate }, deletedAt: null },
+    data: { deletedAt: new Date() },
+  });
   return prisma.category.update({
     where: { id },
     data: {

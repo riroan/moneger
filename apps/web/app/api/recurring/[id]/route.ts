@@ -29,9 +29,11 @@ export const PUT = authenticatedHandlerWithParams<{ id: string }>(
       if (amountError) return amountError;
     }
 
-    if (dayOfMonth !== undefined && (!Number.isInteger(Number(dayOfMonth)) || dayOfMonth < 1 || dayOfMonth > 31)) {
+    if (dayOfMonth !== undefined && (!/^\d{1,2}$/.test(String(dayOfMonth)) || dayOfMonth < 1 || dayOfMonth > 31)) {
       return errorResponse('dayOfMonth must be between 1 and 31', 400);
     }
+
+    if (isActive !== undefined && typeof isActive !== 'boolean') return errorResponse('isActive must be a boolean', 400);
 
     const description = body.description === undefined ? undefined : parseRequiredText(body.description, '이름을');
     if (isErrorResponse(description)) return description;

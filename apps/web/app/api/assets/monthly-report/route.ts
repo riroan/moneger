@@ -8,7 +8,7 @@ import {
   getMonthlyAssetReport,
   normalizeRange,
 } from '@/lib/services/monthly-asset.service';
-import { kstMonthKey, parseMonthKey } from '@/lib/utils/asset-month';
+import { MONTH_KEY, kstMonthKey, parseMonthKey } from '@/lib/utils/asset-month';
 
 export const GET = authenticatedHandler('fetch monthly asset report', async (request, { userId }) => {
   const monthStr = request.nextUrl.searchParams.get('month');
@@ -17,7 +17,7 @@ export const GET = authenticatedHandler('fetch monthly asset report', async (req
   const featureError = await requireFeature(userId, 'ASSETS');
   if (featureError) return featureError;
 
-  if (monthStr && !/^\d{4}-\d{2}$/.test(monthStr)) {
+  if (monthStr && !MONTH_KEY.test(monthStr)) {
     return errorResponse('month must be YYYY-MM', 400);
   }
 

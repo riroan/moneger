@@ -4,6 +4,7 @@ import {
   successResponseWithMessage,
   errorResponse,
   isNonNegativeAmount,
+  isYearMonth,
 } from '@/lib/api-utils';
 import { authenticatedHandler } from '@/lib/auth-handler';
 import { getMonthRangeKST } from '@/lib/date-utils';
@@ -26,6 +27,7 @@ export const GET = authenticatedHandler('fetch budgets', async (request, { userI
 
   // 월별 조회 시 해당 월의 예산만 반환
   if (year && month) {
+    if (!isYearMonth(year, month)) return errorResponse('기간을 확인해주세요', 400);
     const { startDate, endDate } = getMonthRangeKST(parseInt(year), parseInt(month));
 
     const budgets = await prisma.budget.findMany({
@@ -85,7 +87,7 @@ export const POST = authenticatedHandler('save budget', async (request, { userId
     return errorResponse('categoryId is required', 400);
   }
 
-  if (!year || !month) {
+  if (!isYearMonth(year, month)) {
     return errorResponse('year and month are required', 400);
   }
 
@@ -179,7 +181,7 @@ export const DELETE = authenticatedHandler('delete budget', async (request, { us
     return successResponseWithMessage(null, 'Default budget deleted successfully');
   }
 
-  if ((!isTotalBudget && !categoryId) || !year || !month) {
+  if ((!isTotalBudget && !categoryId) || !year || !month || !isYearMonth(year, month)) {
     return errorResponse('categoryId or scope=total, year, and month are required', 400);
   }
 

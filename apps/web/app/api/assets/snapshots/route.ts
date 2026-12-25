@@ -9,7 +9,7 @@ import {
   deleteAssetSnapshot,
   upsertAssetSnapshot,
 } from '@/lib/services/asset.service';
-import { parseMonthKey } from '@/lib/utils/asset-month';
+import { MONTH_KEY, parseMonthKey } from '@/lib/utils/asset-month';
 
 export const PUT = authenticatedHandler('upsert asset snapshot', async (request, { userId }) => {
   const body = await request.json();
@@ -21,7 +21,7 @@ export const PUT = authenticatedHandler('upsert asset snapshot', async (request,
   if (typeof assetItemId !== 'string' || !assetItemId) {
     return errorResponse('assetItemId is required', 400);
   }
-  if (typeof month !== 'string' || !/^\d{4}-\d{2}$/.test(month)) {
+  if (typeof month !== 'string' || !MONTH_KEY.test(month)) {
     return errorResponse('month must be YYYY-MM', 400);
   }
   if (typeof amount !== 'number' || !Number.isFinite(amount)) {
@@ -51,7 +51,7 @@ export const DELETE = authenticatedHandler('delete asset snapshot', async (reque
   const featureError = await requireFeature(userId, 'ASSETS');
   if (featureError) return featureError;
   if (!assetItemId) return errorResponse('assetItemId is required', 400);
-  if (!month || !/^\d{4}-\d{2}$/.test(month)) {
+  if (!month || !MONTH_KEY.test(month)) {
     return errorResponse('month must be YYYY-MM', 400);
   }
 

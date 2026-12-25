@@ -3,9 +3,8 @@ import { successResponse } from '@/lib/api-utils';
 import { authenticatedHandler } from '@/lib/auth-handler';
 import { requireFeature } from '@/lib/entitlements-server';
 import { compareMonths } from '@/lib/services/asset-compare.service';
-import { parseMonthKey } from '@/lib/utils/asset-month';
+import { MONTH_KEY, parseMonthKey } from '@/lib/utils/asset-month';
 
-const MONTH_PATTERN = /^\d{4}-\d{2}$/;
 
 // 400 응답에는 기계 판별용 code를 담는다. UI가 "미저장 달(복구 안내)"과 "서버/네트워크 실패
 // (재시도)"를 문구 매칭 없이 구분해야 하기 때문. 이 라우트 전용이라 errorResponse는 건드리지 않는다.
@@ -21,7 +20,7 @@ export const GET = authenticatedHandler('compare monthly assets', async (request
   const featureError = await requireFeature(userId, 'ASSETS');
   if (featureError) return featureError;
 
-  if (!fromStr || !toStr || !MONTH_PATTERN.test(fromStr) || !MONTH_PATTERN.test(toStr)) {
+  if (!fromStr || !toStr || !MONTH_KEY.test(fromStr) || !MONTH_KEY.test(toStr)) {
     return badRequest('INVALID_MONTH_FORMAT', 'from and to must be YYYY-MM');
   }
   if (fromStr === toStr) {

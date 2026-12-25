@@ -97,6 +97,7 @@ export function useDashboardData({ load = true }: { load?: boolean } = {}) {
     if (!userId || !load) return;
 
     let shownDate = useAppStore.getState().currentDate;
+    let hasMonthFailed = false;
     const showMonth = async (date: Date) => {
       const year = date.getFullYear();
       const month = date.getMonth() + 1;
@@ -112,6 +113,10 @@ export function useDashboardData({ load = true }: { load?: boolean } = {}) {
       const fresh = peekApi<TransactionSummary>(url);
       if (fresh) useTransactionStore.getState().setSummary(fresh);
       useTransactionStore.getState().setIsLoadingSummary(false);
+      // 받아 둔 옛 숫자를 보이고 있으면 그렇다고 알린다. 다른 이유로 뜬 안내는 여기서 거두지 않는다
+      const isFailed = !isApiFresh(url);
+      if (isFailed || hasMonthFailed) useTransactionStore.getState().setIsOutdated(isFailed);
+      hasMonthFailed = isFailed;
     };
 
     return useAppStore.subscribe(({ currentDate: next }) => {

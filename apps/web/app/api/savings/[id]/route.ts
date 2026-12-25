@@ -1,4 +1,4 @@
-import { successResponse, errorResponse, isErrorResponse, isNonNegativeAmount, parseRequiredText } from '@/lib/api-utils';
+import { successResponse, errorResponse, isErrorResponse, isNonNegativeAmount, isShortText, isYearMonth, parseRequiredText } from '@/lib/api-utils';
 import { authenticatedHandlerWithParams } from '@/lib/auth-handler';
 import { requireFeature } from '@/lib/entitlements-server';
 import { goalAccountError } from '../_account';
@@ -28,6 +28,10 @@ export const PUT = authenticatedHandlerWithParams<{ id: string }>('update saving
   if (targetAmount !== undefined && (!isNonNegativeAmount(targetAmount) || Number(targetAmount) === 0)) {
     return errorResponse('금액을 확인해주세요', 400);
   }
+  if ((targetYear !== undefined || targetMonth !== undefined) && !isYearMonth(targetYear ?? existingGoal.targetYear, targetMonth ?? existingGoal.targetMonth)) {
+    return errorResponse('목표 날짜를 확인해주세요', 400);
+  }
+  if (!isShortText(icon)) return errorResponse('아이콘을 확인해주세요', 400);
   if (startAmount !== undefined && (typeof startAmount !== 'number' || !isNonNegativeAmount(startAmount))) {
     return errorResponse('금액을 확인해주세요', 400);
   }
@@ -46,7 +50,10 @@ export const PUT = authenticatedHandlerWithParams<{ id: string }>('update saving
   }
 
   const updatedGoal = await updateSavingsGoalWithPrimary(id, userId, {
-    name, icon, targetAmount, targetYear, targetMonth, isPrimary, startAmount,
+    name, icon, isPrimary, startAmount,
+    targetAmount: targetAmount === undefined ? undefined : Number(targetAmount),
+    targetYear: targetYear === undefined ? undefined : Number(targetYear),
+    targetMonth: targetMonth === undefined ? undefined : Number(targetMonth),
     ...(accountId !== undefined && { accountId: accountId || null }),
   });
 

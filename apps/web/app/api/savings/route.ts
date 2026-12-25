@@ -1,4 +1,4 @@
-import { successResponse, errorResponse, isErrorResponse, isNonNegativeAmount, parseRequiredText } from '@/lib/api-utils';
+import { successResponse, errorResponse, isErrorResponse, isNonNegativeAmount, isShortText, isYearMonth, parseRequiredText } from '@/lib/api-utils';
 import { authenticatedHandler } from '@/lib/auth-handler';
 import { requireFeature } from '@/lib/entitlements-server';
 import { prisma } from '@/lib/prisma';
@@ -30,10 +30,11 @@ export const POST = authenticatedHandler('create savings goal', async (request, 
   if (!icon || !targetAmount || !targetYear || !targetMonth) {
     return errorResponse('Missing required fields', 400);
   }
+  if (!isShortText(icon)) return errorResponse('아이콘을 확인해주세요', 400);
   if (!isNonNegativeAmount(targetAmount) || Number(targetAmount) === 0 || (currentAmount && !isNonNegativeAmount(currentAmount))) {
     return errorResponse('금액을 확인해주세요', 400);
   }
-  if (!Number.isInteger(targetYear) || !Number.isInteger(targetMonth) || targetMonth < 1 || targetMonth > 12) {
+  if (!isYearMonth(targetYear, targetMonth) || (startYear && !isYearMonth(startYear, startMonth))) {
     return errorResponse('목표 날짜를 확인해주세요', 400);
   }
 
@@ -58,12 +59,12 @@ export const POST = authenticatedHandler('create savings goal', async (request, 
           userId,
           name,
           icon,
-          targetAmount,
-          currentAmount: currentAmount || 0,
-          startYear: startYear || null,
-          startMonth: startMonth || null,
-          targetYear,
-          targetMonth,
+          targetAmount: Number(targetAmount),
+          currentAmount: Number(currentAmount) || 0,
+          startYear: Number(startYear) || null,
+          startMonth: Number(startMonth) || null,
+          targetYear: Number(targetYear),
+          targetMonth: Number(targetMonth),
           accountId: accountId || null,
         },
       }),

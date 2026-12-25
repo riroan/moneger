@@ -6,6 +6,7 @@ import {
   findDuplicateCategory,
   countActiveCategoriesByType,
   createCategory,
+  restoreCategory,
   updateCategory,
   deleteCategory,
 } from '../category.service';
@@ -21,12 +22,26 @@ jest.mock('@/lib/prisma', () => ({
       count: jest.fn(),
     },
     transaction: { groupBy: jest.fn() },
+    budget: { updateMany: jest.fn() },
   },
 }));
 
 describe('category.service', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  describe('restoreCategory', () => {
+    afterEach(() => jest.useRealTimers());
+
+    it('이번 달부터 따로 정했던 예산은 버린다', async () => {
+      jest.useFakeTimers().setSystemTime(new Date('2026-12-25T03:00:00Z'));
+      await restoreCategory('cat-1', { defaultBudget: null });
+      const { where, data } = (prisma.budget.updateMany as jest.Mock).mock.calls[0][0];
+      // 한국 시간 12월 1일 0시부터. 지난 달의 예산은 기록으로 남는다
+      expect(where).toMatchObject({ categoryId: 'cat-1', month: { gte: new Date('2026-11-30T15:00:00Z') }, deletedAt: null });
+      expect(data.deletedAt).toBeInstanceOf(Date);
+    });
   });
 
   describe('withRecentCount', () => {

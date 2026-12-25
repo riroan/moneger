@@ -5,7 +5,7 @@ import {
 import { authenticatedHandler } from '@/lib/auth-handler';
 import { requireFeature } from '@/lib/entitlements-server';
 import { getAssetReport } from '@/lib/services/asset.service';
-import { parseMonthKey } from '@/lib/utils/asset-month';
+import { MONTH_KEY, parseMonthKey } from '@/lib/utils/asset-month';
 
 const DEFAULT_RANGE = 5;
 const MAX_RANGE = 12;
@@ -17,7 +17,7 @@ export const GET = authenticatedHandler('fetch asset report', async (request, { 
   const featureError = await requireFeature(userId, 'ASSETS');
   if (featureError) return featureError;
 
-  if (!monthStr || !/^\d{4}-\d{2}$/.test(monthStr)) {
+  if (!monthStr || !MONTH_KEY.test(monthStr)) {
     return errorResponse('month must be YYYY-MM', 400);
   }
 

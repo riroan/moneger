@@ -40,8 +40,10 @@ export const PATCH = authenticatedHandlerWithParams<{ id: string }>('update tran
   // 카테고리 검증. 지운 카테고리의 내역도 금액·내용은 고칠 수 있게, 그대로 둔 카테고리는 다시 묻지 않는다
   const targetType = type || existingTransaction.type;
   const categoryKept = categoryId === existingTransaction.categoryId && targetType === existingTransaction.type;
-  if (categoryId && !categoryKept) {
-    const category = await validateCategory(categoryId, userId, targetType);
+  // 종류만 바꾸면 원래 카테고리도 새 종류에 맞는지 본다 — 수입에 지출 카테고리가 남는다
+  const targetCategory = categoryId === undefined && targetType !== existingTransaction.type ? existingTransaction.categoryId : categoryId;
+  if (targetCategory && !categoryKept) {
+    const category = await validateCategory(targetCategory, userId, targetType);
     if (!category) {
       return errorResponse('Invalid category or category type mismatch', 400);
     }

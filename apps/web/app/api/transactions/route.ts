@@ -6,6 +6,8 @@ import {
   errorResponse,
   paginatedResponse,
   validateTransactionType,
+  intParam,
+  isYearMonth,
   validateAmount,
 } from '@/lib/api-utils';
 import { dateFromInput, isValidDateInput } from '@/lib/date-utils';
@@ -39,21 +41,21 @@ export const GET = authenticatedHandler('fetch transactions', async (request, { 
 
   const input = {
     userId,
-    year: searchParams.get('year') ? parseInt(searchParams.get('year')!) : undefined,
-    month: searchParams.get('month') ? parseInt(searchParams.get('month')!) : undefined,
-    day: searchParams.get('day') ? parseInt(searchParams.get('day')!) : undefined,
+    year: intParam(searchParams, 'year'),
+    month: intParam(searchParams, 'month'),
+    day: intParam(searchParams, 'day'),
     type: type === 'INCOME' || type === 'EXPENSE' ? (type as TransactionType) : undefined,
     categoryIds: searchParams.getAll('categoryId'),
     search: searchParams.get('search') || undefined,
     sort,
     cursor: searchParams.get('cursor') || undefined,
     limit: parseLimit(searchParams.get('limit')),
-    startYear: searchParams.get('startYear') ? parseInt(searchParams.get('startYear')!) : undefined,
-    startMonth: searchParams.get('startMonth') ? parseInt(searchParams.get('startMonth')!) : undefined,
-    endYear: searchParams.get('endYear') ? parseInt(searchParams.get('endYear')!) : undefined,
-    endMonth: searchParams.get('endMonth') ? parseInt(searchParams.get('endMonth')!) : undefined,
-    minAmount: searchParams.get('minAmount') ? parseInt(searchParams.get('minAmount')!) : undefined,
-    maxAmount: searchParams.get('maxAmount') ? parseInt(searchParams.get('maxAmount')!) : undefined,
+    startYear: intParam(searchParams, 'startYear'),
+    startMonth: intParam(searchParams, 'startMonth'),
+    endYear: intParam(searchParams, 'endYear'),
+    endMonth: intParam(searchParams, 'endMonth'),
+    minAmount: intParam(searchParams, 'minAmount'),
+    maxAmount: intParam(searchParams, 'maxAmount'),
     savingsOnly: searchParams.get('savingsOnly') === 'true',
     includeSavings: searchParams.get('includeSavings') === 'true',
     savingsGoalId: searchParams.get('savingsGoalId') || undefined,
@@ -62,6 +64,10 @@ export const GET = authenticatedHandler('fetch transactions', async (request, { 
     ungrouped: searchParams.get('ungrouped') === 'true',
     recurring: (searchParams.get('recurring') as 'all' | 'only' | 'none' | null) || undefined,
   };
+  const isRealMonth = (y?: number, m?: number) => y === undefined || isYearMonth(y, m ?? 1);
+  if (!isRealMonth(input.year, input.month) || !isRealMonth(input.startYear, input.startMonth) || !isRealMonth(input.endYear, input.endMonth)) {
+    return errorResponse('기간을 확인해주세요', 400);
+  }
   // 첫 페이지 요청에 withTotals=true면 필터 전체의 건수·합계를 같이 준다(전체 내역 화면 요약용)
   const [result, totals] = await Promise.all([
     getTransactions(input),

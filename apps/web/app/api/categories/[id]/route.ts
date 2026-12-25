@@ -3,6 +3,7 @@ import {
   errorResponse,
   isErrorResponse,
   isNonNegativeAmount,
+  isShortText,
   parseRequiredText,
   validateTransactionType,
 } from '@/lib/api-utils';
@@ -34,6 +35,7 @@ export const PATCH = authenticatedHandlerWithParams<{ id: string }>('update cate
   const name = body.name === undefined ? undefined : parseRequiredText(body.name, '카테고리 이름을');
   if (isErrorResponse(name)) return name;
   if (defaultBudget != null && !isNonNegativeAmount(defaultBudget)) return errorResponse('예산 금액을 확인해주세요', 400);
+  if (!isShortText(icon, color)) return errorResponse('아이콘과 색을 확인해주세요', 400);
 
   // 이름 또는 타입이 변경되는 경우 중복 확인
   if (name || type) {

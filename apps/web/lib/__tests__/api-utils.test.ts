@@ -176,3 +176,29 @@ describe('api-utils', () => {
     });
   });
 });
+
+describe('이상한 입력값', () => {
+  const { validateAmount, isNonNegativeAmount, isYearMonth, intParam } = jest.requireActual('@/lib/api-utils');
+
+  it.each(['0x10', '1e5', 'abc', true, [5], {}, NaN, '', null])('금액 %p는 받지 않는다', (value) => {
+    expect(validateAmount(value)?.status).toBe(400);
+    expect(isNonNegativeAmount(value)).toBe(false);
+  });
+
+  it('숫자와 십진수 글자는 받는다', () => {
+    expect(validateAmount('12000')).toBeNull();
+    expect(validateAmount(12000)).toBeNull();
+    expect(isNonNegativeAmount('0')).toBe(true);
+  });
+
+  it('달력에 없는 달은 막는다', () => {
+    expect(isYearMonth(2026, 12)).toBe(true);
+    expect(isYearMonth('2026', '1')).toBe(true);
+    for (const [year, month] of [[2026, 13], [2026, 0], [26, 1], [999999, 1], ['abc', 1], [2026, 1.5], [2026, undefined]]) expect(isYearMonth(year, month)).toBe(false);
+  });
+
+  it('주소의 숫자가 아닌 값은 없는 것으로 친다', () => {
+    const params = new URLSearchParams('a=12&b=abc');
+    expect([intParam(params, 'a'), intParam(params, 'b'), intParam(params, 'c')]).toEqual([12, undefined, undefined]);
+  });
+});

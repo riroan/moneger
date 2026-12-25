@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { lockUser } from '@/lib/user-lock';
 import {
   createTransaction,
   updateTransaction,
@@ -9,6 +10,8 @@ import {
   getOldestTransactionDate,
   validateCategory,
 } from '../transaction.service';
+
+jest.mock('@/lib/user-lock', () => ({ lockUser: jest.fn() }));
 
 // Prisma mock
 jest.mock('@/lib/prisma', () => ({
@@ -53,6 +56,28 @@ describe('transaction.service', () => {
     savingsGoalId: null,
     category: { id: 'cat-1', name: '식비', type: 'EXPENSE', color: '#EF4444', icon: '🍽️' },
   };
+
+  it('적고 고치고 지우기 전에 그 사람의 저장을 한 줄로 세운다', async () => {
+    const order: string[] = [];
+    (lockUser as jest.Mock).mockImplementation(async (_tx, userId) => order.push(`잠금 ${userId}`));
+    const write = (name: string, result: unknown) => jest.fn(async () => (order.push(name), result));
+    (prisma.$transaction as jest.Mock).mockImplementation((callback) =>
+      callback({
+        transaction: {
+          create: write('적기', mockTransaction),
+          update: write('고치기', mockTransaction),
+          updateMany: write('지우기', { count: 1 }),
+          aggregate: jest.fn().mockResolvedValue({ _sum: { amount: 0 } }),
+        },
+        dailyBalance: { findUnique: jest.fn(), findFirst: jest.fn(), upsert: jest.fn(), updateMany: jest.fn() },
+      })
+    );
+
+    await createTransaction({ userId: 'user-1', type: 'EXPENSE', amount: 10000 });
+    await updateTransaction('tx-1', 'user-1', { amount: 1 }, mockTransaction);
+    await deleteTransaction('tx-1', 'user-1', mockTransaction);
+    expect(order).toEqual(['잠금 user-1', '적기', '잠금 user-1', '고치기', '잠금 user-1', '지우기']);
+  });
 
   describe('createTransaction', () => {
     it('거래를 생성하고 DailyBalance를 업데이트해야 함', async () => {

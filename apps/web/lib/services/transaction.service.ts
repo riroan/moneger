@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { TransactionType, Prisma } from '@prisma/client';
+import { lockUser } from '@/lib/user-lock';
 import { updateDailyBalanceInTransaction } from './daily-balance.service';
 import { createOnce } from './create-once';
 import { CATEGORY_SELECT } from '@/lib/prisma-selects';
@@ -74,6 +75,7 @@ export async function createTransaction(input: CreateTransactionInput) {
   const include = { category: { select: CATEGORY_SELECT } };
 
   const create = (id?: string) => prisma.$transaction(async (tx) => {
+    await lockUser(tx, userId);
     const transaction = await tx.transaction.create({
       data: {
         ...(id && { id }),
@@ -121,6 +123,7 @@ export async function updateTransaction(
   const goalChange = existingTransaction.savingsGoalId && input.amount !== undefined ? input.amount - existingTransaction.amount : 0;
 
   return prisma.$transaction(async (tx) => {
+    await lockUser(tx, userId);
     // 두 기기에서 동시에 고치면 차액이 목표에 두 번 더해진다 — 읽었던 금액 그대로일 때만 고친다
     if (goalChange !== 0) {
       const { count } = await tx.transaction.updateMany({
@@ -165,6 +168,7 @@ export async function deleteTransaction(
   existingTransaction: { date: Date; amount: number; savingsGoalId: string | null }
 ) {
   return prisma.$transaction(async (tx) => {
+    await lockUser(tx, userId);
     // 두 기기에서 동시에 지워도 저축 목표에서 한 번만 뺀다
     const { count } = await tx.transaction.updateMany({
       where: { id, userId, deletedAt: null },
@@ -201,6 +205,7 @@ export async function restoreTransaction(id: string, userId: string, now: Date =
   if (!deleted) return null;
 
   return prisma.$transaction(async (tx) => {
+    await lockUser(tx, userId);
     // 두 번 눌러 동시에 들어와도 한 번만 되살린다(저축 목표 금액이 두 번 더해지지 않게)
     const { count } = await tx.transaction.updateMany({
       where: { id, userId, deletedAt: { not: null } },

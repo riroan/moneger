@@ -187,6 +187,25 @@ describe('useDashboardData', () => {
       expect(useTransactionStore.getState().isOutdated).toBe(false);
     });
 
+    it('다시 온 달을 새로 받지 못하면 받아 둔 숫자를 보이며 옛 값이라고 알리고, 받으면 거둔다', async () => {
+      const goTo = async (move: 'goToPreviousMonth' | 'goToNextMonth') => {
+        act(() => useAppStore.getState()[move]());
+        await settle();
+      };
+      renderHook(() => useDashboardData());
+      await settle();
+      await goTo('goToPreviousMonth');
+      await goTo('goToNextMonth');
+      const works = replies['/api/transactions/summary?year=2026&month=5'];
+      replies['/api/transactions/summary?year=2026&month=5'] = () => ({ ok: false, status: 500, json: async () => ({}) }) as Response;
+      await goTo('goToPreviousMonth');
+      expect(balance()).toBe(50);
+      expect(useTransactionStore.getState().isOutdated).toBe(true);
+      replies['/api/transactions/summary?year=2026&month=5'] = works;
+      await goTo('goToNextMonth');
+      expect(useTransactionStore.getState().isOutdated).toBe(false);
+    });
+
     it('지운 뒤 달을 옮기고 되돌려도 지금 보는 달을 고친다', async () => {
       const { result } = renderHook(() => useDashboardData());
       await settle();

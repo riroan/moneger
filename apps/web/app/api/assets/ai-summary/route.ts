@@ -12,7 +12,7 @@ import {
 } from '@/lib/services/ai-summary';
 import { consume, tooManyRequests } from '@/lib/rate-limit';
 import { getMonthlyAssetReport } from '@/lib/services/monthly-asset.service';
-import { parseMonthKey } from '@/lib/utils/asset-month';
+import { MONTH_KEY, parseMonthKey } from '@/lib/utils/asset-month';
 
 export const maxDuration = 15;
 
@@ -44,7 +44,7 @@ function serializeSummary(row: { text: string; generatedAt: Date; source: string
 export const GET = authenticatedHandler('fetch asset AI summary', async (request, { userId }) => {
   const month = request.nextUrl.searchParams.get('month');
 
-  if (!month || typeof month !== 'string' || !/^\d{4}-\d{2}$/.test(month)) {
+  if (!month || typeof month !== 'string' || !MONTH_KEY.test(month)) {
     return errorNoStore('month must be YYYY-MM', 400);
   }
 
@@ -75,7 +75,7 @@ export const POST = authenticatedHandler('generate asset AI summary', async (req
   const body = await request.json();
   const { month, regenerate = false } = body ?? {};
 
-  if (!month || typeof month !== 'string' || !/^\d{4}-\d{2}$/.test(month)) {
+  if (!month || typeof month !== 'string' || !MONTH_KEY.test(month)) {
     return errorNoStore('month must be YYYY-MM', 400);
   }
 
