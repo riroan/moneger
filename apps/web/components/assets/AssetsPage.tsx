@@ -190,6 +190,7 @@ interface AssetReport {
     savingsRate: number | null;
     accountAdjustmentKrw?: number;
     newGoalKrw?: number;
+    deletedGoalKrw?: number;
     emergencyMonths: number | null;
     dailyExpenses: DailyExpense[];
     expenseCategories?: ExpenseCategoryReport[];
@@ -627,11 +628,12 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
   const afterSavingsCashFlow = netOperatingFlow - current.monthlySavingsKrw;
   const accountAdjustment = data.report.accountAdjustmentKrw ?? 0;
   const newGoal = data.report.newGoalKrw ?? 0;
+  const deletedGoal = data.report.deletedGoalKrw ?? 0;
   // 저축은 현금 → 저축으로 자리를 옮긴 돈이라 총자산을 바꾸지 않는다. 원인에 넣으면 같은 금액이 '기타'에서 빠져 나온다.
   const otherAdjustment =
     current.totalMomDelta == null
       ? null
-      : current.totalMomDelta - (netOperatingFlow + investmentChange + accountAdjustment + newGoal + lateEntryKrw);
+      : current.totalMomDelta - (netOperatingFlow + investmentChange + accountAdjustment + newGoal + deletedGoal + lateEntryKrw);
   // 이름만으로 아는 것(수입·소비)에는 설명을 붙이지 않는다
   const changeDrivers: { key: string; label: string; description?: string; value: number }[] =
     current.totalMomDelta == null
@@ -658,7 +660,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                 {
                   key: 'account',
                   label: '계좌 잔액 맞춤',
-                  description: '잔액 맞추기 차이와 새로 등록한 계좌',
+                  description: '잔액 맞추기 차이와 새로 등록하거나 지운 계좌',
                   value: accountAdjustment,
                 },
               ]
@@ -670,6 +672,12 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
             value: newGoal,
           },
           {
+            key: 'deletedGoal',
+            label: '삭제한 저축 목표',
+            description: '목표와 함께 저축에서 빠진 돈',
+            value: deletedGoal,
+          },
+          {
             key: 'late',
             label: '뒤늦게 적은 내역',
             description: '월말이 지난 뒤 적거나 고친 돈',
@@ -678,7 +686,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           {
             key: 'other',
             label: '기타',
-            description: '위 항목으로 설명되지 않는 차이',
+            description: '직접 적은 자산의 금액 변화 등',
             value: otherAdjustment ?? 0,
           },
           // ₩0짜리 줄은 원인이 아니다

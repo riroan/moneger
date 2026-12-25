@@ -252,6 +252,7 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
               sortOrder={sortOrder}
               setSortOrder={setSortOrder}
               categories={categories}
+              categoryLabel={categoryLabel}
               isFilterOpen={isFilterOpen}
               setIsFilterOpen={setIsFilterOpen}
               dateRange={dateRange}

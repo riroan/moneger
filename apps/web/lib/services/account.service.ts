@@ -183,7 +183,8 @@ export async function getStorageBalanceAt(accountId: string, at: Date): Promise<
 export async function getStorageTotalsAt(userId: string, at: Date) {
   const accounts = await prisma.account.findMany({
     where: { userId, isLiving: false, deletedAt: null },
-    select: { id: true, kind: true, savingsGoals: { where: { deletedAt: null }, select: { id: true } } },
+    // 그 뒤에 지운 목표도 그때는 이 계좌의 돈이었다
+    select: { id: true, kind: true, savingsGoals: { where: { OR: [{ deletedAt: null }, { deletedAt: { gt: at } }] }, select: { id: true } } },
   });
   const totals = { cash: 0, savings: 0, other: 0 };
   const linkedGoalIds = new Set<string>();
@@ -198,20 +199,27 @@ export async function getStorageTotalsAt(userId: string, at: Date) {
 }
 
 /**
- * 기간 안에 '확인한 잔액'으로 계좌 합계가 바뀐 폭 — 잔액 맞추기 차이 + 새로 등록한 계좌의 첫 잔액.
- * 자산 변화 원인에서 수입·소비로 설명되지 않는 몫 중 계좌 때문인 부분을 떼어 보여 주는 데 쓴다.
+ * 기간 동안 계좌에서 기록으로 설명되지 않게 달라진 돈 — 잔액 맞추기 차이와 새로 등록하거나 지운 계좌.
+ * 맞출 때 적어 둔 차이를 더하지 않고 '바뀐 잔액 − 기록된 움직임'으로 잰다. 맞춘 뒤에 빠뜨린 내역을 적으면 맞춤이 그만큼 줄어야
+ * 하는데, 적어 둔 차이는 그대로라 같은 금액이 자산 변화 원인의 '기타'로 나왔다. 계좌 사이의 이체는 서로 지워진다.
  */
-export async function getAccountAdjustmentTotal(
-  userId: string,
-  startDate: Date,
-  endDate: Date,
-  { livingOnly = false }: { livingOnly?: boolean } = {}
-): Promise<number> {
-  const rows = await prisma.accountBalance.findMany({
-    where: { userId, date: { gte: startDate, lte: endDate }, account: { deletedAt: null, ...(livingOnly && { isLiving: true }) } },
-    select: { amount: true, computedAmount: true },
-  });
-  return Math.round(rows.reduce((sum, r) => sum + r.amount - (r.computedAmount ?? 0), 0));
+export async function getAccountAdjustmentTotal(userId: string, startDate: Date, endDate: Date): Promise<number> {
+  if (!(await prisma.account.findFirst({ where: { userId }, select: { id: true } }))) return 0;
+  const before = new Date(startDate.getTime() - 1);
+  const [cash, cashBefore, storage, storageBefore, flow, deposits] = await Promise.all([
+    getCashBalanceAt(userId, endDate),
+    getCashBalanceAt(userId, before),
+    getStorageTotalsAt(userId, endDate),
+    getStorageTotalsAt(userId, before),
+    rawCashFlow(userId, { after: before, upTo: endDate }),
+    // 연결된 목표의 저축하기는 생활 계좌에서 보관 계좌로 옮긴 돈이다
+    prisma.transaction.aggregate({
+      where: { userId, deletedAt: null, date: { gte: startDate, lte: endDate }, savingsGoal: { account: { isLiving: false, deletedAt: null } } },
+      _sum: { amount: true },
+    }),
+  ]);
+  const total = ({ cash, savings, other }: { cash: number; savings: number; other: number }) => cash + savings + other;
+  return Math.round(cash - cashBefore + total(storage) - total(storageBefore) - flow - (deposits._sum.amount ?? 0));
 }
 
 // ─── 목록·쓰기 ────────────────────────────────────────────────────────────────

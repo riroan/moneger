@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { getIconComponent } from '@/components/settings/constants';
-import { AMOUNT_LIMITS } from '@/lib/constants';
+import { AMOUNT_LIMITS, UNCATEGORIZED_ID } from '@/lib/constants';
 import { CurrencyInput, LABEL, LoadError, PRIMARY_BTN, SECONDARY_BTN, SelectBox, Skeleton, SwitchRow } from '@/components/common';
 import { useBodyScrollLock, useBottomSheet, useEscapeKey } from '@/hooks';
 import { useSettled } from '@/hooks/useSettled';
@@ -43,6 +43,8 @@ interface FilterPanelProps {
   sortOrder: 'recent' | 'oldest' | 'expensive' | 'cheapest';
   setSortOrder: (order: 'recent' | 'oldest' | 'expensive' | 'cheapest') => void;
   categories: Category[];
+  /** 걸려 있는 카테고리의 이름 — 지운 카테고리는 categories에 없다 */
+  categoryLabel: (id: string) => string;
   isFilterOpen: boolean;
   setIsFilterOpen: (open: boolean) => void;
   dateRange: DateRange | null;
@@ -64,6 +66,7 @@ export default function FilterPanel({
   sortOrder,
   setSortOrder,
   categories,
+  categoryLabel,
   isFilterOpen,
   setIsFilterOpen,
   dateRange,
@@ -184,6 +187,9 @@ export default function FilterPanel({
   const userId = useAuthStore((state) => state.userId);
   const incomeCategories = useMemo(() => byRecentUse(categories.filter((category) => category.type === 'INCOME')), [categories]);
   const expenseCategories = useMemo(() => byRecentUse(categories.filter((category) => category.type === 'EXPENSE')), [categories]);
+  // 분석·결산에서 눌러 들어온 지운 카테고리도 켜진 채로 보여야 끌 수 있다. 미분류는 첫 묶음의 끝에 늘 둔다
+  const deletedCategories = filterCategories.filter((id) => id !== UNCATEGORIZED_ID && !categories.some((category) => category.id === id));
+  const unlisted = [...deletedCategories, UNCATEGORIZED_ID].map((id) => ({ id, name: categoryLabel(id), icon: null }));
 
   return (
     // 모바일: 아래에서 올라오는 시트(닫혀 있으면 숨김) / 데스크톱: 왼쪽에 늘 펼친 패널. 내용은 같은 것을 쓴다
@@ -249,12 +255,12 @@ export default function FilterPanel({
             { type: 'INCOME' as const, label: '수입 카테고리', list: incomeCategories },
           ]
             .filter((section) => section.list.length > 0 && (filterType === 'ALL' || filterType === section.type))
-            .map((section) => (
+            .map((section, i) => (
               <div key={section.type} className="mb-4">
                 <p id={`filter-panel-${section.type}`} className={LABEL}>{section.label}</p>
                 <div role="group" aria-labelledby={`filter-panel-${section.type}`} className="flex flex-wrap gap-2">
-                  {section.list.map((cat) => {
-                    const Icon = getIconComponent(cat.icon);
+                  {[...section.list, ...(i === 0 ? unlisted : [])].map((cat) => {
+                    const Icon = cat.id === UNCATEGORIZED_ID ? null : getIconComponent(cat.icon);
                     const isSelected = filterCategories.includes(cat.id);
                     return (
                       <button
@@ -270,7 +276,7 @@ export default function FilterPanel({
                           isSelected ? 'bg-accent-blue/20 text-accent-blue' : 'bg-bg-secondary text-text-secondary hover:text-text-primary'
                         }`}
                       >
-                        <Icon aria-hidden className="shrink-0 text-base" />
+                        {Icon && <Icon aria-hidden className="shrink-0 text-base" />}
                         <span className="min-w-0 [overflow-wrap:anywhere]">{cat.name}</span>
                       </button>
                     );

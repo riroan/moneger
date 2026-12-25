@@ -262,7 +262,9 @@ function searchWhere(search: string): Prisma.TransactionWhereInput {
     .map((word) => word.replace(/(?<=.)[ㄱ-ㅎㅏ-ㅣ]+$/, ''));
   const everyWord = words.map((word) => {
     const contains = escapeLike(word);
-    return { OR: [{ description: { contains } }, { category: { name: { contains } } }, { group: { name: { contains } } }, ...amountOf(word)] };
+    // 카테고리 이름처럼 화면에 보이는 말로도 찾아진다. 저축도 카테고리가 없지만 '미분류'로 보이지는 않는다
+    const uncategorized = word.length >= 2 && '미분류'.startsWith(word) ? [{ categoryId: null, savingsGoalId: null }] : [];
+    return { OR: [{ description: { contains } }, { category: { name: { contains } } }, { group: { name: { contains } } }, ...uncategorized, ...amountOf(word)] };
   });
   // '12 000원'처럼 띄어 쓴 금액
   const spacedAmount = words.length > 1 ? amountOf(search) : [];

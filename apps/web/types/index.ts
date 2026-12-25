@@ -88,7 +88,6 @@ export interface TransactionSummary {
     netAmount: number;
     balance: number;
     carryOverBalance: number;
-    balanceAdjustment?: number;
   };
   budget?: {
     amount: number;

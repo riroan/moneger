@@ -6,6 +6,7 @@ import {
   createAccount,
   createTransfer,
   deleteTransfer,
+  getAccountAdjustmentTotal,
   getCashBalanceAt,
   getLivingOffsetAt,
   getStorageBalanceAt,
@@ -141,6 +142,39 @@ describe('보관 계좌 잔액', () => {
     const totals = await getStorageTotalsAt('u1', now);
     expect(totals).toMatchObject({ cash: 500_000, savings: 1_000_000, other: 0 });
     expect([...totals.linkedGoalIds]).toEqual(['g1']);
+  });
+});
+
+describe('getAccountAdjustmentTotal', () => {
+  const [start, end] = [new Date('2026-11-30T15:00:00Z'), new Date('2026-12-31T14:59:59.999Z')];
+  /** 12월 10일에 잔액을 1,000,000으로 맞춘 달. entries는 그달에 적은 [날짜, 금액] */
+  function reconciledMonth(entries: [string, number][]) {
+    accountFind.mockResolvedValue(living);
+    (prisma.account.findMany as jest.Mock).mockResolvedValue([]);
+    balanceFind.mockImplementation(async ({ where }) =>
+      where.date.lte >= new Date('2026-12-10T00:00:00Z') ? { amount: 1_000_000, date: new Date('2026-12-10T00:00:00Z') } : null
+    );
+    tx.mockImplementation(async ({ where }) => {
+      if (where.type !== 'INCOME') return { _sum: { amount: 0 } };
+      const inRange = entries.filter(([d]) => new Date(d) <= where.date.lte && (!where.date.gt || new Date(d) > where.date.gt));
+      return { _sum: { amount: inRange.reduce((sum, [, amount]) => sum + amount, 0) } };
+    });
+  }
+
+  it('계좌를 쓴 적이 없으면 0', async () => {
+    accountFind.mockResolvedValue(null);
+    await expect(getAccountAdjustmentTotal('u1', start, end)).resolves.toBe(0);
+    expect(tx).not.toHaveBeenCalled();
+  });
+
+  it('맞춘 잔액에서 기록한 움직임을 뺀 만큼', async () => {
+    reconciledMonth([['2026-12-05T00:00:00Z', 700_000]]);
+    await expect(getAccountAdjustmentTotal('u1', start, end)).resolves.toBe(300_000);
+  });
+
+  it('맞춘 뒤에 빠뜨린 내역을 앞 날짜로 적으면 맞춤이 그만큼 준다', async () => {
+    reconciledMonth([['2026-12-05T00:00:00Z', 700_000], ['2026-12-07T00:00:00Z', 250_000]]);
+    await expect(getAccountAdjustmentTotal('u1', start, end)).resolves.toBe(50_000);
   });
 });
 

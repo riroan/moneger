@@ -4,7 +4,7 @@ import { UNCATEGORIZED_ID } from '@/lib/constants';
 import { CATEGORY_WITH_BUDGET_SELECT } from '@/lib/prisma-selects';
 import { amountInBudget, effectiveMonthlyBudget } from './budget-calculation';
 import { getUpcomingFixed } from './recurring.service';
-import { getAccountAdjustmentTotal, getLivingOffsetAt } from './account.service';
+import { getLivingOffsetAt } from './account.service';
 import { filledPercent } from '@/lib/utils/percent';
 import { isMonthRecorded } from '@/lib/utils/recorded-month';
 import { getOldestTransactionDate } from './transaction.service';
@@ -245,7 +245,6 @@ export async function getTransactionSummary(userId: string, year: number, month:
     categoryList,
     offsetAtStart,
     offsetAtEnd,
-    balanceAdjustment,
     expenseCategories,
     budgets,
     userBudgetSetting,
@@ -258,7 +257,6 @@ export async function getTransactionSummary(userId: string, year: number, month:
     // 생활 계좌 잔액을 맞춘 적이 있으면 그 기준점만큼 옮긴다(월초 이월분·월말 잔액 각각 그 시점 기준)
     getLivingOffsetAt(userId, new Date(startDate.getTime() - 1)),
     getLivingOffsetAt(userId, endDate),
-    getAccountAdjustmentTotal(userId, startDate, endDate, { livingOnly: true }),
     prisma.category.findMany({
       where: { userId, deletedAt: null, type: 'EXPENSE' },
       select: { id: true, defaultBudget: true },
@@ -325,8 +323,6 @@ export async function getTransactionSummary(userId: string, year: number, month:
       netAmount: totalIncome - totalExpense,
       balance: carryOverBalance - offsetAtStart + totalIncome - totalExpense - monthlySavingsAmount + offsetAtEnd,
       carryOverBalance,
-      // 이 달 '잔액 맞추기'로 바뀐 몫. 번 돈·쓴 돈이 아니므로 '지난달 대비'에서 뺀다
-      balanceAdjustment,
     },
     budget: {
       amount: monthlyBudget,

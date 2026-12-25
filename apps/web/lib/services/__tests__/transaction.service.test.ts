@@ -450,6 +450,12 @@ describe('transaction.service', () => {
         expect(AND[1].OR).toContainEqual({ amount: 3800 });
       });
 
+      it("'미분류'로도 찾되 저축은 빼고, 한 글자로는 찾지 않는다", async () => {
+        const uncategorized = { categoryId: null, savingsGoalId: null };
+        expect((await conditionsFor('미분류 택시')).AND[0].OR).toContainEqual(uncategorized);
+        expect((await conditionsFor('미')).AND[0].OR).not.toContainEqual(uncategorized);
+      });
+
       it('띄어 쓴 금액은 한 금액으로도 본다', async () => {
         expect((await conditionsFor('12 000원')).OR).toContainEqual({ amount: 12000 });
       });

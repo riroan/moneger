@@ -90,7 +90,7 @@ export function buildAiFacts(report: MonthlyAssetReport, now = new Date()): AiFa
   const netOperatingFlow = current.monthlyIncomeKrw - current.monthlyExpenseKrw;
   const afterSavingsCashFlow = netOperatingFlow - current.monthlySavingsKrw;
   const investmentChange = report.report.investment.monthlyChangeKrw ?? current.investmentChangeKrw ?? 0;
-  const registered = (report.report.accountAdjustmentKrw ?? 0) + (report.report.newGoalKrw ?? 0);
+  const registered = (report.report.accountAdjustmentKrw ?? 0) + (report.report.newGoalKrw ?? 0) + (report.report.deletedGoalKrw ?? 0);
   // 자산 화면의 '변화 원인'과 같은 기준. 저축은 자리를 옮긴 돈이라 총자산을 바꾸지 않는다
   const otherAdjustment =
     current.totalMomDelta == null
@@ -119,7 +119,7 @@ export function buildAiFacts(report: MonthlyAssetReport, now = new Date()): AiFa
       : [
           { label: '수입-지출', value: netOperatingFlow },
           { label: '투자 변동', value: investmentChange },
-          { label: '잔액 맞춤·새 등록', value: registered },
+          { label: '잔액 맞춤·등록·삭제', value: registered },
           { label: '뒤늦게 적은 내역', value: report.report.lateEntryKrw },
           { label: '기타 변동', value: otherAdjustment ?? 0 },
         ].filter((item) => item.value !== 0);

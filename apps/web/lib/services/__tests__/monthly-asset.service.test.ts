@@ -212,6 +212,22 @@ describe('getMonthlyAssetReport', () => {
     expect(report.report.newGoalKrw).toBe(25000);
   });
 
+  it('이달에 지운 목표는 지난달 자산에 남고, 빠진 돈으로 따로 낸다', async () => {
+    const endMonthKey = kstMonthKey(new Date());
+    (prisma.monthlyAssetSnapshot.findMany as jest.Mock).mockResolvedValue([]);
+    const goal = { id: 'g1', name: '지운 목표', currentAmount: 33000, createdAt: new Date('2020-01-01'), deletedAt: new Date(), accountId: null, brokerageAccounts: [] };
+    (prisma.savingsGoal.findMany as jest.Mock).mockImplementation(async ({ where }) => {
+      const since = where.OR ? where.OR[1].deletedAt.gt : where.deletedAt?.gte;
+      return since && goal.deletedAt >= since ? [goal] : [];
+    });
+
+    const report = await getMonthlyAssetReport('user-1', endMonthKey, 2);
+
+    expect(report.snapshots[0].savingsKrw).toBe(33000);
+    expect(report.current.savingsKrw).toBe(0);
+    expect(report.report.deletedGoalKrw).toBe(-33000);
+  });
+
   it('저장된 달도 수입·지출·저축은 내역에서 다시 더한다', async () => {
     const endMonthKey = kstMonthKey(new Date());
     const [prevMonth] = buildMonthWindow(endMonthKey, 2);
