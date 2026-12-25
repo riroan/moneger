@@ -585,11 +585,13 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
     [aiCacheLoading, aiLoading, aiNoticeAccepted, canUseAiSummary, month]
   );
 
+  // 이 달의 자산만 보고 열어 두면, 이번 달에 시작한 사람이 빈 지난달로 넘어간다
+  const hasEarlier = data?.current.month === month && data.snapshots.some((snapshot) => snapshot.month < month && anyAsset(snapshot));
   // 불러오는 동안이나 못 받았을 때도 다른 달로 갈 수 있게 늘 둔다
   const pageBar = (
     <PageBar title="자산">
       <PageLink href="/assets/year" label="연간 자산" short="연간" />
-      <MonthStepper month={month} onChange={setMonth} hasEarlier={data?.current.month === month && anyAsset(data.current)} />
+      <MonthStepper month={month} onChange={setMonth} hasEarlier={hasEarlier} />
     </PageBar>
   );
 
@@ -727,7 +729,8 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
   const averageDailyExpense = recordedDays > 0 ? spentByToday / recordedDays : 0;
   const latestExpensePace = expenseTrendRows[expenseTrendRows.length - 1]?.budgetPaceKrw ?? null;
   const expensePaceDelta = latestExpensePace == null ? null : spentByToday - latestExpensePace;
-  const [shownYear, shownMonth] = month.split('-').map(Number);
+  // 달을 넘기는 동안은 앞 달의 숫자가 남아 있다. 이름도 그 숫자의 달로
+  const [shownYear, shownMonth] = current.month.split('-').map(Number);
   const { self: monthName, prev: prevMonthName } = monthWords(shownYear, shownMonth);
   const isOngoing = elapsedDays < totalDaysInSelectedMonth;
   /** 달 중간에는 지난달 같은 날까지와 견준다 */

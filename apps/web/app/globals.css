@@ -26,9 +26,6 @@
   /* Border & Effects */
   --border: rgba(255, 255, 255, 0.06);
   --glow-mint: rgba(74, 222, 128, 0.15);
-  --glow-coral: rgba(255, 107, 107, 0.15);
-  --glow-blue: rgba(96, 165, 250, 0.15);
-  --glow-purple: rgba(167, 139, 250, 0.15);
   --status-bar: var(--bg-primary);
 }
 
@@ -62,9 +59,6 @@
   /* Glows deliberately keep the brighter shade: decorative only, no contrast
      requirement, and the darkened accents read as smudges at 12% alpha. */
   --glow-mint: rgba(34, 197, 94, 0.12);
-  --glow-coral: rgba(239, 68, 68, 0.12);
-  --glow-blue: rgba(59, 130, 246, 0.12);
-  --glow-purple: rgba(139, 92, 246, 0.12);
 }
 
 @theme inline {
@@ -244,17 +238,6 @@ html:not([data-signed-in]) .boot-app {
 }
 
 /* Animations */
-@keyframes fadeInDown {
-  from {
-    opacity: 0;
-    transform: translateY(-20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 @keyframes fadeInUp {
   from {
     opacity: 0;
@@ -403,19 +386,6 @@ input[type='checkbox']:checked::before {
   to { transform: translateY(0); }
 }
 
-/* Currency Symbol Styling */
-.font-mono {
-  font-variant-numeric: tabular-nums;
-}
-
-/* Adjust Won symbol size to match numbers */
-.currency-symbol {
-  font-size: 0.7em;
-  display: inline-block;
-  transform: translateY(0.1em);
-  margin-right: 0.15em;
-}
-
 /* Remove number input spinner */
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {
@@ -464,15 +434,6 @@ input[type="number"]:focus::-webkit-outer-spin-button {
 
 .animate-spin-border {
   animation: spin-border 3s linear infinite;
-}
-
-@keyframes pulse-gold {
-  0%, 100% { box-shadow: 0 0 6px 1px rgba(251,191,36,0.5); }
-  50%       { box-shadow: 0 0 16px 4px rgba(251,191,36,0.85), 0 0 32px 8px rgba(251,191,36,0.3); }
-}
-
-.animate-pulse-gold {
-  animation: pulse-gold 2s ease-in-out infinite;
 }
 
 /* 입력 칸에 초점이 갈 때 고정된 저장 줄 뒤로 숨지 않게 그만큼 비워 두고 스크롤한다 */
