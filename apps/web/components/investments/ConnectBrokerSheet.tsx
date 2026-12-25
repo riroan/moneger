@@ -147,7 +147,7 @@ export default function ConnectBrokerSheet({ brokers, onClose, onSaved }: Connec
           <>
             <Field label="클라이언트 ID" note="client_id" value={clientId} onChange={edit(setClientId)} error={missing(clientId, '클라이언트 ID를 입력해주세요')} />
             <Field label="클라이언트 시크릿" note="client_secret" value={clientSecret} onChange={edit(setClientSecret)} error={missing(clientSecret, '클라이언트 시크릿을 입력해주세요')} type="password" />
-            <Field label="계좌 순번" note="accountSeq, 선택" value={accountSeq} onChange={edit(setAccountSeq)} placeholder="비워 두면 전체 계좌" />
+            <Field label="계좌 순번" note="accountSeq, 선택" value={accountSeq} onChange={edit(setAccountSeq)} placeholder="비워 두면 첫 번째 계좌" />
           </>
         )}
         <Field label="별명" note="선택" value={label} onChange={setLabel} placeholder={`예: ${brokerName(broker)} 주계좌`} />

@@ -132,7 +132,8 @@ export class TossClient extends BaseBrokerageClient {
       ? data.result.filter((a) => String(a.accountSeq) === requested)
       : data.result.slice(0, 1);
     if (requested && accounts.length === 0) {
-      throw new BrokerageError('account not found', 'auth', this.broker);
+      // 키가 아니라 계좌 순번이 틀렸다
+      throw new BrokerageError('account not found', 'upstream', this.broker);
     }
 
     return accounts.map((a) => ({

@@ -318,7 +318,7 @@ export default function InvestmentsTab() {
       {deleteTarget && (
         <ConfirmModal
           title={`${brokerName(deleteTarget.broker)} 연결을 삭제할까요?`}
-          message="저장된 연결 정보(앱 키)는 바로 지워집니다. 월말 자산 기록은 남지만, 다시 연결해도 날마다 모은 잔고는 이어지지 않습니다. 키만 바뀌었다면 '새 키 입력'으로 바꿔주세요."
+          message="저장된 연결 정보(앱 키)는 바로 지워집니다. 월말 자산 기록은 남지만, 다시 연결해도 지난 잔고는 이어지지 않습니다. 키만 바뀌었다면 '새 키 입력'으로 바꿔주세요."
           failure="증권사 연결을 삭제하지 못했습니다"
           onConfirm={async () => {
             await unwrap(await send(`/api/brokerage/connections/${deleteTarget.id}`, 'DELETE'));
@@ -487,10 +487,12 @@ function PortfolioHeader({
   return (
     <SummaryHero
       label="총 평가금액"
-      value={formatCurrency(Number(data?.totalEquityKrw ?? 0))}
+      // 받아온 적이 없으면 0원이 아니라 아직 모르는 것이다
+      value={summary.latest ? formatCurrency(Number(data?.totalEquityKrw ?? 0)) : '-'}
+      valueTone={summary.latest ? undefined : 'text-text-muted'}
       sub={
         <>
-          {summary.latest ? `${formatDateTime(summary.latest)} 기준${DOT}${summary.positions}개 종목` : '아직 동기화하지 않았습니다'}
+          {summary.latest ? `${formatDateTime(summary.latest)} 기준${DOT}${summary.positions}개 종목` : summary.behind.length === 0 && '아직 동기화하지 않았습니다'}
           {/* 어디가 언제 값인지 — '연결 오류 1곳'만으로는 탭을 하나씩 눌러 봐야 했다 */}
           {summary.behind.map((c) => (
             <span key={c.name} className={`block ${c.failed ? 'text-accent-coral' : ''}`}>
@@ -571,10 +573,10 @@ function ConnectionCard({
       >
         {brokerName(connection.broker)}
       </CardTitle>
-      {!isOnly && <p className="text-2xl font-bold tabular-nums text-text-primary">{formatCurrency(connectionTotal(connection))}</p>}
+      {!isOnly && connection.accounts.length > 0 && <p className="text-2xl font-bold tabular-nums text-text-primary">{formatCurrency(connectionTotal(connection))}</p>}
       <p className="mt-0.5 text-xs text-text-muted empty:hidden lg:text-sm">
         {[
-          !isOnly && `${connection.accounts.length}개 계좌${DOT}${connectionPositions(connection)}개 종목`,
+          !isOnly && connection.accounts.length > 0 && `${connection.accounts.length}개 계좌${DOT}${connectionPositions(connection)}개 종목`,
           connection.status === 'DISABLED' && '사용 안 함',
         ].filter(Boolean).join(DOT)}
       </p>

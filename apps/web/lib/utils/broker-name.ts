@@ -14,8 +14,8 @@ export function syncFailure(reason: string | null, isNeverSynced = false): { wha
     case 'rate_limit':
       return { what: '요청이 몰려 증권사가 잠시 막았습니다', todo: '1분쯤 뒤 다시 동기화해주세요' };
     case 'upstream':
-      // 키는 맞는데 계좌번호가 틀리면 증권사는 '서버 문제'와 가리지 않고 거절한다. 한 번도 못 받았으면 그쪽을 의심한다
-      if (isNeverSynced) return { what: '증권사가 잔고를 보내지 않았습니다', todo: '1분쯤 뒤 다시 동기화하고, 계속되면 연결을 삭제하고 계좌번호를 확인해 다시 연결해주세요' };
+      // 키는 맞는데 계좌번호나 순번이 틀리면 증권사는 '서버 문제'와 가리지 않고 거절한다. 한 번도 못 받았으면 그쪽을 의심한다
+      if (isNeverSynced) return { what: '증권사가 잔고를 보내지 않았습니다', todo: '1분쯤 뒤 다시 동기화하고, 계속되면 연결을 삭제하고 계좌 정보를 확인해 다시 연결해주세요' };
       return { what: '증권사 서버가 답하지 않았습니다', todo: '잠시 뒤 다시 동기화해주세요' };
     case 'network':
       return { what: '증권사 서버가 답하지 않았습니다', todo: '잠시 뒤 다시 동기화해주세요' };
