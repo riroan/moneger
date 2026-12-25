@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, Segmented, Sheet, SwitchRow, saveLabel } from '@/components/common';
+import { FieldError, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, Segmented, Sheet, SwitchRow, saveLabel } from '@/components/common';
 import { tellOtherTabs } from '@/lib/client/tab-sync';
 import { errorText } from '@/lib/client/error-text';
 import { brokerName } from '@/lib/utils/broker-name';
@@ -29,12 +29,15 @@ export default function ConnectBrokerSheet({ brokers, onClose, onSaved }: Connec
   const [busy, setBusy] = useState<'test' | 'save' | null>(null);
   const [isVerified, setIsVerified] = useState(false);
   const [error, setError] = useState('');
+  /** 빈 칸으로 저장이나 테스트를 누른 뒤 */
+  const [isMissingShown, setIsMissingShown] = useState(false);
 
   const credentials =
     broker === 'KIS'
       ? { appKey, appSecret, accountNo, paper }
       : { clientId, clientSecret, accountSeq: accountSeq || undefined };
-  const filled = broker === 'KIS' ? appKey && appSecret && accountNo : clientId && clientSecret;
+  const isFilled = broker === 'KIS' ? !!(appKey && appSecret && accountNo) : !!(clientId && clientSecret);
+  const missing = (value: string, message: string) => (isMissingShown && !value ? message : undefined);
 
   /** 키를 고치면 앞의 확인 결과는 더 맞지 않는다 */
   const edit = (set: (value: string) => void) => (value: string) => {
@@ -44,6 +47,8 @@ export default function ConnectBrokerSheet({ brokers, onClose, onSaved }: Connec
   };
 
   const send = async (kind: 'test' | 'save') => {
+    setIsMissingShown(!isFilled);
+    if (!isFilled) return;
     const failure = kind === 'test' ? '연결을 확인하지 못했습니다' : '저장하지 못했습니다';
     setBusy(kind);
     setIsVerified(false);
@@ -73,15 +78,15 @@ export default function ConnectBrokerSheet({ brokers, onClose, onSaved }: Connec
       onClose={onClose}
       onSubmit={(e) => {
         e.preventDefault();
-        if (filled && !busy) void send('save');
+        if (!busy) void send('save');
       }}
       error={error}
       footer={
         <>
-          <button type="button" className={SECONDARY_BTN} disabled={!!busy || !filled} onClick={() => void send('test')}>
+          <button type="button" className={SECONDARY_BTN} disabled={!!busy} onClick={() => void send('test')}>
             {busy === 'test' ? '확인 중…' : '연결 테스트'}
           </button>
-          <button type="submit" className={PRIMARY_BTN} disabled={!!busy || !filled}>
+          <button type="submit" className={PRIMARY_BTN} disabled={!!busy}>
             {saveLabel(busy === 'save')}
           </button>
         </>
@@ -96,6 +101,7 @@ export default function ConnectBrokerSheet({ brokers, onClose, onSaved }: Connec
             onChange={(next) => {
               setBroker(next);
               setIsVerified(false);
+              setIsMissingShown(false);
               setError('');
             }}
           />
@@ -103,9 +109,9 @@ export default function ConnectBrokerSheet({ brokers, onClose, onSaved }: Connec
         {/* 사용자가 증권사 발급 화면과 맞춰 볼 수 있게 원래 이름을 괄호로 남긴다 */}
         {broker === 'KIS' ? (
           <>
-            <Field label="앱 키" note="App Key" value={appKey} onChange={edit(setAppKey)} />
-            <Field label="앱 시크릿" note="App Secret" value={appSecret} onChange={edit(setAppSecret)} type="password" />
-            <Field label="계좌번호" value={accountNo} onChange={edit(setAccountNo)} placeholder="12345678-01" />
+            <Field label="앱 키" note="App Key" value={appKey} onChange={edit(setAppKey)} error={missing(appKey, '앱 키를 입력해주세요')} />
+            <Field label="앱 시크릿" note="App Secret" value={appSecret} onChange={edit(setAppSecret)} error={missing(appSecret, '앱 시크릿을 입력해주세요')} type="password" />
+            <Field label="계좌번호" value={accountNo} onChange={edit(setAccountNo)} error={missing(accountNo, '계좌번호를 입력해주세요')} placeholder="12345678-01" />
             <SwitchRow
               label="모의투자 계좌"
               checked={paper}
@@ -117,8 +123,8 @@ export default function ConnectBrokerSheet({ brokers, onClose, onSaved }: Connec
           </>
         ) : (
           <>
-            <Field label="클라이언트 ID" note="client_id" value={clientId} onChange={edit(setClientId)} />
-            <Field label="클라이언트 시크릿" note="client_secret" value={clientSecret} onChange={edit(setClientSecret)} type="password" />
+            <Field label="클라이언트 ID" note="client_id" value={clientId} onChange={edit(setClientId)} error={missing(clientId, '클라이언트 ID를 입력해주세요')} />
+            <Field label="클라이언트 시크릿" note="client_secret" value={clientSecret} onChange={edit(setClientSecret)} error={missing(clientSecret, '클라이언트 시크릿을 입력해주세요')} type="password" />
             <Field label="계좌 순번" note="accountSeq, 선택" value={accountSeq} onChange={edit(setAccountSeq)} placeholder="비워 두면 전체 계좌" />
           </>
         )}
@@ -139,9 +145,10 @@ interface FieldProps {
   onChange: (value: string) => void;
   type?: string;
   placeholder?: string;
+  error?: string;
 }
 
-function Field({ label, note, value, onChange, type = 'text', placeholder }: FieldProps) {
+function Field({ label, note, value, onChange, type = 'text', placeholder, error }: FieldProps) {
   const id = useId();
   return (
     <div>
@@ -159,8 +166,10 @@ function Field({ label, note, value, onChange, type = 'text', placeholder }: Fie
         autoComplete={type === 'password' ? 'new-password' : 'off'}
         autoCapitalize="off"
         spellCheck={false}
+        aria-invalid={!!error}
         onChange={(e) => onChange(e.target.value)}
       />
+      {error && <FieldError>{error}</FieldError>}
     </div>
   );
 }

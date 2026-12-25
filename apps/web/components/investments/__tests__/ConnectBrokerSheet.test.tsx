@@ -20,7 +20,12 @@ describe('ConnectBrokerSheet', () => {
     const onSaved = jest.fn();
     fetchMock.mockResolvedValue(reply(201, { success: true, data: { id: 'c1' } }));
     render(<ConnectBrokerSheet brokers={['KIS']} onClose={jest.fn()} onSaved={onSaved} />);
-    expect(screen.getByRole('button', { name: '저장' })).toBeDisabled();
+
+    // 빈 칸이면 보내지 않고, 어느 칸인지 말한다
+    fireEvent.click(screen.getByRole('button', { name: '저장' }));
+    expect(screen.getAllByRole('alert').map((el) => el.textContent)).toEqual(['앱 키를 입력해주세요', '앱 시크릿을 입력해주세요', '계좌번호를 입력해주세요']);
+    fireEvent.click(screen.getByRole('button', { name: '연결 테스트' }));
+    expect(fetchMock).not.toHaveBeenCalled();
 
     fill();
     fireEvent.click(screen.getByRole('button', { name: '저장' }));
