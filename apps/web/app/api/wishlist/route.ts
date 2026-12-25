@@ -2,7 +2,8 @@ import { successResponse, successResponseWithMessage, errorResponse, validateAmo
 import { authenticatedHandler } from '@/lib/auth-handler';
 import { requireFeature } from '@/lib/entitlements-server';
 import { AMOUNT_LIMITS, WISHLIST_LIMITS } from '@/lib/constants';
-import { getWishlist, createWishlistItem } from '@/lib/services/wishlist.service';
+import { createOnce, onceId } from '@/lib/services/create-once';
+import { createWishlistItem, findOpenWishlistItem, getWishlist } from '@/lib/services/wishlist.service';
 
 // GET /api/wishlist - 열린 항목 + 기준선 + 통계
 export const GET = authenticatedHandler('fetch wishlist', async (request, { userId }) => {
@@ -35,11 +36,12 @@ export const POST = authenticatedHandler('create wishlist item', async (request,
     return errorResponse(`메모는 최대 ${WISHLIST_LIMITS.NOTE_MAX}자까지 입력할 수 있습니다`, 400);
   }
 
-  const item = await createWishlistItem(userId, {
-    name: name.trim(),
-    amount: parseFloat(amount),
-    note: note?.trim() || null,
-  });
+  const data = { name: name.trim(), amount: parseFloat(amount), note: note?.trim() || null };
+  const item = await createOnce(
+    onceId(request),
+    (id) => createWishlistItem(userId, data, id),
+    (id) => findOpenWishlistItem(userId, id)
+  );
 
   if (!item) {
     return errorResponse(`위시리스트는 최대 ${WISHLIST_LIMITS.MAX_COUNT}개까지 담을 수 있습니다`, 400);

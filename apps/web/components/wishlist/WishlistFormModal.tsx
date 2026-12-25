@@ -5,6 +5,7 @@ import { CurrencyInput, FieldError, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, Sh
 import { WISHLIST_LIMITS } from '@/lib/constants';
 import type { WishlistItem } from './types';
 import { errorText } from '@/lib/client/error-text';
+import { saveItem } from '@/lib/client/post-once';
 
 interface WishlistFormModalProps {
   /** null이면 새로 담기, 있으면 수정 */
@@ -32,11 +33,7 @@ export default function WishlistFormModal({ item, onClose, onSaved }: WishlistFo
     setIsSaving(true);
     setError('');
     try {
-      const res = await fetch(item ? `/api/wishlist/${item.id}` : '/api/wishlist', {
-        method: item ? 'PATCH' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name.trim(), amount: parsedAmount, note: note.trim() || null }),
-      });
+      const res = await saveItem('/api/wishlist', item?.id, { name: name.trim(), amount: parsedAmount, note: note.trim() || null });
       if (res.ok) {
         onSaved();
         return;

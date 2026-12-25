@@ -5,6 +5,7 @@ import { DateField, CurrencyInput, FieldError, INPUT, LABEL, PRIMARY_BTN, SECOND
 import { dateOnly, termShortcuts } from '@/lib/utils/loan';
 import type { Loan } from './types';
 import { errorText } from '@/lib/client/error-text';
+import { saveItem } from '@/lib/client/post-once';
 
 interface LoanFormModalProps {
   /** null이면 새 대출, 있으면 수정 */
@@ -43,17 +44,13 @@ export default function LoanFormModal({ loan, onClose, onSaved }: LoanFormModalP
     setIsSaving(true);
     setError('');
     try {
-      const res = await fetch(loan ? `/api/loans/${loan.id}` : '/api/loans', {
-        method: loan ? 'PATCH' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: name.trim(),
-          balance: parsedBalance,
-          interestRate: parsedRate,
-          note: note.trim() || null,
-          startDate,
-          maturityDate,
-        }),
+      const res = await saveItem('/api/loans', loan?.id, {
+        name: name.trim(),
+        balance: parsedBalance,
+        interestRate: parsedRate,
+        note: note.trim() || null,
+        startDate,
+        maturityDate,
       });
       if (res.ok) {
         onSaved();

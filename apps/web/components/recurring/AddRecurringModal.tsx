@@ -6,6 +6,7 @@ import CategoryDropdown from '@/components/forms/CategoryDropdown';
 import { useCategoryStore } from '@/stores';
 import { useToast } from '@/contexts/ToastContext';
 import { errorText } from '@/lib/client/error-text';
+import { postOnce } from '@/lib/client/post-once';
 
 const DAYS = Array.from({ length: 31 }, (_, i) => ({ value: i + 1, label: `매월 ${i + 1}일` }));
 
@@ -65,15 +66,11 @@ export default function AddRecurringModal({ isOpen, onClose, onSave }: AddRecurr
 
     setIsSaving(true);
     try {
-      const res = await fetch('/api/recurring', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          amount: parsedAmount,
-          description: description.trim(),
-          categoryId: categoryId || null,
-          dayOfMonth,
-        }),
+      const res = await postOnce('/api/recurring', {
+        amount: parsedAmount,
+        description: description.trim(),
+        categoryId: categoryId || null,
+        dayOfMonth,
       });
       if (res.ok) {
         resetForm();

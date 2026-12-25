@@ -29,3 +29,9 @@ export async function postOnce(url: string, data: unknown): Promise<Response> {
   if (response.status < 500 && unanswered?.id === id) unanswered = null;
   return response;
 }
+
+/** 추가와 수정을 같이 쓰는 창의 저장. id가 없으면 추가(postOnce), 있으면 그 항목을 고친다 */
+export function saveItem(url: string, id: string | undefined, data: unknown): Promise<Response> {
+  if (!id) return postOnce(url, data);
+  return fetch(`${url}/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+}

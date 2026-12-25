@@ -9,6 +9,7 @@ import { INPUT, LABEL } from '@/components/common/field-class';
 import { KIND_LABELS, KIND_ORDER, type Account, type AccountKind } from './types';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { errorText } from '@/lib/client/error-text';
+import { saveItem } from '@/lib/client/post-once';
 
 interface Props {
   /** 수정이면 계좌, 추가면 null */
@@ -46,14 +47,11 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
     setIsSaving(true);
     setError('');
     try {
-      const res = await fetch(isEdit ? `/api/accounts/${account.id}` : '/api/accounts', {
-        method: isEdit ? 'PATCH' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(
-          isEdit
-            ? { name: name.trim(), institution: institution.trim() || null, kind }
-            : { name: name.trim(), institution: institution.trim() || null, kind, isLiving, balance: Number(balance) }
-        ),
+      const res = await saveItem('/api/accounts', account?.id, {
+        name: name.trim(),
+        institution: institution.trim() || null,
+        kind,
+        ...(!isEdit && { isLiving, balance: Number(balance) }),
       });
       if (res.ok) return onSaved();
       const json = await res.json().catch(() => ({}));

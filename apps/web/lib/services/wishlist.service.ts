@@ -83,15 +83,18 @@ export async function getWishlist(userId: string) {
  */
 export async function createWishlistItem(
   userId: string,
-  data: { name: string; amount: number; note: string | null }
+  data: { name: string; amount: number; note: string | null },
+  id?: string
 ) {
   const openCount = await prisma.wishlistItem.count({ where: { userId, ...OPEN } });
   if (openCount >= WISHLIST_LIMITS.MAX_COUNT) return null;
 
   return prisma.wishlistItem.create({
-    data: { ...data, userId, readyAt: computeReadyAt() },
+    data: { ...data, id, userId, readyAt: computeReadyAt() },
   });
 }
+
+export const findOpenWishlistItem = (userId: string, id: string) => prisma.wishlistItem.findFirst({ where: { id, userId, ...OPEN } });
 
 /**
  * 이름·금액·메모 수정. 열린 항목만 — 해결된 기록은 사후 편집되지 않는다.
