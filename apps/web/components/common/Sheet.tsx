@@ -40,11 +40,7 @@ export default function Sheet({
     <>
       {children}
       <div className="sheet-footer mt-6">
-        {error && (
-          <p role="alert" className="basis-full text-sm text-accent-coral">
-            {error}
-          </p>
-        )}
+        <SaveError>{error}</SaveError>
         {footer}
       </div>
     </>
@@ -95,6 +91,15 @@ export default function Sheet({
       {after && <div onClick={(e) => e.stopPropagation()}>{after}</div>}
     </div>
   );
+}
+
+/** 저장하지 못한 이유. 늘 보이는 버튼 줄(.sheet-footer)의 첫 줄 */
+export function SaveError({ children }: { children?: string }) {
+  return children ? (
+    <p role="alert" className="basis-full text-sm text-accent-coral">
+      {children}
+    </p>
+  ) : null;
 }
 
 /** 시트의 저장 버튼 글자. 새로 만들 때는 '추가', 고칠 때는 '저장' */

@@ -4,7 +4,7 @@ import { useCallback } from 'react';
 import { formatCurrency, getKSTDateParts } from '@moneger/shared';
 import { useAuthStore, useModalStore } from '@/stores';
 import { useToast } from '@/contexts/ToastContext';
-import { postOnce, send } from '@/lib/client/post-once';
+import { postOnce, send, unwrap } from '@/lib/client/post-once';
 import type { TransactionFormData } from './useTransactionForm';
 import { errorText } from '@/lib/client/error-text';
 
@@ -54,24 +54,20 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
     notifyTransactionChange,
   } = useModalStore();
 
-  // 성공 여부를 돌려준다 — 폼은 false일 때 입력을 지우지 않는다(실패했는데 다시 다 쳐야 하던 문제).
-  const handleSubmitTransaction = useCallback(async (data: TransactionFormData): Promise<boolean> => {
-    if (!userId) return false;
+  // 실패하면 던진다 — 폼이 입력을 그대로 두고 버튼 위에 이유를 보인다(useSave)
+  const handleSubmitTransaction = useCallback(async (data: TransactionFormData): Promise<void> => {
+    if (!userId) throw new Error('Unauthorized');
 
     setSubmitting(true);
     try {
-      const response = await postOnce('/api/transactions', data);
-
-      // 성공이라는 답이 왔으면 적힌 것이다. 본문을 받다 끊겼다고 실패로 알리면 한 번 더 눌러 두 번 적힌다
-      const json = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(json?.error);
+      const saved = await unwrap<SavedTransaction | undefined>(await postOnce('/api/transactions', data));
 
       const groupId = useModalStore.getState().preset?.groupId;
       closeTransactionModal();
       notifyTransactionChange();
       // 검색·필터를 걸어 둔 화면에서는 새 내역이 목록에 안 보일 수 있다
       showToast('내역을 추가했습니다', 'success', {
-        detail: savedText(json?.data),
+        detail: savedText(saved),
         // 오늘이 아니면 밀린 날을 몰아 적는 중일 때가 많다. +로 다시 열면 날짜가 오늘로 돌아가 매번 바꿔야 했다
         action: data.date
           ? { label: '이날 하나 더', isShortcut: true, onClick: () => useModalStore.getState().openTransactionModalWith({ date: data.date, groupId }) }
@@ -79,26 +75,17 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
       });
       if (onSuccess) await onSuccess();
       if (onAllTransactionsRefresh) onAllTransactionsRefresh();
-      return true;
-    } catch (error) {
-      showToast(errorText(error, '내역을 추가하지 못했습니다'), 'error');
-      return false;
     } finally {
       setSubmitting(false);
     }
   }, [userId, setSubmitting, closeTransactionModal, notifyTransactionChange, onSuccess, onAllTransactionsRefresh, showToast]);
 
-  const handleEditTransaction = useCallback(async (data: Partial<TransactionFormData>): Promise<boolean> => {
-    if (!userId || !editingTransaction) return false;
+  const handleEditTransaction = useCallback(async (data: Partial<TransactionFormData>): Promise<void> => {
+    if (!userId || !editingTransaction) throw new Error('Unauthorized');
 
     setSubmitting(true);
     try {
-      const response = await send(`/api/transactions/${editingTransaction.id}`, 'PATCH', data);
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error);
-      }
+      await unwrap(await send(`/api/transactions/${editingTransaction.id}`, 'PATCH', data));
 
       closeEditModal();
       closeSavingsTransactionModal();
@@ -108,10 +95,6 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
       showToast('내역을 수정했습니다', 'success', { detail: moved ? `${moved.month} ${moved.day}일로 옮겼습니다` : undefined });
       if (onSuccess) await onSuccess();
       if (onAllTransactionsRefresh) onAllTransactionsRefresh();
-      return true;
-    } catch (error) {
-      showToast(errorText(error, '내역을 수정하지 못했습니다'), 'error');
-      return false;
     } finally {
       setSubmitting(false);
     }
@@ -129,12 +112,7 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
 
     setSubmitting(true);
     try {
-      const response = await send(`/api/transactions/${editingTransaction.id}`, 'DELETE');
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error);
-      }
+      await unwrap(await send(`/api/transactions/${editingTransaction.id}`, 'DELETE'));
 
       close();
       await refresh();
@@ -149,8 +127,7 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
             let failure: unknown;
             for (const id of ids) {
               try {
-                const res = await send(`/api/transactions/${id}/restore`, 'POST');
-                if (!res.ok) throw new Error((await res.json()).error);
+                await unwrap(await send(`/api/transactions/${id}/restore`, 'POST'));
                 restored += 1;
               } catch (e) {
                 failure = e;

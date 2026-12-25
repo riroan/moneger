@@ -13,6 +13,7 @@ import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { peekApi, refreshMountedApi, useApi } from '@/lib/client/api';
 import { useGroupTransactions } from '@/hooks/useGroupTransactions';
 import { useMutate } from '@/hooks/useMutate';
+import { send, unwrap } from '@/lib/client/post-once';
 import { useUrlState } from '@/hooks/useUrlState';
 import { DOT } from '@/lib/utils/dot';
 import { GroupHero, GroupTransactions } from './GroupCards';
@@ -89,25 +90,19 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
   };
 
   const handleAddGroup = async (groupData: { name: string; description?: string; icon?: string; color?: string }) => {
-    const saved = await mutate('/api/groups', 'POST', groupData, '그룹을 만들지 못했습니다');
-    if (saved) {
-      const known = new Set(groups.map((group) => group.id));
-      await fetchGroups();
-      // 만들자마자 펼친다 — 다음에 할 일(내역 넣기)이 그 안에 있다
-      const created = peekApi<GroupSummary[]>('/api/groups')?.find((group) => !known.has(group.id));
-      if (created) setSelectedGroupId(created.id);
-      onDataChange?.();
-    }
-    return saved;
+    await unwrap(await send('/api/groups', 'POST', groupData));
+    const known = new Set(groups.map((group) => group.id));
+    await fetchGroups();
+    // 만들자마자 펼친다 — 다음에 할 일(내역 넣기)이 그 안에 있다
+    const created = peekApi<GroupSummary[]>('/api/groups')?.find((group) => !known.has(group.id));
+    if (created) setSelectedGroupId(created.id);
+    onDataChange?.();
   };
 
   const handleEditGroup = async (groupData: { id: string; name: string; description?: string; icon?: string; color?: string }) => {
-    const saved = await mutate(`/api/groups/${groupData.id}`, 'PATCH', groupData, '그룹을 수정하지 못했습니다');
-    if (saved) {
-      await fetchGroups();
-      onDataChange?.();
-    }
-    return saved;
+    await unwrap(await send(`/api/groups/${groupData.id}`, 'PATCH', groupData));
+    await fetchGroups();
+    onDataChange?.();
   };
 
   const handleDeleteGroup = async (id: string) => {

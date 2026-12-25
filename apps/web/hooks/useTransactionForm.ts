@@ -164,9 +164,10 @@ export function useTransactionForm(options: UseTransactionFormOptions = {}) {
       description: description.trim(),
       categoryId: selectedCategory,
       groupId: selectedGroup,
-      date: date === initialDate ? undefined : date,
+      // 추가의 '오늘'은 지금 다시 본다 — 자정 전에 연 창을 자정 뒤에 저장하면 보이는 날짜와 다른 날에 적혔다
+      date: date === (isEdit ? initialDate : kstDateInputValue()) ? undefined : date,
     };
-  }, [type, amount, description, selectedCategory, selectedGroup, date, initialDate]);
+  }, [type, amount, description, selectedCategory, selectedGroup, date, isEdit, initialDate]);
 
   const reset = useCallback(() => {
     setType('EXPENSE');

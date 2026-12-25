@@ -10,8 +10,8 @@ interface EditTransactionModalProps {
   isOpen: boolean;
   transaction: TransactionWithCategory | null;
   onClose: () => void;
-  /** false를 돌려주면 저장 실패 — 추가 폼은 입력을 지우지 않는다 */
-  onSubmit: (data: TransactionFormData) => Promise<boolean | void>;
+  /** 저장하지 못했으면 던진다 — 입력을 그대로 두고 이유를 보인다 */
+  onSubmit: (data: TransactionFormData) => Promise<void>;
   onDelete: () => void;
   categories: Category[];
   userId: string;

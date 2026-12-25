@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useEffectEvent } from 'react';
-import { useTransactionForm, kstDateInputValue, type TransactionFormData } from '@/hooks/useTransactionForm';
+import { useTransactionForm, type TransactionFormData } from '@/hooks/useTransactionForm';
+import { useRecentDays } from '@/hooks/useRecentDays';
 import { usePlan } from '@/hooks/usePlan';
+import { useSave } from '@/hooks/useSave';
 import { clearDraft, saveDraft } from '@/lib/client/draft';
 import AmountInput from './AmountInput';
 import CategoryDropdown from './CategoryDropdown';
@@ -12,7 +14,7 @@ import QuickPicks from './QuickPicks';
 import type { QuickPick } from '@/lib/services/quick-pick.service';
 import type { TransactionPreset } from '@/stores/useModalStore';
 import type { Category, TransactionWithCategory } from '@/types';
-import { DANGER_BTN, DateField, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Segmented } from '@/components/common';
+import { DANGER_BTN, DateField, PRIMARY_BTN, SECONDARY_BTN, SaveError, saveLabel, Segmented } from '@/components/common';
 
 const TYPES = [
   { value: 'EXPENSE', label: '지출', tone: 'bg-accent-coral/15 text-accent-coral' },
@@ -25,8 +27,8 @@ interface TransactionFormProps {
   categories: Category[];
   userId: string;
   isSubmitting: boolean;
-  /** false를 돌려주면 저장 실패 — 추가 폼은 입력을 지우지 않는다 */
-  onSubmit: (data: TransactionFormData) => Promise<boolean | void>;
+  /** 저장하지 못했으면 던진다 — 입력을 그대로 두고 이유를 보인다 */
+  onSubmit: (data: TransactionFormData) => Promise<void>;
   onCancel: () => void;
   onDelete?: () => void;
   preset?: TransactionPreset | null;
@@ -69,17 +71,16 @@ export default function TransactionForm({
   }, [mode]);
 
   const { features } = usePlan(userId);
+  const recentDays = useRecentDays();
+  const { error: saveError, save } = useSave();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!validate()) return;
 
-    const ok = await onSubmit(getFormData());
-
-    if (mode === 'add' && ok !== false) {
-      reset();
-    }
+    const isSaved = await save(() => onSubmit(getFormData()), mode === 'add' ? '내역을 추가하지 못했습니다' : '내역을 수정하지 못했습니다');
+    if (isSaved && mode === 'add') reset();
   };
 
   // 유형을 먼저 바꾼다 — setType이 카테고리를 비우므로, 카테고리는 그 뒤에 채워야 남는다.
@@ -105,10 +106,7 @@ export default function TransactionForm({
       value={formState.date}
       onChange={setters.setDate}
       error={errors.dateError}
-      shortcuts={[
-        { label: '오늘', value: kstDateInputValue(0) },
-        { label: '어제', value: kstDateInputValue(-1) },
-      ]}
+      shortcuts={recentDays}
     />
   );
 
@@ -177,6 +175,7 @@ export default function TransactionForm({
 
       {/* Action Buttons — 시트 하단에 고정. 작은 화면에선 폼이 길어 '추가'까지 스크롤해야 했다 */}
       <div className="sheet-footer">
+        <SaveError>{saveError}</SaveError>
         {mode === 'edit' && onDelete && (
           <button
             type="button"

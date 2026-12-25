@@ -3,8 +3,8 @@
 import { useState } from 'react';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { CurrencyInput, DetailRows, FieldError, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sheet } from '@/components/common';
-import { errorText } from '@/lib/client/error-text';
-import { send } from '@/lib/client/post-once';
+import { useSave } from '@/hooks/useSave';
+import { send, unwrap } from '@/lib/client/post-once';
 import { moreOrLessAmount } from '@/lib/utils/percent';
 import type { Account } from './types';
 
@@ -19,29 +19,20 @@ interface Props {
 export default function BalancesSheet({ accounts, onClose, onSaved }: Props) {
   const [amounts, setAmounts] = useState<Record<string, string>>(() => Object.fromEntries(accounts.map((a) => [a.id, String(a.balance)])));
   const [isChecked, setIsChecked] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState('');
+  const { isSaving, error, save: runSave } = useSave();
 
   const before = accounts.reduce((sum, a) => sum + a.balance, 0);
   const after = accounts.reduce((sum, a) => sum + Number(amounts[a.id]), 0);
 
   const save = async () => {
     setIsChecked(true);
-    setError('');
     if (accounts.some((a) => amounts[a.id] === '')) return;
-    setIsSaving(true);
-    try {
-      const res = await send('/api/accounts/balances', 'POST', {
+    await runSave(async () => {
+      await unwrap(await send('/api/accounts/balances', 'POST', {
         balances: accounts.map((a) => ({ accountId: a.id, amount: Number(amounts[a.id]) })),
-      });
-      if (res.ok) return onSaved();
-      const json = await res.json().catch(() => ({}));
-      setError(errorText(json.error, '저장하지 못했습니다'));
-    } catch (error) {
-      setError(errorText(error, '저장하지 못했습니다'));
-    } finally {
-      setIsSaving(false);
-    }
+      }));
+      onSaved();
+    });
   };
 
   return (

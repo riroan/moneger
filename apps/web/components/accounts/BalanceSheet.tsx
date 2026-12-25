@@ -7,8 +7,8 @@ import Sheet from '@/components/common/Sheet';
 import { PRIMARY_BTN, SECONDARY_BTN } from '@/components/common/button-class';
 import { LABEL } from '@/components/common/field-class';
 import type { Account } from './types';
-import { send } from '@/lib/client/post-once';
-import { errorText } from '@/lib/client/error-text';
+import { useSave } from '@/hooks/useSave';
+import { send, unwrap } from '@/lib/client/post-once';
 import { moreOrLessAmount } from '@/lib/utils/percent';
 
 interface Props {
@@ -25,9 +25,7 @@ interface Props {
  */
 export default function BalanceSheet({ account, onClose, onSaved, onAddTransaction }: Props) {
   const [amount, setAmount] = useState(account.isLiving ? '' : String(account.balance));
-  const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState('');
-
+  const { isSaving, error, save: runSave } = useSave();
   const [amountError, setAmountError] = useState('');
 
   const entered = amount === '' ? null : Number(amount);
@@ -35,18 +33,10 @@ export default function BalanceSheet({ account, onClose, onSaved, onAddTransacti
 
   const save = async () => {
     if (entered === null) return setAmountError('잔액을 입력해주세요');
-    setIsSaving(true);
-    setError('');
-    try {
-      const res = await send(`/api/accounts/${account.id}/balance`, 'POST', { amount: entered });
-      const json = await res.json().catch(() => ({}));
-      if (res.ok) return onSaved(json.data?.adjustment ?? 0);
-      setError(errorText(json.error, '저장하지 못했습니다'));
-    } catch (error) {
-      setError(errorText(error, '저장하지 못했습니다'));
-    } finally {
-      setIsSaving(false);
-    }
+    await runSave(async () => {
+      const saved = await unwrap<{ adjustment?: number } | undefined>(await send(`/api/accounts/${account.id}/balance`, 'POST', { amount: entered }));
+      onSaved(saved?.adjustment ?? 0);
+    });
   };
 
   const title = account.isLiving ? '잔액 맞추기' : '잔액 갱신';

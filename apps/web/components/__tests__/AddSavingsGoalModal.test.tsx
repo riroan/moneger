@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { ToastProvider } from '@/contexts/ToastContext';
 import AddSavingsGoalModal from '@/components/savings/AddSavingsGoalModal';
 
 describe('저축 목표 추가', () => {
@@ -6,8 +7,8 @@ describe('저축 목표 추가', () => {
   afterEach(() => jest.useRealTimers());
 
   const open = () => {
-    const onSave = jest.fn().mockResolvedValue(true);
-    render(<AddSavingsGoalModal isOpen onClose={jest.fn()} onSave={onSave} />);
+    const onSave = jest.fn().mockResolvedValue(undefined);
+    render(<AddSavingsGoalModal onClose={jest.fn()} onSave={onSave} />, { wrapper: ToastProvider });
     return onSave;
   };
 

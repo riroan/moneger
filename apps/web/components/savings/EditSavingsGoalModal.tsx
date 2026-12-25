@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { formatCurrency, seoulTime } from '@moneger/shared';
 import { CurrencyInput, IconPicker, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sheet, FieldError } from '@/components/common';
+import { useSave } from '@/hooks/useSave';
 import { brokerName } from '@/lib/utils/broker-name';
 import { GOAL_ICONS } from './constants';
 import GoalAccountField from './GoalAccountField';
@@ -32,9 +33,7 @@ interface BrokerageAccountOption {
 }
 
 interface EditSavingsGoalModalProps {
-  isOpen: boolean;
-  goal: SavingsGoal | null;
-  userId: string;
+  goal: SavingsGoal;
   onClose: () => void;
   onSave: (goal: {
     id: string;
@@ -49,7 +48,7 @@ interface EditSavingsGoalModalProps {
     accountId?: string | null;
     /** 계좌 목록을 받았을 때만 — 못 받은 채 저장하면 연결이 모두 풀린다 */
     brokerageAccountIds?: string[];
-  }) => Promise<boolean>;
+  }) => Promise<void>;
 }
 
 function parseTargetDate(targetDate: string): { year: number; month: number } {
@@ -62,15 +61,16 @@ function parseTargetDate(targetDate: string): { year: number; month: number } {
 
 const startAmountOf = (goal: SavingsGoal) => Math.max(0, Math.round(goal.currentAmount - goal.depositTotal));
 
-export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, onSave }: EditSavingsGoalModalProps) {
-  const [name, setName] = useState('');
-  const [selectedIcon, setSelectedIcon] = useState('home');
-  const [targetAmount, setTargetAmount] = useState('');
-  const [startAmount, setStartAmount] = useState('');
-  const [accountId, setAccountId] = useState('');
-  const [targetYear, setTargetYear] = useState(seoulTime().getFullYear() + 1);
-  const [targetMonth, setTargetMonth] = useState(12);
-  const [isSaving, setIsSaving] = useState(false);
+export default function EditSavingsGoalModal({ goal, onClose, onSave }: EditSavingsGoalModalProps) {
+  const [name, setName] = useState(goal.name);
+  // 목록에 없는 옛 아이콘은 화면에 저금통으로 보인다 — 고르기에서도 같은 것을 고른 상태로
+  const [selectedIcon, setSelectedIcon] = useState(() => (GOAL_ICONS.some((item) => item.id === goal.icon) ? goal.icon : 'savings'));
+  const [targetAmount, setTargetAmount] = useState(String(goal.targetAmount));
+  const [startAmount, setStartAmount] = useState(String(startAmountOf(goal)));
+  const [accountId, setAccountId] = useState(goal.accountId ?? '');
+  const [targetYear, setTargetYear] = useState(() => parseTargetDate(goal.targetDate).year);
+  const [targetMonth, setTargetMonth] = useState(() => parseTargetDate(goal.targetDate).month);
+  const { isSaving, error, save: runSave } = useSave();
   // 증권 계좌 연결(1목표 ↔ N계좌). 전체 계좌 목록 + 이 목표에 연결할 계좌 선택.
   const [brokerageAccounts, setBrokerageAccounts] = useState<BrokerageAccountOption[] | null>(null);
   const [selectedAccountIds, setSelectedAccountIds] = useState<string[]>([]);
@@ -78,27 +78,9 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
   const [nameError, setNameError] = useState('');
   const [targetAmountError, setTargetAmountError] = useState('');
 
-  useEffect(() => {
-    if (goal && isOpen) {
-      setName(goal.name);
-      // 목록에 없는 옛 아이콘은 화면에 저금통으로 보인다 — 고르기에서도 같은 것을 고른 상태로
-      setSelectedIcon(GOAL_ICONS.some((item) => item.id === goal.icon) ? goal.icon : 'savings');
-      setTargetAmount(goal.targetAmount.toString());
-      setStartAmount(startAmountOf(goal).toString());
-      setAccountId(goal.accountId ?? '');
-      const { year, month } = parseTargetDate(goal.targetDate);
-      setTargetYear(year);
-      setTargetMonth(month);
-      setNameError('');
-      setTargetAmountError('');
-    }
-  }, [goal, isOpen]);
-
   // 증권 계좌 목록 로드 (/api/brokerage/overview 재사용). 이 목표에 이미 연결된 계좌를 선택 상태로 초기화.
   useEffect(() => {
-    if (!goal || !isOpen) return;
     let cancelled = false;
-    setBrokerageAccounts(null);
     (async () => {
       try {
         const response = await fetch(`/api/brokerage/overview`);
@@ -132,7 +114,7 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
     return () => {
       cancelled = true;
     };
-  }, [goal, isOpen, userId]);
+  }, [goal.id]);
 
   const toggleAccount = (accountId: string) => {
     setSelectedAccountIds((prev) =>
@@ -141,8 +123,6 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
   };
 
   const handleSave = async () => {
-    if (!goal) return;
-
     let hasError = false;
 
     if (!name.trim()) {
@@ -163,9 +143,8 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
     if (hasError) return;
     const startNum = parseInt(startAmount || '0', 10);
 
-    setIsSaving(true);
-    try {
-      const saved = await onSave({
+    await runSave(async () => {
+      await onSave({
         id: goal.id,
         name: name.trim(),
         icon: selectedIcon,
@@ -176,19 +155,15 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
         ...(accountId !== (goal.accountId ?? '') && { accountId: accountId || null }),
         ...(brokerageAccounts && { brokerageAccountIds: selectedAccountIds }),
       });
-      if (!saved) return; // 실패하면 입력을 남겨 둔다
       onClose();
-    } finally {
-      setIsSaving(false);
-    }
+    }, '목표를 수정하지 못했습니다');
   };
-
-  if (!isOpen || !goal) return null;
 
   return (
     <Sheet
       title="저축 목표 수정"
       onClose={onClose}
+      error={error}
       footer={
         <>
           <button

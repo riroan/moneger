@@ -1,15 +1,14 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { ICON_LIST, ICON_MAP, ICON_LABELS, colorListWith, resolveIconId } from './constants';
 import { ColorSwatches, CurrencyInput, DANGER_BTN, IconPicker, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sheet, FieldError } from '@/components/common';
 import type { Category } from '@/types';
-import { errorText } from '@/lib/client/error-text';
+import { useSave } from '@/hooks/useSave';
 
 const ICON_OPTIONS = ICON_LIST.map((id) => ({ id, label: ICON_LABELS[id] ?? id, icon: ICON_MAP[id] }));
 
 interface CategoryFormModalProps {
-  isOpen: boolean;
   mode: 'add' | 'edit';
   initialCategory?: Category | null;
   initialType: 'INCOME' | 'EXPENSE';
@@ -29,7 +28,6 @@ export interface CategoryFormData {
 }
 
 export default function CategoryFormModal({
-  isOpen,
   mode,
   initialCategory,
   initialType,
@@ -38,32 +36,14 @@ export default function CategoryFormModal({
   onDelete,
   isConfirmOpen = false,
 }: CategoryFormModalProps) {
-  const [categoryName, setCategoryName] = useState('');
-  const [categoryType, setCategoryType] = useState<'INCOME' | 'EXPENSE'>(initialType);
-  const [categoryIcon, setCategoryIcon] = useState('box');
-  const [categoryColor, setCategoryColor] = useState('#EF4444');
-  const [categoryDefaultBudget, setCategoryDefaultBudget] = useState('');
+  const editing = mode === 'edit' ? initialCategory : null;
+  const categoryType = editing?.type ?? initialType;
+  const [categoryName, setCategoryName] = useState(editing?.name ?? '');
+  const [categoryIcon, setCategoryIcon] = useState(() => (editing ? resolveIconId(editing.icon) ?? 'money' : initialType === 'INCOME' ? 'money' : 'cart'));
+  const [categoryColor, setCategoryColor] = useState(editing ? editing.color || '#6366F1' : initialType === 'INCOME' ? '#10B981' : '#EF4444');
+  const [categoryDefaultBudget, setCategoryDefaultBudget] = useState(editing?.defaultBudget ? String(editing.defaultBudget) : '');
   const [nameError, setNameError] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  useEffect(() => {
-    if (isOpen) {
-      if (mode === 'edit' && initialCategory) {
-        setCategoryName(initialCategory.name);
-        setCategoryType(initialCategory.type);
-        setCategoryIcon(resolveIconId(initialCategory.icon) ?? 'money');
-        setCategoryColor(initialCategory.color || '#6366F1');
-        setCategoryDefaultBudget(initialCategory.defaultBudget ? initialCategory.defaultBudget.toString() : '');
-      } else {
-        setCategoryName('');
-        setCategoryType(initialType);
-        setCategoryIcon(initialType === 'INCOME' ? 'money' : 'cart');
-        setCategoryColor(initialType === 'INCOME' ? '#10B981' : '#EF4444');
-        setCategoryDefaultBudget('');
-      }
-      setNameError('');
-    }
-  }, [isOpen, mode, initialCategory, initialType]);
+  const { isSaving: isSubmitting, error, save: runSave } = useSave();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -73,8 +53,7 @@ export default function CategoryFormModal({
       return;
     }
 
-    setIsSubmitting(true);
-    try {
+    await runSave(async () => {
       await onSubmit({
         name: categoryName,
         type: categoryType,
@@ -82,30 +61,15 @@ export default function CategoryFormModal({
         color: categoryColor,
         defaultBudget: categoryDefaultBudget,
       });
-      handleClose();
-    } catch (error) {
-      setNameError(errorText(error, '카테고리를 저장하지 못했습니다'));
-    } finally {
-      setIsSubmitting(false);
-    }
+      onClose();
+    }, '카테고리를 저장하지 못했습니다');
   };
-
-  const handleClose = () => {
-    setCategoryName('');
-    setCategoryType('EXPENSE');
-    setCategoryIcon('box');
-    setCategoryColor('#EF4444');
-    setCategoryDefaultBudget('');
-    setNameError('');
-    onClose();
-  };
-
-  if (!isOpen) return null;
 
   return (
     <Sheet
       title={`${categoryType === 'INCOME' ? '수입' : '지출'} 카테고리 ${mode === 'add' ? '추가' : '수정'}`}
-      onClose={handleClose}
+      onClose={onClose}
+      error={error}
       onSubmit={handleSubmit}
       trapActive={!isConfirmOpen}
       footer={
@@ -122,7 +86,7 @@ export default function CategoryFormModal({
           )}
           <button
             type="button"
-            onClick={handleClose}
+            onClick={onClose}
             className={SECONDARY_BTN}
             disabled={isSubmitting}
           >

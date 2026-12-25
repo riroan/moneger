@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { ColorSwatches, IconPicker, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sheet, FieldError } from '@/components/common';
+import { useSave } from '@/hooks/useSave';
 import { COLOR_OPTIONS, GROUP_ICONS } from './constants';
 
 export interface GroupFormData {
@@ -15,12 +16,12 @@ interface GroupFormSheetProps {
   /** 있으면 수정, 없으면 새로 만들기 */
   group?: { name: string; description: string | null; icon: string | null; color: string | null };
   onClose: () => void;
-  /** 저장했으면 true. false면 입력을 남겨 둔다 */
-  onSave: (data: GroupFormData) => Promise<boolean>;
+  /** 저장하지 못했으면 던진다 — 입력을 남겨 두고 이유를 보인다 */
+  onSave: (data: GroupFormData) => Promise<void>;
 }
 
 export default function GroupFormSheet({ group, onClose, onSave }: GroupFormSheetProps) {
-  const [isSaving, setIsSaving] = useState(false);
+  const { isSaving, error, save: runSave } = useSave();
   const [name, setName] = useState(group?.name ?? '');
   const [nameError, setNameError] = useState('');
   const [description, setDescription] = useState(group?.description ?? '');
@@ -30,21 +31,22 @@ export default function GroupFormSheet({ group, onClose, onSave }: GroupFormShee
   const handleSubmit = async () => {
     if (isSaving) return;
     if (!name.trim()) return setNameError('그룹 이름을 입력해주세요');
-    setIsSaving(true);
-    const saved = await onSave({
-      name: name.trim(),
-      description: description.trim(), // 빈 글자도 보낸다 — 빼고 보내면 지운 설명이 그대로 남는다
-      icon,
-      color,
-    });
-    setIsSaving(false);
-    if (saved) onClose();
+    await runSave(async () => {
+      await onSave({
+        name: name.trim(),
+        description: description.trim(), // 빈 글자도 보낸다 — 빼고 보내면 지운 설명이 그대로 남는다
+        icon,
+        color,
+      });
+      onClose();
+    }, group ? '그룹을 수정하지 못했습니다' : '그룹을 만들지 못했습니다');
   };
 
   return (
     <Sheet
       title={group ? '그룹 수정' : '그룹 추가'}
       onClose={onClose}
+      error={error}
       footer={
         <>
           <button type="button" onClick={onClose} className={SECONDARY_BTN}>

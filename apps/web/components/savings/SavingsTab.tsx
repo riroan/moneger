@@ -13,6 +13,8 @@ import { CARD, CardTitle, DisclosureRow, DotList, EmptyState, History, HistoryRo
 import { loadApi, refreshCachedApi, useApi } from '@/lib/client/api';
 import { useMoreHistory } from '@/hooks/useMoreHistory';
 import { useMutate } from '@/hooks/useMutate';
+import { useToast } from '@/contexts/ToastContext';
+import { send, unwrap } from '@/lib/client/post-once';
 import { filledPercent } from '@/lib/utils/percent';
 
 const AddSavingsGoalModal = lazyClient(() => import('./AddSavingsGoalModal'));
@@ -92,9 +94,8 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
   const { data: brokerage, refetch: fetchGoalValuations } = useApi<BrokerageOverview>('/api/brokerage/overview');
   const goalValuations = useMemo(() => valuationsByGoal(brokerage), [brokerage]);
   const mutate = useMutate();
+  const { showToast } = useToast();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [isDepositModalOpen, setIsDepositModalOpen] = useState(false);
   const [selectedGoal, setSelectedGoal] = useState<SavingsGoal | null>(null);
   const [depositGoal, setDepositGoal] = useState<SavingsGoal | null>(null);
   const [deleteTargetGoal, setDeleteTargetGoal] = useState<SavingsGoal | null>(null);
@@ -130,12 +131,9 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
     targetMonth: number;
     accountId: string | null;
   }) => {
-    const saved = await mutate('/api/savings', 'POST', goalData, '목표를 추가하지 못했습니다');
-    if (saved) {
-      await fetchSavingsGoals();
-      onDataChange?.();
-    }
-    return saved;
+    await unwrap(await send('/api/savings', 'POST', goalData));
+    await fetchSavingsGoals();
+    onDataChange?.();
   };
 
   const handleEditGoal = async (goalData: {
@@ -149,12 +147,9 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
     accountId?: string | null;
     brokerageAccountIds?: string[];
   }) => {
-    const saved = await mutate(`/api/savings/${goalData.id}`, 'PUT', goalData, '목표를 수정하지 못했습니다');
-    if (saved) {
-      await Promise.all([fetchSavingsGoals(), fetchGoalValuations()]);
-      onDataChange?.();
-    }
-    return saved;
+    await unwrap(await send(`/api/savings/${goalData.id}`, 'PUT', goalData));
+    await Promise.all([fetchSavingsGoals(), fetchGoalValuations()]);
+    onDataChange?.();
   };
 
   const handleDeleteGoal = async (id: string) => {
@@ -168,24 +163,20 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
 
   const handleGoalClick = (goal: SavingsGoal) => {
     setSelectedGoal(goal);
-    setIsEditModalOpen(true);
   };
 
   const handleDepositClick = (e: React.MouseEvent, goal: SavingsGoal) => {
     e.stopPropagation();
     setDepositGoal(goal);
-    setIsDepositModalOpen(true);
   };
 
   const handleDeposit = async (goalId: string, amount: number, date?: string) => {
-    const saved = await mutate(`/api/savings/${goalId}/deposit`, 'POST', { amount, date }, '저축을 기록하지 못했습니다', '저축을 기록했습니다');
-    if (saved) {
-      // 펼쳐 둔 저축 내역까지 다시 받는다 — 회차만 밀리고 방금 저축한 것이 빠져 있었다
-      useModalStore.getState().notifyTransactionChange();
-      await loadApi('/api/savings');
-      onDataChange?.();
-    }
-    return saved;
+    await unwrap(await send(`/api/savings/${goalId}/deposit`, 'POST', { amount, date }));
+    showToast('저축을 기록했습니다', 'success');
+    // 펼쳐 둔 저축 내역까지 다시 받는다 — 회차만 밀리고 방금 저축한 것이 빠져 있었다
+    useModalStore.getState().notifyTransactionChange();
+    await loadApi('/api/savings');
+    onDataChange?.();
   };
 
   const handleTogglePrimary = async (e: React.MouseEvent, goalId: string, currentIsPrimary: boolean) => {
@@ -372,34 +363,13 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
       />
 
       {/* 저축 목표 추가 모달 */}
-      <AddSavingsGoalModal
-        isOpen={isAddModalOpen}
-        onClose={() => setIsAddModalOpen(false)}
-        onSave={handleAddGoal}
-      />
+      {isAddModalOpen && <AddSavingsGoalModal onClose={() => setIsAddModalOpen(false)} onSave={handleAddGoal} />}
 
       {/* 저축 목표 수정 모달 */}
-      <EditSavingsGoalModal
-        isOpen={isEditModalOpen}
-        goal={selectedGoal}
-        userId={userId}
-        onClose={() => {
-          setIsEditModalOpen(false);
-          setSelectedGoal(null);
-        }}
-        onSave={handleEditGoal}
-      />
+      {selectedGoal && <EditSavingsGoalModal goal={selectedGoal} onClose={() => setSelectedGoal(null)} onSave={handleEditGoal} />}
 
       {/* 저축하기 모달 */}
-      <DepositModal
-        isOpen={isDepositModalOpen}
-        goal={depositGoal}
-        onClose={() => {
-          setIsDepositModalOpen(false);
-          setDepositGoal(null);
-        }}
-        onDeposit={handleDeposit}
-      />
+      {depositGoal && <DepositModal goal={depositGoal} onClose={() => setDepositGoal(null)} onDeposit={handleDeposit} />}
     </div>
   );
 }

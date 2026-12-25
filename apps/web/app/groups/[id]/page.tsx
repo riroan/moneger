@@ -8,6 +8,7 @@ import { refreshMountedApi, useApi } from '@/lib/client/api';
 import { GroupHero, GroupTransactions } from '@/components/groups/GroupCards';
 import { useGroupTransactions } from '@/hooks/useGroupTransactions';
 import { useMutate } from '@/hooks/useMutate';
+import { send, unwrap } from '@/lib/client/post-once';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import MainLayout from '@/components/layout/MainLayout';
 import { leaveDialogGuard } from '@/lib/client/dialog-layers';
@@ -55,9 +56,8 @@ export default function GroupDetailPage({ params }: { params: Promise<{ id: stri
   const addHere = () => openTransactionModalWith({ groupId: id });
 
   const handleEditGroup = async (groupData: { id: string; name: string; description?: string; icon?: string; color?: string }) => {
-    const saved = await mutate(`/api/groups/${groupData.id}`, 'PATCH', groupData, '그룹을 수정하지 못했습니다');
-    if (saved) await refetch();
-    return saved;
+    await unwrap(await send(`/api/groups/${groupData.id}`, 'PATCH', groupData));
+    await refetch();
   };
 
   const handleDeleteGroup = async (groupId: string) => {

@@ -10,6 +10,7 @@ import {
 } from 'react-icons/fa';
 import { useApi } from '@/lib/client/api';
 import { useMutate } from '@/hooks/useMutate';
+import { send, unwrap } from '@/lib/client/post-once';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { monthChangeLabel } from '@/lib/utils/month-key';
 import { brokerName, brokersBehind, syncFailure } from '@/lib/utils/broker-name';
@@ -207,14 +208,12 @@ export default function InvestmentsTab() {
   const [displayCurrency, setDisplayCurrency] = useState<'KRW' | 'USD'>('KRW');
 
   const mutate = useMutate();
-  // 실패는 알림으로 — 화면 안의 오류 줄은 시트에 가린다
   const handleRename = useCallback(
     async (accountId: string, nickname: string) => {
-      const saved = await mutate(`/api/brokerage/accounts/${accountId}`, 'PATCH', { nickname }, '별명을 저장하지 못했습니다');
-      if (saved) await fetchOverview();
-      return saved;
+      await unwrap(await send(`/api/brokerage/accounts/${accountId}`, 'PATCH', { nickname }));
+      await fetchOverview();
     },
-    [mutate, fetchOverview]
+    [fetchOverview]
   );
 
   const handleSync = useCallback(
@@ -513,7 +512,7 @@ function ConnectionCard({
   syncingId: string | null;
   onSync?: (connectionId: string) => void;
   onDelete: (connectionId: string) => void;
-  onRename: (accountId: string, nickname: string) => Promise<boolean>;
+  onRename: (accountId: string, nickname: string) => Promise<void>;
   displayCurrency: 'KRW' | 'USD';
   onToggleCurrency: () => void;
 }) {
@@ -596,7 +595,7 @@ function AccountBlock({
   showTotal: boolean;
   displayCurrency: 'KRW' | 'USD';
   onToggleCurrency: () => void;
-  onRename: (accountId: string, nickname: string) => Promise<boolean>;
+  onRename: (accountId: string, nickname: string) => Promise<void>;
 }) {
   const [editing, setEditing] = useState(false);
   // 달러 종목이 없으면 바꿔 볼 것이 없다
@@ -628,6 +627,7 @@ function AccountBlock({
           placeholder={account.displayName}
           hint="비워 두면 증권사가 준 이름으로 보입니다"
           onSave={(next) => onRename(account.id, next)}
+          failure="별명을 저장하지 못했습니다"
           onClose={() => setEditing(false)}
         />
       )}

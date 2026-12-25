@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { formatCurrency } from '@moneger/shared';
 import { PRIMARY_BTN, QuietButton, SECONDARY_BTN, Sheet } from '@/components/common';
 import type { WishlistItem } from './types';
-import { send } from '@/lib/client/post-once';
+import { useSave } from '@/hooks/useSave';
+import { send, unwrap } from '@/lib/client/post-once';
 import { errorText } from '@/lib/client/error-text';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { useToast, type ToastAction } from '@/contexts/ToastContext';
@@ -19,33 +20,19 @@ interface WishlistItemSheetProps {
 }
 
 export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: WishlistItemSheetProps) {
-  const [isBusy, setIsBusy] = useState(false);
-  const [error, setError] = useState('');
+  const { isSaving: isBusy, error, save } = useSave();
   const [confirmDelete, setConfirmDelete] = useState(false);
   /** '구매 완료'를 누른 뒤 지출로도 적을지 묻는 중. 여기서 닫으면 아무것도 바뀌지 않는다 */
   const [isBought, setIsBought] = useState(false);
   const { showToast } = useToast();
   const openTransactionModalWith = useModalStore((state) => state.openTransactionModalWith);
 
-  const run = async (request: () => Promise<Response>, done: string, action?: ToastAction): Promise<boolean> => {
-    setIsBusy(true);
-    setError('');
-    try {
-      const res = await request();
-      if (res.ok) {
-        showToast(done, 'success', { action });
-        onDone();
-        return true;
-      }
-      const json = await res.json();
-      setError(errorText(json.error, '처리하지 못했습니다'));
-    } catch (error) {
-      setError(errorText(error, '처리하지 못했습니다'));
-    } finally {
-      setIsBusy(false);
-    }
-    return false;
-  };
+  const run = (request: () => Promise<Response>, done: string, action?: ToastAction) =>
+    save(async () => {
+      await unwrap(await request());
+      showToast(done, 'success', { action });
+      onDone();
+    }, '처리하지 못했습니다');
 
   // 두 단추가 나란히 있어 잘못 누르기 쉽다
   const undo = {

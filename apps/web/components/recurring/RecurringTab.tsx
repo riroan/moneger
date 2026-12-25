@@ -86,7 +86,6 @@ export default function RecurringTab({ onDataChange }: RecurringTabProps) {
   const expenses = data ?? [];
   const mutate = useMutate();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedExpense, setSelectedExpense] = useState<RecurringExpense | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const { historyOf, loadMore } = useMoreHistory('recurringExpenseId');
@@ -139,7 +138,6 @@ export default function RecurringTab({ onDataChange }: RecurringTabProps) {
           name={expense.description}
           onEdit={() => {
             setSelectedExpense(expense);
-            setIsEditModalOpen(true);
           }}
           onDelete={() => setDeleteTargetExpense(expense)}
         >
@@ -302,18 +300,20 @@ export default function RecurringTab({ onDataChange }: RecurringTabProps) {
       />
 
       {/* 모달 */}
-      <AddRecurringModal
-        isOpen={isAddModalOpen}
-        onClose={() => setIsAddModalOpen(false)}
-        onSave={() => { fetchData(); onDataChange?.(); }}
-      />
+      {isAddModalOpen && (
+        <AddRecurringModal
+          onClose={() => setIsAddModalOpen(false)}
+          onSave={() => { fetchData(); onDataChange?.(); }}
+        />
+      )}
 
-      <EditRecurringModal
-        isOpen={isEditModalOpen}
-        expense={selectedExpense}
-        onClose={() => { setIsEditModalOpen(false); setSelectedExpense(null); }}
-        onSave={() => { fetchData(); onDataChange?.(); }}
-      />
+      {selectedExpense && (
+        <EditRecurringModal
+          expense={selectedExpense}
+          onClose={() => setSelectedExpense(null)}
+          onSave={() => { fetchData(); onDataChange?.(); }}
+        />
+      )}
     </div>
   );
 }

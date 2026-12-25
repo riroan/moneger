@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { ToastProvider } from '@/contexts/ToastContext';
 import TransactionForm from '@/components/forms/TransactionForm';
 import { clearApiCache } from '@/lib/client/api';
 import type { Category } from '@/types';
@@ -22,7 +23,8 @@ describe('그룹을 보다가 내역 추가', () => {
   it('그 그룹이 골라져 있고, 최근 기록을 눌러도 바뀌지 않는다', async () => {
     const onSubmit = jest.fn().mockResolvedValue(true);
     render(
-      <TransactionForm mode="add" categories={categories} userId="u1" isSubmitting={false} onSubmit={onSubmit} onCancel={jest.fn()} preset={{ groupId: 'g-trip' }} />
+      <TransactionForm mode="add" categories={categories} userId="u1" isSubmitting={false} onSubmit={onSubmit} onCancel={jest.fn()} preset={{ groupId: 'g-trip' }} />,
+      { wrapper: ToastProvider }
     );
     expect(await screen.findByDisplayValue('제주 여행')).toBeInTheDocument();
     fireEvent.click(await screen.findByRole('button', { name: /도시락/ }));

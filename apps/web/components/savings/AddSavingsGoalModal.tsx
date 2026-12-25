@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { CurrencyInput, IconPicker, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sheet, FieldError } from '@/components/common';
+import { useSave } from '@/hooks/useSave';
 import type { Account } from '@/components/accounts/types';
 import { GOAL_ICONS } from './constants';
 import GoalAccountField from './GoalAccountField';
@@ -9,7 +10,6 @@ import GoalDateField from './GoalDateField';
 import { seoulTime } from '@moneger/shared';
 
 interface AddSavingsGoalModalProps {
-  isOpen: boolean;
   onClose: () => void;
   onSave: (goal: {
     name: string;
@@ -19,10 +19,10 @@ interface AddSavingsGoalModalProps {
     targetYear: number;
     targetMonth: number;
     accountId: string | null;
-  }) => Promise<boolean>;
+  }) => Promise<void>;
 }
 
-export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavingsGoalModalProps) {
+export default function AddSavingsGoalModal({ onClose, onSave }: AddSavingsGoalModalProps) {
   const currentYear = seoulTime().getFullYear();
 
   const [name, setName] = useState('');
@@ -34,7 +34,7 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
   const [targetYear, setTargetYear] = useState(currentYear + 1);
   const [targetMonth, setTargetMonth] = useState(12);
   const [accountId, setAccountId] = useState('');
-  const [isSaving, setIsSaving] = useState(false);
+  const { isSaving, error, save: runSave } = useSave();
 
   const pickAccount = (id: string, account: Account | undefined) => {
     setAccountId(id);
@@ -69,9 +69,8 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
 
     if (hasError) return;
 
-    setIsSaving(true);
-    try {
-      const saved = await onSave({
+    await runSave(async () => {
+      await onSave({
         name: name.trim(),
         icon: selectedIcon,
         targetAmount: targetNum,
@@ -80,43 +79,20 @@ export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavi
         targetMonth,
         accountId: accountId || null,
       });
-      if (!saved) return; // 실패하면 입력을 남겨 둔다
-      resetForm();
       onClose();
-    } finally {
-      setIsSaving(false);
-    }
+    }, '목표를 추가하지 못했습니다');
   };
-
-  const resetForm = () => {
-    setName('');
-    setSelectedIcon('home');
-    setTargetAmount('');
-    setCurrentAmount('');
-    setFilledAmount('');
-    setTargetYear(currentYear + 1);
-    setTargetMonth(12);
-    setAccountId('');
-    setNameError('');
-    setTargetAmountError('');
-  };
-
-  const handleClose = () => {
-    resetForm();
-    onClose();
-  };
-
-  if (!isOpen) return null;
 
   return (
     <Sheet
       title="저축 목표 추가"
-      onClose={handleClose}
+      onClose={onClose}
+      error={error}
       footer={
         <>
           <button
             type="button"
-            onClick={handleClose}
+            onClick={onClose}
             className={SECONDARY_BTN}
             disabled={isSaving}
           >

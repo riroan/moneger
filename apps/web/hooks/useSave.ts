@@ -1,0 +1,45 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useToast } from '@/contexts/ToastContext';
+import { errorText } from '@/lib/client/error-text';
+
+/**
+ * 창의 저장. 실패한 이유는 error로 돌려 버튼 줄 위에 남긴다(Sheet의 error) —
+ * 알림은 몇 초 뒤 사라지고 폰에서는 키보드에 가려, 저장된 줄 알 수 있었다.
+ * 기다리다 창을 닫았으면 남길 곳이 없으므로 알림으로 띄운다.
+ */
+export function useSave() {
+  const { showToast } = useToast();
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState('');
+  const isOpen = useRef(true);
+  useEffect(() => {
+    isOpen.current = true;
+    return () => {
+      isOpen.current = false;
+    };
+  }, []);
+
+  /** run이 던지면 실패다. 됐으면 true */
+  const save = useCallback(
+    async (run: () => Promise<unknown>, failure = '저장하지 못했습니다'): Promise<boolean> => {
+      setIsSaving(true);
+      setError('');
+      try {
+        await run();
+        return true;
+      } catch (e) {
+        const reason = errorText(e, failure);
+        if (isOpen.current) setError(reason);
+        else showToast(reason, 'error');
+        return false;
+      } finally {
+        setIsSaving(false);
+      }
+    },
+    [showToast]
+  );
+
+  return { isSaving, error, setError, save };
+}

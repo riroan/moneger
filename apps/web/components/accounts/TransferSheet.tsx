@@ -8,8 +8,9 @@ import Sheet from '@/components/common/Sheet';
 import { PRIMARY_BTN, SECONDARY_BTN } from '@/components/common/button-class';
 import { INPUT, LABEL } from '@/components/common/field-class';
 import type { Account } from './types';
-import { errorText } from '@/lib/client/error-text';
-import { postOnce } from '@/lib/client/post-once';
+import { useRecentDays } from '@/hooks/useRecentDays';
+import { useSave } from '@/hooks/useSave';
+import { postOnce, unwrap } from '@/lib/client/post-once';
 
 interface Props {
   accounts: Account[];
@@ -71,8 +72,8 @@ export default function TransferSheet({ accounts, defaultToId, onClose, onSaved 
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(kstDateInputValue(0));
   const [note, setNote] = useState('');
-  const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState('');
+  const recentDays = useRecentDays();
+  const { isSaving, error, setError, save: runSave } = useSave();
   const [fieldErrors, setFieldErrors] = useState<{ amount?: string; date?: string }>({});
 
   const save = async () => {
@@ -81,24 +82,16 @@ export default function TransferSheet({ accounts, defaultToId, onClose, onSaved 
     const errors = { amount: Number(amount) > 0 ? undefined : '금액을 입력해주세요', date: date ? undefined : DATE_REQUIRED };
     setFieldErrors(errors);
     if (errors.amount || errors.date) return;
-    setIsSaving(true);
-    setError('');
-    try {
-      const res = await postOnce('/api/accounts/transfers', {
+    await runSave(async () => {
+      await unwrap(await postOnce('/api/accounts/transfers', {
         fromAccountId: fromId,
         toAccountId: toId,
         amount: Number(amount),
         date: isToday ? undefined : dateTime,
         note: note.trim() || null,
-      });
-      if (res.ok) return onSaved();
-      const json = await res.json().catch(() => ({}));
-      setError(errorText(json.error, '저장하지 못했습니다'));
-    } catch (error) {
-      setError(errorText(error, '저장하지 못했습니다'));
-    } finally {
-      setIsSaving(false);
-    }
+      }));
+      onSaved();
+    });
   };
 
   const swap = () => {
@@ -111,7 +104,7 @@ export default function TransferSheet({ accounts, defaultToId, onClose, onSaved 
   const moved = fromId === toId ? 0 : Number(amount) || 0;
   // 생활비에서 목표가 걸린 적금으로 보내는 것은 보통 저축이다. 이체로 적으면 목표와 저축률이 그대로라 따로 알린다
   const linkedGoals = accounts.find((a) => a.id === fromId)?.isLiving ? accounts.find((a) => a.id === toId)?.linkedGoals ?? [] : [];
-  const isToday = date === kstDateInputValue(0);
+  const isToday = date === recentDays[0].value;
   // 오늘이면 지금 시각(맞추기 기준점보다 뒤로), 다른 날이면 그날 KST 정오
   const dateTime = `${date}T12:00:00+09:00`;
   const movedAt = isToday ? null : new Date(dateTime);
@@ -174,16 +167,13 @@ export default function TransferSheet({ accounts, defaultToId, onClose, onSaved 
           id="transfer-date"
           label="날짜"
           value={date}
-          max={kstDateInputValue(0)}
+          max={recentDays[0].value}
           onChange={(value) => {
             setDate(value);
             setFieldErrors((prev) => ({ ...prev, date: undefined }));
           }}
           error={fieldErrors.date}
-          shortcuts={[
-            { label: '오늘', value: kstDateInputValue(0) },
-            { label: '어제', value: kstDateInputValue(-1) },
-          ]}
+          shortcuts={recentDays}
         />
       </div>
 

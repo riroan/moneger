@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { ToastProvider } from '@/contexts/ToastContext';
 import EditSavingsGoalModal from '../savings/EditSavingsGoalModal';
 
 const goal = {
@@ -9,9 +10,9 @@ const overview = { data: { connections: [{ broker: 'TOSS', accounts: [{ id: 'b1'
 
 async function open(response: Promise<unknown>) {
   global.fetch = jest.fn(() => response) as jest.Mock;
-  const onSave = jest.fn().mockResolvedValue(true);
+  const onSave = jest.fn().mockResolvedValue(undefined);
   await act(async () => {
-    render(<EditSavingsGoalModal isOpen goal={goal} userId="u1" onClose={jest.fn()} onSave={onSave} />);
+    render(<EditSavingsGoalModal goal={goal} onClose={jest.fn()} onSave={onSave} />, { wrapper: ToastProvider });
   });
   const save = () => act(async () => { fireEvent.click(screen.getByRole('button', { name: '저장' })); });
   return { onSave, save };

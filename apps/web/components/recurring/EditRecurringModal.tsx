@@ -1,14 +1,13 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { seoulTime } from '@moneger/shared';
 import { formatNumber } from '@/utils/formatters';
 import { CurrencyInput, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, SelectBox, Sheet, FieldError } from '@/components/common';
 import CategoryDropdown from '@/components/forms/CategoryDropdown';
 import { useCategoryStore } from '@/stores';
-import { useToast } from '@/contexts/ToastContext';
-import { send } from '@/lib/client/post-once';
-import { errorText } from '@/lib/client/error-text';
+import { useSave } from '@/hooks/useSave';
+import { send, unwrap } from '@/lib/client/post-once';
 
 const DAYS = Array.from({ length: 31 }, (_, i) => ({ value: i + 1, label: `매월 ${i + 1}일` }));
 
@@ -34,42 +33,26 @@ function passedDay({ isActive, dayOfMonth, nextDueDate }: RecurringExpense, pick
 }
 
 interface EditRecurringModalProps {
-  isOpen: boolean;
-  expense: RecurringExpense | null;
+  expense: RecurringExpense;
   onClose: () => void;
   onSave: () => void;
 }
 
-export default function EditRecurringModal({ isOpen, expense, onClose, onSave }: EditRecurringModalProps) {
-  const { showToast } = useToast();
-  const [description, setDescription] = useState('');
-  const [amount, setAmount] = useState('');
-  const [dayOfMonth, setDayOfMonth] = useState(1);
-  const [categoryId, setCategoryId] = useState('');
+export default function EditRecurringModal({ expense, onClose, onSave }: EditRecurringModalProps) {
+  const [description, setDescription] = useState(expense.description);
+  const [amount, setAmount] = useState(String(expense.amount));
+  const [dayOfMonth, setDayOfMonth] = useState(expense.dayOfMonth);
+  const [categoryId, setCategoryId] = useState(expense.category?.id ?? '');
   // 앞서 받아 둔 목록이 있으면 여는 즉시 보인다
   const categories = useCategoryStore((state) => state.categories);
-  const [isSaving, setIsSaving] = useState(false);
+  const { isSaving, error, save: runSave } = useSave();
 
   const [descriptionError, setDescriptionError] = useState('');
   const [amountError, setAmountError] = useState('');
 
-
-  useEffect(() => {
-    if (isOpen && expense) {
-      setDescription(expense.description);
-      setAmount(expense.amount.toString());
-      setDayOfMonth(expense.dayOfMonth);
-      setCategoryId(expense.category?.id || '');
-      setDescriptionError('');
-      setAmountError('');
-    }
-  }, [isOpen, expense]);
-
-  const pastDue = expense && passedDay(expense, dayOfMonth);
+  const pastDue = passedDay(expense, dayOfMonth);
 
   const handleSave = async () => {
-    if (!expense) return;
-
     let hasError = false;
 
     if (!description.trim()) {
@@ -89,34 +72,23 @@ export default function EditRecurringModal({ isOpen, expense, onClose, onSave }:
 
     if (hasError) return;
 
-    setIsSaving(true);
-    try {
-      const res = await send(`/api/recurring/${expense.id}`, 'PUT', {
+    await runSave(async () => {
+      await unwrap(await send(`/api/recurring/${expense.id}`, 'PUT', {
         amount: parsedAmount,
         description: description.trim(),
         categoryId: categoryId || null,
         dayOfMonth,
-      });
-      if (res.ok) {
-        onSave();
-        onClose();
-      } else {
-        const json = await res.json().catch(() => null);
-        setDescriptionError(errorText(json?.error, '고정비를 수정하지 못했습니다'));
-      }
-    } catch (error) {
-      showToast(errorText(error, '고정비를 수정하지 못했습니다'), 'error');
-    } finally {
-      setIsSaving(false);
-    }
+      }));
+      onSave();
+      onClose();
+    }, '고정비를 수정하지 못했습니다');
   };
-
-  if (!isOpen || !expense) return null;
 
   return (
     <Sheet
       title="고정비 수정"
       onClose={onClose}
+      error={error}
       footer={
         <>
           <button

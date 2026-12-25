@@ -7,8 +7,8 @@ import Sheet, { saveLabel } from '@/components/common/Sheet';
 import { PRIMARY_BTN, SECONDARY_BTN } from '@/components/common/button-class';
 import { INPUT, LABEL } from '@/components/common/field-class';
 import { KIND_LABELS, KIND_ORDER, type Account, type AccountKind } from './types';
-import { errorText } from '@/lib/client/error-text';
-import { saveItem } from '@/lib/client/post-once';
+import { useSave } from '@/hooks/useSave';
+import { saveItem, unwrap } from '@/lib/client/post-once';
 
 interface Props {
   /** 수정이면 계좌, 추가면 null */
@@ -30,8 +30,7 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
   const [kind, setKind] = useState<AccountKind>(account?.kind ?? (presetLiving ? 'CHECKING' : 'INSTALLMENT'));
   const [isLiving, setIsLiving] = useState(account?.isLiving ?? (presetLiving && !hasLiving));
   const [balance, setBalance] = useState('');
-  const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState('');
+  const { isSaving, error, save: runSave } = useSave();
   const [nameError, setNameError] = useState('');
   const [balanceError, setBalanceError] = useState('');
 
@@ -41,23 +40,15 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
     if (!hasName) setNameError('계좌 이름을 입력해주세요');
     if (!hasBalance) setBalanceError('지금 잔액을 입력해주세요');
     if (!hasName || !hasBalance) return;
-    setIsSaving(true);
-    setError('');
-    try {
-      const res = await saveItem('/api/accounts', account?.id, {
+    await runSave(async () => {
+      await unwrap(await saveItem('/api/accounts', account?.id, {
         name: name.trim(),
         institution: institution.trim() || null,
         kind,
         ...(!isEdit && { isLiving, balance: Number(balance) }),
-      });
-      if (res.ok) return onSaved();
-      const json = await res.json().catch(() => ({}));
-      setError(errorText(json.error, '저장하지 못했습니다'));
-    } catch (error) {
-      setError(errorText(error, '저장하지 못했습니다'));
-    } finally {
-      setIsSaving(false);
-    }
+      }));
+      onSaved();
+    });
   };
 
   return (
@@ -169,7 +160,7 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
           </div>
           <p className="text-xs text-text-muted mt-2">
             자산 구성비에서 입출금·파킹은 현금, 예금·적금은 저축으로 셉니다
-            {hasLiving && !account?.isLiving && kind === 'CHECKING' && ' 생활 계좌가 이미 있어 이 입출금 통장은 보관 계좌로 들어갑니다(잔액은 직접 갱신).'}
+            {hasLiving && !account?.isLiving && kind === 'CHECKING' && '. 생활 계좌가 이미 있어 이 통장은 보관 계좌로 들어갑니다. 잔액은 직접 갱신합니다.'}
           </p>
         </div>
       )}

@@ -6,7 +6,9 @@ import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { DotList, EmptyState, ListSkeleton, LoadError, MonthStepper, PRIMARY_BTN, RowText, SECONDARY_BTN, Sheet } from '@/components/common';
 import { useApi } from '@/lib/client/api';
 import { currentMonthKey } from '@/lib/client/asset-report-url';
-import { useMutate } from '@/hooks/useMutate';
+import { useSave } from '@/hooks/useSave';
+import { useToast } from '@/contexts/ToastContext';
+import { send, unwrap } from '@/lib/client/post-once';
 import { formatListDate } from '@/utils/formatters';
 import type { TransactionWithCategory } from '@/types';
 
@@ -55,8 +57,8 @@ const PickRow = memo(function PickRow({ tx, isPicked, onToggle }: PickRowProps) 
 export default function PickTransactionsSheet({ group, onClose, onSaved }: PickTransactionsSheetProps) {
   const [month, setMonth] = useState(currentMonthKey);
   const [picked, setPicked] = useState<Map<string, number>>(new Map());
-  const [isSaving, setIsSaving] = useState(false);
-  const mutate = useMutate();
+  const { showToast } = useToast();
+  const { isSaving, error: saveError, save: runSave } = useSave();
   const [year, monthNumber] = month.split('-').map(Number);
   const { data, isStale, error, refetch } = useApi<TransactionWithCategory[]>(
     `/api/transactions?year=${year}&month=${monthNumber}&ungrouped=true&limit=1000`,
@@ -74,23 +76,20 @@ export default function PickTransactionsSheet({ group, onClose, onSaved }: PickT
   );
   const total = [...picked.values()].reduce((sum, amount) => sum + amount, 0);
 
-  const save = async () => {
-    setIsSaving(true);
-    const saved = await mutate(
-      `/api/groups/${group.id}/transactions`, 'POST', { transactionIds: [...picked.keys()] },
-      '그룹에 넣지 못했습니다', `내역 ${picked.size}건을 그룹에 넣었습니다`
-    );
-    setIsSaving(false);
-    if (!saved) return; // 실패하면 고른 것을 남겨 둔다
-    onSaved();
-    onClose();
-  };
+  const save = () =>
+    runSave(async () => {
+      await unwrap(await send(`/api/groups/${group.id}/transactions`, 'POST', { transactionIds: [...picked.keys()] }));
+      showToast(`내역 ${picked.size}건을 그룹에 넣었습니다`, 'success');
+      onSaved();
+      onClose();
+    }, '그룹에 넣지 못했습니다');
 
   return (
     <Sheet
       title="적은 내역 넣기"
       sub={<span className="[overflow-wrap:anywhere]">&apos;{group.name}&apos;에 넣을 내역을 골라주세요</span>}
       onClose={onClose}
+      error={saveError}
       footer={
         <>
           <button type="button" onClick={onClose} disabled={isSaving} className={SECONDARY_BTN}>

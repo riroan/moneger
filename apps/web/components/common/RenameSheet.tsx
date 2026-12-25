@@ -3,6 +3,7 @@
 import { useId, useState } from 'react';
 import { INPUT, LABEL } from './field-class';
 import FieldError from './FieldError';
+import { useSave } from '@/hooks/useSave';
 import Sheet, { saveLabel } from './Sheet';
 import { PRIMARY_BTN, SECONDARY_BTN } from './button-class';
 
@@ -15,27 +16,29 @@ interface RenameSheetProps {
   /** 비워 두면 안 될 때의 안내. 없으면 비운 채로도 저장한다 */
   required?: string;
   hint?: string;
-  /** 저장했으면 true — 시트를 닫는다. 실패 알림은 부르는 쪽이 띄운다 */
-  onSave: (next: string) => Promise<boolean>;
+  /** 바꾸지 못했으면 던진다 */
+  onSave: (next: string) => Promise<void>;
+  /** 이유를 모를 때의 안내 */
+  failure: string;
   onClose: () => void;
 }
 
 /** 이름 하나만 바꾸는 시트(닉네임, 증권 계좌 별명) */
-export default function RenameSheet({ title, label, value, placeholder, autoComplete, required, hint, onSave, onClose }: RenameSheetProps) {
+export default function RenameSheet({ title, label, value, placeholder, autoComplete, required, hint, onSave, failure, onClose }: RenameSheetProps) {
   const id = useId();
   const [name, setName] = useState(value);
-  const [error, setError] = useState('');
-  const [isSaving, setIsSaving] = useState(false);
+  const [nameError, setNameError] = useState('');
+  const { isSaving, error, save: runSave } = useSave();
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     const next = name.trim();
-    if (!next && required) return setError(required);
+    if (!next && required) return setNameError(required);
     if (next === value) return onClose();
-    setIsSaving(true);
-    const saved = await onSave(next);
-    setIsSaving(false);
-    if (saved) onClose();
+    await runSave(async () => {
+      await onSave(next);
+      onClose();
+    }, failure);
   };
 
   return (
@@ -43,6 +46,7 @@ export default function RenameSheet({ title, label, value, placeholder, autoComp
       title={title}
       onClose={onClose}
       onSubmit={save}
+      error={error}
       footer={
         <>
           <button type="button" onClick={onClose} disabled={isSaving} className={SECONDARY_BTN}>
@@ -66,12 +70,12 @@ export default function RenameSheet({ title, label, value, placeholder, autoComp
         placeholder={placeholder}
         onChange={(e) => {
           setName(e.target.value);
-          setError('');
+          setNameError('');
         }}
-        aria-invalid={!!error}
+        aria-invalid={!!nameError}
         className={INPUT}
       />
-      {error && <FieldError>{error}</FieldError>}
+      {nameError && <FieldError>{nameError}</FieldError>}
       {hint && <p className="mt-1.5 text-xs text-text-muted">{hint}</p>}
     </Sheet>
   );

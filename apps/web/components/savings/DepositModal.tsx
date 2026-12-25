@@ -1,10 +1,12 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { formatCurrency } from '@moneger/shared';
 import { CurrencyInput, DateField, LABEL, Meter, PRIMARY_BTN, QuietButton, SECONDARY_BTN, Sheet, FieldError } from '@/components/common';
 import QuickAmounts from '@/components/forms/QuickAmounts';
 import { DATE_REQUIRED, kstDateInputValue } from '@/hooks/useTransactionForm';
+import { useRecentDays } from '@/hooks/useRecentDays';
+import { useSave } from '@/hooks/useSave';
 import { filledPercent } from '@/lib/utils/percent';
 
 interface SavingsGoal {
@@ -19,45 +21,32 @@ interface SavingsGoal {
 }
 
 interface DepositModalProps {
-  isOpen: boolean;
-  goal: SavingsGoal | null;
+  goal: SavingsGoal;
   onClose: () => void;
   /** date: 오늘이 아닐 때만 YYYY-MM-DD */
-  onDeposit: (goalId: string, amount: number, date?: string) => Promise<boolean>;
+  onDeposit: (goalId: string, amount: number, date?: string) => Promise<void>;
 }
 
 const QUICK_AMOUNTS = [10000, 50000, 100000, 500000];
 
-export default function DepositModal({ isOpen, goal, onClose, onDeposit }: DepositModalProps) {
+export default function DepositModal({ goal, onClose, onDeposit }: DepositModalProps) {
   const [amount, setAmount] = useState('');
+  const recentDays = useRecentDays();
   const [date, setDate] = useState(() => kstDateInputValue());
-  const [isDepositing, setIsDepositing] = useState(false);
+  const { isSaving: isDepositing, error, save: runSave } = useSave();
   const [amountError, setAmountError] = useState('');
   const [dateError, setDateError] = useState('');
 
-  useEffect(() => {
-    if (isOpen) {
-      setAmount('');
-      setDate(kstDateInputValue());
-      setAmountError('');
-      setDateError('');
-    }
-  }, [isOpen]);
-
   const handleDeposit = async () => {
-    if (!goal) return;
-
     const depositAmount = parseInt(amount || '0', 10);
     if (depositAmount <= 0) setAmountError('저축 금액을 입력해주세요');
     if (!date) setDateError(DATE_REQUIRED);
     if (depositAmount <= 0 || !date) return;
 
-    setIsDepositing(true);
-    try {
-      if (await onDeposit(goal.id, depositAmount, date !== kstDateInputValue() ? date : undefined)) onClose();
-    } finally {
-      setIsDepositing(false);
-    }
+    await runSave(async () => {
+      await onDeposit(goal.id, depositAmount, date !== kstDateInputValue() ? date : undefined);
+      onClose();
+    }, '저축을 기록하지 못했습니다');
   };
 
   const handleQuickAmount = (quickAmount: number) => {
@@ -65,8 +54,6 @@ export default function DepositModal({ isOpen, goal, onClose, onDeposit }: Depos
     setAmount((current + quickAmount).toString());
     setAmountError('');
   };
-
-  if (!isOpen || !goal) return null;
 
   const remainingAmount = goal.targetAmount - goal.currentAmount;
   const adding = parseInt(amount || '0', 10);
@@ -84,6 +71,7 @@ export default function DepositModal({ isOpen, goal, onClose, onDeposit }: Depos
       title="저축하기"
       sub={goal.name}
       onClose={onClose}
+      error={error}
       footer={
         <>
           <button
@@ -161,10 +149,7 @@ export default function DepositModal({ isOpen, goal, onClose, onDeposit }: Depos
             setDateError('');
           }}
           error={dateError}
-          shortcuts={[
-            { label: '오늘', value: kstDateInputValue(0) },
-            { label: '어제', value: kstDateInputValue(-1) },
-          ]}
+          shortcuts={recentDays}
         />
       </div>
     </Sheet>

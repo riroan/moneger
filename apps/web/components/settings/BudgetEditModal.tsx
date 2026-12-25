@@ -1,11 +1,10 @@
 'use client';
 
-import { useToast } from '@/contexts/ToastContext';
 import { useState } from 'react';
 import { formatCurrency } from '@moneger/shared';
 import { CurrencyInput, FieldError, LABEL, PRIMARY_BTN, QuietButton, SECONDARY_BTN, saveLabel, Segmented, Sheet } from '@/components/common';
 import type { Category } from '@/types';
-import { errorText } from '@/lib/client/error-text';
+import { useSave } from '@/hooks/useSave';
 import { spendingHints, type PastSpending } from '@/lib/utils/past-spending';
 
 const SPANS = [
@@ -46,8 +45,7 @@ export default function BudgetEditModal({
   // 처음부터 채워 둔다 — 열린 뒤에 채우면 금액 칸이 빈 줄 알고 전체 선택을 하지 않는다
   const [budgetAmount, setBudgetAmount] = useState(() => (initialAmount ?? everyMonthAmount)?.toString() ?? '');
   const [amountError, setAmountError] = useState('');
-  const { showToast } = useToast();
-  const [isSaving, setIsSaving] = useState(false);
+  const { isSaving: isBusy, error, save: runSave } = useSave();
   const [isDeleting, setIsDeleting] = useState(false);
   // 예산은 매달 같은 것이 보통이다. 이 달만 정하면 다음 달에 사라지는데 시트가 말해 주지 않았다
   const [span, setSpan] = useState<'every' | 'month'>(hasOverride ? 'month' : 'every');
@@ -64,16 +62,10 @@ export default function BudgetEditModal({
       return;
     }
     const amount = parseInt(budgetAmount || '0', 10);
-    setIsSaving(true);
-    try {
+    await runSave(async () => {
       await onSave(amount, mode === 'category' && span === 'every');
       onClose();
-    } catch (e) {
-      // 전에는 실패해도 안내 없이 끝났다 — 입력은 그대로 두고 알린다
-      showToast(errorText(e, '예산을 저장하지 못했습니다'), 'error');
-    } finally {
-      setIsSaving(false);
-    }
+    }, '예산을 저장하지 못했습니다');
   };
 
   const fill = (value: string) => {
@@ -85,14 +77,11 @@ export default function BudgetEditModal({
     if (!onDelete) return;
 
     setIsDeleting(true);
-    try {
+    await runSave(async () => {
       await onDelete();
       onClose();
-    } catch (e) {
-      showToast(errorText(e, '예산을 지우지 못했습니다'), 'error');
-    } finally {
-      setIsDeleting(false);
-    }
+    }, '예산을 지우지 못했습니다');
+    setIsDeleting(false);
   };
 
   if (mode === 'category' && !category) return null;
@@ -107,23 +96,24 @@ export default function BudgetEditModal({
       title={title}
       sub={isDefaultTotalBudget || (mode === 'category' && span === 'every') ? '모든 달에 적용' : formatYearMonth(budgetDate)}
       onClose={onClose}
+      error={error}
       footer={
         <>
           <button
             type="button"
             onClick={onClose}
             className={SECONDARY_BTN}
-            disabled={isSaving || isDeleting}
+            disabled={isBusy}
           >
             취소
           </button>
           <button
             type="button"
             onClick={handleSave}
-            disabled={isSaving || isDeleting}
+            disabled={isBusy}
             className={PRIMARY_BTN}
           >
-            {saveLabel(isSaving)}
+            {saveLabel(isBusy && !isDeleting)}
           </button>
         </>
       }
@@ -151,7 +141,7 @@ export default function BudgetEditModal({
 
       <div className="mt-3 flex flex-wrap gap-2 empty:hidden">
         {hasOverride && onDelete && (
-          <QuietButton onClick={handleDelete} disabled={isSaving || isDeleting}>
+          <QuietButton onClick={handleDelete} disabled={isBusy}>
             {isDeleting ? '지우는 중…' : isDefaultTotalBudget ? '기본값 지우기' : '이 달 설정 지우기'}
           </QuietButton>
         )}

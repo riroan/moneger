@@ -453,19 +453,20 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
       />
 
       {/* Category Form Modal */}
-      <CategoryFormModal
-        isOpen={isCategoryModalOpen}
-        mode={categoryModalMode}
-        initialCategory={editingCategory}
-        initialType={categoryModalType}
-        onClose={() => {
-          setIsCategoryModalOpen(false);
-          setEditingCategory(null);
-        }}
-        onSubmit={handleCategorySubmit}
-        onDelete={() => setIsDeleteCategoryConfirmOpen(true)}
-        isConfirmOpen={isDeleteCategoryConfirmOpen}
-      />
+      {isCategoryModalOpen && (
+        <CategoryFormModal
+          mode={categoryModalMode}
+          initialCategory={editingCategory}
+          initialType={categoryModalType}
+          onClose={() => {
+            setIsCategoryModalOpen(false);
+            setEditingCategory(null);
+          }}
+          onSubmit={handleCategorySubmit}
+          onDelete={() => setIsDeleteCategoryConfirmOpen(true)}
+          isConfirmOpen={isDeleteCategoryConfirmOpen}
+        />
+      )}
 
       {/* Delete Category Confirmation Modal */}
       <ConfirmModal

@@ -4,45 +4,28 @@ import { useState } from 'react';
 import { CurrencyInput, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, SelectBox, Sheet, FieldError } from '@/components/common';
 import CategoryDropdown from '@/components/forms/CategoryDropdown';
 import { useCategoryStore } from '@/stores';
-import { useToast } from '@/contexts/ToastContext';
-import { errorText } from '@/lib/client/error-text';
-import { postOnce } from '@/lib/client/post-once';
+import { useSave } from '@/hooks/useSave';
+import { postOnce, unwrap } from '@/lib/client/post-once';
 
 const DAYS = Array.from({ length: 31 }, (_, i) => ({ value: i + 1, label: `매월 ${i + 1}일` }));
 
 interface AddRecurringModalProps {
-  isOpen: boolean;
   onClose: () => void;
   onSave: () => void;
 }
 
-export default function AddRecurringModal({ isOpen, onClose, onSave }: AddRecurringModalProps) {
-  const { showToast } = useToast();
+export default function AddRecurringModal({ onClose, onSave }: AddRecurringModalProps) {
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
   const [dayOfMonth, setDayOfMonth] = useState(1);
   const [categoryId, setCategoryId] = useState('');
   // 앞서 받아 둔 목록이 있으면 여는 즉시 보인다
   const categories = useCategoryStore((state) => state.categories);
-  const [isSaving, setIsSaving] = useState(false);
+  const { isSaving, error, save: runSave } = useSave();
 
   const [descriptionError, setDescriptionError] = useState('');
   const [amountError, setAmountError] = useState('');
 
-
-  const resetForm = () => {
-    setDescription('');
-    setAmount('');
-    setDayOfMonth(1);
-    setCategoryId('');
-    setDescriptionError('');
-    setAmountError('');
-  };
-
-  const handleClose = () => {
-    resetForm();
-    onClose();
-  };
 
   const handleSave = async () => {
     let hasError = false;
@@ -64,40 +47,28 @@ export default function AddRecurringModal({ isOpen, onClose, onSave }: AddRecurr
 
     if (hasError) return;
 
-    setIsSaving(true);
-    try {
-      const res = await postOnce('/api/recurring', {
+    await runSave(async () => {
+      await unwrap(await postOnce('/api/recurring', {
         amount: parsedAmount,
         description: description.trim(),
         categoryId: categoryId || null,
         dayOfMonth,
-      });
-      if (res.ok) {
-        resetForm();
-        onSave();
-        onClose();
-      } else {
-        const json = await res.json().catch(() => null);
-        setDescriptionError(errorText(json?.error, '고정비를 추가하지 못했습니다'));
-      }
-    } catch (error) {
-      showToast(errorText(error, '고정비를 추가하지 못했습니다'), 'error');
-    } finally {
-      setIsSaving(false);
-    }
+      }));
+      onSave();
+      onClose();
+    }, '고정비를 추가하지 못했습니다');
   };
-
-  if (!isOpen) return null;
 
   return (
     <Sheet
       title="고정비 추가"
-      onClose={handleClose}
+      onClose={onClose}
+      error={error}
       footer={
         <>
           <button
             type="button"
-            onClick={handleClose}
+            onClick={onClose}
             className={SECONDARY_BTN}
             disabled={isSaving}
           >

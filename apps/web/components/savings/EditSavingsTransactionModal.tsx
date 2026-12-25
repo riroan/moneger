@@ -5,13 +5,15 @@ import { formatCurrency } from '@moneger/shared';
 import { CurrencyInput, DANGER_BTN, DateField, FieldError, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sheet } from '@/components/common';
 import type { TransactionWithCategory } from '@/types';
 import ConfirmModal from '@/components/settings/ConfirmModal';
-import { DATE_REQUIRED, kstDateInputValue, toDateInputValue } from '@/hooks/useTransactionForm';
+import { useRecentDays } from '@/hooks/useRecentDays';
+import { useSave } from '@/hooks/useSave';
+import { DATE_REQUIRED, toDateInputValue } from '@/hooks/useTransactionForm';
 
 interface EditSavingsTransactionModalProps {
   isOpen: boolean;
   transaction: TransactionWithCategory | null;
   onClose: () => void;
-  onSave: (data: { amount: number; date?: string }) => Promise<boolean>;
+  onSave: (data: { amount: number; date?: string }) => Promise<void>;
   onDelete: () => void;
   isSubmitting?: boolean;
 }
@@ -32,7 +34,9 @@ function Content({
   const [amount, setAmount] = useState(String(transaction.amount));
   const [date, setDate] = useState(initialDate);
   const [amountError, setAmountError] = useState('');
+  const recentDays = useRecentDays();
   const [dateError, setDateError] = useState('');
+  const { error, save: runSave } = useSave();
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
 
   const save = () => {
@@ -41,7 +45,7 @@ function Content({
     if (!date) setDateError(DATE_REQUIRED);
     if (parsed <= 0 || !date) return;
     // 바꾸지 않은 날짜는 보내지 않는다 — 적은 시각이 사라진다
-    void onSave({ amount: parsed, date: date !== initialDate ? date : undefined });
+    void runSave(() => onSave({ amount: parsed, date: date !== initialDate ? date : undefined }), '저축 내역을 수정하지 못했습니다');
   };
 
   return (
@@ -49,6 +53,7 @@ function Content({
       title="저축 내역 수정"
       sub={transaction.description || undefined}
       onClose={onClose}
+      error={error}
       trapActive={!isDeleteConfirmOpen}
       footer={
         <>
@@ -104,10 +109,7 @@ function Content({
           setDateError('');
         }}
         error={dateError}
-        shortcuts={[
-          { label: '오늘', value: kstDateInputValue(0) },
-          { label: '어제', value: kstDateInputValue(-1) },
-        ]}
+        shortcuts={recentDays}
       />
     </Sheet>
   );

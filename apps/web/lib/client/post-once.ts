@@ -51,3 +51,10 @@ export async function send(url: string, method: 'POST' | 'PUT' | 'PATCH' | 'DELE
   if (response.ok) tellOtherTabs('changed');
   return response;
 }
+
+/** 거절된 답이면 그 이유로 던지고, 됐으면 data를 준다. 됐다는 답이 왔으면 본문을 받다 끊겨도 저장된 것이다 */
+export async function unwrap<T = unknown>(response: Response): Promise<T> {
+  const json = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(json?.error);
+  return json?.data;
+}

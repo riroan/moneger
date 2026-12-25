@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { DateField, CurrencyInput, FieldError, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sheet } from '@/components/common';
 import { dateOnly, termShortcuts } from '@/lib/utils/loan';
 import type { Loan } from './types';
-import { errorText } from '@/lib/client/error-text';
-import { saveItem } from '@/lib/client/post-once';
+import { useSave } from '@/hooks/useSave';
+import { saveItem, unwrap } from '@/lib/client/post-once';
 
 interface LoanFormModalProps {
   /** null이면 새 대출, 있으면 수정 */
@@ -21,8 +21,7 @@ export default function LoanFormModal({ loan, onClose, onSaved }: LoanFormModalP
   const [startDate, setStartDate] = useState(loan ? dateOnly(loan.startDate) : '');
   const [maturityDate, setMaturityDate] = useState(loan ? dateOnly(loan.maturityDate) : '');
   const [note, setNote] = useState(loan?.note ?? '');
-  const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState('');
+  const { isSaving, error, save: runSave } = useSave();
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<'name' | 'balance' | 'rate' | 'startDate' | 'maturityDate', string>>>({});
   const clear = (field: keyof typeof fieldErrors) => setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
 
@@ -41,28 +40,17 @@ export default function LoanFormModal({ loan, onClose, onSaved }: LoanFormModalP
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
 
-    setIsSaving(true);
-    setError('');
-    try {
-      const res = await saveItem('/api/loans', loan?.id, {
+    await runSave(async () => {
+      await unwrap(await saveItem('/api/loans', loan?.id, {
         name: name.trim(),
         balance: parsedBalance,
         interestRate: parsedRate,
         note: note.trim() || null,
         startDate,
         maturityDate,
-      });
-      if (res.ok) {
-        onSaved();
-        return;
-      }
-      const json = await res.json();
-      setError(errorText(json.error, '저장하지 못했습니다'));
-    } catch (error) {
-      setError(errorText(error, '저장하지 못했습니다'));
-    } finally {
-      setIsSaving(false);
-    }
+      }));
+      onSaved();
+    });
   };
 
   return (

@@ -5,8 +5,8 @@ import { dateOnly, dateText, termShortcuts } from '@/lib/utils/loan';
 import { DateField, FieldError, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, Sheet } from '@/components/common';
 import type { Loan } from './types';
 import { DOT } from '@/lib/utils/dot';
-import { send } from '@/lib/client/post-once';
-import { errorText } from '@/lib/client/error-text';
+import { useSave } from '@/hooks/useSave';
+import { send, unwrap } from '@/lib/client/post-once';
 
 interface LoanExtendModalProps {
   loan: Loan;
@@ -18,8 +18,7 @@ export default function LoanExtendModal({ loan, onClose, onSaved }: LoanExtendMo
   const current = dateOnly(loan.maturityDate);
   const [maturityDate, setMaturityDate] = useState('');
   const [rate, setRate] = useState(String(loan.interestRate));
-  const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState('');
+  const { isSaving, error, save: runSave } = useSave();
   const [dateError, setDateError] = useState('');
   const [rateError, setRateError] = useState('');
 
@@ -33,21 +32,10 @@ export default function LoanExtendModal({ loan, onClose, onSaved }: LoanExtendMo
     setRateError(nextRateError);
     if (nextDateError || nextRateError) return;
 
-    setIsSaving(true);
-    setError('');
-    try {
-      const res = await send(`/api/loans/${loan.id}/extend`, 'POST', { maturityDate, interestRate: parsedRate });
-      if (res.ok) {
-        onSaved();
-        return;
-      }
-      const json = await res.json();
-      setError(errorText(json.error, '연장하지 못했습니다'));
-    } catch (error) {
-      setError(errorText(error, '연장하지 못했습니다'));
-    } finally {
-      setIsSaving(false);
-    }
+    await runSave(async () => {
+      await unwrap(await send(`/api/loans/${loan.id}/extend`, 'POST', { maturityDate, interestRate: parsedRate }));
+      onSaved();
+    }, '연장하지 못했습니다');
   };
 
   return (

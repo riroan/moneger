@@ -1,4 +1,5 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { ToastProvider } from '@/contexts/ToastContext';
 import TransactionForm from '../forms/TransactionForm';
 import { clearApiCache } from '@/lib/client/api';
 import type { Category } from '@/types';
@@ -78,7 +79,8 @@ function renderForm(mode: 'add' | 'edit' = 'add') {
       isSubmitting={false}
       onSubmit={onSubmit}
       onCancel={jest.fn()}
-    />
+    />,
+    { wrapper: ToastProvider }
   );
   return onSubmit;
 }
@@ -138,15 +140,15 @@ describe('QuickPicks (거래 추가 폼의 최근 기록)', () => {
     expect(onSubmit.mock.calls[0][0]).toMatchObject({ amount: 1500, description: '', categoryId: 'c-food' });
   });
 
-  it('저장이 실패하면(onSubmit이 false) 입력한 내용을 지우지 않는다', async () => {
+  it('저장이 실패하면 입력한 내용을 그대로 두고 버튼 위에 이유를 보인다', async () => {
     mockFetch(picks);
     const onSubmit = renderForm();
-    onSubmit.mockResolvedValue(false);
+    onSubmit.mockRejectedValue(new Error('Internal server error'));
 
     fireEvent.click(await screen.findByRole('button', { name: /도시락/ }));
     fireEvent.click(screen.getByRole('button', { name: '추가' }));
 
-    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(await screen.findByRole('alert')).toHaveTextContent('내역을 추가하지 못했습니다');
     expect(screen.getByDisplayValue('도시락')).toBeInTheDocument();
     expect(screen.getByDisplayValue('6,500')).toBeInTheDocument();
   });

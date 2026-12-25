@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { CurrencyInput, FieldError, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, Sheet } from '@/components/common';
 import { WISHLIST_LIMITS } from '@/lib/constants';
 import type { WishlistItem } from './types';
-import { errorText } from '@/lib/client/error-text';
-import { saveItem } from '@/lib/client/post-once';
+import { useSave } from '@/hooks/useSave';
+import { saveItem, unwrap } from '@/lib/client/post-once';
 
 interface WishlistFormModalProps {
   /** null이면 새로 담기, 있으면 수정 */
@@ -18,8 +18,7 @@ export default function WishlistFormModal({ item, onClose, onSaved }: WishlistFo
   const [name, setName] = useState(item?.name ?? '');
   const [amount, setAmount] = useState(item ? String(item.amount) : '');
   const [note, setNote] = useState(item?.note ?? '');
-  const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState('');
+  const { isSaving, error, save: runSave } = useSave();
   const [nameError, setNameError] = useState('');
   const [amountError, setAmountError] = useState('');
 
@@ -30,21 +29,10 @@ export default function WishlistFormModal({ item, onClose, onSaved }: WishlistFo
     if (parsedAmount <= 0) setAmountError('금액을 입력해주세요');
     if (!hasName || parsedAmount <= 0) return;
 
-    setIsSaving(true);
-    setError('');
-    try {
-      const res = await saveItem('/api/wishlist', item?.id, { name: name.trim(), amount: parsedAmount, note: note.trim() || null });
-      if (res.ok) {
-        onSaved();
-        return;
-      }
-      const json = await res.json();
-      setError(errorText(json.error, '저장하지 못했습니다'));
-    } catch (error) {
-      setError(errorText(error, '저장하지 못했습니다'));
-    } finally {
-      setIsSaving(false);
-    }
+    await runSave(async () => {
+      await unwrap(await saveItem('/api/wishlist', item?.id, { name: name.trim(), amount: parsedAmount, note: note.trim() || null }));
+      onSaved();
+    });
   };
 
   return (

@@ -20,7 +20,7 @@ export { default as DateField } from './DateField';
 export { default as DotList } from './DotList';
 export { default as DetailRows, type DetailRow } from './DetailRows';
 export { INPUT, LABEL } from './field-class';
-export { default as Sheet, saveLabel } from './Sheet';
+export { default as Sheet, SaveError, saveLabel } from './Sheet';
 export * from './button-class';
 export { default as SelectBox } from './SelectBox';
 export { default as YearMonthSelect } from './YearMonthSelect';
