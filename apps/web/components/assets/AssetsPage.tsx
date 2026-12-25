@@ -951,7 +951,13 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                 {previousSnapshot && shares.some((share) => share.note) && <p className="mt-3 text-xs text-text-muted">%p는 {monthLabel(previousSnapshot.month)}보다 달라진 비중입니다</p>}
                 {comp.some((item) => item.negative) && (
                   <p className="mt-4 text-xs text-text-muted">
-                    마이너스인 항목은 비율 계산에서 뺐습니다. 현금은 가계부에 기록한 수입·지출로 계산돼, 앱을 쓰기 전 잔액이 없으면 마이너스가 될 수 있습니다.
+                    마이너스인 항목은 비율 계산에서 뺐습니다. 현금이 실제 통장과 다르면 잔액을 맞춰주세요.
+                    <Link
+                      href="/accounts"
+                      className="tap-target ml-1 whitespace-nowrap font-medium text-accent-blue underline-offset-2 hover:underline"
+                    >
+                      계좌로 가기
+                    </Link>
                   </p>
                 )}
                 </>)}
