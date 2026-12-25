@@ -37,6 +37,9 @@ export function moreOrLess(pct: number): string {
   return `${size > LIMIT ? '훨씬' : `${size}%`} ${pct > 0 ? '많음' : '적음'}`;
 }
 
+/** 문장 끝에 쓸 때: '17% 적습니다' */
+export const moreOrLessSentence = (pct: number): string => moreOrLess(pct).replace(/슷$/, '슷합니다').replace(/음$/, '습니다');
+
 /** 무엇과 견줬는지: '지난달보다', 비슷하면 '지난달과' */
 export function comparedTo(name: string, pct: number): string {
   if (Math.round(Math.abs(pct)) > 0) return `${name}보다`;

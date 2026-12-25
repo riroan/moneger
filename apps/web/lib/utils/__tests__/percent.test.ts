@@ -1,4 +1,4 @@
-import { comparedTo, filledPercent, moreOrLess, percentText, shareText } from '../percent';
+import { comparedTo, filledPercent, moreOrLess, moreOrLessSentence, percentText, shareText } from '../percent';
 
 describe('percentText', () => {
   it('자릿수와 부호', () => {
@@ -41,5 +41,15 @@ describe('filledPercent', () => {
 describe('shareText', () => {
   it.each([[0, '0%'], [0.3, '1% 미만'], [61.2, '61%'], [99.6, '99%'], [100, '100%']])('%d', (ratio, text) => {
     expect(shareText(ratio)).toBe(text);
+  });
+});
+
+describe('moreOrLessSentence', () => {
+  it.each([
+    [-17, '17% 적습니다'],
+    [1200, '훨씬 많습니다'],
+    [0.2, '비슷합니다'],
+  ])('%p → %s', (pct, text) => {
+    expect(moreOrLessSentence(pct)).toBe(text);
   });
 });

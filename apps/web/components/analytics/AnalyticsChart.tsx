@@ -2,7 +2,7 @@
 
 import type { AnalyticsResult } from '@/lib/services/analytics.service';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
-import { percentText } from '@/lib/utils/percent';
+import { comparedTo, moreOrLess, moreOrLessSentence, percentText, shareText } from '@/lib/utils/percent';
 import { useAppStore, useModalStore } from '@/stores';
 import { usePlan } from '@/hooks';
 import { CategoryTrendsChart, MonthlyFlowChart, WeekdayChart } from '@/components/charts';
@@ -94,13 +94,11 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
             ) : usual === null ? (
               // 견줄 달이 없는데 '평균과 같습니다'라고 하지 않는다
               '두 달 이상 쌓이면 평균과 견줘 보여줍니다'
-            ) : usual === 0 ? undefined : expenseDiff === 0 ? (
-              '이맘때 평균과 같습니다'
-            ) : (
+            ) : usual === 0 ? undefined : (
               <>
-                이맘때 평균보다{' '}
-                <span className={expenseDiff > 0 ? 'text-accent-coral' : 'text-accent-mint'}>
-                  {percentText(Math.abs(expenseDiff))} {expenseDiff > 0 ? '많습니다' : '적습니다'}
+                {comparedTo('이맘때 평균', expenseDiff)}{' '}
+                <span className={moreOrLess(expenseDiff) === '비슷' ? '' : expenseDiff > 0 ? 'text-accent-coral' : 'text-accent-mint'}>
+                  {moreOrLessSentence(expenseDiff)}
                 </span>
               </>
             )
@@ -134,7 +132,7 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
           <div className={CARD}>
             <CardTitle
               className="mb-4"
-              sub={dowPattern.filter((d) => d.amount > 0).length > 1 && <>지출의 {percentText((peakDay.amount / dowTotal) * 100)}를 <strong className="font-medium text-text-primary">{peakDay.day}요일</strong>에 썼습니다</>}
+              sub={dowPattern.filter((d) => d.amount > 0).length > 1 && <>지출의 {shareText((peakDay.amount / dowTotal) * 100)}를 <strong className="font-medium text-text-primary">{peakDay.day}요일</strong>에 썼습니다</>}
             >
               요일별 지출
             </CardTitle>
@@ -149,7 +147,7 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
             <div className={CARD}>
               <CardTitle
                 className="mb-4"
-                sub={topCategoryShare > 0 && topCategoryShare < 100 && <>지출의 {percentText(topCategoryShare)}를 <strong className="font-medium text-text-primary">{categoryTrends.categories[0].name}</strong>에 썼습니다</>}
+                sub={topCategoryShare > 0 && topCategoryShare < 100 && <>지출의 {shareText(topCategoryShare)}를 <strong className="font-medium text-text-primary">{categoryTrends.categories[0].name}</strong>에 썼습니다</>}
               >
                 카테고리별 지출 추이
               </CardTitle>
