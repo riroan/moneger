@@ -12,7 +12,8 @@ export const GO_ROW = 'relative transition-opacity has-[:is(a,button):active]:op
  * dl 안에는 dt·dd만 둘 수 있어 줄을 버튼으로 감싸면 화면 읽기에서 이름과 값의 짝이 풀린다.
  */
 export default function RowGo({ label, href, onClick }: RowTarget) {
-  const cover = '-mr-1 block cursor-pointer text-lg text-text-muted after:absolute after:inset-0';
+  const cover = 
+    '-mr-1 block cursor-pointer text-lg text-text-muted transition-colors hover:text-text-primary focus-visible:outline-none after:absolute after:-inset-x-2 after:inset-y-0 after:rounded-lg focus-visible:after:outline-2 focus-visible:after:outline-accent-blue';
   const icon = <MdChevronRight aria-hidden />;
   return href ? (
     <Link href={href} aria-label={label} className={cover}>{icon}</Link>
