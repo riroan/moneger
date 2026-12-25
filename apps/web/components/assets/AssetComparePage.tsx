@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { MdExpandMore } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
-import { signedPercent } from '@/lib/utils/pnl';
+import { percentText } from '@/lib/utils/percent';
 import type { AssetCompareResult } from '@/lib/services/asset-compare.service';
 import { errorText } from '@/lib/client/error-text';
 import { useModalStore } from '@/stores';
@@ -170,6 +170,7 @@ function CompareGroup({ title, rows, goodWhenUp, showTotal = true }: { title: st
         {rows.map((row) => (
           <li key={row.key} className="flat-row">
             <RowText
+              isPlain
               title={row.name}
               value={deltaText(row.deltaKrw)}
               valueTone={deltaTone(row.deltaKrw, goodWhenUp)}
@@ -362,7 +363,7 @@ export default function AssetComparePage({ userId }: { userId: string }) {
                 // 시작 총자산이 0이면 변화율이 무한대다. 숫자 대신 아예 뺀다.
                 sub={
                   [
-                    data.from.totalAssetKrw > 0 && signedPercent(data.totalDeltaKrw / data.from.totalAssetKrw),
+                    data.from.totalAssetKrw > 0 && percentText((data.totalDeltaKrw / data.from.totalAssetKrw) * 100, { signed: true }),
                     data.flows.throughDay && `수입·지출·저축은 두 달 모두 ${data.flows.throughDay}일까지 셉니다`,
                   ]
                     .filter(Boolean)

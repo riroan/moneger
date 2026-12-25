@@ -8,7 +8,7 @@ describe('needsOwnLine', () => {
   });
 
   it('금액 옆에서 꺾일 이름은 한 줄을 다 쓴다', () => {
-    expect(needsOwnLine('회사 점심', '₩2,724,100', true)).toBe(true);
+    expect(needsOwnLine('회사 점심', '₩2,724,100', { hasArrow: true })).toBe(true);
     expect(needsOwnLine('쿠팡 로켓배송 생필품', '-₩7,100')).toBe(true);
     expect(needsOwnLine('헬스장 PT 10회권', '-₩990,000')).toBe(true);
     expect(needsOwnLine('동네 마트에서 장보기 (우유, 계란, 과일, 세제, 휴지)', '-₩8,900')).toBe(true);
@@ -20,10 +20,17 @@ describe('needsOwnLine', () => {
     expect(needsOwnLine('전세 보증금', '-₩9,999,999,999')).toBe(true);
   });
 
+  it('금액이 설명 옆에도 못 들어가면 이름을 꺾는다 — 세 번째 줄에 금액만 남지 않게', () => {
+    const wide = { isPlain: true };
+    expect(needsOwnLine('금 실물 (골드바 100g)', '+₩420,000', wide)).toBe(true);
+    expect(needsOwnLine('금 실물 (골드바 100g)', '+₩420,000', { ...wide, meta: '₩14,220,000 → ₩14,640,000' })).toBe(false);
+    expect(needsOwnLine('부모님께 빌려드린 돈', '그대로', { ...wide, meta: '₩20,000,000' })).toBe(false);
+  });
+
   it('오른쪽에 펼침 화살표가 있으면 이름 자리가 더 좁다', () => {
     expect(needsOwnLine('월세 이체', '₩650,000')).toBe(false);
-    expect(needsOwnLine('월세 이체', '₩650,000', true)).toBe(true);
-    expect(needsOwnLine('보험료', '₩128,000', true)).toBe(false);
+    expect(needsOwnLine('월세 이체', '₩650,000', { hasArrow: true })).toBe(true);
+    expect(needsOwnLine('보험료', '₩128,000', { hasArrow: true })).toBe(false);
   });
 });
 

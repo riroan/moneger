@@ -5,6 +5,10 @@ const widthOf = (text: string) => [...text].reduce((sum, ch) => sum + (/[ᄀ-ᇿ
 const LINE = 10.5;
 /** 아이콘 칸에 더해 오른쪽에 펼침 화살표까지 있는 줄 */
 const LINE_WITH_ARROW = 8.5;
+/** 글자만 있는 줄 */
+const LINE_PLAIN = 14;
+/** 이름(14px) 아래 설명(12px)의 글자 크기 */
+const META_SCALE = 12 / 14;
 
 /** 낱말 단위로 줄을 바꿀 때 몇 줄이 되는지. 한 줄보다 긴 낱말은 중간에서 꺾인다 */
 function lineCount(text: string, room: number): number {
@@ -23,13 +27,25 @@ function lineCount(text: string, room: number): number {
   return lines;
 }
 
+interface RowShape {
+  /** 아이콘 칸과 펼침 화살표가 모두 있는 줄 */
+  hasArrow?: boolean;
+  /** 아이콘 칸도 화살표도 없는 줄 */
+  isPlain?: boolean;
+  /** 이름 아래 설명. 금액이 내려가면 이 줄을 나눠 쓴다 */
+  meta?: string;
+}
+
 /**
  * 좁은 화면에서 이름을 금액 옆에 두면 꺾이지만, 한 줄을 다 쓰면 덜 꺾이는지.
  * 그런 줄은 이름이 한 줄을 다 쓰고 금액은 아래 줄 오른쪽으로 내려간다 — '회사 점심'이 두 줄로 쪼개지지 않게.
+ * 설명이 길어 금액이 그 옆에도 못 들어가면 세 번째 줄에 혼자 남으므로, 그럴 바에는 이름을 꺾는다.
  */
-export function needsOwnLine(name: string, amount: string, hasArrow = false): boolean {
-  const room = hasArrow ? LINE_WITH_ARROW : LINE;
-  return lineCount(name, room) < lineCount(name, Math.max(room - widthOf(amount), 3));
+export function needsOwnLine(name: string, amount: string, { hasArrow = false, isPlain = false, meta = '' }: RowShape = {}): boolean {
+  const room = isPlain ? LINE_PLAIN : hasArrow ? LINE_WITH_ARROW : LINE;
+  const amountWidth = widthOf(amount);
+  if (widthOf(meta) * META_SCALE + amountWidth > room) return false;
+  return lineCount(name, room) < lineCount(name, Math.max(room - amountWidth, 3));
 }
 
 /** 굵은 숫자의 실제 글자 폭(em). 숫자·₩·+는 같은 폭이고 쉼표·점·빼기만 좁다 */
