@@ -52,9 +52,10 @@ describe('내역을 추가한 뒤 알림', () => {
     expect(screen.getByRole('status')).toHaveTextContent('2020년 3월 식비 예산 ₩5,000 남음');
   });
 
-  it('잔액을 맞추기 전 날짜면 잔액이 그대로인 까닭을 덧붙인다', async () => {
+  it('잔액을 맞추기 전 날짜면 잔액이 그대로인 까닭을 남은 예산 대신 알린다', async () => {
     await save(5000, undefined, true);
-    expect(screen.getByRole('status')).toHaveTextContent('식비 예산 ₩5,000 남음 · 잔액을 맞추기 전 날짜라 잔액에는 반영하지 않습니다');
+    expect(screen.getByRole('status')).toHaveTextContent('잔액을 맞추기 전 날짜라 잔액에는 반영하지 않습니다');
+    expect(screen.getByRole('status')).not.toHaveTextContent('남음');
   });
 });
 
