@@ -4,7 +4,7 @@ import { Fragment, useCallback, useEffect, useState, ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { lazyClient } from '@/lib/client/lazy-client';
 import { useAuthStore, useAppStore, useModalStore, useCategoryStore, useTransactionStore } from '@/stores';
-import { onOtherTabChange } from '@/lib/client/tab-sync';
+import { onOtherTab } from '@/lib/client/tab-sync';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { useTransactionHandlers } from '@/hooks/useTransactionHandlers';
 import { usePlan } from '@/hooks';
@@ -198,7 +198,7 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
     let hiddenAt = 0;
     let isBehind = false;
     // 숨은 탭은 돌아왔을 때 한 번만
-    const stopListening = onOtherTabChange(() => {
+    const stopListening = onOtherTab('changed', () => {
       if (document.visibilityState === 'visible') refreshScreen();
       else isBehind = true;
     });

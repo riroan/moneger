@@ -70,7 +70,7 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
       const groupId = useModalStore.getState().preset?.groupId;
       closeTransactionModal();
       notifyTransactionChange();
-      tellOtherTabs();
+      tellOtherTabs('changed');
       // 검색·필터를 걸어 둔 화면에서는 새 내역이 목록에 안 보일 수 있다
       showToast('내역을 추가했습니다', 'success', {
         detail: savedText(json.data),
@@ -110,7 +110,7 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
       closeEditModal();
       closeSavingsTransactionModal();
       notifyTransactionChange();
-      tellOtherTabs();
+      tellOtherTabs('changed');
       // 날짜를 다른 달로 옮기면 보고 있던 목록에서 사라진다
       const moved = monthMoved(new Date(editingTransaction.date), data.date);
       showToast('내역을 수정했습니다', 'success', { detail: moved ? `${moved.month} ${moved.day}일로 옮겼습니다` : undefined });
@@ -131,7 +131,7 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
 
     const refresh = async () => {
       notifyTransactionChange();
-      tellOtherTabs();
+      tellOtherTabs('changed');
       if (onSuccess) await onSuccess();
       if (onAllTransactionsRefresh) onAllTransactionsRefresh();
     };

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { clearApiCache } from '@/lib/client/api';
 import { bootFetch } from '@/lib/client/boot';
 import { clearSessionHint, readSessionHint, writeSessionHint } from '@/lib/client/session';
+import { onOtherTab, tellOtherTabs } from '@/lib/client/tab-sync';
 import { useCategoryStore } from './useCategoryStore';
 import { useTransactionStore } from './useTransactionStore';
 
@@ -112,5 +113,13 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     dropUserData();
     clearSessionHint();
     set(SIGNED_OUT);
+    tellOtherTabs('signedOut');
   },
 }));
+
+// 통째로 새로 열어 메모리에 남은 금액까지 비운다. 로그인이 저절로 풀린 것은 여기 오지 않으므로 적던 것을 잃지 않는다
+if (typeof window !== 'undefined') {
+  onOtherTab('signedOut', () => {
+    if (useAuthStore.getState().userId) window.location.replace('/');
+  });
+}

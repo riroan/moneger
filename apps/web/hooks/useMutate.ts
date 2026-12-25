@@ -25,7 +25,7 @@ export function useMutate() {
                 ...(body !== undefined && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
               });
         if (res.ok) {
-          tellOtherTabs();
+          tellOtherTabs('changed');
           if (done) showToast(done, 'success');
           return true;
         }

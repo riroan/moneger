@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { errorText } from '@/lib/client/error-text';
 import { clearDeviceData } from '@/lib/client/session';
+import { tellOtherTabs } from '@/lib/client/tab-sync';
 import ConfirmModal from './ConfirmModal';
 
 interface DeleteAccountModalProps {
@@ -50,6 +51,7 @@ export default function DeleteAccountModal({ isOpen, userId, onClose }: DeleteAc
       }
 
       setAuth({ userId: null, userName: '', userEmail: '' });
+      tellOtherTabs('signedOut');
       clearDeviceData();
       router.push('/login');
     } catch (error) {

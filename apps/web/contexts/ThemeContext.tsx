@@ -25,6 +25,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLOR[theme]);
   }, [theme]);
 
+  // 다른 탭에서 바꾼 테마도 따라간다
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === 'theme' && (event.newValue === 'dark' || event.newValue === 'light')) setTheme(event.newValue);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
   const toggleTheme = () => {
     const newTheme = theme === 'dark' ? 'light' : 'dark';
     const root = document.documentElement;
