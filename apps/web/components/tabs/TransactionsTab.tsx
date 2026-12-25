@@ -277,8 +277,9 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
             </span>
           </div>
 
-          {breakdown.length > 1 && <StatRows isCompact items={breakdown} />}
-          {isFirstLoad && filterType === 'ALL' && (
+          {/* 기록 전체를 볼 때의 몇 년 치 수입·지출은 쓸 데가 없다 — 그 자리에 내역이 더 보이게 */}
+          {hasFilter && breakdown.length > 1 && <StatRows isCompact items={breakdown} />}
+          {isFirstLoad && hasFilter && filterType === 'ALL' && (
             <div aria-hidden>
               {['수입', '지출', '저축'].map((label) => (
                 <div key={label} className="flex h-7 items-center justify-between">
@@ -290,7 +291,7 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
           )}
 
           {/* Divider */}
-          <div className="border-t border-[var(--border)] my-4" />
+          <div className={`border-t border-[var(--border)] ${hasFilter && (isFirstLoad || breakdown.length > 1) ? 'my-4' : 'mb-4 mt-3'}`} />
           </>}
 
           {error && allTransactions.length === 0 ? (
