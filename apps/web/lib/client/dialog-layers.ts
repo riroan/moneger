@@ -113,7 +113,9 @@ export function pushDialogLayer(close: () => void): () => void {
     // 메뉴·달 목록을 닫으면 초점이 화면 맨 앞으로 떨어져, Tab이 처음부터 다시 돌았다. 연 버튼으로 돌려준다(글자 칸이면 키보드가 다시 올라오므로 두고)
     if (!(opener instanceof HTMLButtonElement)) return;
     requestAnimationFrame(() => {
-      if (document.activeElement === document.body && opener.isConnected) opener.focus({ preventScroll: true });
+      // 본문의 빈 곳을 눌러 닫으면 본문(main)이 초점을 받는다
+      const isNowhere = document.activeElement === document.body || document.activeElement?.tagName === 'MAIN';
+      if (isNowhere && opener.isConnected) opener.focus({ preventScroll: true });
     });
   };
 }
