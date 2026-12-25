@@ -201,8 +201,9 @@ function overviewPosition(symbol: string, lastPrice: string) {
   };
 }
 
-function overviewSnapshot(totalEquityKrw: string, lastPrice: string) {
+function overviewSnapshot(totalEquityKrw: string, lastPrice: string, day = '2026-06-25') {
   return {
+    date: new Date(day),
     asOf: new Date('2026-06-25T06:00:00Z'),
     cashKrw: '500000',
     cashBalances: [],
@@ -231,7 +232,7 @@ describe('brokerage-snapshot.service getInvestmentsOverview 전일 대비', () =
 
   it('전일 스냅샷이 있으면 자산/종목가 전일 대비를 계산한다', async () => {
     // 최신[0] totalEquity 1,300,000 / 가격 80,000, 전일[1] 1,200,000 / 가격 76,000
-    mockOverview([overviewSnapshot('1300000', '80000'), overviewSnapshot('1200000', '76000')]);
+    mockOverview([overviewSnapshot('1300000', '80000'), overviewSnapshot('1200000', '76000', '2026-06-22')]);
 
     const res = await getInvestmentsOverview('user-1');
 
@@ -246,6 +247,26 @@ describe('brokerage-snapshot.service getInvestmentsOverview 전일 대비', () =
     const pos = acct.positions[0];
     expect(pos.lastPrice).toBe('80000');
     expect(pos.prevClose).toBe('76000'); // 전일 스냅샷의 같은 종목 lastPrice
+  });
+
+  it('며칠 끊겼다 이어진 계좌의 변화를 전일 대비라고 하지 않는다', async () => {
+    mockOverview([overviewSnapshot('1300000', '80000'), overviewSnapshot('1200000', '76000', '2026-06-15')]);
+    const res = await getInvestmentsOverview('user-1');
+    expect(res.dayChangeKrw).toBeNull();
+    expect(res.connections[0].accounts[0].dayChangeKrw).toBeNull();
+    expect(res.connections[0].accounts[0].positions[0].prevClose).toBeNull();
+  });
+
+  it('아직 끊겨 있는 계좌의 지난 변화는 오늘 합계에 더하지 않는다', async () => {
+    const account = (id: string, snapshots: unknown[]) => ({ id, displayName: id, accountType: 'domestic', snapshots });
+    p.brokerageConnection.findMany.mockResolvedValue([
+      { id: 'conn-1', broker: 'TOSS', label: null, status: 'ACTIVE', failureReason: null, accounts: [account('toss', [overviewSnapshot('1100000', '1'), overviewSnapshot('1000000', '1', '2026-06-24')])] },
+      { id: 'conn-2', broker: 'KIS', label: null, status: 'ERROR', failureReason: null, accounts: [account('kis', [overviewSnapshot('5000000', '1', '2026-06-17'), overviewSnapshot('4000000', '1', '2026-06-16')])] },
+    ]);
+    p.brokerageSnapshot.findMany.mockResolvedValue([]);
+    const res = await getInvestmentsOverview('user-1');
+    expect(res.totalEquityKrw).toBe('6100000');
+    expect(res.dayChangeKrw).toBe('100000');
   });
 
   it('이 달에 못 받아온 계좌를 잃은 돈으로 세지 않는다', async () => {

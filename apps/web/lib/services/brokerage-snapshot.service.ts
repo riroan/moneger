@@ -274,6 +274,9 @@ export interface InvestmentsOverview {
   }>;
 }
 
+/** 금요일 다음이 월요일일 수 있다 */
+const MAX_DAY_GAP_MS = 3 * 24 * 60 * 60 * 1000;
+
 /** /investments + 대시보드 카드용. 계좌별 최신 스냅샷 + 보유종목. Decimal→string. */
 export async function getInvestmentsOverview(userId: string): Promise<InvestmentsOverview> {
   const [connections, history] = await Promise.all([
@@ -297,6 +300,7 @@ export async function getInvestmentsOverview(userId: string): Promise<Investment
               orderBy: { date: 'desc' },
               take: 2, // [0] 최신, [1] 전일 — 전일 대비 계산용
               select: {
+                date: true,
                 asOf: true,
                 cashKrw: true,
                 cashBalances: true,
@@ -336,6 +340,9 @@ export async function getInvestmentsOverview(userId: string): Promise<Investment
     }),
   ]);
 
+  // 연결이 끊긴 계좌의 지난주 변화를 오늘 합계에 더하지 않는다
+  const latestDay = Math.max(0, ...connections.flatMap((c) => c.accounts.map((a) => a.snapshots[0]?.date.getTime() ?? 0)));
+
   let total = 0;
   let prevTotal = 0; // 전일 스냅샷 기준 합(전일 없으면 당일값 → 변화 0 기여)
   let anyPrev = false;
@@ -354,7 +361,9 @@ export async function getInvestmentsOverview(userId: string): Promise<Investment
     failureReason: c.failureReason,
     accounts: c.accounts.map((a) => {
       const snap = a.snapshots[0];
-      const prev = a.snapshots[1];
+      const before = a.snapshots[1];
+      // 며칠 끊겼다 이어지면 그 사이 변화는 '전일 대비'가 아니다
+      const prev = snap && before && snap.date.getTime() - before.date.getTime() <= MAX_DAY_GAP_MS ? before : undefined;
       const prevPriceBySymbol = new Map<string, string | null>(
         (prev?.positions ?? []).map((p) => [p.symbol, decStr(p.lastPrice)])
       );
@@ -365,8 +374,9 @@ export async function getInvestmentsOverview(userId: string): Promise<Investment
         accPrev == null || snap?.totalEquityKrw == null ? null : accountTotal - accPrev;
       if (snap?.totalEquityKrw != null) {
         total += accountTotal;
-        prevTotal += decNum(prev?.totalEquityKrw ?? snap.totalEquityKrw);
-        if (prev?.totalEquityKrw != null) anyPrev = true;
+        const isFresh = snap.date.getTime() === latestDay;
+        prevTotal += decNum((isFresh ? prev?.totalEquityKrw : null) ?? snap.totalEquityKrw);
+        if (isFresh && prev?.totalEquityKrw != null) anyPrev = true;
         brokerTotals.set(c.broker, (brokerTotals.get(c.broker) ?? 0) + accountTotal);
       }
       for (const cash of cashBalances) {

@@ -121,7 +121,7 @@ export default function AssetYearPage({ userId }: { userId: string }) {
                 label={`${monthNumber(stats.base.month)}월보다`}
                 value={formatSignedCurrency(stats.delta)}
                 valueTone={stats.delta > 0 ? 'text-accent-mint' : stats.delta < 0 ? 'text-accent-coral' : undefined}
-                sub={stats.percent !== null && percentText(stats.percent, { signed: true })}
+                sub={stats.delta === 0 ? '달라지지 않았습니다' : stats.percent !== null && percentText(stats.percent, { signed: true })}
                 stats={[
                   {
                     label: `${monthNumber(stats.base.month)}월 자산`,
