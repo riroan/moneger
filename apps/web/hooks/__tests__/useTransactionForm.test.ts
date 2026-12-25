@@ -214,6 +214,23 @@ describe('useTransactionForm', () => {
       expect(result.current.errors.categoryError).toBe('카테고리를 선택해주세요');
     });
 
+    it('카테고리 없이 적힌 내역은 그대로 두고 고칠 수 있다. 종류를 바꾸면 다시 묻는다', () => {
+      const initialTransaction = { id: 't1', type: 'EXPENSE', amount: 12000, description: '구독', categoryId: null, date: '2026-12-01T00:00:00Z' } as unknown as TransactionWithCategory;
+      const { result } = renderHook(() => useTransactionForm({ mode: 'edit', initialTransaction }));
+      act(() => result.current.setters.setAmount('13000'));
+      let isValid = false;
+      act(() => {
+        isValid = result.current.validate();
+      });
+      expect(isValid).toBe(true);
+      act(() => result.current.setters.setType('INCOME'));
+      act(() => {
+        isValid = result.current.validate();
+      });
+      expect(isValid).toBe(false);
+      expect(result.current.errors.categoryError).toBe('카테고리를 선택해주세요');
+    });
+
     it('내용은 비워 두어도 된다(목록에는 카테고리 이름이 나온다)', () => {
       const { result } = renderHook(() => useTransactionForm());
 

@@ -163,6 +163,7 @@ export default function EditRecurringModal({ expense, onClose, onSave }: EditRec
       {/* 카테고리 */}
       <div>
         <CategoryDropdown
+          optional
           categories={categories}
           selectedId={categoryId}
           current={expense.category}

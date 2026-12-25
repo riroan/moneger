@@ -24,6 +24,8 @@ interface CategoryDropdownProps {
   error?: string;
   /** 자주 쓰는 순서로 보이고 바로 누르는 버튼을 붙인다. 직접 적는 내역의 횟수라 고정비에는 맞지 않는다 */
   byUse?: boolean;
+  /** 비워 두면 '미분류'로 남는 칸 */
+  optional?: boolean;
 }
 
 function toOption(category: CategoryLike): SelectOption {
@@ -31,7 +33,7 @@ function toOption(category: CategoryLike): SelectOption {
   return { id: category.id, name: category.name, icon: <Icon />, color: category.color || DEFAULT_COLOR };
 }
 
-export default function CategoryDropdown({ categories, selectedId, current, onSelect, type, error, byUse = false }: CategoryDropdownProps) {
+export default function CategoryDropdown({ categories, selectedId, current, onSelect, type, error, byUse = false, optional = false }: CategoryDropdownProps) {
   const { options, frequent } = useMemo(() => {
     const list = categories.filter((c) => c.type === type);
     if (!byUse) return { options: list.map(toOption), frequent: [] };
@@ -62,12 +64,13 @@ export default function CategoryDropdown({ categories, selectedId, current, onSe
 
   return (
     <SearchSelect
-      label="카테고리"
+      label={optional ? <>카테고리 <span className="font-normal text-text-muted">(선택)</span></> : '카테고리'}
       noun="카테고리"
       options={options}
       selectedId={selectedId}
       missingSelected={current ? toOption(current) : undefined}
       onSelect={onSelect}
+      onClear={optional ? () => onSelect('') : undefined}
       onCreate={create}
       error={error}
       pending={pending}

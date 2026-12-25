@@ -61,6 +61,8 @@ export function useTransactionForm(options: UseTransactionFormOptions = {}) {
   const [selectedGroup, setSelectedGroup] = useState(() =>
     isEdit ? initialTransaction.groupId || '' : draft?.groupId ?? preset?.groupId ?? ''
   );
+  // 카테고리 없이 적힌 내역(카테고리를 비운 고정비)은 금액만 고쳐도 카테고리를 골라야 저장됐다
+  const isCategoryOptional = isEdit && !initialTransaction.categoryId && type === initialTransaction.type;
   const [date, setDate] = useState(draft?.date ?? preset?.date ?? initialDate);
 
   // Error state
@@ -129,7 +131,7 @@ export function useTransactionForm(options: UseTransactionFormOptions = {}) {
       setAmountError('');
     }
 
-    if (!selectedCategory) {
+    if (!selectedCategory && !isCategoryOptional) {
       setCategoryError('카테고리를 선택해주세요');
       hasError = true;
     }
@@ -141,7 +143,7 @@ export function useTransactionForm(options: UseTransactionFormOptions = {}) {
     }
 
     return !hasError;
-  }, [amount, selectedCategory, date]);
+  }, [amount, selectedCategory, isCategoryOptional, date]);
 
   const getFormData = useCallback((): TransactionFormData => {
     return {
@@ -180,6 +182,7 @@ export function useTransactionForm(options: UseTransactionFormOptions = {}) {
       setGroup: handleGroupChange,
       setDate: handleDateChange,
     },
+    isCategoryOptional,
     // Actions
     validate,
     getFormData,

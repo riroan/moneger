@@ -160,6 +160,7 @@ export default function AddRecurringModal({ onClose, onSave }: AddRecurringModal
       {/* 카테고리 */}
       <div>
         <CategoryDropdown
+          optional
           categories={categories}
           selectedId={categoryId}
           onSelect={setCategoryId}

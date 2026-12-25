@@ -43,7 +43,7 @@ export default function TransactionForm({
   onDelete,
   preset,
 }: TransactionFormProps) {
-  const { formState, errors, setters, validate, getFormData } = useTransactionForm({
+  const { formState, errors, setters, isCategoryOptional, validate, getFormData } = useTransactionForm({
     initialTransaction,
     mode,
     preset,
@@ -154,6 +154,7 @@ export default function TransactionForm({
       {/* Category Dropdown */}
       <CategoryDropdown
         byUse
+        optional={isCategoryOptional}
         categories={categories}
         selectedId={formState.selectedCategory}
         current={initialTransaction?.category}
