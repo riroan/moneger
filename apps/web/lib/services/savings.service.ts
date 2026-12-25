@@ -163,6 +163,7 @@ export async function getActiveSavingsGoalsWithProgress(userId: string) {
   const allGoals = await prisma.savingsGoal.findMany({
     where: { userId, deletedAt: null },
     orderBy: { createdAt: 'desc' },
+    include: { account: { select: { name: true } } },
   });
   const activeGoals = [...allGoals.filter((g) => !isExpired(g)), ...allGoals.filter(isExpired)];
 
@@ -251,6 +252,7 @@ export async function getActiveSavingsGoalsWithProgress(userId: string) {
       name: goal.name,
       // 돈이 들어 있는 보관 계좌(계좌 화면에서 연결)
       accountId: goal.accountId,
+      accountName: goal.account?.name ?? null,
       icon: goal.icon,
       targetDate: `${goal.targetYear}년 ${goal.targetMonth}월 목표`,
       currentAmount: goal.currentAmount,

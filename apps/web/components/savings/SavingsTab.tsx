@@ -42,6 +42,8 @@ interface SavingsGoal {
   isExpired?: boolean;
   /** 연결한 계좌 */
   accountId?: string | null;
+  /** 그 계좌의 이름. 계좌 화면이 연결된 목표를 보이듯 여기서도 돈이 있는 곳을 보인다 */
+  accountName?: string | null;
   recentDeposits: TransactionWithCategory[];
   /** 저축하기와 꺼내기를 합친 건수 */
   depositCount: number;
@@ -326,6 +328,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                           goal.isPrimary && <span key="primary" className="font-medium text-accent-yellow">대표</span>,
                           goal.isExpired && <span key="expired" className="font-medium text-accent-yellow">목표일 지남</span>,
                           goal.targetDate,
+                          goal.accountName,
                         ]}
                       />
                     }
