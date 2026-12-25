@@ -3,6 +3,7 @@ import { syncConnection, getInvestmentsOverview } from '../brokerage-snapshot.se
 import { createBrokerageClient } from '../brokerage/factory';
 import { decryptCredentialObject } from '../crypto.service';
 import { BrokerageError } from '../brokerage/types';
+import { logger } from '@/lib/logger';
 
 jest.mock('@/lib/prisma', () => ({
   prisma: {
@@ -45,6 +46,9 @@ const connRow = {
   ciphertext: Buffer.from('x'),
   iv: Buffer.from('y'),
   authTag: Buffer.from('z'),
+  createdAt: new Date('2026-01-01T00:00:00Z'),
+  lastSuccessAt: null as Date | null,
+  lastFailureAt: null as Date | null,
 };
 
 const accountRef = {
@@ -185,6 +189,41 @@ describe('brokerage-snapshot.service syncConnection', () => {
     expect(p.brokerageConnection.update).toHaveBeenLastCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ status: 'ERROR' }) })
     );
+  });
+
+  // 1분마다 도는 동기화가 끊겨 있는 내내 error를 남겨 알림이 쉬지 않고 울렸다
+  describe('끊긴 한 번에 알림(error 기록)도 한 번', () => {
+    const now = new Date('2026-12-25T10:00:00Z');
+    const minutesAgo = (minutes: number) => new Date(now.getTime() - minutes * 60_000);
+    beforeEach(() => jest.useFakeTimers({ now }));
+    afterEach(() => {
+      jest.useRealTimers();
+      jest.restoreAllMocks();
+    });
+
+    const alerts = async (kind: 'auth' | 'network', successAgo: number, failureAgo: number | null) => {
+      const error = jest.spyOn(logger, 'error').mockImplementation(() => {});
+      jest.spyOn(logger, 'warn').mockImplementation(() => {});
+      p.brokerageConnection.findFirst.mockResolvedValue({
+        ...connRow,
+        lastSuccessAt: minutesAgo(successAgo),
+        lastFailureAt: failureAgo === null ? null : minutesAgo(failureAgo),
+      });
+      factoryMock.mockReturnValue({ ...mockClient(), getAccountSnapshot: jest.fn().mockRejectedValue(new BrokerageError('x', kind, 'KIS')) });
+      await expect(syncConnection('user-1', 'conn-1')).rejects.toBeInstanceOf(BrokerageError);
+      return error.mock.calls.length;
+    };
+
+    it.each([
+      ['키가 틀리면 바로', 'auth', 1, null, 1],
+      ['키가 틀린 채로 이어지면 그만', 'auth', 5, 1, 0],
+      ['증권사가 잠깐 답이 없으면 아직', 'network', 1, null, 0],
+      ['10분째 이어지면 한 번', 'network', 10, 1, 1],
+      ['그 뒤로는 그만', 'network', 12, 1, 0],
+      ['다시 됐다가 끊기면 처음부터', 'network', 1, 300, 0],
+    ] as const)('%s', async (_, kind, successAgo, failureAgo, expected) => {
+      expect(await alerts(kind, successAgo, failureAgo)).toBe(expected);
+    });
   });
 });
 

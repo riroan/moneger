@@ -8,5 +8,7 @@ export function dailyBudget(remaining: number, year: number, month: number, now 
   const today = getKSTDateParts(now);
   if (today.year !== year || today.month !== month) return null;
   const daysLeft = new Date(year, month, 0).getDate() - today.day + 1;
-  return Math.max(0, Math.floor(remaining / daysLeft));
+  const share = Math.max(0, Math.floor(remaining / daysLeft));
+  // 어림한 몫이라 ₩28,571보다 ₩28,500이 읽기 쉽다. 하루 남았으면 남은 돈 그대로
+  return daysLeft > 1 && share >= 1000 ? Math.floor(share / 100) * 100 : share;
 }

@@ -88,6 +88,19 @@ function failureMessage(err: unknown): string {
   return 'sync failed';
 }
 
+/** 증권사 쪽 문제는 이만큼 이어져야 알린다. 점검이나 순간 끊김은 대개 그 전에 풀린다 */
+const OUTAGE_ALERT_MS = 10 * 60_000;
+
+/**
+ * 끊긴 한 번에 error 기록도 한 번. 1분마다 도는 동기화가 끊겨 있는 내내 error를 남겨 알림이 쉬지 않고 울렸다.
+ * 키가 틀린 것은 사용자가 고쳐야 하므로 바로, 나머지는 10분 넘게 이어질 때 알린다.
+ */
+function isWorthAlert(conn: { lastSuccessAt: Date | null; lastFailureAt: Date | null; createdAt: Date }, err: unknown): boolean {
+  const wait = err instanceof BrokerageError && err.kind !== 'auth' ? OUTAGE_ALERT_MS : 0;
+  const alertAt = (conn.lastSuccessAt ?? conn.createdAt).getTime() + wait;
+  return Date.now() >= alertAt && (conn.lastFailureAt?.getTime() ?? 0) < alertAt;
+}
+
 /** 단일 연결 동기화. 성공/실패를 connection에 기록. 실패 시 throw(상위에서 격리). */
 export async function syncConnection(userId: string, connectionId: string) {
   const conn = await prisma.brokerageConnection.findFirst({
@@ -174,7 +187,9 @@ export async function syncConnection(userId: string, connectionId: string) {
     });
     return { synced: accounts.length };
   } catch (err) {
-    logger.error(`[brokerage] sync failed for connection ${connectionId}`, err as Error);
+    const message = `[brokerage] sync failed for connection ${connectionId}`;
+    if (isWorthAlert(conn, err)) logger.error(message, err as Error);
+    else logger.warn(message, { reason: (err as Error)?.message });
     await prisma.brokerageConnection.update({
       where: { id: connectionId },
       data: { status: 'ERROR', lastFailureAt: new Date(), failureReason: failureMessage(err) },

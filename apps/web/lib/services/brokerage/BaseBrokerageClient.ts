@@ -156,7 +156,8 @@ export abstract class BaseBrokerageClient implements BrokerageClient {
         clearTimeout(timer);
       }
     }
-    logger.error(`[brokerage:${this.broker}] http call failed`, lastErr as Error);
+    // 끊김을 알리는 것은 연결을 맡은 쪽(syncConnection)이다 — 여기서도 error로 남기면 한 번의 실패가 두 번 울린다
+    logger.warn(`[brokerage:${this.broker}] http call failed`, { reason: (lastErr as Error)?.message });
     if (lastErr instanceof BrokerageError) throw lastErr;
     throw new BrokerageError('request failed', 'network', this.broker);
   }
