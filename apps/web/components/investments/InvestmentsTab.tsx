@@ -664,7 +664,7 @@ function AccountBlock({
           <CardTitle
             as="h3"
             className="mb-0"
-            count={account.positions.length}
+            count={`${account.positions.length}개`}
             action={hasUsd && (
               <CardAction onClick={onToggleCurrency}>{displayCurrency === 'KRW' ? '달러로 보기' : '원화로 보기'}</CardAction>
             )}

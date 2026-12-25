@@ -61,7 +61,7 @@ export function GroupTransactions({ group, transactions, isLoading, isLoadingMor
     <section className={CARD}>
       <CardTitle
         className="mb-1"
-        count={group.transactionCount > 0 ? group.transactionCount : undefined}
+        count={group.transactionCount > 0 ? `${group.transactionCount.toLocaleString()}건` : undefined}
         action={
           <>
             <PickButton onClick={onPick} />

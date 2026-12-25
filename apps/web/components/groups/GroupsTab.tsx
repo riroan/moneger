@@ -157,7 +157,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
                   }`}
                 >
                   {groupIcon(group)}
-                  <RowText title={group.name} value={<span className={groupAmount(group).tone}>{groupAmount(group).text}</span>} meta={`${group.transactionCount}건`} />
+                  <RowText title={group.name} value={<span className={groupAmount(group).tone}>{groupAmount(group).text}</span>} meta={`${group.transactionCount.toLocaleString()}건`} />
                 </button>
               </li>
             ))}
@@ -170,7 +170,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
                 leading={groupIcon(group)}
                 title={group.name}
                 value={<span className={groupAmount(group).tone}>{groupAmount(group).text}</span>}
-                meta={`${group.transactionCount}건`}
+                meta={`${group.transactionCount.toLocaleString()}건`}
                 expanded={selectedGroupId === group.id}
                 onToggle={() => handleGroupClick(group)}
               >
@@ -210,7 +210,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
                             ))}
                           </div>
                           {detailTransactions.length > 5 && (
-                            <LoadMore onClick={() => router.push(`/groups/${group.id}`)}>{`전체 ${group.transactionCount}건 보기`}</LoadMore>
+                            <LoadMore onClick={() => router.push(`/groups/${group.id}`)}>{`전체 ${group.transactionCount.toLocaleString()}건 보기`}</LoadMore>
                           )}
                         </>
                       ) : (
@@ -237,7 +237,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
           <SummaryHero
             label="그룹에서 쓴 돈"
             value={formatCurrency(totalExpense)}
-            sub={`그룹 ${groups.length}개${DOT}내역 ${totalTransactions}건`}
+            sub={`그룹 ${groups.length}개${DOT}내역 ${totalTransactions.toLocaleString()}건`}
             // 수입이 있을 때만 — 대부분의 그룹은 지출뿐이라 '수입 ₩0 · 합계 = 지출'이 같은 말을 세 번 했다
             stats={
               totalIncome > 0

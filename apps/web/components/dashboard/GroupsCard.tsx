@@ -48,7 +48,7 @@ function GroupsCard({ userId, onViewAll }: GroupsCardProps) {
               // 그룹 화면의 줄과 같은 모양
               <li key={group.id} className="flat-row flex items-center gap-3">
                 <IconTile icon={getGroupIcon(group.icon)} color={group.color || 'var(--accent-purple)'} />
-                <RowText title={group.name} value={<span className={groupAmount(group).tone}>{groupAmount(group).text}</span>} meta={`${group.transactionCount}건`} />
+                <RowText title={group.name} value={<span className={groupAmount(group).tone}>{groupAmount(group).text}</span>} meta={`${group.transactionCount.toLocaleString()}건`} />
               </li>
             ))}
           </ul>

@@ -1214,7 +1214,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
 
             {data.report.savingsGoals.length > 0 ? (
               <section className={CARD}>
-                <CardTitle as="h3" count={data.report.savingsGoals.length}>저축 목표</CardTitle>
+                <CardTitle as="h3" count={`${data.report.savingsGoals.length}개`}>저축 목표</CardTitle>
                 <ul className="flat-list">
                   {data.report.savingsGoals.map((goal) => {
                     const remaining = Math.max(goal.targetAmount - goal.currentAmount, 0);
