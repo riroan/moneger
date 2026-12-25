@@ -24,6 +24,22 @@ describe('GET /api/categories', () => {
     __setMockSessionUserId('user-1');
   });
 
+  it('deleted=true면 지웠지만 내역이 남은 것만 찾는다', async () => {
+    (prisma.category.findMany as jest.Mock).mockResolvedValue([]);
+
+    const response = await GET(new NextRequest('http://localhost:3000/api/categories?deleted=true'));
+
+    expect(response.status).toBe(200);
+    expect((prisma.category.findMany as jest.Mock).mock.calls).toEqual([
+      [
+        {
+          where: { userId: 'user-1', deletedAt: { not: null }, transactions: { some: { userId: 'user-1', deletedAt: null } } },
+          orderBy: { name: 'asc' },
+        },
+      ],
+    ]);
+  });
+
   it('사용자의 카테고리 목록을 성공적으로 반환해야 함', async () => {
     const mockCategories = [
       {

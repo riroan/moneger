@@ -12,6 +12,7 @@ import {
 import { authenticatedHandler } from '@/lib/auth-handler';
 import {
   getCategories,
+  getDeletedCategoriesInUse,
   withRecentCount,
   findDuplicateCategory,
   findSoftDeletedCategory,
@@ -21,10 +22,15 @@ import {
 } from '@/lib/services/category.service';
 import { CATEGORY_LIMITS } from '@/lib/constants';
 
-// GET /api/categories - 카테고리 목록 조회
+// GET /api/categories - 카테고리 목록 조회. deleted=true면 지웠지만 내역이 남은 것만
 export const GET = authenticatedHandler('fetch categories', async (request, { userId }) => {
   const searchParams = request.nextUrl.searchParams;
   const type = searchParams.get('type') as TransactionType | null;
+
+  if (searchParams.get('deleted') === 'true') {
+    const deleted = await getDeletedCategoriesInUse(userId);
+    return listResponse(deleted, deleted.length);
+  }
 
   const categories = await withRecentCount(
     userId,

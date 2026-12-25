@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useEffect, useMemo, useState } from 'react';
-import { useAuthStore, useTransactionStore, useCategoryStore, useModalStore } from '@/stores';
+import { useAppStore, useAuthStore, useTransactionStore, useCategoryStore, useModalStore } from '@/stores';
 import { useTransactions } from '@/hooks/useTransactions';
 import FilterPanel from '@/components/transactions/FilterPanel';
 import TransactionsToolbar, { type ActiveFilter } from '@/components/transactions/TransactionsToolbar';
@@ -10,7 +10,9 @@ import { CARD, EmptyState, LoadError, PageColumns, QuietButton, Skeleton, StatRo
 import { useApi } from '@/lib/client/api';
 import { UNCATEGORIZED_ID } from '@/lib/constants';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
-import type { TransactionWithCategory } from '@/types';
+import type { Category, TransactionWithCategory } from '@/types';
+
+const NO_CATEGORIES: Category[] = [];
 
 interface TransactionsTabProps {
   onTransactionClick: (tx: TransactionWithCategory) => void;
@@ -112,6 +114,13 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 들어올 때 한 번
   }, [userId]);
 
+  // 지운 카테고리로 적은 내역도 골라 볼 수 있게. 모바일은 필터를 열거나 이미 걸려 있을 때만 받는다
+  const isMobile = useAppStore((state) => state.isMobile);
+  const hasUnlisted = filterCategories.some((id) => id !== UNCATEGORIZED_ID && !categories.some((c) => c.id === id));
+  const { data: deletedCategories = NO_CATEGORIES } = useApi<Category[]>(
+    userId && (!isMobile || isFilterOpen || hasUnlisted) ? '/api/categories?deleted=true' : null
+  );
+
   // 요약: 서버가 준 필터 전체 합계(불러온 20건만 더하면 스크롤할수록 숫자가 바뀐다). 없으면 불러온 목록으로
   const loadedSummary = useMemo(() => {
     const income = allTransactions
@@ -149,11 +158,11 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
     filterType !== 'ALL' || filterCategories.length > 0 || amountRange !== null || dateRange !== null || recurringFilter !== 'all';
   const hasFilter = searchKeyword !== '' || hasCondition;
   const monthText = (year: number, month: number) => `${year}.${month + 1}`;
-  // 지운 카테고리는 목록에 없다 — 걸러 낸 내역에 붙어 있는 이름을 쓴다
   const categoryLabel = (id: string) =>
     id === UNCATEGORIZED_ID
       ? '미분류'
       : categories.find((c) => c.id === id)?.name ??
+        deletedCategories.find((c) => c.id === id)?.name ??
         allTransactions.find((tx) => tx.categoryId === id)?.category?.name ??
         '카테고리';
   const activeFilters: ActiveFilter[] = [
@@ -252,6 +261,7 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
               sortOrder={sortOrder}
               setSortOrder={setSortOrder}
               categories={categories}
+              deletedCategories={deletedCategories}
               categoryLabel={categoryLabel}
               isFilterOpen={isFilterOpen}
               setIsFilterOpen={setIsFilterOpen}

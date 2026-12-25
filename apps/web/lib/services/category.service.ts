@@ -56,6 +56,14 @@ export async function getCategories(userId: string, type?: TransactionType) {
   });
 }
 
+/** 지웠지만 내역이 남아 있는 카테고리 — 내역 필터에서 지난 기록을 찾는 데 쓴다 */
+export async function getDeletedCategoriesInUse(userId: string) {
+  return prisma.category.findMany({
+    where: { userId, deletedAt: { not: null }, transactions: { some: { userId, deletedAt: null } } },
+    orderBy: { name: 'asc' },
+  });
+}
+
 /** 이 기간에 직접 적은 횟수로 '자주 쓰는 카테고리'를 정한다. 오래전 습관이 요즘 것을 밀어내지 않게 */
 const USAGE_WINDOW_DAYS = 90;
 

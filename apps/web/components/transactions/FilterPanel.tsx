@@ -43,7 +43,9 @@ interface FilterPanelProps {
   sortOrder: 'recent' | 'oldest' | 'expensive' | 'cheapest';
   setSortOrder: (order: 'recent' | 'oldest' | 'expensive' | 'cheapest') => void;
   categories: Category[];
-  /** 걸려 있는 카테고리의 이름 — 지운 카테고리는 categories에 없다 */
+  /** 지웠지만 내역이 남아 있는 것 */
+  deletedCategories: Category[];
+  /** 걸려 있는 카테고리의 이름 */
   categoryLabel: (id: string) => string;
   isFilterOpen: boolean;
   setIsFilterOpen: (open: boolean) => void;
@@ -66,6 +68,7 @@ export default function FilterPanel({
   sortOrder,
   setSortOrder,
   categories,
+  deletedCategories,
   categoryLabel,
   isFilterOpen,
   setIsFilterOpen,
@@ -187,9 +190,14 @@ export default function FilterPanel({
   const userId = useAuthStore((state) => state.userId);
   const incomeCategories = useMemo(() => byRecentUse(categories.filter((category) => category.type === 'INCOME')), [categories]);
   const expenseCategories = useMemo(() => byRecentUse(categories.filter((category) => category.type === 'EXPENSE')), [categories]);
-  // 분석·결산에서 눌러 들어온 지운 카테고리도 켜진 채로 보여야 끌 수 있다. 미분류는 첫 묶음의 끝에 늘 둔다
-  const deletedCategories = filterCategories.filter((id) => id !== UNCATEGORIZED_ID && !categories.some((category) => category.id === id));
-  const unlisted = [...deletedCategories, UNCATEGORIZED_ID].map((id) => ({ id, name: categoryLabel(id), icon: null }));
+  const uncategorized = { id: UNCATEGORIZED_ID, name: categoryLabel(UNCATEGORIZED_ID), icon: null };
+  // 분석·결산에서 눌러 들어온 지운 카테고리는 목록이 오기 전에도, 유형을 바꿔도 켜진 채로 보여야 끌 수 있다
+  const pickedDeleted = filterCategories
+    .filter((id) => id !== UNCATEGORIZED_ID && ![...categories, ...deletedCategories].some((category) => category.id === id))
+    .map((id) => ({ id, name: categoryLabel(id), icon: null }));
+  const shownDeleted = deletedCategories.filter(
+    (category) => filterType === 'ALL' || filterType === category.type || filterCategories.includes(category.id)
+  );
 
   return (
     // 모바일: 아래에서 올라오는 시트(닫혀 있으면 숨김) / 데스크톱: 왼쪽에 늘 펼친 패널. 내용은 같은 것을 쓴다
@@ -253,13 +261,14 @@ export default function FilterPanel({
           [
             { type: 'EXPENSE' as const, label: '지출 카테고리', list: expenseCategories },
             { type: 'INCOME' as const, label: '수입 카테고리', list: incomeCategories },
+            { type: 'DELETED' as const, label: '지운 카테고리', list: [...shownDeleted, ...pickedDeleted] },
           ]
-            .filter((section) => section.list.length > 0 && (filterType === 'ALL' || filterType === section.type))
+            .filter(({ type, list }) => list.length > 0 && (filterType === 'ALL' || filterType === type || type === 'DELETED'))
             .map((section, i) => (
               <div key={section.type} className="mb-4">
                 <p id={`filter-panel-${section.type}`} className={LABEL}>{section.label}</p>
                 <div role="group" aria-labelledby={`filter-panel-${section.type}`} className="flex flex-wrap gap-2">
-                  {[...section.list, ...(i === 0 ? unlisted : [])].map((cat) => {
+                  {[...section.list, ...(i === 0 ? [uncategorized] : [])].map((cat) => {
                     const Icon = cat.id === UNCATEGORIZED_ID ? null : getIconComponent(cat.icon);
                     const isSelected = filterCategories.includes(cat.id);
                     return (
