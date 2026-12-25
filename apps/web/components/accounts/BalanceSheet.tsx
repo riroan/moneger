@@ -36,7 +36,7 @@ export default function BalanceSheet({ account, onClose, onSaved, onAddTransacti
     await runSave(async () => {
       const saved = await unwrap<{ adjustment?: number } | undefined>(await send(`/api/accounts/${account.id}/balance`, 'POST', { amount: entered }));
       await onSaved(saved?.adjustment ?? 0);
-    });
+    }, account.isLiving ? '잔액을 맞추지 못했습니다' : '잔액을 갱신하지 못했습니다');
   };
 
   const title = account.isLiving ? '잔액 맞추기' : '잔액 갱신';

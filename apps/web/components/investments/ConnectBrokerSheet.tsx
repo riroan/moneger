@@ -81,7 +81,7 @@ export default function ConnectBrokerSheet({ brokers, onClose, onSaved }: Connec
     void saving.save(async () => {
       const { id } = await unwrap<{ id: string }>(await postOnce('/api/brokerage/connections', { broker, label: label || null, credentials }));
       onSaved(id);
-    });
+    }, '증권사를 연결하지 못했습니다');
   };
 
   return (

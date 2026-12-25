@@ -32,7 +32,7 @@ export default function BalancesSheet({ accounts, onClose, onSaved }: Props) {
         balances: accounts.map((a) => ({ accountId: a.id, amount: Number(amounts[a.id]) })),
       }));
       await onSaved();
-    });
+    }, '잔액을 갱신하지 못했습니다');
   };
 
   return (

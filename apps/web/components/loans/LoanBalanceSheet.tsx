@@ -26,7 +26,7 @@ export default function LoanBalanceSheet({ loan, onClose, onSaved }: Props) {
     await runSave(async () => {
       await unwrap(await send(`/api/loans/${loan.id}`, 'PATCH', { balance: Number(amount) }));
       await onSaved();
-    });
+    }, '대출 잔액을 갱신하지 못했습니다');
   };
 
   return (

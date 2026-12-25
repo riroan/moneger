@@ -14,7 +14,7 @@ interface ConfirmModalProps {
   /** 됐으면 창을 닫는다. 하지 못했으면 던진다 — 창을 그대로 두고 이유를 보인다 */
   onConfirm: () => Promise<void>;
   /** 이유를 모를 때의 안내 */
-  failure?: string;
+  failure: string;
   onCancel: () => void;
 }
 
@@ -25,7 +25,7 @@ export default function ConfirmModal({
   confirmText = '삭제',
   isDisabled = false,
   onConfirm,
-  failure = '삭제하지 못했습니다',
+  failure,
   onCancel,
 }: ConfirmModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);

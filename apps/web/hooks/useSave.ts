@@ -26,9 +26,9 @@ export function useSave(onClose?: () => void) {
     };
   }, []);
 
-  /** run이 던지면 실패다. 됐으면 true. done은 됐을 때의 알림 — 추가한 줄은 목록 아래에 들어가 안 보일 수 있다 */
+  /** run이 던지면 실패다. 됐으면 true. failure는 이유를 모를 때의 안내 — 무엇을 하지 못했는지 밝힌다. done은 됐을 때의 알림 — 추가한 줄은 목록 아래에 들어가 안 보일 수 있다 */
   const save = useCallback(
-    async (run: () => Promise<unknown>, failure = '저장하지 못했습니다', done?: string): Promise<boolean> => {
+    async (run: () => Promise<unknown>, failure: string, done?: string): Promise<boolean> => {
       setIsSaving(true);
       setError('');
       try {

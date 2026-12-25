@@ -50,7 +50,7 @@ export default function LoanFormModal({ loan, onClose, onSaved }: LoanFormModalP
         maturityDate,
       }));
       await onSaved();
-    }, undefined, loan ? undefined : '대출을 추가했습니다');
+    }, loan ? '대출을 수정하지 못했습니다' : '대출을 추가하지 못했습니다', loan ? undefined : '대출을 추가했습니다');
   };
 
   return (

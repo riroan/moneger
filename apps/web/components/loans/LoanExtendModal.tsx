@@ -35,7 +35,7 @@ export default function LoanExtendModal({ loan, onClose, onSaved }: LoanExtendMo
     await runSave(async () => {
       await unwrap(await send(`/api/loans/${loan.id}/extend`, 'POST', { maturityDate, interestRate: parsedRate }));
       await onSaved();
-    }, '연장하지 못했습니다');
+    }, '만기를 연장하지 못했습니다');
   };
 
   return (

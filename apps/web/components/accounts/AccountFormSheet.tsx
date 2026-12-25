@@ -48,7 +48,7 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
         ...(!isEdit && { isLiving, balance: Number(balance) }),
       }));
       await onSaved();
-    }, undefined, isEdit ? undefined : '계좌를 추가했습니다');
+    }, isEdit ? '계좌를 수정하지 못했습니다' : '계좌를 추가하지 못했습니다', isEdit ? undefined : '계좌를 추가했습니다');
   };
 
   return (

@@ -32,7 +32,7 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
       await unwrap(await request());
       showToast(done, 'success', { action });
       await onDone();
-    }, '처리하지 못했습니다');
+    }, '위시리스트를 정리하지 못했습니다');
 
   // 두 단추가 나란히 있어 잘못 누르기 쉽다
   const undo = {
@@ -95,6 +95,7 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
         confirmDelete && <ConfirmModal
           title={`'${item.name}' 항목을 삭제할까요?`}
           message="삭제하면 되돌릴 수 없습니다."
+          failure="위시리스트에서 삭제하지 못했습니다"
           onConfirm={remove}
           onCancel={() => setConfirmDelete(false)}
         />

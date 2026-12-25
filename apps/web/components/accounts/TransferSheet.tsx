@@ -91,7 +91,7 @@ export default function TransferSheet({ accounts, defaultToId, onClose, onSaved 
         note: note.trim() || null,
       }));
       await onSaved();
-    });
+    }, '이체를 기록하지 못했습니다');
   };
 
   const swap = () => {
