@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
-import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
+import { formatSignedCurrency } from '@moneger/shared';
 import { CARD, CardAction, CardTitle, EmptyState, ListAddButton, ListSkeleton, LoadMore, SummaryHero } from '@/components/common';
 import TransactionItem from '@/components/transactions/TransactionItem';
 import type { TransactionWithCategory } from '@/types';
 import PickButton from './PickButton';
+import { groupAmount } from './group-amount';
 
 interface GroupTotals {
   name: string;
@@ -19,7 +20,8 @@ export function GroupHero({ group, as: Tag = 'h2', onEdit, onDelete }: { group: 
   return (
     <SummaryHero
       label={<Tag className="font-medium text-text-primary [overflow-wrap:anywhere]">{group.name}</Tag>}
-      value={formatCurrency(group.totalExpense)}
+      value={groupAmount(group).text}
+      valueTone={groupAmount(group).tone || undefined}
       // 건수는 바로 아래 '내역'에 있다
       sub={group.description ? <span className="[overflow-wrap:anywhere]">{group.description}</span> : undefined}
       stats={

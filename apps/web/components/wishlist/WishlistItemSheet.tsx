@@ -6,7 +6,7 @@ import { PRIMARY_BTN, QuietButton, SECONDARY_BTN, Sheet } from '@/components/com
 import type { WishlistItem } from './types';
 import { errorText } from '@/lib/client/error-text';
 import ConfirmModal from '@/components/settings/ConfirmModal';
-import { useToast } from '@/contexts/ToastContext';
+import { useToast, type ToastAction } from '@/contexts/ToastContext';
 import { useModalStore } from '@/stores';
 
 interface WishlistItemSheetProps {
@@ -21,10 +21,12 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  /** '구매 완료'를 누른 뒤 지출로도 적을지 묻는 중. 여기서 닫으면 아무것도 바뀌지 않는다 */
+  const [isBought, setIsBought] = useState(false);
   const { showToast } = useToast();
   const openTransactionModalWith = useModalStore((state) => state.openTransactionModalWith);
 
-  const send = async (url: string, init: RequestInit, done: string, action?: { label: string; onClick: () => void }) => {
+  const send = async (url: string, init: RequestInit, done: string, action?: ToastAction): Promise<boolean> => {
     setIsBusy(true);
     setError('');
     try {
@@ -32,7 +34,7 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
       if (res.ok) {
         showToast(done, 'success', { action });
         onDone();
-        return;
+        return true;
       }
       const json = await res.json();
       setError(errorText(json.error, '처리하지 못했습니다'));
@@ -41,12 +43,7 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
     } finally {
       setIsBusy(false);
     }
-  };
-
-  // 산 값과 이름을 이미 안다 — 내역에 처음부터 다시 치게 하지 않는다
-  const record = {
-    label: '지출로 기록',
-    onClick: () => openTransactionModalWith({ description: item.name, amount: item.amount }),
+    return false;
   };
 
   // 두 단추가 나란히 있어 잘못 누르기 쉽다
@@ -64,12 +61,17 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
     },
   };
 
-  const resolve = (as: 'BOUGHT' | 'SKIPPED') =>
+  const resolve = (as: 'BOUGHT' | 'SKIPPED', action?: ToastAction) =>
     send(`/api/wishlist/${item.id}/resolve`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ as }),
-    }, as === 'BOUGHT' ? '구매 완료로 정리했습니다' : '사지 않기로 정리했습니다', as === 'BOUGHT' ? record : undo);
+    }, as === 'BOUGHT' ? '구매 완료로 정리했습니다' : '사지 않기로 정리했습니다', action);
+
+  // 산 값과 이름을 이미 안다 — 내역에 처음부터 다시 치게 하지 않는다
+  const buyAndRecord = async () => {
+    if (await resolve('BOUGHT')) openTransactionModalWith({ description: item.name, amount: item.amount });
+  };
 
   const remove = async () => {
     await send(`/api/wishlist/${item.id}`, { method: 'DELETE' }, '위시리스트에서 삭제했습니다');
@@ -83,14 +85,25 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
       trapActive={!confirmDelete}
       error={error}
       footer={
-        <>
-          <button type="button" onClick={() => resolve('SKIPPED')} disabled={isBusy} className={SECONDARY_BTN}>
-            구매 안 함
-          </button>
-          <button type="button" onClick={() => resolve('BOUGHT')} disabled={isBusy} className={PRIMARY_BTN}>
-            구매 완료
-          </button>
-        </>
+        isBought ? (
+          <>
+            <button type="button" onClick={() => resolve('BOUGHT', undo)} disabled={isBusy} className={SECONDARY_BTN}>
+              기록 안 함
+            </button>
+            <button type="button" onClick={buyAndRecord} disabled={isBusy} className={PRIMARY_BTN}>
+              지출로 기록
+            </button>
+          </>
+        ) : (
+          <>
+            <button type="button" onClick={() => resolve('SKIPPED', undo)} disabled={isBusy} className={SECONDARY_BTN}>
+              구매 안 함
+            </button>
+            <button type="button" onClick={() => setIsBought(true)} disabled={isBusy} className={PRIMARY_BTN}>
+              구매 완료
+            </button>
+          </>
+        )
       }
       after={
         <ConfirmModal
@@ -106,14 +119,17 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
     >
       <p className="text-2xl font-bold tabular-nums text-text-primary">{formatCurrency(item.amount)}</p>
       {item.note && <p className="mt-2 text-sm text-text-secondary [overflow-wrap:anywhere]">{item.note}</p>}
-      {/* 위시리스트는 원장에 쓰지 않는다 — 이 문구가 빠지면 지출을 두 번 적거나 아예 안 적는다. */}
-      <p className="mt-2 text-xs text-text-muted [word-break:keep-all]">
-        구매 완료를 누른 뒤 &lsquo;지출로 기록&rsquo;까지 해야 잔액에서 빠집니다
-      </p>
-      <div className="mt-4 flex gap-2">
-        <QuietButton onClick={() => onEdit(item)} disabled={isBusy}>수정</QuietButton>
-        <QuietButton danger onClick={() => setConfirmDelete(true)} disabled={isBusy} className="ml-auto">삭제</QuietButton>
-      </div>
+      {/* 위시리스트는 원장에 쓰지 않는다 — 묻지 않으면 지출을 두 번 적거나 아예 안 적는다 */}
+      {isBought ? (
+        <p role="status" className="mt-4 text-sm text-text-secondary [word-break:keep-all]">
+          구매 완료로 정리합니다. 지출로도 기록할까요? 기록해야 잔액에서 빠집니다.
+        </p>
+      ) : (
+        <div className="mt-4 flex gap-2">
+          <QuietButton onClick={() => onEdit(item)} disabled={isBusy}>수정</QuietButton>
+          <QuietButton danger onClick={() => setConfirmDelete(true)} disabled={isBusy} className="ml-auto">삭제</QuietButton>
+        </div>
+      )}
     </Sheet>
   );
 }

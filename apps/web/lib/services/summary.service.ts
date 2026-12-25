@@ -2,7 +2,8 @@ import { prisma } from '@/lib/prisma';
 import { getDayRangeKST, getDaysInMonth, getKSTDateParts, getMonthRangeKST, getSameDayInKST } from '@/lib/date-utils';
 import { UNCATEGORIZED_ID } from '@/lib/constants';
 import { CATEGORY_WITH_BUDGET_SELECT } from '@/lib/prisma-selects';
-import { calculateEffectiveMonthlyBudget } from './budget-calculation';
+import { amountInBudget, effectiveMonthlyBudget } from './budget-calculation';
+import { getUpcomingFixed } from './recurring.service';
 import { getAccountAdjustmentTotal, getLivingOffsetAt } from './account.service';
 import { filledPercent } from '@/lib/utils/percent';
 import { isMonthRecorded } from '@/lib/utils/recorded-month';
@@ -249,6 +250,7 @@ export async function getTransactionSummary(userId: string, year: number, month:
     budgets,
     userBudgetSetting,
     firstDate,
+    upcomingFixed,
   ] = await Promise.all([
     aggPromise,
     // 카테고리 통계 + 예산 조합 (이 달에 쓴 카테고리를 알아야 한다)
@@ -274,6 +276,7 @@ export async function getTransactionSummary(userId: string, year: number, month:
       select: { defaultExpenseBudget: true },
     }),
     getOldestTransactionDate(userId),
+    isCurrentMonth ? getUpcomingFixed(userId, year, month) : [],
   ]);
   // 지난달을 온전히 적지 않았으면 견주지 않는다
   const isPrevRecorded = isMonthRecorded(firstDate, { year: prevYear, month: prevMonth });
@@ -291,8 +294,11 @@ export async function getTransactionSummary(userId: string, year: number, month:
   const monthlySavingsCount = agg.monthlySavingsAgg._count || 0;
 
   // 2. 예산 계산
-  const monthlyBudget = calculateEffectiveMonthlyBudget(expenseCategories, budgets, userBudgetSetting?.defaultExpenseBudget);
-  const budgetUsed = totalExpense;
+  const budget = effectiveMonthlyBudget(expenseCategories, budgets, userBudgetSetting?.defaultExpenseBudget);
+  const monthlyBudget = budget.amount;
+  const budgetUsed = budget.categoryIds
+    ? amountInBudget(budget, agg.categoryStats.map((stat) => ({ categoryId: stat.categoryId, amount: stat._sum.amount ?? 0 })))
+    : totalExpense;
   const budgetRemaining = Math.max(0, monthlyBudget - budgetUsed);
   const budgetUsagePercent = Math.min(100, filledPercent(budgetUsed, monthlyBudget));
 
@@ -327,6 +333,8 @@ export async function getTransactionSummary(userId: string, year: number, month:
       used: budgetUsed,
       remaining: budgetRemaining,
       usagePercent: budgetUsagePercent,
+      /** 이번 달에 아직 나갈 고정비. '하루 쓸 돈'은 이것을 뺀 나머지다 */
+      upcomingFixed: amountInBudget(budget, upcomingFixed),
     },
     categories: isPrevRecorded ? categoryList : categoryList.map((category) => ({ ...category, changePercent: undefined })),
     /** 카테고리를 지난달 1일부터 며칠까지와 견줬는지. 한 달 전체끼리면 null */

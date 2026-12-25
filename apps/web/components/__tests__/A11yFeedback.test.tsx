@@ -80,6 +80,30 @@ describe('Toast (KRDS 토스트)', () => {
     expect(screen.getAllByText('저장하지 못했습니다')).toHaveLength(1);
   });
 
+  it('잇달아 지우면 되돌리기는 하나로 합치고, 누르면 모두 되돌린다', () => {
+    const onAction = jest.fn();
+    let n = 0;
+    function Delete() {
+      const { showToast } = useToast();
+      return (
+        <button onClick={() => showToast('내역을 삭제했습니다', 'info', { action: { label: '되돌리기', ids: [`t${++n}`], together: (count) => `내역 ${count}건을 삭제했습니다`, onClick: onAction } })}>
+          delete
+        </button>
+      );
+    }
+    render(
+      <ToastProvider>
+        <Delete />
+        <ToastContainer />
+      </ToastProvider>
+    );
+    [1, 2, 3].forEach(() => fireEvent.click(screen.getByText('delete')));
+    expect(screen.getAllByRole('status')).toHaveLength(1);
+    expect(screen.getByText('내역 3건을 삭제했습니다')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '되돌리기' }));
+    expect(onAction).toHaveBeenCalledWith(['t1', 't2', 't3']);
+  });
+
   it('창을 열면 읽은 완료 알림은 거두고, 창과 함께 띄운 것과 오류는 남긴다', () => {
     renderToast('success');
     act(() => void pushDialogLayer(() => {}));

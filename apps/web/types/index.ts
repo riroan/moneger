@@ -94,7 +94,15 @@ export interface TransactionSummary {
     carryOverBalance: number;
     balanceAdjustment?: number;
   };
-  budget?: { amount: number; used: number; remaining: number; usagePercent: number };
+  budget?: {
+    amount: number;
+    /** 예산과 견줄 쓴 돈. 카테고리에만 예산을 정했으면 그 카테고리 것만이라 총 지출보다 적다 */
+    used: number;
+    remaining: number;
+    usagePercent: number;
+    /** 이번 달에 아직 나갈 고정비 */
+    upcomingFixed: number;
+  };
   categories: CategorySummary[];
   /** 카테고리를 지난달 1일부터 며칠까지와 견줬는지. 한 달 전체끼리면 null */
   compareDay?: number | null;

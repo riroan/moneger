@@ -234,6 +234,7 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
       setIsDeleteCategoryConfirmOpen(false);
       setIsCategoryModalOpen(false);
       setEditingCategory(null);
+      showToast('카테고리를 삭제했습니다', 'success');
 
       await reloadCategories();
     } catch (error) {

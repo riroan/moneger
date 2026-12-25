@@ -15,6 +15,7 @@ import { useGroupTransactions } from '@/hooks/useGroupTransactions';
 import { useMutate } from '@/hooks/useMutate';
 import { DOT } from '@/lib/utils/dot';
 import { GroupHero, GroupTransactions } from './GroupCards';
+import { groupAmount } from './group-amount';
 
 const GroupFormSheet = lazyClient(() => import('./GroupFormSheet'));
 const PickTransactionsSheet = lazyClient(() => import('./PickTransactionsSheet'));
@@ -38,10 +39,6 @@ interface GroupSummary {
 interface GroupsTabProps {
   onDataChange?: () => void;
 }
-
-/** 그룹은 거의 지출뿐이라 색 없이 쓴 돈을, 번 돈이 더 많을 때만 + 초록 */
-const groupAmount = (group: GroupSummary) => (group.netAmount > 0 ? formatSignedCurrency(group.netAmount) : formatCurrency(-group.netAmount));
-const groupTone = (group: GroupSummary) => (group.netAmount > 0 ? 'text-accent-mint' : '');
 
 export default function GroupsTab({ onDataChange }: GroupsTabProps) {
   usePreload([GroupFormSheet, PickTransactionsSheet]);
@@ -165,7 +162,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
                   }`}
                 >
                   {groupIcon(group)}
-                  <RowText title={group.name} value={<span className={groupTone(group)}>{groupAmount(group)}</span>} meta={`${group.transactionCount}건`} />
+                  <RowText title={group.name} value={<span className={groupAmount(group).tone}>{groupAmount(group).text}</span>} meta={`${group.transactionCount}건`} />
                 </button>
               </li>
             ))}
@@ -177,7 +174,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
                 key={group.id}
                 leading={groupIcon(group)}
                 title={group.name}
-                value={<span className={groupTone(group)}>{groupAmount(group)}</span>}
+                value={<span className={groupAmount(group).tone}>{groupAmount(group).text}</span>}
                 meta={`${group.transactionCount}건`}
                 expanded={selectedGroupId === group.id}
                 onToggle={() => handleGroupClick(group)}

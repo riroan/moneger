@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useAuthStore, useModalStore } from '@/stores';
+import { useAuthStore, useModalStore, useTransactionStore } from '@/stores';
 import MainLayout from '@/components/layout/MainLayout';
 import DashboardTab from '@/components/tabs/DashboardTab';
 import HomeSkeleton from '@/components/dashboard/HomeSkeleton';
@@ -13,6 +13,7 @@ export default function Home() {
   const userId = useAuthStore((state) => state.userId);
   const isAuthLoading = useAuthStore((state) => state.isLoading);
   const { openEditModal, openSavingsTransactionModal } = useModalStore();
+  const resetFilters = useTransactionStore((state) => state.resetFilters);
 
   const handleTransactionClick = (tx: TransactionWithCategory) => {
     if (tx.savingsGoalId) {
@@ -38,7 +39,11 @@ export default function Home() {
             {userId && (
               <DashboardTab
                 onTransactionClick={handleTransactionClick}
-                onViewAllTransactions={() => router.push('/transactions')}
+                onViewAllTransactions={() => {
+                  // '전체 보기'인데 전에 걸어 둔 조건이 남아 있으면 일부만 보인다
+                  resetFilters();
+                  router.push('/transactions');
+                }}
                 onViewSavings={() => router.push('/savings')}
                 onViewBudget={(month) => router.push(`/settings?tab=budget${month ? `&month=${month}` : ''}`)}
                 onViewGroups={() => router.push('/groups')}

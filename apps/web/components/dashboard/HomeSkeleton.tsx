@@ -29,7 +29,7 @@ export default function HomeSkeleton() {
       <div aria-hidden inert>
         <div className={HOME_COLUMNS}>
           <div className="contents lg:row-span-3 lg:flex lg:min-w-0 lg:flex-col lg:gap-4">
-            <HomeHero isLoading {...EMPTY} budget={0} />
+            <HomeHero isLoading {...EMPTY} budget={0} budgetSpent={0} />
             <TodaySummaryCard data={null} isLoading />
           </div>
           <div className={CARD}>

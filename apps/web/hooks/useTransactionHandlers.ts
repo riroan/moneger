@@ -147,19 +147,27 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
       close();
       await refresh();
 
-      const deletedId = editingTransaction.id;
       showToast(`${noun}을 삭제했습니다`, 'info', {
         action: {
           label: '되돌리기',
-          onClick: async () => {
-            try {
-              const res = await fetch(`/api/transactions/${deletedId}/restore`, { method: 'POST', signal: withTimeLimit(SAVE_LIMIT_MS) });
-              if (!res.ok) throw new Error((await res.json()).error);
-              await refresh();
-              showToast('삭제를 되돌렸습니다', 'success');
-            } catch (e) {
-              showToast(errorText(e, '되돌리지 못했습니다'), 'error');
+          ids: [editingTransaction.id],
+          together: (count) => `내역 ${count}건을 삭제했습니다`,
+          onClick: async (ids) => {
+            let restored = 0;
+            let failure: unknown;
+            for (const id of ids) {
+              try {
+                const res = await fetch(`/api/transactions/${id}/restore`, { method: 'POST', signal: withTimeLimit(SAVE_LIMIT_MS) });
+                if (!res.ok) throw new Error((await res.json()).error);
+                restored += 1;
+              } catch (e) {
+                failure = e;
+              }
             }
+            if (restored > 0) await refresh();
+            if (!failure) showToast('삭제를 되돌렸습니다', 'success');
+            else if (restored > 0) showToast(`${ids.length}건 중 ${restored}건만 되돌렸습니다`, 'error');
+            else showToast(errorText(failure, '되돌리지 못했습니다'), 'error');
           },
         },
       });

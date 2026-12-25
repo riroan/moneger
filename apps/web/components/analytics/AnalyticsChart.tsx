@@ -112,7 +112,7 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
               // 수입이 없으면 저축률을 낼 수 없다
               ...(savingsRate !== null
                 ? [{
-                    label: '저축률',
+                    label: `${selectedMonths}개월 저축률`,
                     value: percentText(savingsRate),
                     sub: savingsRateDelta >= 1 ? '상승 중' : savingsRateDelta <= -1 ? '하락 중' : undefined,
                   }]

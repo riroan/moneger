@@ -363,6 +363,14 @@ export async function getRecurringSummary(userId: string) {
   };
 }
 
+/** 이번 달에 아직 나갈 고정비. 나가면 nextDueDate가 다음 달로 넘어가므로 오늘 나갈 것과 밀린 것도 든다. month는 1~12 */
+export function getUpcomingFixed(userId: string, year: number, month: number) {
+  return prisma.recurringExpense.findMany({
+    where: { userId, isActive: true, deletedAt: null, type: 'EXPENSE', nextDueDate: { lte: new Date(Date.UTC(year, month, 0)) } },
+    select: { categoryId: true, amount: true },
+  });
+}
+
 /**
  * 다가오는 정기 지출 알림 (3일 이내)
  */

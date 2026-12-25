@@ -2,7 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { UNCATEGORIZED_ID } from '@/lib/constants';
 import { CATEGORY_WITH_BUDGET_SELECT } from '@/lib/prisma-selects';
 import { getMonthRangeKST, getLastNDaysRange, getDateKey } from '@/lib/date-utils';
-import { calculateEffectiveMonthlyBudget } from './budget-calculation';
+import { amountInBudget, effectiveMonthlyBudget } from './budget-calculation';
 import { filledPercent } from '@/lib/utils/percent';
 
 interface CategoryStat {
@@ -109,8 +109,11 @@ export async function getMonthlyStats(userId: string, year: number, month: numbe
     .filter((item): item is CategoryStat => item !== null)
     .sort((a, b) => b.total - a.total);
 
-  const budgetAmount = calculateEffectiveMonthlyBudget(categories.filter((c) => !c.deletedAt), budgets, userBudgetSetting?.defaultExpenseBudget);
-  const budgetUsed = totalExpense;
+  const budget = effectiveMonthlyBudget(categories.filter((c) => !c.deletedAt), budgets, userBudgetSetting?.defaultExpenseBudget);
+  const budgetAmount = budget.amount;
+  const budgetUsed = budget.categoryIds
+    ? amountInBudget(budget, categoryGrouped.map((group) => ({ categoryId: group.categoryId, amount: group._sum.amount ?? 0 })))
+    : totalExpense;
   const budgetRemaining = Math.max(0, budgetAmount - budgetUsed);
   const budgetUsagePercent = Math.min(100, filledPercent(budgetUsed, budgetAmount));
 

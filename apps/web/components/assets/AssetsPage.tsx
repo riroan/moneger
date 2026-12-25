@@ -172,6 +172,9 @@ interface AssetReport {
   };
   report: {
     expenseBudgetKrw: number;
+    /** 예산과 견줄 쓴 돈. 카테고리에만 예산을 정했으면 지출 합계보다 적다 */
+    expenseBudgetSpentKrw: number;
+    upcomingFixedKrw: number;
     expenseBudgetUsedPercent: number | null;
     expenseMomPercent: number | null;
     /** 견줄 지난달 값. 진행 중인 달이면 지난달 같은 날까지 */
@@ -709,11 +712,12 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
   const totalDaysInSelectedMonth = daysInMonth(current.month);
   const elapsedDays = elapsedDaysInMonth(current.month);
   const expenseBudgetRemaining =
-    data.report.expenseBudgetKrw > 0 ? data.report.expenseBudgetKrw - current.monthlyExpenseKrw : null;
+    data.report.expenseBudgetKrw > 0 ? data.report.expenseBudgetKrw - data.report.expenseBudgetSpentKrw : null;
+  const upcomingFixed = data.report.upcomingFixedKrw;
   const remainingDailyBudget =
     expenseBudgetRemaining == null
       ? null
-      : dailyBudget(expenseBudgetRemaining, Number(current.month.slice(0, 4)), Number(current.month.slice(5, 7)));
+      : dailyBudget(expenseBudgetRemaining - upcomingFixed, Number(current.month.slice(0, 4)), Number(current.month.slice(5, 7)));
   const expenseTrendRows = data.report.dailyExpenses.slice(0, Math.max(1, elapsedDays));
   // 앞날로 미리 적어 둔 내역은 합계에는 들어가지만 '오늘까지 쓴 돈'은 아니다
   const spentByToday = expenseTrendRows[expenseTrendRows.length - 1]?.cumulativeAmount ?? current.monthlyExpenseKrw;
@@ -730,8 +734,9 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
   // 첫 주에는 말하지 않는다 — 1일에 월세가 나가면 '월말 예상 2,000만 원'이 된다. 끝난 달은 위의 합계와 같은 값이다
   const projectedMonthlyExpense =
     isOngoing && recordedDays >= 7 ? averageDailyExpense * (totalDaysInSelectedMonth - elapsedDays) + current.monthlyExpenseKrw : 0;
+  // 예산을 정하지 않은 카테고리까지 든 예상은 예산과 견줄 수 없다
   const projectedBudgetDelta =
-    data.report.expenseBudgetKrw > 0 ? projectedMonthlyExpense - data.report.expenseBudgetKrw : null;
+    data.report.expenseBudgetKrw > 0 && data.report.expenseBudgetSpentKrw === current.monthlyExpenseKrw ? projectedMonthlyExpense - data.report.expenseBudgetKrw : null;
   const expenseCategories = data.report.expenseCategories ?? data.report.topExpenseCategories ?? [];
   const topExpenseCategory = expenseCategories[0] ?? null;
   const topExpenseShare =
@@ -1093,7 +1098,11 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                     value: expenseBudgetRemaining == null ? UNKNOWN : money(Math.abs(expenseBudgetRemaining)),
                     tone: expenseBudgetRemaining != null && expenseBudgetRemaining < 0 ? 'text-accent-coral' : undefined,
                   },
-                  { label: '하루 쓸 수 있는 돈', value: remainingDailyBudget == null ? UNKNOWN : money(remainingDailyBudget) },
+                  {
+                    label: '하루 쓸 수 있는 돈',
+                    value: remainingDailyBudget == null ? UNKNOWN : money(remainingDailyBudget),
+                    below: upcomingFixed > 0 ? `나갈 고정비 ${money(upcomingFixed)}을 뺐습니다` : undefined,
+                  },
                   {
                     label: '가장 많이 쓴 곳',
                     value: topExpenseCategory

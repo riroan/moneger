@@ -8,9 +8,13 @@ export type ToastType = 'success' | 'error' | 'warning' | 'info';
 /** KRDS 스낵바: 메시지와 직접 관련된 행동 하나(되돌리기 등). 텍스트 버튼 1개만 */
 export interface ToastAction {
   label: string;
-  onClick: () => void;
+  onClick: (ids: string[]) => void;
   /** 놓쳐도 다른 길이 있는 지름길. 되돌리기와 달리 새 알림·새 창에 자리를 내준다 */
   isShortcut?: boolean;
+  /** 되돌릴 것. 앞의 되돌리기가 아직 떠 있으면 하나로 합쳐 함께 넘긴다 */
+  ids?: string[];
+  /** 합쳤을 때의 말('내역 3건을 삭제했습니다') */
+  together?: (count: number) => string;
 }
 
 interface ToastOptions {
@@ -53,6 +57,18 @@ const READ_MS = 500;
 /** 이때가 아니면 다시 할 수 없는 것(되돌리기)이 달린 알림 */
 const isLastChance = (toast: Toast) => !!toast.action && !toast.action.isShortcut;
 
+/** 잇달아 지우면 '되돌리기'가 지운 수만큼 쌓여 화면 절반과 다음 확인 창의 버튼을 덮었다 */
+function mergeInto(waiting: Toast[], next: Toast): Toast[] {
+  const action = next.action;
+  const before = action?.ids && waiting.find((toast) => toast.action?.ids);
+  if (!action?.ids || !before?.action?.ids) return [...waiting, next];
+  const ids = [...before.action.ids, ...action.ids];
+  return [
+    ...waiting.filter((toast) => toast !== before),
+    { ...next, message: action.together?.(ids.length) ?? next.message, action: { ...action, ids } },
+  ];
+}
+
 const ToastContext = createContext<ToastContextType | undefined>(undefined);
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -79,7 +95,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     const newToast: Toast = { id, message, type, ...options, shownAt: Date.now() };
 
     // 새 알림이 앞 알림을 갈아 끼운다 — 두 장이 쌓이면 작은 화면의 3분의 1을 덮었다. 되돌리기가 있는 것만 제 시간을 채운다
-    setToasts((prev) => [...prev.filter(isLastChance), newToast]);
+    setToasts((prev) => mergeInto(prev.filter(isLastChance), newToast));
 
     // 보통은 ToastItem이 퇴장 애니메이션 끝에 지운다. 탭이 백그라운드라 transitionend가 안 오는 경우의 안전장치.
     setTimeout(() => {

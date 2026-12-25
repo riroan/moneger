@@ -157,7 +157,8 @@ export default function SearchSelect({
     if (!isOpen) return;
     if (isTyping) boxRef.current?.scrollIntoView({ block: 'start' });
     else listRef.current?.scrollIntoView({ block: 'nearest' });
-  }, [isOpen, isTyping]);
+    // 고를 것을 받기 전에 열면 목록이 뒤늦게 길어져 시트 아래로 넘친다
+  }, [isOpen, isTyping, options.length]);
 
   useEffect(() => {
     if (active >= 0) listRef.current?.children[active]?.scrollIntoView({ block: 'nearest' });

@@ -1,7 +1,7 @@
 import { getKSTDateParts } from '@moneger/shared';
 
 /**
- * 남은 예산을 오늘부터 월말까지(오늘 포함) 나눈 하루 몫. 홈과 자산 리포트가 같은 숫자를 보이게 여기 하나만 쓴다.
+ * 남은 예산(아직 나갈 고정비를 뺀 것)을 오늘부터 월말까지(오늘 포함) 나눈 하루 몫. 홈과 자산 리포트가 같은 숫자를 보이게 여기 하나만 쓴다.
  * 이번 달이 아니면 나눌 날이 없어 null. month는 1~12
  */
 export function dailyBudget(remaining: number, year: number, month: number, now = new Date()): number | null {

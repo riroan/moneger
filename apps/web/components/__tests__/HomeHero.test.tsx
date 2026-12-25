@@ -12,6 +12,7 @@ const base = {
   totalSavings: 0,
   savingsCount: 0,
   budget: 2_500_000,
+  budgetSpent: 924_700,
 };
 
 describe('HomeHero (홈 요약)', () => {
@@ -31,7 +32,7 @@ describe('HomeHero (홈 요약)', () => {
     expect(screen.queryByText('37% 사용')).not.toBeInTheDocument();
     rerender(<HomeHero {...base} dailyBudget={1_575_300} />);
     expect(screen.getByText('37% 사용')).toBeInTheDocument();
-    rerender(<HomeHero {...base} totalExpense={2_600_000} dailyBudget={0} />);
+    rerender(<HomeHero {...base} budgetSpent={2_600_000} dailyBudget={0} />);
     expect(screen.getByText('104% 사용')).toBeInTheDocument();
   });
 
@@ -41,8 +42,14 @@ describe('HomeHero (홈 요약)', () => {
   });
 
   it('예산을 넘으면 초과 금액', () => {
-    render(<HomeHero {...base} totalExpense={2_600_000} />);
+    render(<HomeHero {...base} budgetSpent={2_600_000} />);
     expect(screen.getByText('예산 ₩100,000 초과')).toBeInTheDocument();
+  });
+
+  it('식비에만 예산을 정했으면 월세를 내도 예산은 남아 있다', () => {
+    render(<HomeHero {...base} totalExpense={812_800} budget={200_000} budgetSpent={12_800} />);
+    expect(screen.getByText('예산 ₩187,200 남음')).toBeInTheDocument();
+    expect(screen.getByText(formatSignedCurrency(-812_800))).toBeInTheDocument();
   });
 
   it('수입·지출·저축의 금액과 건수', () => {

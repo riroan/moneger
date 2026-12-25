@@ -24,6 +24,8 @@ interface HomeHeroProps {
   /** 이번 달 예산. 0이면 예산 줄을 내지 않는다 */
   budget: number;
   /** 남은 예산의 하루 몫. 지난달을 볼 때는 없다 */
+  /** 예산과 견줄 쓴 돈. 카테고리에만 예산을 정했으면 그 카테고리 것만 */
+  budgetSpent: number;
   dailyBudget?: number | null;
   onBalanceClick?: () => void;
   onIncomeClick?: () => void;
@@ -39,7 +41,7 @@ interface HomeHeroProps {
  * 넓은 화면에서도 같은 카드가 왼쪽 기둥에 들어간다(PageColumns와 같은 짜임).
  */
 function HomeHero(props: HomeHeroProps) {
-  const { isLoading = false, reserveBudget = true, balance, monthChange, budget, totalExpense, dailyBudget = null, monthName = '이번 달' } = props;
+  const { isLoading = false, reserveBudget = true, balance, monthChange, budget, budgetSpent, dailyBudget = null, monthName = '이번 달' } = props;
   const balanceText = formatCurrency(balance);
 
   const rows = [
@@ -85,11 +87,11 @@ function HomeHero(props: HomeHeroProps) {
       {!isLoading && budget > 0 && (
         <button type="button" onClick={props.onBudgetClick} className="-mb-2 mt-2 block w-full cursor-pointer py-2 text-left active:opacity-70">
           <BudgetMeter
-            spent={totalExpense}
+            spent={budgetSpent}
             budget={budget}
             // 얼마나 썼는지는 막대가 말한다. 오늘 쓸 수 있는 돈이 매일 보는 숫자다
             right={
-              dailyBudget !== null && dailyBudget > 0 && dailyBudget < budget - totalExpense ? (
+              dailyBudget !== null && dailyBudget > 0 && dailyBudget < budget - budgetSpent ? (
                 <>
                   하루 <span className="font-medium text-text-primary">{formatCurrency(dailyBudget)}</span>
                 </>

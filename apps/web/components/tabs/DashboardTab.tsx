@@ -169,7 +169,8 @@ export default function DashboardTab({
             totalSavings={summary?.savings?.totalAmount || 0}
             savingsCount={summary?.savings?.count || 0}
             budget={summary?.budget?.amount || 0}
-            dailyBudget={dailyBudget((summary?.budget?.amount || 0) - totalExpense, year, month)}
+            budgetSpent={summary?.budget?.used ?? 0}
+            dailyBudget={dailyBudget((summary?.budget?.amount ?? 0) - (summary?.budget?.used ?? 0) - (summary?.budget?.upcomingFixed ?? 0), year, month)}
             onBalanceClick={handleBalanceClick}
             onIncomeClick={handleIncomeClick}
             onExpenseClick={handleExpenseClick}

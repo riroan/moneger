@@ -21,6 +21,9 @@ jest.mock('@/lib/prisma', () => ({
     savingsGoal: {
       findMany: jest.fn(),
     },
+    recurringExpense: {
+      findMany: jest.fn(async () => []),
+    },
   },
 }));
 
@@ -215,6 +218,19 @@ describe('summary.service', () => {
         expect(result.isPrevRecorded).toBe(false);
         expect(result.compareDay).toBeNull();
         expect(result.categories.every((c) => c.changePercent === undefined)).toBe(true);
+      });
+
+      it('이번 달에 아직 나갈 고정비를 함께 준다', async () => {
+        setupDefaultMocks();
+        (prisma.recurringExpense.findMany as jest.Mock).mockResolvedValueOnce([
+          { categoryId: 'cat-1', amount: 69000 },
+          { categoryId: null, amount: 128000 },
+        ]);
+        const result = await getTransactionSummary(userId, year, month);
+        const { nextDueDate } = (prisma.recurringExpense.findMany as jest.Mock).mock.calls[0][0].where;
+        expect(nextDueDate.lte.toISOString()).toBe('2024-01-31T00:00:00.000Z');
+        // 전체 예산이 있으면 카테고리와 상관없이 모두 예산에서 나간다
+        expect(result.budget.upcomingFixed).toBe(197000);
       });
 
       it('말일이면 한 달 전체끼리', async () => {

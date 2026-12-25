@@ -173,7 +173,8 @@ describe('stats.service', () => {
 
       expect(result.budget).toEqual({
         amount: 800000,
-        used: 1500000,
+        // 예산을 정한 두 카테고리에서 쓴 돈만
+        used: 800000,
         remaining: 0,
         usagePercent: 100,
       });

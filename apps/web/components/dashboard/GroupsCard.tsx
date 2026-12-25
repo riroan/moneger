@@ -3,8 +3,8 @@
 import { memo } from 'react';
 import { useApi } from '@/lib/client/api';
 import { CARD, CardTitle, IconTile, MoreLink, RowText } from '@/components/common';
-import { formatCurrency } from '@moneger/shared';
 import { getGroupIcon } from '@/components/groups/constants';
+import { groupAmount } from '@/components/groups/group-amount';
 import CardPending from './CardPending';
 
 interface GroupSummary {
@@ -12,6 +12,7 @@ interface GroupSummary {
   name: string;
   icon: string | null;
   color: string | null;
+  totalIncome: number;
   totalExpense: number;
   transactionCount: number;
 }
@@ -47,7 +48,7 @@ function GroupsCard({ userId, onViewAll }: GroupsCardProps) {
               // 그룹 화면의 줄과 같은 모양
               <li key={group.id} className="flat-row flex items-center gap-3">
                 <IconTile icon={getGroupIcon(group.icon)} color={group.color || 'var(--accent-purple)'} />
-                <RowText title={group.name} value={formatCurrency(group.totalExpense)} meta={`${group.transactionCount}건`} />
+                <RowText title={group.name} value={<span className={groupAmount(group).tone}>{groupAmount(group).text}</span>} meta={`${group.transactionCount}건`} />
               </li>
             ))}
           </ul>

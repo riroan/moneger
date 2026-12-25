@@ -2,7 +2,8 @@ import { prisma } from '@/lib/prisma';
 import { getDayRangeKST, getKSTDateParts, getMonthRangeKST, getSameDayInKST } from '@/lib/date-utils';
 import { UNCATEGORIZED_ID } from '@/lib/constants';
 import { accountName } from '@/lib/utils/account-name';
-import { calculateEffectiveMonthlyBudget } from './budget-calculation';
+import { amountInBudget, effectiveMonthlyBudget, isInBudget, type EffectiveBudget } from './budget-calculation';
+import { getUpcomingFixed } from './recurring.service';
 import { getLoanBalanceAt } from './loan.service';
 import { getAccountAdjustmentTotal, getCashBalanceAt, getStorageTotalsAt } from './account.service';
 import {
@@ -133,6 +134,10 @@ export interface MonthlyAssetReport {
   };
   report: {
     expenseBudgetKrw: number;
+    /** 예산과 견줄 쓴 돈. 카테고리에만 예산을 정했으면 그 카테고리 것만이라 지출 합계보다 적다 */
+    expenseBudgetSpentKrw: number;
+    /** 이번 달에 아직 나갈 고정비 */
+    upcomingFixedKrw: number;
     expenseBudgetUsedPercent: number | null;
     expenseMomPercent: number | null;
     /** 견줄 지난달 값. 진행 중인 달이면 지난달 같은 날까지, 끝난 달이면 한 달 전체. 지난달을 온전히 적지 않았으면 null */
@@ -554,11 +559,14 @@ async function getMonthlyFlow(userId: string, monthKey: Date) {
   return { ...(await getFlowBetween(userId, startDate, endDate)), startDate, endDate };
 }
 
-async function getDailyExpenseAmounts(
-  userId: string,
-  startDate: Date,
-  endDate: Date
-): Promise<Map<string, number>> {
+interface ExpenseOnDay {
+  /** 1~31 */
+  day: number;
+  categoryId: string | null;
+  amount: number;
+}
+
+async function getDailyExpenses(userId: string, startDate: Date, endDate: Date): Promise<ExpenseOnDay[]> {
   const rows = await prisma.transaction.findMany({
     where: {
       userId,
@@ -567,22 +575,12 @@ async function getDailyExpenseAmounts(
       type: 'EXPENSE',
       savingsGoalId: null,
     },
-    select: {
-      date: true,
-      amount: true,
-    },
-    orderBy: { date: 'asc' },
+    select: { date: true, amount: true, categoryId: true },
   });
-
-  const amountByDate = new Map<string, number>();
-  for (const row of rows) {
-    const key = kstDateKey(row.date);
-    amountByDate.set(key, (amountByDate.get(key) ?? 0) + row.amount);
-  }
-  return amountByDate;
+  return rows.map((row) => ({ day: getKSTDateParts(row.date).day, categoryId: row.categoryId, amount: row.amount }));
 }
 
-async function getRecurringExpenseAmountsByDay(userId: string, year: number, month: number): Promise<Map<number, number>> {
+async function getFixedExpenses(userId: string, year: number, month: number): Promise<ExpenseOnDay[]> {
   const days = new Date(year, month, 0).getDate();
   const monthEnd = kstMonthEndUTC(year, month);
   const rows = await prisma.recurringExpense.findMany({
@@ -595,47 +593,51 @@ async function getRecurringExpenseAmountsByDay(userId: string, year: number, mon
     },
     select: {
       amount: true,
+      categoryId: true,
       dayOfMonth: true,
       createdAt: true,
     },
   });
 
-  const amountByDay = new Map<number, number>();
-  for (const row of rows) {
+  return rows.flatMap((row) => {
     const day = Math.min(Math.max(row.dayOfMonth, 1), days);
     const created = getKSTDateParts(row.createdAt);
-    if (created.year === year && created.month === month && created.day > day) continue;
-    amountByDay.set(day, (amountByDay.get(day) ?? 0) + row.amount);
-  }
-  return amountByDay;
+    if (created.year === year && created.month === month && created.day > day) return [];
+    return [{ day, categoryId: row.categoryId, amount: row.amount }];
+  });
 }
 
+/** 날마다 쓴 돈의 누적과, 예산대로라면 그날까지 썼을 돈 */
 function buildDailyExpenses(
   year: number,
   month: number,
-  amountByDate: Map<string, number>,
-  budgetKrw: number,
-  fixedExpenseByDay: Map<number, number>
+  expenses: ExpenseOnDay[],
+  fixedExpenses: ExpenseOnDay[],
+  budget: EffectiveBudget
 ): MonthlyDailyExpense[] {
   const days = new Date(year, month, 0).getDate();
-  const fixedExpenseTotal = Array.from(fixedExpenseByDay.values()).reduce((sum, amount) => sum + amount, 0);
-  const variableBudget = Math.max(budgetKrw - fixedExpenseTotal, 0);
+  const sumOn = (rows: ExpenseOnDay[], day: number) => rows.reduce((sum, row) => (row.day === day ? sum + row.amount : sum), 0);
+  const fixed = fixedExpenses.filter((row) => isInBudget(budget, row.categoryId));
+  // 예산을 정하지 않은 카테고리에서 쓴 돈은 빠르지도 느리지도 않다 — 쓴 만큼 기준선도 같이 오른다
+  const outside = expenses.filter((row) => !isInBudget(budget, row.categoryId));
+  const variableBudget = Math.max(budget.amount - fixed.reduce((sum, row) => sum + row.amount, 0), 0);
   let cumulativeAmount = 0;
   let fixedCumulativeAmount = 0;
+  let outsideCumulativeAmount = 0;
   return Array.from({ length: days }, (_, index) => {
     const day = index + 1;
-    const date = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-    const amount = roundWon(amountByDate.get(date) ?? 0);
+    const amount = roundWon(sumOn(expenses, day));
     cumulativeAmount += amount;
-    fixedCumulativeAmount += fixedExpenseByDay.get(day) ?? 0;
-    const variablePace = budgetKrw > 0 ? (variableBudget / days) * day : 0;
+    fixedCumulativeAmount += sumOn(fixed, day);
+    outsideCumulativeAmount += sumOn(outside, day);
+    // 고정비만으로 예산을 넘어도 '예산보다'의 기준은 예산이다
+    const pace = Math.min(fixedCumulativeAmount + (variableBudget / days) * day, budget.amount);
     return {
-      date,
+      date: `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
       day,
       amount,
       cumulativeAmount: roundWon(cumulativeAmount),
-      // 고정비만으로 예산을 넘어도 '예산보다'의 기준은 예산이다
-      budgetPaceKrw: budgetKrw > 0 ? roundWon(Math.min(fixedCumulativeAmount + variablePace, budgetKrw)) : null,
+      budgetPaceKrw: budget.amount > 0 ? roundWon(pace + outsideCumulativeAmount) : null,
     };
   });
 }
@@ -909,8 +911,8 @@ async function getCurrentMonthReportDetail(
     snapshots,
     investment,
     dailyBalances,
-    dailyExpenseAmounts,
-    fixedExpenseByDay,
+    dailyExpenseRows,
+    fixedExpenseRows,
     recentExpenseRows,
     categories,
     expenseRows,
@@ -924,12 +926,13 @@ async function getCurrentMonthReportDetail(
     currentByToday,
     previousByToday,
     pastGoalBalances,
+    upcomingFixed,
   ] = await Promise.all([
     snapshotsPromise,
     endInvestment,
     getInvestmentDailyBalances(userId, startDate, endDate),
-    getDailyExpenseAmounts(userId, startDate, endDate),
-    getRecurringExpenseAmountsByDay(userId, year, month),
+    getDailyExpenses(userId, startDate, endDate),
+    getFixedExpenses(userId, year, month),
     prisma.transaction.findMany({
       where: {
         userId,
@@ -1017,6 +1020,7 @@ async function getCurrentMonthReportDetail(
     getFlowByToday(userId, monthKey, monthKey),
     getFlowByToday(userId, monthKey, previousMonth(monthKey)),
     isThisMonth(monthKey) ? null : getSavingsBalancesAt(userId, endDate),
+    isThisMonth(monthKey) ? getUpcomingFixed(userId, year, month) : [],
   ]);
   const { current, previous } = lastTwo(snapshots);
   // 진행 중인 달은 같은 날까지끼리, 끝난 달은 한 달 전체끼리 견준다. 앞날로 미리 적어 둔 내역은 아직 쓴 돈이 아니다
@@ -1033,8 +1037,11 @@ async function getCurrentMonthReportDetail(
 
   const categoryMap = new Map(categories.map((category) => [category.id, category]));
   const budgetByCategory = new Map(budgets.map((budget) => [budget.categoryId, budget.amount]));
-  const totalBudget = calculateEffectiveMonthlyBudget(categories.filter((c) => !c.deletedAt), budgets, userBudgetSetting?.defaultExpenseBudget);
-  const dailyExpenses = buildDailyExpenses(year, month, dailyExpenseAmounts, totalBudget, fixedExpenseByDay);
+  const budget = effectiveMonthlyBudget(categories.filter((c) => !c.deletedAt), budgets, userBudgetSetting?.defaultExpenseBudget);
+  const budgetSpent = budget.categoryIds
+    ? amountInBudget(budget, expenseRows.map((row) => ({ categoryId: row.categoryId, amount: row._sum.amount ?? 0 })))
+    : current.monthlyExpenseKrw;
+  const dailyExpenses = buildDailyExpenses(year, month, dailyExpenseRows, fixedExpenseRows, budget);
   const depositByGoal = new Map(
     savingsDepositRows
       .filter((row) => row.savingsGoalId != null)
@@ -1107,8 +1114,10 @@ async function getCurrentMonthReportDetail(
   }));
 
   return {
-    expenseBudgetKrw: roundWon(totalBudget),
-    expenseBudgetUsedPercent: totalBudget > 0 ? filledPercent(current.monthlyExpenseKrw, totalBudget) : null,
+    expenseBudgetKrw: roundWon(budget.amount),
+    expenseBudgetSpentKrw: roundWon(budgetSpent),
+    expenseBudgetUsedPercent: budget.amount > 0 ? filledPercent(budgetSpent, budget.amount) : null,
+    upcomingFixedKrw: roundWon(amountInBudget(budget, upcomingFixed)),
     // 아직 한 푼도 안 쓴 날에 '100% 적음'이라고 하지 않는다
     expenseMomPercent: previousFlow && flowSoFar.expenseKrw > 0 ? percentDelta(flowSoFar.expenseKrw, previousFlow.expenseKrw) : null,
     flowSoFar,

@@ -136,7 +136,7 @@ export function buildAiFacts(report: MonthlyAssetReport, now = new Date()): AiFa
   const expenseBudgetRemaining =
     report.report.expenseBudgetUsedPercent == null || report.report.expenseBudgetKrw <= 0
       ? null
-      : report.report.expenseBudgetKrw - current.monthlyExpenseKrw;
+      : report.report.expenseBudgetKrw - report.report.expenseBudgetSpentKrw;
   const insightCandidates: Array<{ priority: number; text: string }> = [];
   if (current.totalMomDelta != null && current.totalMomPercent != null) {
     insightCandidates.push({

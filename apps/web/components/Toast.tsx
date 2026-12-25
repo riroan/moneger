@@ -93,7 +93,7 @@ function ToastItem({ id, message, detail, type, action, onRemove }: ToastItemPro
             type="button"
             onClick={() => {
               if (isLeaving) return; // 사라지는 동안 두 번 눌러도 한 번만
-              action.onClick();
+              action.onClick(action.ids ?? []);
               setIsLeaving(true);
             }}
             className="-mx-2 -my-2 min-h-11 shrink-0 cursor-pointer px-2 text-sm font-semibold text-accent-blue hover:underline"
