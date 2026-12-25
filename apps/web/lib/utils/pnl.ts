@@ -12,6 +12,11 @@ export function pnlClass(v: number): string {
   return v > 0 ? 'text-accent-coral' : v < 0 ? 'text-accent-blue' : 'text-text-muted';
 }
 
+/** 늘면 좋은 돈(자산·남은 돈·수입). 증권 손익과 색이 다르다: 늘면 민트, 줄면 코랄 */
+export function gainClass(v: number | null | undefined): string {
+  return !v ? 'text-text-muted' : v > 0 ? 'text-accent-mint' : 'text-accent-coral';
+}
+
 export function signedPercent(rate: number): string {
   const pct = rate * 100;
   return `${pct > 0 ? '+' : ''}${pct.toFixed(1)}%`;

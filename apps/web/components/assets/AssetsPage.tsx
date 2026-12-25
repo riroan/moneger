@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { formatCurrency, formatSignedCurrency, seoulTime } from '@moneger/shared';
-import { pnlClass } from '@/lib/utils/pnl';
+import { gainClass, pnlClass } from '@/lib/utils/pnl';
 import { comparedTo, moreOrLess, percentText, shareText } from '@/lib/utils/percent';
 import { monthWords } from '@/lib/utils/month-words';
 import { fullMonthLabel, moveMonth } from '@/lib/utils/month-key';
@@ -343,16 +343,6 @@ function composition(snapshot: Snapshot) {
 function expenseChangeClass(value: number | null | undefined) {
   if (value == null || value === 0) return 'text-text-muted';
   return value > 0 ? 'text-accent-coral' : 'text-accent-mint';
-}
-
-function positiveGoodClass(value: number | null | undefined) {
-  if (value == null || value === 0) return 'text-text-muted';
-  return value > 0 ? 'text-accent-mint' : 'text-accent-coral';
-}
-
-function signedAmountClass(value: number | null | undefined) {
-  if (value == null || value === 0) return 'text-text-muted';
-  return value > 0 ? 'text-accent-mint' : 'text-accent-coral';
 }
 
 function groupPositionsByBroker(positions: InvestmentPosition[]) {
@@ -864,7 +854,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
         `지출\u00a0${money(current.monthlyExpenseKrw)}`,
         ...(current.monthlySavingsKrw === 0 ? [] : [`저축\u00a0${money(current.monthlySavingsKrw)}`]),
       ].join(DOT),
-      tone: positiveGoodClass(afterSavingsCashFlow),
+      tone: gainClass(afterSavingsCashFlow),
     },
     ...(hasInvestment
       ? [{
@@ -872,7 +862,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           label: '투자 변동',
           value: formatSignedCurrency(investmentChange),
           sub: `평가손익 ${formatSignedCurrency(current.investmentPnlKrw)}`,
-          tone: signedAmountClass(investmentChange),
+          tone: gainClass(investmentChange),
         }]
       : []),
   ];
@@ -911,7 +901,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                   ) : current.totalMomDelta != null ? (
                     <span className="flex flex-wrap items-baseline gap-x-1.5">
                       {prevMonthName}보다
-                      <span className={`font-semibold tabular-nums whitespace-nowrap ${signedAmountClass(current.totalMomDelta)}`}>
+                      <span className={`font-semibold tabular-nums whitespace-nowrap ${gainClass(current.totalMomDelta)}`}>
                         {formatSignedCurrency(current.totalMomDelta)}
                       </span>
                       {current.totalMomPercent != null && <span className="max-[359px]:hidden">({percent(current.totalMomPercent, 0)})</span>}
@@ -1053,7 +1043,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                       label: item.label,
                       sub: item.description,
                       value: formatSignedCurrency(item.value),
-                      tone: signedAmountClass(item.value),
+                      tone: gainClass(item.value),
                       // 0이 아니면 아주 작아도 자국은 남긴다 — 빈 막대는 '없음'으로 읽힌다
                       bar: item.value === 0 ? 0 : Math.max(1, Math.round((Math.abs(item.value) / maxDriverAmount) * 100)),
                     }))}
@@ -1140,7 +1130,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                   <>
                     {/* 위의 '예산 초과'는 한 달 예산과 견준 값이다. 어느 만큼과 견줬는지 밝힌다 */}
                     {isOngoing ? `${elapsedDays}일치 예산보다` : '예산보다'}{' '}
-                    <span className={`whitespace-nowrap font-medium ${positiveGoodClass(-expensePaceDelta)}`}>
+                    <span className={`whitespace-nowrap font-medium ${gainClass(-expensePaceDelta)}`}>
                       {money(Math.abs(expensePaceDelta))} {expensePaceDelta <= 0 ? '덜' : '더'}
                     </span>{' '}
                     썼습니다
@@ -1199,7 +1189,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                 sub={
                   <ReportSub
                     delta={flowSoFar.savingsKrw > 0 || !isOngoing ? savingsAmountMomPercent : null}
-                    deltaClass={positiveGoodClass(savingsAmountMomPercent)}
+                    deltaClass={gainClass(savingsAmountMomPercent)}
                     versus={versusName}
                     extra={data.report.savingsRate == null ? `${monthName} 수입 기록이 없습니다` : `저축률 ${ratioText(data.report.savingsRate)}`}
                   />
@@ -1275,11 +1265,11 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                 isSub
                 label={`${monthName} 투자 변동`}
                 value={formatSignedCurrency(investmentChange)}
-                valueTone={signedAmountClass(investmentChange)}
+                valueTone={gainClass(investmentChange)}
                 sub={
                   <ReportSub
                     delta={investmentBalanceMomPercent}
-                    deltaClass={signedAmountClass(investmentBalanceMomPercent)}
+                    deltaClass={gainClass(investmentBalanceMomPercent)}
                     subject="평가금액은"
                     versus={prevMonthName}
                     extra={investmentCashRatio == null ? null : `현금 비중 ${shareText(investmentCashRatio)}`}
@@ -1321,7 +1311,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                 ) : (
                   <>
                     월초보다{' '}
-                    <span className={`whitespace-nowrap font-medium ${signedAmountClass(investmentBalanceDelta)}`}>{formatSignedCurrency(investmentBalanceDelta)}</span>
+                    <span className={`whitespace-nowrap font-medium ${gainClass(investmentBalanceDelta)}`}>{formatSignedCurrency(investmentBalanceDelta)}</span>
                     {DOT}
                     <span className="whitespace-nowrap">계좌 현금 포함</span>
                   </>

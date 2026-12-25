@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { MdChevronRight } from 'react-icons/md';
 import { AssetDeltaChart } from '@/components/charts';
 import { formatCurrency, formatSignedCurrency, seoulTime } from '@moneger/shared';
+import { gainClass } from '@/lib/utils/pnl';
 import { percentText } from '@/lib/utils/percent';
 import { useApi } from '@/lib/client/api';
 import { useShownYear } from '@/hooks/useShownYear';
@@ -176,7 +177,7 @@ export default function AssetYearPage({ userId }: { userId: string }) {
                       // 연말 결산·분석과 같은 값
                       label: '남은 돈',
                       value: formatSignedCurrency(stats.left),
-                      tone: stats.left === 0 ? 'text-text-muted' : stats.left > 0 ? 'text-accent-mint' : 'text-accent-coral',
+                      tone: gainClass(stats.left),
                     },
                   ]}
                 />
@@ -208,7 +209,7 @@ export default function AssetYearPage({ userId }: { userId: string }) {
                   <tbody>
                     {rows.map((row) => {
                       const hasDelta = row.momDelta !== null && row.momDelta !== 0;
-                      const tone = !hasDelta ? 'text-text-muted' : row.momDelta! > 0 ? 'text-accent-mint' : 'text-accent-coral';
+                      const tone = gainClass(row.momDelta);
                       return (
                         // 줄 어디를 눌러도 그 달의 자산 화면으로. 키보드로는 달 이름의 링크
                         <tr

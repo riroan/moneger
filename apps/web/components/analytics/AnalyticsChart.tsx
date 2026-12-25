@@ -2,6 +2,7 @@
 
 import type { AnalyticsResult } from '@/lib/services/analytics.service';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
+import { gainClass } from '@/lib/utils/pnl';
 import { comparedTo, moreOrLess, moreOrLessSentence, percentText, shareText } from '@/lib/utils/percent';
 import { useAppStore, useModalStore } from '@/stores';
 import { usePlan } from '@/hooks';
@@ -130,7 +131,7 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
               {
                 label: `${selectedMonths}개월 남은 돈`,
                 value: formatSignedCurrency(totalNet),
-                tone: totalNet >= 0 ? 'text-accent-mint' : 'text-accent-coral',
+                tone: gainClass(totalNet),
               },
             ]
           }
