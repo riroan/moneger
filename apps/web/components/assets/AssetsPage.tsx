@@ -1120,7 +1120,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                   {
                     label: '하루 쓸 수 있는 돈',
                     value: remainingDailyBudget == null ? UNKNOWN : money(remainingDailyBudget),
-                    below: upcomingFixed > 0 ? `나갈 고정비 ${money(upcomingFixed)}을 뺐습니다` : undefined,
+                    below: upcomingFixed > 0 ? `고정비 ${money(upcomingFixed)} 제외` : undefined,
                   },
                   {
                     label: '가장 많이 쓴 곳',

@@ -61,6 +61,21 @@
   --glow-mint: rgba(34, 197, 94, 0.12);
 }
 
+/* 기기의 '대비 증가' 설정(iPhone은 '더 큰 텍스트' 바로 곁에 있다): 흐린 글자와 옅은 선을 또렷하게 */
+@media (prefers-contrast: more) {
+  :root,
+  [data-theme="dark"] {
+    --text-secondary: #f1f5f9;
+    --text-muted: #d5dde8;
+    --border: rgba(255, 255, 255, 0.38);
+  }
+  [data-theme="light"] {
+    --text-secondary: #1e293b;
+    --text-muted: #334155;
+    --border: rgba(0, 0, 0, 0.45);
+  }
+}
+
 @theme inline {
   /* Custom Colors */
   --color-bg-primary: var(--bg-primary);
