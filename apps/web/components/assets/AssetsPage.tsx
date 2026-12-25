@@ -574,10 +574,18 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
     [aiCacheLoading, aiLoading, aiNoticeAccepted, canUseAiSummary, month, userId]
   );
 
+  // 불러오는 동안이나 못 받았을 때도 다른 달로 갈 수 있게 늘 둔다
+  const pageBar = (
+    <PageBar title="자산">
+      <PageLink href="/assets/year" label="연간 자산" short="연간" />
+      <MonthStepper month={month} onChange={setMonth} />
+    </PageBar>
+  );
+
   if (!data) {
     return (
       <>
-        <PageBar title="자산">{isLoading && <Skeleton className="h-[46px] w-full rounded-[12px] lg:w-72" />}</PageBar>
+        {pageBar}
         {isLoading ? <PageSkeleton /> : <LoadError message={error ?? '자산을 불러오지 못했습니다'} onRetry={fetchReport} />}
       </>
     );
@@ -843,10 +851,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
   return (
     // 달을 바꾸는 동안 앞 달 숫자를 새 달 것으로 읽지 않게 흐리게 둔다
     <div className={`animate-[fadeIn_0.2s_ease-out] ${isStale ? '[&>*:not(:first-child)]:opacity-50' : ''}`} aria-busy={isStale}>
-      <PageBar title="자산">
-        <PageLink href="/assets/year" label="연간 자산" short="연간" />
-        <MonthStepper month={month} onChange={setMonth} />
-      </PageBar>
+      {pageBar}
 
       {error && (
         <p role="alert" className={`${CARD} mb-4 text-sm text-accent-coral`}>{error}</p>
@@ -856,9 +861,14 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
         summary={
           !hasAssets && !hasPreviousAssets && current.liabilityKrw === 0 ? (
             <section className={CARD}>
-              <EmptyState title="자산을 등록해보세요" action={{ label: '계좌 등록', href: '/accounts' }}>
-                계좌 잔액이나 저축을 등록하면 어디에 얼마가 있는지 나눠 보여줍니다
-              </EmptyState>
+              {pickedMonth === null ? (
+                <EmptyState title="자산을 등록해보세요" action={{ label: '계좌 등록', href: '/accounts' }}>
+                  계좌 잔액이나 저축을 등록하면 어디에 얼마가 있는지 나눠 보여줍니다
+                </EmptyState>
+              ) : (
+                // 지난달에는 이제 와서 등록할 수 없다
+                <EmptyState title={`${monthName} 자산 기록이 없습니다`}>다른 달을 골라 보세요</EmptyState>
+              )}
             </section>
           ) : (
             <>
