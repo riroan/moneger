@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { ICON_LIST, ICON_MAP, ICON_LABELS, COLOR_LIST, resolveIconId } from './constants';
+import { ICON_LIST, ICON_MAP, ICON_LABELS, colorListWith, resolveIconId } from './constants';
 import { ColorSwatches, CurrencyInput, DANGER_BTN, IconPicker, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sheet, FieldError } from '@/components/common';
 import type { Category } from '@/types';
 import { errorText } from '@/lib/client/error-text';
@@ -199,7 +199,7 @@ export default function CategoryFormModal({
         <p id="category-form-modal-group-2" className={LABEL}>
           색상
         </p>
-        <ColorSwatches columns={6} labelledBy="category-form-modal-group-2" options={COLOR_LIST} value={categoryColor} onChange={setCategoryColor} />
+        <ColorSwatches columns={6} labelledBy="category-form-modal-group-2" options={colorListWith(mode === 'edit' ? initialCategory?.color : null)} value={categoryColor} onChange={setCategoryColor} />
       </div>
     </Sheet>
   );

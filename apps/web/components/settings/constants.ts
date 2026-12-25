@@ -86,6 +86,20 @@ export const COLOR_LIST = [
   { name: '회색', value: '#6B7280' },
 ];
 
+const rgb = (hex: string): number[] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
+/**
+ * 수정 창의 색 목록. 기본 카테고리(교통비·문화생활 등)의 색은 목록에 없어, 지금 색이 표시되지 않고
+ * 다른 색을 눌러 보면 되돌아갈 수도 없었다. 가장 비슷한 칸을 지금 색으로 바꿔 줄 수는 그대로 둔다.
+ */
+export function colorListWith(current: string | null | undefined): { name: string; value: string }[] {
+  if (!current || !/^#[0-9a-f]{6}$/i.test(current) || COLOR_LIST.some((c) => c.value === current.toUpperCase())) return COLOR_LIST;
+  const from = rgb(current);
+  const gap = (hex: string) => rgb(hex).reduce((sum, v, i) => sum + (v - from[i]) ** 2, 0);
+  const nearest = COLOR_LIST.reduce((best, c) => (gap(c.value) < gap(best.value) ? c : best));
+  return COLOR_LIST.map((c) => (c === nearest ? { name: '지금 색', value: current } : c));
+}
+
 // 가입할 때 만들어 주는 기본 카테고리는 한동안 이모지로 저장됐다. 화면은 아이콘 ID만 알아서
 // 기본 카테고리가 전부 '$'로 보였다 — 이미 저장된 이모지도 맞는 아이콘으로 바꿔 읽는다.
 const EMOJI_TO_ICON: Record<string, string> = {
