@@ -45,7 +45,9 @@ function dayLabel(month: number, data: DailyData, day: number) {
 
 /** 날짜를 눌렀을 때 보여야 하는 만큼: 그날 제목과 합계, 첫 줄 */
 const DETAIL_PEEK = 160;
+/** 화면 위아래를 덮는 것: 좁은 화면은 하단 탭 바, 넓은 화면은 위에 붙은 머리글 */
 const TAB_BAR = 64;
+const HEADER = 72;
 
 function DailyCalendarView({
   data,
@@ -72,7 +74,7 @@ function DailyCalendarView({
     setSelectedDay(day);
     const detailTop = detailRef.current?.getBoundingClientRect().top ?? 0;
     const hidden = detailTop + DETAIL_PEEK - (window.innerHeight - (isMobile ? TAB_BAR : 0));
-    const by = Math.min(hidden, cell.getBoundingClientRect().top - 16);
+    const by = Math.min(hidden, cell.getBoundingClientRect().top - (isMobile ? 0 : HEADER) - 16);
     if (by <= 0) return;
     const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     window.scrollBy({ top: by, behavior: calm ? 'auto' : 'smooth' });

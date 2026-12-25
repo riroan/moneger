@@ -1070,7 +1070,8 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                   '예산을 정하면 얼마나 빠르게 쓰는지 견줘 보여줍니다'
                 ) : (
                   <>
-                    예산보다{' '}
+                    {/* 위의 '예산 초과'는 한 달 예산과 견준 값이다. 어느 만큼과 견줬는지 밝힌다 */}
+                    {isOngoing ? `${elapsedDays}일치 예산보다` : '예산보다'}{' '}
                     <span className={`whitespace-nowrap font-medium ${positiveGoodClass(-expensePaceDelta)}`}>
                       {money(Math.abs(expensePaceDelta))} {expensePaceDelta <= 0 ? '덜' : '더'}
                     </span>{' '}
