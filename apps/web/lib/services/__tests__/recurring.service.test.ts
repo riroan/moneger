@@ -384,6 +384,8 @@ describe('recurring.service', () => {
 
         await processRecurringExpenses();
 
+        // 겹쳐 돌아도 같은 번호라 DB가 두 번째를 막는다
+        expect(create.mock.calls[0][0].data.id).toBe(`${mockRecurring.id}-2026-12`);
         // 그날 0시(KST) — 아침 일찍 맞춘 계좌 잔액에서 이미 나간 돈을 또 빼지 않게
         expect(create.mock.calls[0][0].data.date).toEqual(new Date('2026-12-29T15:00:00Z'));
         const { date, createdAt } = (mockPrisma.transaction.findFirst as jest.Mock).mock.calls[0][0].where;

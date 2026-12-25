@@ -431,6 +431,8 @@ export async function processRecurringExpenses() {
       // 멱등성: 결제일이 속한 달에 이미 이 고정비로 만든 거래가 있으면 날짜만 넘긴다
       if (due.getTime() <= today.getTime() && !(await findProcessedInMonth(prisma, expense.id, due))) {
         await createTransaction({
+          // 예약 실행이 겹쳐 돌아도 한 달에 한 번만 적히게 번호를 고정비와 달로 정한다
+          id: `${expense.id}-${due.toISOString().slice(0, 7)}`,
           userId: expense.userId,
           type: expense.type,
           amount: expense.amount,
