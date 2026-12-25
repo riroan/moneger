@@ -266,7 +266,7 @@ export default function AccountsTab() {
       >
         <div className={CARD}>
           {accounts.length > 0 && <CardTitle
-            count={accounts.length}
+            count={`${accounts.length}/${ACCOUNT_LIMITS.MAX_COUNT}`}
             action={
               <>
                 {accounts.length > 1 && (
