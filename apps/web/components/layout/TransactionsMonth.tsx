@@ -6,6 +6,7 @@ import { MonthPanel } from '@/components/common';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { useApi } from '@/lib/client/api';
 import { useTransactionStore } from '@/stores';
+import { seoulTime } from '@moneger/shared';
 
 const STEP_BTN =
   'inline-flex h-11 w-11 items-center justify-center text-2xl text-text-secondary transition-colors hover:text-text-primary cursor-pointer disabled:cursor-not-allowed disabled:opacity-30';
@@ -37,7 +38,7 @@ export default function TransactionsMonth() {
   // 기록이 하나도 없으면 옮길 달도 없다
   if (bounds && !bounds.year && !dateRange) return null;
 
-  const now = new Date();
+  const now = seoulTime();
   const single =
     dateRange && dateRange.startYear === dateRange.endYear && dateRange.startMonth === dateRange.endMonth
       ? new Date(dateRange.startYear, dateRange.startMonth, 1)

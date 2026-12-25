@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { formatCurrency } from '@moneger/shared';
+import { formatCurrency, seoulTime } from '@moneger/shared';
 import { CurrencyInput, IconPicker, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sheet, FieldError } from '@/components/common';
 import { brokerName } from '@/lib/utils/broker-name';
 import { GOAL_ICONS } from './constants';
@@ -57,7 +57,7 @@ function parseTargetDate(targetDate: string): { year: number; month: number } {
   if (match) {
     return { year: parseInt(match[1], 10), month: parseInt(match[2], 10) };
   }
-  return { year: new Date().getFullYear() + 1, month: 12 };
+  return { year: seoulTime().getFullYear() + 1, month: 12 };
 }
 
 const startAmountOf = (goal: SavingsGoal) => Math.max(0, Math.round(goal.currentAmount - goal.depositTotal));
@@ -68,7 +68,7 @@ export default function EditSavingsGoalModal({ isOpen, goal, userId, onClose, on
   const [targetAmount, setTargetAmount] = useState('');
   const [startAmount, setStartAmount] = useState('');
   const [accountId, setAccountId] = useState('');
-  const [targetYear, setTargetYear] = useState(new Date().getFullYear() + 1);
+  const [targetYear, setTargetYear] = useState(seoulTime().getFullYear() + 1);
   const [targetMonth, setTargetMonth] = useState(12);
   const [isSaving, setIsSaving] = useState(false);
   // 증권 계좌 연결(1목표 ↔ N계좌). 전체 계좌 목록 + 이 목표에 연결할 계좌 선택.

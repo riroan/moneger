@@ -49,7 +49,7 @@ function latestAsOf(connections: Overview['connections']): string | null {
       latest = Math.max(latest, new Date(account.asOf).getTime());
     }
   }
-  return latest ? new Date(latest).toLocaleDateString('ko-KR', { month: 'short', day: 'numeric' }) : null;
+  return latest ? new Date(latest).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'short', day: 'numeric' }) : null;
 }
 
 export default function InvestmentsSummaryCard({ userId }: Props) {

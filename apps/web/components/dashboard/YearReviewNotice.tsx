@@ -6,6 +6,7 @@ import { MdClose } from 'react-icons/md';
 import { useTransactionStore } from '@/stores';
 import { readHomeLayout, writeHomeLayout } from '@/lib/client/homeLayout';
 import { CARD_FRAME } from '@/components/common';
+import { seoulTime } from '@moneger/shared';
 
 const SEEN_KEY = 'moneger.yearReview.seen';
 
@@ -20,7 +21,7 @@ function readSeen(): string {
 /** 1월 한 달, 지난해 기록이 있으면 연말 결산으로 가는 한 줄. 열어 봤거나 닫으면 그해에는 다시 내지 않는다 */
 export default function YearReviewNotice() {
   const oldest = useTransactionStore((state) => state.oldestTransactionDate);
-  const now = new Date();
+  const now = seoulTime();
   const lastYear = now.getFullYear() - 1;
   const [seen, setSeen] = useState(readSeen);
 

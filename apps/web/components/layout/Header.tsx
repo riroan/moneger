@@ -12,6 +12,7 @@ import ProfileMenu from './ProfileMenu';
 import TransactionsMonth from './TransactionsMonth';
 import { PAGES_WITH_OWN_H1, desktopNav, isRootTab, pageTitle } from './nav';
 import type { Feature } from '@/lib/entitlements';
+import { seoulTime } from '@moneger/shared';
 
 interface HeaderProps {
   userName: string | null;
@@ -37,7 +38,7 @@ export const APP_FRAME = 'relative z-10 mx-auto max-w-[1400px] p-4 pb-22 lg:flex
 export default function Header({
   userName,
   userEmail,
-  currentDate = new Date(),
+  currentDate = seoulTime(),
   onMonthSelect = () => {},
   onLogout,
   onAdd,

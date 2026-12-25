@@ -1,7 +1,7 @@
 'use client';
 
 import { memo } from 'react';
-import { formatCurrency } from '@moneger/shared';
+import { formatCurrency, seoulTime } from '@moneger/shared';
 import { CARD, CardTitle, MoreLink } from '@/components/common';
 import CardPending from './CardPending';
 import CardStat from './CardStat';
@@ -55,8 +55,8 @@ function CommittedSpendingCard({ onManage }: CommittedSpendingCardProps) {
   const nextAlert = data.alerts[0] || null;
   const nextAlertDays = (() => {
     if (!nextAlert) return null;
-    const dueDate = new Date(nextAlert.nextDueDate);
-    const today = new Date();
+    const dueDate = seoulTime(new Date(nextAlert.nextDueDate));
+    const today = seoulTime();
     const dueDateOnly = new Date(dueDate.getFullYear(), dueDate.getMonth(), dueDate.getDate());
     const todayOnly = new Date(today.getFullYear(), today.getMonth(), today.getDate());
     return Math.round((dueDateOnly.getTime() - todayOnly.getTime()) / (1000 * 60 * 60 * 24));

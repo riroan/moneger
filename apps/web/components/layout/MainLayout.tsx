@@ -26,6 +26,7 @@ import { syncDialogGuard } from '@/lib/client/dialog-layers';
 import { onSignedOut } from '@/lib/client/signed-out';
 import { SIGNED_OUT_ERROR } from '@/lib/client/error-text';
 import { useToast } from '@/contexts/ToastContext';
+import { seoulTime } from '@moneger/shared';
 
 const TransactionModal = lazyClient(() => import('@/components/modals/TransactionModal'));
 const EditTransactionModal = lazyClient(() => import('@/components/modals/EditTransactionModal'));
@@ -46,10 +47,10 @@ interface MainLayoutProps {
   skeleton?: ReactNode;
 }
 
-const thisMonth = () => ({ year: new Date().getFullYear(), month: new Date().getMonth() + 1 });
+const thisMonth = () => ({ year: seoulTime().getFullYear(), month: seoulTime().getMonth() + 1 });
 
 /** 화면의 '오늘'이 어느 날인지. 화면을 옮겨도 이어진다 */
-let drawnOn = new Date();
+let drawnOn = seoulTime();
 
 export default function MainLayout({ children, requiredFeature, skeleton = <PageSkeleton /> }: MainLayoutProps) {
   const pathname = usePathname();
@@ -210,7 +211,7 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
     });
     const followToday = () => {
       const drawn = drawnOn;
-      const now = new Date();
+      const now = seoulTime();
       if (drawn.toDateString() === now.toDateString()) return;
       // 적던 것이 있으면 그대로 두고, 끝난 뒤 다음 차례에 바꾼다
       if (document.querySelector('[role=dialog]') || document.activeElement?.matches('input, textarea')) return;

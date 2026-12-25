@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { seoulTime } from '@moneger/shared';
 
 export type ActiveTab = 'dashboard' | 'transactions' | 'savings';
 
@@ -20,7 +21,7 @@ interface AppActions {
 type AppStore = AppState & AppActions;
 
 const getInitialDate = () => {
-  const now = new Date();
+  const now = seoulTime();
   return new Date(now.getFullYear(), now.getMonth(), 1);
 };
 
@@ -43,7 +44,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
   goToNextMonth: () => {
     const { currentDate } = get();
     const next = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1);
-    const now = new Date();
+    const now = seoulTime();
     if (next <= new Date(now.getFullYear(), now.getMonth(), 1)) {
       set({ currentDate: next });
     }

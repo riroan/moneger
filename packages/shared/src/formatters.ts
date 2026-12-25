@@ -58,6 +58,16 @@ export function getKSTDateParts(date: Date): { year: number; month: number; day:
 }
 
 /**
+ * 한국 달력의 그 시각을 이 기기의 시각인 것처럼 담은 Date — `getFullYear()`·`getMonth()`·`getDate()`가 한국 날짜를 준다.
+ * 서버는 달과 날을 한국 시간으로 나눈다. 화면이 기기 시간을 쓰면 해외에서 홈은 12월, 날짜 줄은 1월 1일로 갈린다.
+ * 화면에서 '오늘'·'이번 달'·내역의 날짜를 정할 때 쓴다. 순간(타임스탬프)이 아니므로 서버로 보내지 않는다
+ */
+export function seoulTime(date: Date = new Date()): Date {
+  const kst = toKST(date);
+  return new Date(kst.getUTCFullYear(), kst.getUTCMonth(), kst.getUTCDate(), kst.getUTCHours(), kst.getUTCMinutes(), kst.getUTCSeconds());
+}
+
+/**
  * 한국 시간대(KST, UTC+9) 기준으로 날짜(일) 추출
  */
 export function getKSTDay(date: Date): number {

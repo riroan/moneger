@@ -6,6 +6,7 @@ import type { Account } from '@/components/accounts/types';
 import { GOAL_ICONS } from './constants';
 import GoalAccountField from './GoalAccountField';
 import GoalDateField from './GoalDateField';
+import { seoulTime } from '@moneger/shared';
 
 interface AddSavingsGoalModalProps {
   isOpen: boolean;
@@ -22,7 +23,7 @@ interface AddSavingsGoalModalProps {
 }
 
 export default function AddSavingsGoalModal({ isOpen, onClose, onSave }: AddSavingsGoalModalProps) {
-  const currentYear = new Date().getFullYear();
+  const currentYear = seoulTime().getFullYear();
 
   const [name, setName] = useState('');
   const [selectedIcon, setSelectedIcon] = useState('home');

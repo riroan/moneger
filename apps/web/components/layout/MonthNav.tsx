@@ -5,6 +5,7 @@ import { MdChevronLeft, MdChevronRight, MdExpandMore } from 'react-icons/md';
 import { MonthPanel } from '@/components/common';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { formatYearMonth } from '@/utils/formatters';
+import { seoulTime } from '@moneger/shared';
 
 interface MonthNavProps {
   currentDate: Date;
@@ -35,7 +36,7 @@ export default function MonthNav({ currentDate, onSelect, oldestDate, latest, is
   }, [isOpen]);
 
   const indexOf = (year: number, month: number) => year * 12 + month;
-  const now = new Date();
+  const now = seoulTime();
   const current = indexOf(currentDate.getFullYear(), currentDate.getMonth());
   const isLast = current >= (latest ? indexOf(latest.year, latest.month - 1) : indexOf(now.getFullYear(), now.getMonth()));
   const isFirst = !!oldestDate && current <= indexOf(oldestDate.year, oldestDate.month - 1);

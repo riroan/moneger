@@ -8,7 +8,7 @@ import { useModalStore } from '@/stores';
 import type { TransactionWithCategory } from '@/types';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { CARD, CardTitle, DisclosureRow, DotList, EmptyState, HeroSkeleton, History, HistoryRow, IconTile, ListAddButton, LoadError, LoadMore, PageColumns, PageSkeleton, QuietButton, ShareBar, SummaryHero } from '@/components/common';
-import { formatCurrency } from '@moneger/shared';
+import { formatCurrency, seoulTime } from '@moneger/shared';
 import { getIconComponent } from '@/components/settings/constants';
 import { useApi } from '@/lib/client/api';
 import { useMoreHistory } from '@/hooks/useMoreHistory';
@@ -48,14 +48,14 @@ function getDaysUntilDue(nextDueDate: string): number {
 /** 올해면 '12월 20일', 해가 바뀌면 '2027년 1월 1일' */
 function nextDueLabel(nextDueDate: string): string {
   const [year, month, day] = nextDueDate.split('T')[0].split('-').map(Number);
-  return `${year === new Date().getFullYear() ? '' : `${year}년 `}${month}월 ${day}일`;
+  return `${year === seoulTime().getFullYear() ? '' : `${year}년 `}${month}월 ${day}일`;
 }
 
 /** 이름 아래 한 마디. 급한 것만 색 */
 function dueStatus(expense: RecurringExpense): { text: string; tone: string } {
   if (!expense.isActive) return { text: '일시정지', tone: '' };
   if (expense.processedThisMonth) {
-    const month = (expense.lastProcessedDate ? new Date(expense.lastProcessedDate) : new Date()).getMonth() + 1;
+    const month = seoulTime(expense.lastProcessedDate ? new Date(expense.lastProcessedDate) : undefined).getMonth() + 1;
     return { text: `${month}월 처리됨`, tone: 'text-accent-mint' };
   }
   const days = getDaysUntilDue(expense.nextDueDate);

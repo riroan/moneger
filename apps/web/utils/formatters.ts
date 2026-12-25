@@ -1,3 +1,5 @@
+import { seoulTime } from '@moneger/shared';
+
 /**
  * 숫자를 한국어 형식으로 포맷팅 (천 단위 콤마)
  */
@@ -9,7 +11,7 @@ export const formatNumber = (num: number): string => {
  * 날짜를 "YYYY.M.D HH:mm" 형식으로 포맷팅
  */
 export const formatDate = (dateStr: string): string => {
-  const date = new Date(dateStr);
+  const date = seoulTime(new Date(dateStr));
   const year = date.getFullYear();
   const month = date.getMonth() + 1;
   const day = date.getDate();
@@ -28,26 +30,27 @@ export const formatListTime = (dateStr: string): string =>
 /** 목록용 날짜(시각 없이): 오늘·어제는 말로, 올해는 연도 없이 (좁은 화면에서 '2026.'이 자리만 차지했다) */
 export const formatListDay = (dateStr: string, now: Date = new Date()): string => {
   const full = formatDateOnly(dateStr);
+  const today = seoulTime(now);
   const [year, month, day] = full.split('.').map(Number);
   const daysAgo = Math.round(
-    (new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() - new Date(year, month - 1, day).getTime()) / 86_400_000
+    (new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime() - new Date(year, month - 1, day).getTime()) / 86_400_000
   );
   if (daysAgo === 0) return '오늘';
   if (daysAgo === 1) return '어제';
-  return year === now.getFullYear() ? `${month}.${day}` : full;
+  return year === today.getFullYear() ? `${month}.${day}` : full;
 };
 
 /** 목록용 날짜와 시각. 지난 해의 것은 날짜만 */
 export const formatListDate = (dateStr: string, now: Date = new Date()): string => {
   const day = formatListDay(dateStr, now);
-  return new Date(dateStr).getFullYear() === now.getFullYear() || day === '어제' ? `${day} ${formatListTime(dateStr)}`.trimEnd() : day;
+  return seoulTime(new Date(dateStr)).getFullYear() === seoulTime(now).getFullYear() || day === '어제' ? `${day} ${formatListTime(dateStr)}`.trimEnd() : day;
 };
 
 /**
  * 날짜를 "YYYY.M.D" 형식으로 포맷팅 (시각 제외)
  */
 export const formatDateOnly = (dateStr: string): string => {
-  const date = new Date(dateStr);
+  const date = seoulTime(new Date(dateStr));
   return `${date.getFullYear()}.${date.getMonth() + 1}.${date.getDate()}`;
 };
 

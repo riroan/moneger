@@ -2,7 +2,7 @@
 
 import { memo, useMemo, useRef, useState } from 'react';
 import { getHolidayDaysInMonth } from '@/lib/korean-holidays';
-import { formatCurrency, formatSignedCurrency, shortMoney } from '@moneger/shared';
+import { formatCurrency, formatSignedCurrency, shortMoney, seoulTime, getKSTDay } from '@moneger/shared';
 import { formatNumber } from '@/utils/formatters';
 import { useAppStore, useAuthStore } from '@/stores';
 import TransactionItem from '@/components/transactions/TransactionItem';
@@ -61,7 +61,7 @@ function DailyCalendarView({
   const userId = useAuthStore((state) => state.userId);
 
   // 현재 월이면 오늘 날짜, 아니면 1일을 기본값으로
-  const today = new Date();
+  const today = seoulTime();
   const isCurrentMonth = today.getFullYear() === year && today.getMonth() === month - 1;
   const todayDate = today.getDate();
   const defaultDay = isCurrentMonth ? todayDate : 1;
@@ -95,7 +95,7 @@ function DailyCalendarView({
     // 데이터를 날짜별로 맵핑
     const dataMap = new Map<number, DailyData>();
     data.forEach((d) => {
-      const day = new Date(d.date).getDate();
+      const day = getKSTDay(new Date(d.date));
       dataMap.set(day, d);
     });
 
@@ -111,7 +111,7 @@ function DailyCalendarView({
     // 날짜 채우기
     for (let day = 1; day <= daysInMonth; day++) {
       const dayData = dataMap.get(day) || {
-        date: new Date(year, month - 1, day),
+        date: new Date(Date.UTC(year, month - 1, day)),
         income: 0,
         expense: 0,
         savings: 0,
@@ -143,7 +143,7 @@ function DailyCalendarView({
 
   // 선택된 날짜의 데이터
   const selectedDayData = useMemo(() => {
-    return data.find((d) => new Date(d.date).getDate() === selectedDay) || null;
+    return data.find((d) => getKSTDay(new Date(d.date)) === selectedDay) || null;
   }, [data, selectedDay]);
 
   // 고른 날짜 하루만 받는다. 전에는 한 달치를 100건까지만 받아, 많이 쓴 달의 앞쪽 날짜가 비어 보였다
@@ -182,7 +182,7 @@ function DailyCalendarView({
                 return <div key={dayIndex} className="min-h-11 lg:min-h-[72px]" />;
               }
 
-              const day = new Date(dayData.date).getDate();
+              const day = getKSTDay(new Date(dayData.date));
               const isToday = isCurrentMonth && day === todayDate;
               const hasIncome = dayData.income > 0;
               const hasExpense = dayData.expense > 0;

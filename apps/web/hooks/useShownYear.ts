@@ -3,8 +3,9 @@
 import { useCallback, useState } from 'react';
 import { useApi } from '@/lib/client/api';
 import { useUrlState } from './useUrlState';
+import { seoulTime } from '@moneger/shared';
 
-const isShownYear = (value: string) => /^20\d{2}$/.test(value) && Number(value) <= new Date().getFullYear();
+const isShownYear = (value: string) => /^20\d{2}$/.test(value) && Number(value) <= seoulTime().getFullYear();
 
 /**
  * 연 단위 화면(연말 결산·연간 자산)이 보여 줄 해. 1월에는 막 끝난 지난해부터 — 새해 첫 주에 열면 볼 것이 없었다.
@@ -13,7 +14,7 @@ const isShownYear = (value: string) => /^20\d{2}$/.test(value) && Number(value) 
  * 첫 HTML이 미리 부르는 주소(lib/client/boot.ts의 {ry})와 같은 규칙이다.
  */
 export function useShownYear() {
-  const now = new Date();
+  const now = seoulTime();
   const thisYear = now.getFullYear();
   const [param, setParam] = useUrlState('year', isShownYear);
   const picked = param === null ? null : Number(param);

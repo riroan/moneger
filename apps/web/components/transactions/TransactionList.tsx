@@ -2,7 +2,7 @@
 
 import { forwardRef, memo, useMemo } from 'react';
 import TransactionItem from './TransactionItem';
-import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
+import { formatCurrency, formatSignedCurrency, seoulTime } from '@moneger/shared';
 import type { TransactionWithCategory } from '@/types';
 import { EmptyState, ListSkeleton } from '@/components/common';
 
@@ -26,7 +26,7 @@ const formatDateHeader = (dateString: string) => {
   const date = new Date(year, month - 1, day);
   const dayOfWeek = DAY_NAMES[date.getDay()];
   // 올해가 아니면 연도까지 — 몇 년 치를 내려가다 보면 어느 해인지 알 수 없었다
-  const yearText = year === new Date().getFullYear() ? '' : `${year}년 `;
+  const yearText = year === seoulTime().getFullYear() ? '' : `${year}년 `;
   return `${yearText}${month}월 ${day}일 (${dayOfWeek})`;
 };
 
@@ -100,8 +100,7 @@ const TransactionList = forwardRef<HTMLDivElement, TransactionListProps>(
       let currentDate = '';
 
       transactions.forEach((tx) => {
-        // ISO 문자열을 Date 객체로 변환 후 로컬 시간대 기준으로 날짜 추출
-        const date = new Date(tx.date);
+        const date = seoulTime(new Date(tx.date));
         const year = date.getFullYear();
         const month = String(date.getMonth() + 1).padStart(2, '0');
         const day = String(date.getDate()).padStart(2, '0');

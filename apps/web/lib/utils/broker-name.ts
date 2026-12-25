@@ -32,7 +32,7 @@ interface SyncedConnection {
  * 말하지 않으면 며칠 끊긴 곳의 잔고도 오늘 값으로 읽힌다. day는 묵었을 때만.
  */
 export function brokersBehind(connections: SyncedConnection[]): { name: string; day: string | null; failed: boolean }[] {
-  const dayOf = (at: number) => new Date(at).toLocaleDateString('ko-KR', { month: 'short', day: 'numeric' });
+  const dayOf = (at: number) => new Date(at).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'short', day: 'numeric' });
   const synced = connections.map((c) => Math.max(0, ...(c.accounts ?? []).map((a) => (a.asOf ? new Date(a.asOf).getTime() : 0))));
   const latest = Math.max(0, ...synced);
   return connections

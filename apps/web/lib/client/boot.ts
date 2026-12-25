@@ -1,6 +1,7 @@
 import type { Feature } from '@/lib/entitlements';
 import { watchSlow } from './slow-load';
 import { LOAD_LIMIT_MS, withTimeLimit } from './time-limit';
+import { KST_OFFSET_MS } from '@moneger/shared';
 
 /**
  * 첫 HTML의 스크립트(app/layout.tsx)가 그 화면의 데이터를 먼저 부른다. JS가 준비된 뒤에 부르면 휴대폰에서
@@ -60,7 +61,7 @@ const BOOT_REQUESTS: Record<string, BootRequest[]> = {
 
 /** 첫 스크립트에 이어 붙이는 조각. `s`는 로그인 표시(SessionHint), 주소에 ?가 있으면 거른 화면이라 부르지 않는다 */
 export const BOOT_FETCH_SCRIPT =
-  `var n=new Date,y=n.getFullYear(),m=n.getMonth()+1,k=m==1?12:m,f=s.features||[],b=window.__boot={},p=location.pathname,` +
+  `var n=new Date(Date.now()+${KST_OFFSET_MS}),y=n.getUTCFullYear(),m=n.getUTCMonth()+1,k=m==1?12:m,f=s.features||[],b=window.__boot={},p=location.pathname,` +
   `q=${JSON.stringify(BOOT_REQUESTS)}[p]||(p.indexOf('/groups/')==0&&[]);` +
   `q&&${JSON.stringify(EVERY_PAGE)}.concat(location.search?[]:q).forEach(function(r){` +
   `if(typeof r!='string'){if(f.indexOf(r[1])<0)return;r=r[0]}` +

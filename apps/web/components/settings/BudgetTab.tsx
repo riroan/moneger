@@ -7,6 +7,7 @@ import SettingsRow from './SettingsRow';
 import { CARD, CardTitle, ListSkeleton, PageColumns } from '@/components/common';
 import MonthNav from '@/components/layout/MonthNav';
 import { DOT } from '@/lib/utils/dot';
+import { seoulTime } from '@moneger/shared';
 
 interface BudgetTabProps {
   categories: Category[];
@@ -38,7 +39,7 @@ export default function BudgetTab({
   const expenseCategories = categories.filter(cat => cat.type === 'EXPENSE');
 
   // 다음 달 예산은 이번 달이 끝나기 전에 정한다. 그보다 먼 달은 기본 예산으로 충분하다
-  const now = new Date();
+  const now = seoulTime();
   const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
 
   const getBudgetForCategory = (categoryId: string) => {

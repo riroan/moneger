@@ -21,6 +21,7 @@ import { errorText } from '@/lib/client/error-text';
 import type { PastSpending } from '@/lib/utils/past-spending';
 import { leaveDialogGuard } from '@/lib/client/dialog-layers';
 import { SAVE_LIMIT_MS, withTimeLimit } from '@/lib/client/time-limit';
+import { seoulTime } from '@moneger/shared';
 
 const CategoryFormModal = lazyClient(() => import('@/components/settings/CategoryFormModal'));
 const ConfirmModal = lazyClient(() => import('@/components/settings/ConfirmModal'));
@@ -40,7 +41,7 @@ const SETTINGS_TABS = [
 /** '2026-11' → 그 달 1일. 없거나 틀리면 이번 달 */
 function monthFrom(value: string | null): Date {
   const [year, month] = /^\d{4}-(0[1-9]|1[0-2])$/.test(value ?? '') ? value!.split('-').map(Number) : [];
-  const now = new Date();
+  const now = seoulTime();
   return year && month ? new Date(year, month - 1, 1) : new Date(now.getFullYear(), now.getMonth(), 1);
 }
 
@@ -114,7 +115,7 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
   const { data: oldest } = useApi<{ year: number | null; month: number | null }>(isBudgetTab ? '/api/transactions/oldest-date' : null);
   const { data: pastSpending } = useApi<PastSpending>(isBudgetTab ? '/api/budgets/spending' : null);
   // 하나도 적지 않은 사람은 이번 달부터. 아직 모르면 막지 않는다
-  const now = new Date();
+  const now = seoulTime();
   const oldestTransactionDate = oldest ? { year: oldest.year ?? now.getFullYear(), month: oldest.month ?? now.getMonth() + 1 } : null;
 
   // 인증 확인

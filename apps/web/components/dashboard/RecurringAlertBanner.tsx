@@ -2,7 +2,7 @@
 
 import { memo, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { formatCurrency } from '@moneger/shared';
+import { formatCurrency, seoulTime } from '@moneger/shared';
 import { MdClose } from 'react-icons/md';
 import { useAuthStore } from '@/stores';
 import { useApi } from '@/lib/client/api';
@@ -70,8 +70,8 @@ function RecurringAlertBanner() {
       <div className="flex items-center gap-2">
         <Link href="/recurring" className="min-w-0 flex-1 space-y-1 active:opacity-70 tap-target">
           {displayed.map((alert) => {
-            const dueDate = new Date(alert.nextDueDate);
-            const today = new Date();
+            const dueDate = seoulTime(new Date(alert.nextDueDate));
+            const today = seoulTime();
             // 날짜만 비교 (시간 제거)
             const dueDateOnly = new Date(dueDate.getFullYear(), dueDate.getMonth(), dueDate.getDate());
             const todayOnly = new Date(today.getFullYear(), today.getMonth(), today.getDate());

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { MdChevronRight } from 'react-icons/md';
 import { AssetDeltaChart } from '@/components/charts';
-import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
+import { formatCurrency, formatSignedCurrency, seoulTime } from '@moneger/shared';
 import { percentText } from '@/lib/utils/percent';
 import { useApi } from '@/lib/client/api';
 import { useShownYear } from '@/hooks/useShownYear';
@@ -41,7 +41,7 @@ function changeSentence(points: { label: string; delta: number }[]): string {
 export default function AssetYearPage({ userId }: { userId: string }) {
   const router = useRouter();
   const { year, thisYear, setYear, skipIfEmpty, isFirstYear } = useShownYear();
-  const range = lastMonthOfYear(year, new Date());
+  const range = lastMonthOfYear(year, seoulTime());
   const { data, isLoading, error, refetch } = useApi<{ snapshots: YearSnapshot[] }>(
     userId ? `/api/assets/monthly-report?month=${year}-${String(range).padStart(2, '0')}&range=${range}` : null,
     { keepPrevious: true }

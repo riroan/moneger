@@ -1,8 +1,10 @@
+import { seoulTime } from '@moneger/shared';
+
 const REPORT_RANGE_MONTHS = 6;
 
-/** 기기 시각 기준 이번 달 'YYYY-MM' */
+/** 한국 달력의 이번 달 'YYYY-MM' */
 export function currentMonthKey(): string {
-  const now = new Date();
+  const now = seoulTime();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 }
 

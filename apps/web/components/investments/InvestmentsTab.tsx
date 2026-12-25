@@ -167,6 +167,7 @@ function money(value: string | null | undefined): number {
 function formatDateTime(value: string | null): string {
   if (!value) return '동기화 전';
   return new Date(value).toLocaleString('ko-KR', {
+    timeZone: 'Asia/Seoul',
     month: 'short',
     day: 'numeric',
     hour: '2-digit',

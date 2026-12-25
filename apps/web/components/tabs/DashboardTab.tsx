@@ -23,6 +23,7 @@ import InvestmentsSummaryCard from '@/components/dashboard/InvestmentsSummaryCar
 import TransactionItem from '@/components/transactions/TransactionItem';
 import { MdPieChart, MdCalendarMonth } from 'react-icons/md';
 import type { TransactionWithCategory, CategoryChartData } from '@/types';
+import { seoulTime } from '@moneger/shared';
 
 const CategoryChart = lazyClient(() => import('@/components/dashboard/CategoryChart'), <div className="h-[200px]" />);
 const DailyCalendarView = lazyClient(() => import('@/components/dashboard/DailyCalendarView'));
@@ -104,7 +105,7 @@ export default function DashboardTab({
   );
 
   // 지난달을 볼 때는 '오늘'이 아니라 그 달의 내역을 보여 준다
-  const now = new Date();
+  const now = seoulTime();
   const isThisMonth = year === now.getFullYear() && month === now.getMonth() + 1;
   const { self: monthName, prev: prevMonthName } = monthWords(year, month, now);
   const { data: monthTransactions, isLoading: isLoadingMonth } = useApi<TransactionWithCategory[]>(

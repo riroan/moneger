@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
+import { formatCurrency, formatSignedCurrency, seoulTime } from '@moneger/shared';
 import { pnlClass } from '@/lib/utils/pnl';
 import { comparedTo, moreOrLess, percentText, shareText } from '@/lib/utils/percent';
 import { monthWords } from '@/lib/utils/month-words';
@@ -324,7 +324,7 @@ function daysInMonth(month: string): number {
 function elapsedDaysInMonth(month: string): number {
   const totalDays = daysInMonth(month);
   if (month !== currentMonthKey()) return totalDays;
-  return Math.min(new Date().getDate(), totalDays);
+  return Math.min(seoulTime().getDate(), totalDays);
 }
 
 function composition(snapshot: Snapshot) {

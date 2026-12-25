@@ -9,6 +9,7 @@ import { useSettled } from '@/hooks/useSettled';
 import { useApi } from '@/lib/client/api';
 import { byRecentUse } from '@/lib/client/categories';
 import { useAuthStore, useCategoryStore } from '@/stores';
+import { seoulTime } from '@moneger/shared';
 
 interface Category {
   id: string;
@@ -93,7 +94,7 @@ export default function FilterPanel({
     setIsAmountFilterEnabled(amountRange !== null);
   }, [amountRange]);
 
-  const now = new Date();
+  const now = seoulTime();
   const currentYear = now.getFullYear();
   const currentMonth = now.getMonth();
   const minYear = oldestDate?.year || currentYear;
