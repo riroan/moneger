@@ -641,7 +641,7 @@ function AccountBlock({
                     <>
                       {signedCurrency(dayChange)}
                       {account.dayChangeRate != null && (
-                        <span className="ml-1.5 text-xs font-normal text-text-muted">{signedPercent(Number(account.dayChangeRate))}</span>
+                        <>{' '}<span className="ml-0.5 text-xs font-normal text-text-muted">{signedPercent(Number(account.dayChangeRate))}</span></>
                       )}
                     </>
                   ),

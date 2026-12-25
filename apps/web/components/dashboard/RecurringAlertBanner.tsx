@@ -82,9 +82,9 @@ function RecurringAlertBanner() {
               <p key={alert.id} className="flex flex-wrap items-baseline justify-between gap-x-2 text-sm">
                 <span className="min-w-0 text-text-primary [overflow-wrap:anywhere]">
                   {/* 고정비 목록과 같은 색: 오늘은 코랄, 다가오는 날은 노랑 */}
-                  <span className={`mr-2 whitespace-nowrap font-medium ${days <= 0 ? 'text-accent-coral' : 'text-accent-yellow'}`}>
+                  <span className={`mr-1 whitespace-nowrap font-medium ${days <= 0 ? 'text-accent-coral' : 'text-accent-yellow'}`}>
                     {aheadLabel(days)}
-                  </span>
+                  </span>{' '}
                   {alert.description}
                 </span>
                 <span className="ml-auto whitespace-nowrap font-medium tabular-nums text-text-primary">{formatCurrency(alert.amount)}</span>

@@ -14,7 +14,7 @@ describe('Meter', () => {
 describe('BarRow', () => {
   it('오른쪽 글자가 없으면 비율을 이름 옆에 붙인다', () => {
     render(<ul><BarRow name="식비" value="₩1,000" left="10%" bar={10} /></ul>);
-    expect(screen.getByText('10%').parentElement).toHaveTextContent('식비10%');
+    expect(screen.getByText('10%').parentElement).toHaveTextContent('식비 10%');
   });
 
   it('막대가 없는 줄에는 빈 막대도 그리지 않는다', () => {

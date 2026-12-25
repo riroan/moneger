@@ -63,7 +63,7 @@ export function StatRows({ items, isCompact = false, className = '' }: { items: 
             >
               {item.value}
             </span>
-            {item.sub && <span className="ml-1.5 inline-block text-xs text-text-muted">{item.sub}</span>}
+            {item.sub && <>{' '}<span className="ml-0.5 inline-block text-xs text-text-muted">{item.sub}</span></>}
             {item.below && <span className="mt-0.5 block text-xs text-text-muted empty:hidden">{item.below}</span>}
           </dd>
           {item.go && <dd className="-ml-2 shrink-0"><RowGo {...item.go} /></dd>}

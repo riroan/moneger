@@ -22,7 +22,8 @@ export default function CardTitle({ children, count, sub, action, as: Tag = 'h2'
       <div className="min-w-0">
         <Tag className="text-base font-semibold text-text-primary lg:text-lg">
           {children}
-          {count !== undefined && <span className="ml-1.5 text-sm font-normal text-text-muted tabular-nums">{count}</span>}
+          {/* 여백만 두면 화면 읽기가 '고정비 목록6/20'으로 붙여 읽는다 → 글자 사이는 띄어쓰기로 */}
+          {count !== undefined && <>{'\u00a0'}<span className="ml-0.5 text-sm font-normal text-text-muted tabular-nums">{count}</span></>}
         </Tag>
         {sub && <p className="mt-0.5 text-sm text-text-muted tabular-nums">{sub}</p>}
       </div>

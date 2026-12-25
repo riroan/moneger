@@ -239,7 +239,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                 <span className="whitespace-nowrap text-text-secondary">증권 평가금액 {formatCurrency(valuation.marketValueKrw)}</span>
                 <span className={`whitespace-nowrap font-medium ${pnlClass(pnl)}`}>
                   {signedCurrency(pnl)}
-                  {goal.currentAmount > 0 && <span className="ml-1">{signedPercent(pnl / goal.currentAmount)}</span>}
+                  {goal.currentAmount > 0 && <> {signedPercent(pnl / goal.currentAmount)}</>}
                 </span>
               </>
             ) : (

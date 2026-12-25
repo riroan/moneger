@@ -273,7 +273,7 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
           <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3">
             <h2 className="text-base font-semibold lg:text-lg">
               합계
-              {totalCount > 0 && <span className="ml-1.5 text-sm font-normal text-text-muted">{totalCount.toLocaleString()}건</span>}
+              {totalCount > 0 && <>{'\u00a0'}<span className="ml-0.5 text-sm font-normal text-text-muted">{totalCount.toLocaleString()}건</span></>}
             </h2>
             <span className="ml-auto whitespace-nowrap text-lg font-bold tabular-nums lg:text-xl">
               {isFirstLoad ? <Skeleton className="h-6 w-28 lg:h-7" /> : total}

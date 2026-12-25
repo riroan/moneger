@@ -16,7 +16,7 @@ export default function CardStat({ value, unit, sub, subTone = 'text-text-muted'
     <>
       <p className="text-2xl font-bold leading-none tracking-tight tabular-nums text-text-primary">
         <span className="whitespace-nowrap">{value}</span>
-        {unit && <span className="ml-1.5 text-sm font-normal tracking-normal text-text-muted">{unit}</span>}
+        {unit && <>{' '}<span className="text-sm font-normal tracking-normal text-text-muted">{unit}</span></>}
       </p>
       {progress !== undefined && <Meter value={progress} className="mt-3" />}
       {sub && <p className={`mt-2 text-sm tabular-nums [overflow-wrap:anywhere] ${subTone}`}>{sub}</p>}

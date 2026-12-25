@@ -33,7 +33,7 @@ export default function BarRow({ name, value, icon, color, left, right, bar, bud
         <span className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm lg:text-base">
           <span className="min-w-0 font-medium text-text-primary [overflow-wrap:anywhere]">
             {name}
-            {!right && left && <span className="ml-1.5 whitespace-nowrap text-xs font-normal tabular-nums text-text-muted lg:text-sm">{left}</span>}
+            {!right && left && <>{' '}<span className="ml-0.5 whitespace-nowrap text-xs font-normal tabular-nums text-text-muted lg:text-sm">{left}</span></>}
           </span>
           <span className="ml-auto shrink-0 whitespace-nowrap font-semibold tabular-nums text-text-primary">{value}</span>
         </span>

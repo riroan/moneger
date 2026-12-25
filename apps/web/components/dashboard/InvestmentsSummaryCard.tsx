@@ -81,7 +81,7 @@ export default function InvestmentsSummaryCard({ userId }: Props) {
     <div className={`${CARD} animate-[fadeIn_0.2s_ease-out]`}>
       <CardTitle action={<MoreLink href="/investments" label="증권 전체 보기" />}>
         증권
-        {hasError && <span className="ml-2 whitespace-nowrap text-xs font-medium text-accent-coral">확인 필요</span>}
+        {hasError && <>{' '}<span className="ml-1 whitespace-nowrap text-xs font-medium text-accent-coral">확인 필요</span></>}
       </CardTitle>
 
       <CardStat
