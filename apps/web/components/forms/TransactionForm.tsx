@@ -168,7 +168,13 @@ export default function TransactionForm({
         </p>
       )}
 
-      <DescriptionInput value={formState.description} onChange={setters.setDescription} categoryId={formState.selectedCategory} />
+      <DescriptionInput
+        value={formState.description}
+        onChange={setters.setDescription}
+        categoryId={formState.selectedCategory}
+        categories={categories.filter((category) => category.type === formState.type)}
+        onCategory={setters.setCategory}
+      />
       {incomeHint && <p className="-mt-3 text-xs leading-5 text-text-secondary">{incomeHint}</p>}
 
       {!preset?.date && dateField}
