@@ -9,6 +9,7 @@ import { brokerName } from '@/lib/utils/broker-name';
 import { GOAL_ICONS } from './constants';
 import GoalAccountField from './GoalAccountField';
 import GoalDateField from './GoalDateField';
+import { changedFields } from '@/lib/client/post-once';
 
 interface SavingsGoal {
   id: string;
@@ -33,23 +34,24 @@ interface BrokerageOverview {
   }[];
 }
 
+/** 바꾼 것만 */
+export interface GoalChanges {
+  name?: string;
+  icon?: string;
+  targetAmount?: number;
+  targetYear?: number;
+  targetMonth?: number;
+  startAmount?: number;
+  /** null이면 연결을 푼다 */
+  accountId?: string | null;
+  /** 못 받은 목록이나 옛 목록으로 연결을 덮어쓰지 않게 고른 뒤에만 */
+  brokerageAccountIds?: string[];
+}
+
 interface EditSavingsGoalModalProps {
   goal: SavingsGoal;
   onClose: () => void;
-  onSave: (goal: {
-    id: string;
-    name: string;
-    icon: string;
-    targetAmount: number;
-    targetYear: number;
-    targetMonth: number;
-    /** 고쳤을 때만 */
-    startAmount?: number;
-    /** 바꿨을 때만. null이면 연결을 푼다 */
-    accountId?: string | null;
-    /** 바꿨을 때만 — 늘 보내면 못 받은 목록이나 옛 목록으로 연결을 덮어쓴다 */
-    brokerageAccountIds?: string[];
-  }) => Promise<void>;
+  onSave: (id: string, changes: GoalChanges) => Promise<void>;
 }
 
 function parseTargetDate(targetDate: string): { year: number; month: number } {
@@ -119,13 +121,10 @@ export default function EditSavingsGoalModal({ goal, onClose, onSave }: EditSavi
     const startNum = parseInt(startAmount || '0', 10);
 
     await runSave(async () => {
-      await onSave({
-        id: goal.id,
-        name: name.trim(),
-        icon: selectedIcon,
-        targetAmount: targetNum,
-        targetYear,
-        targetMonth,
+      const { year, month } = parseTargetDate(goal.targetDate);
+      const before = { ...goal, targetYear: year, targetMonth: month };
+      await onSave(goal.id, {
+        ...changedFields(before, { name: name.trim(), icon: selectedIcon, targetAmount: targetNum, targetYear, targetMonth }),
         ...(startNum !== startAmountOf(goal) && { startAmount: startNum }),
         ...(accountId !== (goal.accountId ?? '') && { accountId: accountId || null }),
         ...(pickedAccountIds && { brokerageAccountIds: pickedAccountIds }),

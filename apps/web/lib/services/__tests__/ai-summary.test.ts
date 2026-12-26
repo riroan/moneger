@@ -73,6 +73,7 @@ function makeReport(overrides: Partial<MonthlyAssetReport['current']> = {}): Mon
       previousFlow: { incomeKrw: 3900000, expenseKrw: 1900000, savingsKrw: 1000000 },
       flowSoFar: { incomeKrw: 4000000, expenseKrw: 1800000, savingsKrw: 1200000 },
       lateEntryKrw: 0,
+      isLateThisMonth: false,
       recordedFromDay: 1,
       savingsRate: 30,
       emergencyMonths: 5.2,

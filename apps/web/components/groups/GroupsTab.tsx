@@ -13,11 +13,12 @@ import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { refreshMountedApi, useApi, settle } from '@/lib/client/api';
 import { useGroupTransactions } from '@/hooks/useGroupTransactions';
 import { useToast } from '@/contexts/ToastContext';
-import { send, unwrap } from '@/lib/client/post-once';
+import { changedFields, send, unwrap } from '@/lib/client/post-once';
 import { useUrlState } from '@/hooks/useUrlState';
 import { DOT } from '@/lib/utils/dot';
 import { GroupHero, GroupTransactions } from './GroupCards';
 import { groupAmount } from './group-amount';
+import type { GroupFormData } from './GroupFormSheet';
 
 const GroupFormSheet = lazyClient(() => import('./GroupFormSheet'));
 const PickTransactionsSheet = lazyClient(() => import('./PickTransactionsSheet'));
@@ -60,9 +61,10 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
   const groups = useMemo(() => groupData ?? [], [groupData]);
   const { showToast } = useToast();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [isPickOpen, setIsPickOpen] = useState(false);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  // 창을 연 그때의 그룹. 고른 그룹은 새로 만들거나 다른 탭에서 추가하면 바뀌어, 고치던 이름이 엉뚱한 그룹에 저장됐다
+  const [editing, setEditing] = useState<GroupSummary | null>(null);
+  const [picking, setPicking] = useState<GroupSummary | null>(null);
+  const [deleting, setDeleting] = useState<GroupSummary | null>(null);
 
   // 데스크톱: 선택된 그룹 상세
   const [pickedGroupId, setSelectedGroupId] = useUrlState('group', isId);
@@ -87,7 +89,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
     }
   };
 
-  const handleAddGroup = async (groupData: { name: string; description?: string; icon?: string; color?: string }) => {
+  const handleAddGroup = async (groupData: GroupFormData) => {
     const created = await unwrap<{ id: string } | undefined>(await send('/api/groups', 'POST', groupData));
     await settle(fetchGroups());
     // 만들자마자 펼친다 — 다음에 할 일(내역 넣기)이 그 안에 있다
@@ -95,8 +97,8 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
     onDataChange?.();
   };
 
-  const handleEditGroup = async (groupData: { id: string; name: string; description?: string; icon?: string; color?: string }) => {
-    await unwrap(await send(`/api/groups/${groupData.id}`, 'PATCH', groupData));
+  const handleEditGroup = async (id: string, changes: Partial<GroupFormData>) => {
+    await unwrap(await send(`/api/groups/${id}`, 'PATCH', changes));
     await settle(fetchGroups());
     onDataChange?.();
   };
@@ -105,8 +107,8 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
     await unwrap(await send(`/api/groups/${id}`, 'DELETE'));
     showToast('그룹을 삭제했습니다', 'success');
     await settle(fetchGroups());
-    setShowDeleteConfirm(false);
-    setSelectedGroupId(null);
+    setDeleting(null);
+    if (pickedGroupId === id) setSelectedGroupId(null);
     onDataChange?.();
   };
 
@@ -174,9 +176,9 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
                 onToggle={() => handleGroupClick(group)}
               >
                 <div className="mb-3">
-                  <RowActions name={group.name} onEdit={() => setIsEditModalOpen(true)} onDelete={() => setShowDeleteConfirm(true)}>
+                  <RowActions name={group.name} onEdit={() => setEditing(group)} onDelete={() => setDeleting(group)}>
                     <QuietButton aria-label={`${group.name}에 내역 추가`} onClick={() => openTransactionModalWith({ groupId: group.id })}>내역 추가</QuietButton>
-                    <QuietButton onClick={() => setIsPickOpen(true)}>적은 내역 넣기</QuietButton>
+                    <QuietButton onClick={() => setPicking(group)}>적은 내역 넣기</QuietButton>
                   </RowActions>
                 </div>
                     {/* 요약: 지출뿐이면 바로 위 줄과 같은 말이라 생략 */}
@@ -253,7 +255,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
         {!(isDesktop && groups.length > 0) && groupList}
         {isDesktop && selectedGroup && (
           <>
-            <GroupHero group={selectedGroup} onEdit={() => setIsEditModalOpen(true)} onDelete={() => setShowDeleteConfirm(true)} />
+            <GroupHero group={selectedGroup} onEdit={() => setEditing(selectedGroup)} onDelete={() => setDeleting(selectedGroup)} />
             <GroupTransactions
               group={selectedGroup}
               transactions={detailTransactions}
@@ -261,7 +263,7 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
               isLoadingMore={isLoadingMore}
               error={detailError && <LoadError inCard message={detailError} onRetry={refetchDetail} />}
               onLoadMore={loadMore}
-              onPick={() => setIsPickOpen(true)}
+              onPick={() => setPicking(selectedGroup)}
               onAdd={() => openTransactionModalWith({ groupId: selectedGroup.id })}
               onOpen={handleTransactionClick}
             />
@@ -274,25 +276,25 @@ export default function GroupsTab({ onDataChange }: GroupsTabProps) {
         <GroupFormSheet onClose={() => setIsAddModalOpen(false)} onSave={handleAddGroup} />
       )}
 
-      {showDeleteConfirm && selectedGroup && (
+      {deleting && (
         <ConfirmModal
-          title={`'${selectedGroup.name}' 그룹을 삭제할까요?`}
+          title={`'${deleting.name}' 그룹을 삭제할까요?`}
           message="내역은 그대로 남고 그룹 표시만 사라집니다."
           failure="그룹을 삭제하지 못했습니다"
-          onConfirm={() => handleDeleteGroup(selectedGroup.id)}
-          onCancel={() => setShowDeleteConfirm(false)}
+          onConfirm={() => handleDeleteGroup(deleting.id)}
+          onCancel={() => setDeleting(null)}
         />
       )}
 
-      {isPickOpen && selectedGroup && (
-        <PickTransactionsSheet group={selectedGroup} onClose={() => setIsPickOpen(false)} onSaved={refreshMountedApi} />
+      {picking && (
+        <PickTransactionsSheet group={picking} onClose={() => setPicking(null)} onSaved={refreshMountedApi} />
       )}
 
-      {isEditModalOpen && selectedGroup && (
+      {editing && (
         <GroupFormSheet
-          group={selectedGroup}
-          onClose={() => setIsEditModalOpen(false)}
-          onSave={(form) => handleEditGroup({ id: selectedGroup.id, ...form })}
+          group={editing}
+          onClose={() => setEditing(null)}
+          onSave={(form) => handleEditGroup(editing.id, changedFields(editing, form))}
         />
       )}
     </div>

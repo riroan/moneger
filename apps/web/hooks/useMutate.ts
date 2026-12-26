@@ -3,7 +3,7 @@
 import { useCallback, useState } from 'react';
 import { useToast, type ToastAction } from '@/contexts/ToastContext';
 import { errorText } from '@/lib/client/error-text';
-import { isOutdatedError, send, unwrap } from '@/lib/client/post-once';
+import { isRefusedError, send, unwrap } from '@/lib/client/post-once';
 
 interface MutateOptions<T> {
   /** 이유를 모를 때의 안내 */
@@ -35,7 +35,8 @@ export function useMutate() {
         await reload();
       } catch (error) {
         showToast(errorText(error, failure), 'error');
-        if (isOutdatedError(error)) await reload();
+        // 화면이 뒤처져 거절된 것이다(이미 지웠거나 건너뛰었다)
+        if (isRefusedError(error)) await reload();
       } finally {
         setPending(null);
       }

@@ -7,7 +7,7 @@ import { CurrencyInput, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, Sel
 import CategoryDropdown from '@/components/forms/CategoryDropdown';
 import { useCategoryStore } from '@/stores';
 import { useSave } from '@/hooks/useSave';
-import { send, unwrap } from '@/lib/client/post-once';
+import { changedFields, send, unwrap } from '@/lib/client/post-once';
 
 const DAYS = Array.from({ length: 31 }, (_, i) => ({ value: i + 1, label: `매월 ${i + 1}일` }));
 
@@ -73,12 +73,9 @@ export default function EditRecurringModal({ expense, onClose, onSave }: EditRec
     if (hasError) return;
 
     await runSave(async () => {
-      await unwrap(await send(`/api/recurring/${expense.id}`, 'PUT', {
-        amount: parsedAmount,
-        description: description.trim(),
-        categoryId: categoryId || null,
-        dayOfMonth,
-      }));
+      const before = { ...expense, categoryId: expense.category?.id };
+      const changes = changedFields(before, { amount: parsedAmount, description: description.trim(), categoryId: categoryId || null, dayOfMonth });
+      await unwrap(await send(`/api/recurring/${expense.id}`, 'PUT', changes));
       await onSave();
     }, '고정비를 수정하지 못했습니다');
   };

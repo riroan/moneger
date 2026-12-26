@@ -277,7 +277,7 @@ export async function getTransactionSummary(userId: string, year: number, month:
     isCurrentMonth ? getUpcomingFixed(userId, year, month) : [],
   ]);
   // 지난달을 온전히 적지 않았으면 견주지 않는다
-  const isPrevRecorded = isMonthRecorded(firstDate, { year: prevYear, month: prevMonth });
+  const isPrevRecorded = isMonthRecorded(firstDate, { year: prevYear, month: prevMonth }, compareDay ?? undefined);
 
   // 1. 기본 금액 계산
   const carryOverBalance =

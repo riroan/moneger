@@ -208,7 +208,7 @@ export async function updateRecurringExpense(
         const due = unpaidDueDate(existing, day);
         const seen = input.seenDueDate ? new Date(input.seenDueDate) : existing.nextDueDate;
         const isDone = isSkipped(existing, seen);
-        if (!isDone && seen.getTime() !== existing.nextDueDate.getTime()) throw new Refusal('그사이 다음 결제일이 바뀌었습니다. 화면을 새로고침한 뒤 다시 확인해주세요');
+        if (!isDone && seen.getTime() !== existing.nextDueDate.getTime()) throw new Refusal('그사이 다음 결제일이 바뀌었습니다. 다시 확인해주세요');
         if (due && !isDone) Object.assign(updateData, { nextDueDate: advanceNextDueDate(due, day), skippedMonth: due });
       } else if (existing.skippedMonth) {
         const due = dueInMonthOf(existing.skippedMonth, day);

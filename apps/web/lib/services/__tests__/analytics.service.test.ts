@@ -61,6 +61,15 @@ describe('analytics.service', () => {
       expect((await getAnalytics('user-1', 6)).averages.expenseByToday).toBe(300000);
     });
 
+    it('적기 시작한 날보다 앞선 날에는 첫 달을 이맘때 평균에서 뺀다 — 0원으로 세어 이번 달이 두 배로 보였다', async () => {
+      jest.setSystemTime(new Date('2024-03-04T03:00:00Z'));
+      const spent = (amount: number, date: string) => ({ id: date, amount, description: '', date: new Date(date), categoryId: null, category: null });
+      (prisma.transaction.findFirst as jest.Mock).mockResolvedValueOnce({ date: new Date('2024-01-05T03:00:00Z') });
+      byQuery([spent(50000, '2024-03-02T03:00:00Z'), spent(60000, '2024-02-03T03:00:00Z'), spent(80000, '2024-01-05T03:00:00Z')], []);
+      (prisma.savingsGoal.findFirst as jest.Mock).mockResolvedValueOnce(null);
+      expect((await getAnalytics('user-1', 6)).averages.expenseByToday).toBe(60000);
+    });
+
     it('앞날로 미리 적은 지출은 이번 달 합계에만 든다', async () => {
       const spent = (amount: number, date: string) => ({ id: date, amount, description: '', date: new Date(date), categoryId: null, category: null });
       byQuery([spent(300000, '2024-03-15T14:59:00Z'), spent(900000, '2024-03-15T15:00:00Z')], []);

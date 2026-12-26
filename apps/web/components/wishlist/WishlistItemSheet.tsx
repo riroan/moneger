@@ -6,7 +6,7 @@ import { PRIMARY_BTN, QuietButton, SECONDARY_BTN, Sheet } from '@/components/com
 import type { WishlistItem } from './types';
 import { useSave } from '@/hooks/useSave';
 import { send, unwrap } from '@/lib/client/post-once';
-import { errorText } from '@/lib/client/error-text';
+import { useUndo } from '@/hooks/useUndo';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { useToast, type ToastAction } from '@/contexts/ToastContext';
 import { useModalStore } from '@/stores';
@@ -25,6 +25,7 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
   /** '구매 완료'를 누른 뒤 지출로도 적을지 묻는 중. 여기서 닫으면 아무것도 바뀌지 않는다 */
   const [isBought, setIsBought] = useState(false);
   const { showToast } = useToast();
+  const undo = useUndo();
   const openTransactionModalWith = useModalStore((state) => state.openTransactionModalWith);
 
   const run = (request: () => Promise<Response>, done: string, action?: ToastAction) =>
@@ -35,18 +36,14 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
     }, '위시리스트를 정리하지 못했습니다');
 
   // 두 단추가 나란히 있어 잘못 누르기 쉽다
-  const undo = {
+  const undoAction = {
     label: '되돌리기',
-    onClick: async () => {
-      try {
-        const res = await send(`/api/wishlist/${item.id}/resolve`, 'DELETE');
-        if (!res.ok) throw new Error((await res.json()).error);
+    onClick: () =>
+      void undo(async () => {
+        await unwrap(await send(`/api/wishlist/${item.id}/resolve`, 'DELETE'));
         void onDone();
-        showToast('위시리스트에 다시 담았습니다', 'success');
-      } catch (error) {
-        showToast(errorText(error, '되돌리지 못했습니다'), 'error');
-      }
-    },
+        return '위시리스트에 다시 담았습니다';
+      }),
   };
 
   const resolve = (as: 'BOUGHT' | 'SKIPPED', action?: ToastAction) =>
@@ -75,7 +72,7 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
       footer={
         isBought ? (
           <>
-            <button type="button" onClick={() => resolve('BOUGHT', undo)} disabled={isBusy} className={SECONDARY_BTN}>
+            <button type="button" onClick={() => resolve('BOUGHT', undoAction)} disabled={isBusy} className={SECONDARY_BTN}>
               기록 안 함
             </button>
             <button type="button" onClick={buyAndRecord} disabled={isBusy} className={PRIMARY_BTN}>
@@ -84,7 +81,7 @@ export default function WishlistItemSheet({ item, onClose, onEdit, onDone }: Wis
           </>
         ) : (
           <>
-            <button type="button" onClick={() => resolve('SKIPPED', undo)} disabled={isBusy} className={SECONDARY_BTN}>
+            <button type="button" onClick={() => resolve('SKIPPED', undoAction)} disabled={isBusy} className={SECONDARY_BTN}>
               구매 안 함
             </button>
             <button type="button" onClick={() => setIsBought(true)} disabled={isBusy} className={PRIMARY_BTN}>

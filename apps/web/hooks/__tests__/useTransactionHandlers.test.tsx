@@ -127,7 +127,31 @@ describe("위시리스트의 '지출로 기록'", () => {
     expect(calls).toEqual(['POST /api/transactions', 'POST /api/wishlist/w1/resolve']);
     expect(screen.getByRole('status')).toHaveTextContent('위시리스트에서도 정리했습니다');
     await act(async () => screen.getByRole('button', { name: '되돌리기' }).click());
-    expect(calls.slice(2)).toEqual(['DELETE /api/transactions/t1', 'DELETE /api/wishlist/w1/resolve']);
+    expect(calls.slice(2)).toEqual(['DELETE /api/wishlist/w1/resolve', 'DELETE /api/transactions/t1']);
+  });
+
+  it('되돌리다 끊기면 다시 시도할 수 있고, 서버가 거절한 것은 다시 시도를 붙이지 않는다', async () => {
+    await add(true);
+    const answer = (status: number, error?: string) => ({ ok: status < 400, status, json: () => Promise.resolve({ error }) });
+    const press = (name: string) => act(async () => screen.getByRole('button', { name }).click());
+    const fetchMock = (global.fetch as jest.Mock).mockReset();
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await press('되돌리기');
+    expect(screen.getByRole('alert')).toHaveTextContent('인터넷 연결을 확인해주세요');
+    // 위시리스트는 됐고 내역의 답만 끊겼다 → 다시 누르면 이미 지운 내역(404)도 된 것이다
+    fetchMock.mockResolvedValueOnce(answer(200)).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await press('다시 시도');
+    fetchMock.mockResolvedValueOnce(answer(200)).mockResolvedValueOnce(answer(404, 'Transaction not found'));
+    await act(async () => screen.getAllByRole('button', { name: '다시 시도' }).at(-1)!.click());
+    expect(screen.getAllByRole('status').at(-1)).toHaveTextContent('내역을 지우고 위시리스트에 다시 담았습니다');
+  });
+
+  it('10분이 지나 거절됐으면 다시 시도를 붙이지 않는다', async () => {
+    await add(true);
+    (global.fetch as jest.Mock).mockReset().mockResolvedValue({ ok: false, status: 409, json: () => Promise.resolve({ error: '되돌릴 수 있는 시간이 지났습니다' }) });
+    await act(async () => screen.getByRole('button', { name: '되돌리기' }).click());
+    expect(screen.getByRole('alert')).toHaveTextContent('되돌릴 수 있는 시간이 지났습니다');
+    expect(screen.queryByRole('button', { name: '다시 시도' })).not.toBeInTheDocument();
   });
 
   it('수입으로 바꿔 적었으면 산 것이 아니라 위시리스트에 그대로 둔다', async () => {

@@ -122,7 +122,7 @@ export async function updateLoan(
   // 만기를 연장하기 전 날짜까지 되돌리면 그 연장은 없던 일이다. 이력에 '2030.1.10 → 2030.1.10'이 남고 '연장 1회'를 지울 길이 없었다
   const isUndone = { loanId: id, previousMaturityDate: { gte: maturityDate } };
   const undone = await prisma.loanExtension.findMany({ where: isUndone, orderBy: { previousMaturityDate: 'asc' }, select: { previousRate: true } });
-  // 연장하며 바뀐 금리도 없던 일이다. 고치는 창은 금리를 늘 함께 보내므로, 손대지 않았을 때(지금 금리 그대로)만 되돌린다
+  // 연장하며 바뀐 금리도 없던 일이다. 금리도 따로 고쳤으면 고친 금리로 둔다
   if (undone.length > 0 && (updates.interestRate ?? existing.interestRate) === existing.interestRate) updates.interestRate = undone[0].previousRate;
   const [loan] = await prisma.$transaction([
     prisma.loan.update({ where: { id }, data: { ...updates, ...(undone.length > 0 && { extensionCount: { decrement: undone.length } }) } }),

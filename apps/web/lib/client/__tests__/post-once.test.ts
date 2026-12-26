@@ -40,11 +40,11 @@ describe('postOnce', () => {
     expect(new Set(sentIds()).size).toBe(3);
   });
 
-  it('추가와 수정을 같이 쓰는 창: 추가에는 번호를 붙이고 수정은 그 항목을 고친다', async () => {
+  it('추가와 수정을 같이 쓰는 창: 추가에는 번호를 붙이고 수정은 바꾼 값만 보낸다', async () => {
     fetchMock().mockResolvedValue(answer(200));
-    await saveItem('/api/loans', undefined, { name: '전세' });
+    await saveItem('/api/loans', null, { name: '전세' });
     expect(sentIds()[0]).toBeTruthy();
-    await saveItem('/api/loans', 'loan-1', { name: '전세' });
+    await saveItem('/api/loans', { id: 'loan-1', name: '월세', balance: 100, note: null }, { name: '전세', balance: 100, note: '' });
     expect(fetchMock()).toHaveBeenLastCalledWith('/api/loans/loan-1', expect.objectContaining({ method: 'PATCH', body: '{"name":"전세"}' }));
   });
 
@@ -54,7 +54,7 @@ describe('postOnce', () => {
       fetchMock().mockResolvedValue(answer(status));
       for (const save of [
         () => postOnce('/api/transactions', coffee),
-        () => saveItem('/api/loans', 'loan-1', { name: '전세' }),
+        () => saveItem('/api/loans', { id: 'loan-1' }, { name: '전세' }),
         () => send('/api/recurring/r-1', 'PUT', { amount: 1 }),
         () => send('/api/wishlist/w-1', 'DELETE'),
       ]) {

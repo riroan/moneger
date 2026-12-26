@@ -37,6 +37,13 @@ describe('compareMonths 진행 중인 달', () => {
     });
   });
 
+  it('말일에는 앞 달도 끝까지 세므로 며칠까지 셌다고 하지 않는다 — 1월 31일까지 세고 28일까지라고 했다', async () => {
+    expect(await compareOn('2026-02-28T03:00:00Z', '2026-01', '2026-02')).toEqual({
+      throughDay: null,
+      ends: [getMonthRangeKST(2026, 1).endDate, getMonthRangeKST(2026, 2).endDate],
+    });
+  });
+
   it('끝난 달끼리는 한 달 전체를 센다', async () => {
     expect(await compareOn('2026-07-10T03:00:00Z', '2026-05', '2026-06')).toEqual({
       throughDay: null,

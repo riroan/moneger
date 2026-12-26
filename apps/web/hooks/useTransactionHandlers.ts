@@ -6,7 +6,7 @@ import { useAuthStore, useModalStore } from '@/stores';
 import { useToast } from '@/contexts/ToastContext';
 import { postOnce, send, unwrap } from '@/lib/client/post-once';
 import type { TransactionFormData } from './useTransactionForm';
-import { errorText } from '@/lib/client/error-text';
+import { useUndo } from './useUndo';
 import type { TransactionWithCategory } from '@/types';
 
 interface UseTransactionHandlersOptions {
@@ -66,6 +66,7 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
 
   const userId = useAuthStore((state) => state.userId);
   const { showToast } = useToast();
+  const undo = useUndo();
   const {
     editingTransaction,
     closeEditModal,
@@ -81,16 +82,16 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
   }, [notifyTransactionChange, onSuccess, onAllTransactionsRefresh]);
 
   /** 위시리스트에서 사서 적은 것을 되돌린다: 내역과 위시리스트를 함께 */
-  const undoPurchase = useCallback(async (transactionId: string, wishlistItemId: string) => {
-    try {
-      await unwrap(await send(`/api/transactions/${transactionId}`, 'DELETE'));
+  const undoPurchase = useCallback((transactionId: string, wishlistItemId: string) =>
+    undo(async () => {
+      // 위시리스트부터 — 내역을 먼저 지우고 여기서 끊기면 산 것도 살 것도 사라졌다
       await unwrap(await send(`/api/wishlist/${wishlistItemId}/resolve`, 'DELETE'));
-      showToast('내역을 지우고 위시리스트에 다시 담았습니다', 'success');
-    } catch (error) {
-      showToast(errorText(error, '되돌리지 못했습니다'), 'error');
-    }
-    await refresh();
-  }, [refresh, showToast]);
+      const deleted = await send(`/api/transactions/${transactionId}`, 'DELETE');
+      // 답만 끊겨 다시 눌렀거나 그사이 직접 지웠다
+      if (deleted.status !== 404) await unwrap(deleted);
+      void refresh();
+      return '내역을 지우고 위시리스트에 다시 담았습니다';
+    }), [refresh, undo]);
 
   // 실패하면 던진다 — 폼이 입력을 그대로 두고 버튼 위에 이유를 보인다. 됐으면 폼이 제 창을 닫는다(useSave).
   // 새로 받기는 기다리지 않는다 — 기다리면 그만큼 창이 늦게 닫힌다
@@ -151,25 +152,29 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
         label: '되돌리기',
         ids: [editingTransaction.id],
         together: (count) => `내역 ${count}건을 삭제했습니다`,
-        onClick: async (ids) => {
-          let restored = 0;
-          let failure: unknown;
-          for (const id of ids) {
-            try {
-              await unwrap(await send(`/api/transactions/${id}/restore`, 'POST'));
-              restored += 1;
-            } catch (e) {
-              failure = e;
+        onClick: (ids) => {
+          let left = ids;
+          void undo(async () => {
+            const failed: string[] = [];
+            let failure: unknown;
+            for (const id of left) {
+              try {
+                await unwrap(await send(`/api/transactions/${id}/restore`, 'POST'));
+              } catch (e) {
+                failed.push(id);
+                failure = e;
+              }
             }
-          }
-          if (restored > 0) await refresh();
-          if (!failure) showToast('삭제를 되돌렸습니다', 'success');
-          else if (restored > 0) showToast(`${ids.length}건 중 ${restored}건만 되돌렸습니다`, 'error');
-          else showToast(errorText(failure, '되돌리지 못했습니다'), 'error');
+            if (failed.length < left.length) await refresh();
+            left = failed;
+            if (failed.length === 0) return '삭제를 되돌렸습니다';
+            if (failed.length === ids.length) throw failure;
+            throw Object.assign(new Error(`${ids.length}건 중 ${ids.length - failed.length}건만 되돌렸습니다`), { status: (failure as { status?: number }).status });
+          });
         },
       },
     });
-  }, [userId, editingTransaction, refresh, showToast]);
+  }, [userId, editingTransaction, refresh, showToast, undo]);
 
   const handleDeleteTransaction = useCallback(
     () => removeTransaction(() => {

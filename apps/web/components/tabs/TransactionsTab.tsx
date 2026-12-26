@@ -245,7 +245,7 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
               onFilterType={(type) => {
                 setFilterType(type);
                 // 종류를 바꾸면 반대편 카테고리 조건은 결과가 늘 0건이다
-                if (type !== 'ALL') setFilterCategories(filterCategories.filter((id) => id === UNCATEGORIZED_ID || categories.find((c) => c.id === id)?.type === type));
+                if (type !== 'ALL') setFilterCategories(filterCategories.filter((id) => id === UNCATEGORIZED_ID || [...categories, ...deletedCategories].find((c) => c.id === id)?.type === type));
               }}
               activeFilters={activeFilters}
               onOpenFilters={() => setIsFilterOpen(true)}

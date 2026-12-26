@@ -32,9 +32,18 @@ export async function postOnce(url: string, data: unknown, limitMs = SAVE_LIMIT_
   return response;
 }
 
-/** 추가와 수정을 같이 쓰는 창의 저장. id가 없으면 추가(postOnce), 있으면 그 항목을 고친다 */
-export function saveItem(url: string, id: string | undefined, data: unknown): Promise<Response> {
-  return id ? send(`${url}/${id}`, 'PATCH', data) : postOnce(url, data);
+/**
+ * 창을 연 뒤 바꾼 값만. 다 보내면 휴대폰에서 방금 고친 금액을, 이름만 바꾼 컴퓨터 화면이 옛 금액으로 되돌렸다.
+ * 비어 있는 값은 null이든 ''이든 같다. before는 data와 같은 모양(날짜는 'YYYY-MM-DD')으로 준다
+ */
+export function changedFields<T extends object>(before: Partial<Record<keyof T, unknown>>, data: T): Partial<T> {
+  const isSame = (key: keyof T) => (before[key] ?? '') === (data[key] ?? '');
+  return Object.fromEntries(Object.entries(data).filter(([key]) => !isSame(key as keyof T))) as Partial<T>;
+}
+
+/** 추가와 수정을 같이 쓰는 창의 저장. 고치던 항목이 없으면 추가(postOnce), 있으면 바꾼 값만 보낸다 */
+export function saveItem<T extends object>(url: string, before: (Partial<Record<keyof T, unknown>> & { id: string }) | null, data: T): Promise<Response> {
+  return before ? send(`${url}/${before.id}`, 'PATCH', changedFields(before, data)) : postOnce(url, data);
 }
 
 /**
@@ -54,6 +63,9 @@ export async function send(url: string, method: 'POST' | 'PUT' | 'PATCH' | 'DELE
 
 /** 이 화면이 뒤처져서 거절됐다 — 이미 지워졌거나(404) 이미 있다(409). 다른 기기에서 바꾼 것이다 */
 export const isOutdatedError = (error: unknown): boolean => [404, 409].includes((error as { status?: number } | null)?.status ?? 0);
+
+/** 서버가 듣고 거절했다 — 연결이 끊긴 것과 달리 그대로 다시 보내도 같다 */
+export const isRefusedError = (error: unknown): boolean => Math.floor(((error as { status?: number } | null)?.status ?? 0) / 100) === 4;
 
 /** 거절된 답이면 그 이유로 던지고, 됐으면 data를 준다. 됐다는 답이 왔으면 본문을 받다 끊겨도 저장된 것이다 */
 export async function unwrap<T = unknown>(response: Response): Promise<T> {

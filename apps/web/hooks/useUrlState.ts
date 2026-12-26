@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { leaveDialogGuard } from '@/lib/client/dialog-layers';
+import { ensureGuard, leaveDialogGuard } from '@/lib/client/dialog-layers';
 
 /**
  * 보고 있는 달·해처럼 '어디를 보는지'를 주소의 `?name=값`에 남긴다(고르지 않았으면 null이고 주소에도 없다).
@@ -42,6 +42,7 @@ export function useUrlState(name: string, isValid: (value: string) => boolean) {
       else url.searchParams.set(name, value);
       written.current.push(value);
       window.history.replaceState(null, '', url);
+      ensureGuard();
     });
     return () => {
       isGone = true;

@@ -16,7 +16,9 @@ interface Props {
 }
 
 /** 모으는 계좌의 잔액을 은행 앱을 보며 한 번에 적는다. 계좌마다 펼치고 저장하면 네 개에 열여섯 번을 눌러야 했다 */
-export default function BalancesSheet({ accounts, onClose, onSaved }: Props) {
+export default function BalancesSheet({ accounts: current, onClose, onSaved }: Props) {
+  // 연 때의 계좌. 그사이 다른 기기에서 계좌를 추가하면 적을 칸이 없어 화면이 죽었다
+  const [accounts] = useState(current);
   const [amounts, setAmounts] = useState<Record<string, string>>(() => Object.fromEntries(accounts.map((a) => [a.id, knownBalance(a)])));
   const [isChecked, setIsChecked] = useState(false);
   const { isSaving, error, save: runSave } = useSave(onClose);

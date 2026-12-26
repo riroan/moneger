@@ -193,6 +193,8 @@ interface AssetReport {
     flowSoFar: { incomeKrw: number; expenseKrw: number; savingsKrw: number };
     /** 월말 기록 뒤에 적은 내역이 이 달의 증감에 준 몫 */
     lateEntryKrw: number;
+    /** 뒤늦게 적은 것이 이 달의 내역인지 */
+    isLateThisMonth: boolean;
     /** 이 달에서 적기 시작한 날. 전부터 적어 왔으면 1 */
     recordedFromDay: number;
     savingsRate: number | null;
@@ -709,7 +711,8 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           {
             key: 'late',
             label: '뒤늦게 적은 내역',
-            description: '월말이 지난 뒤 적거나 고친 돈',
+            // 이 달 화면에서는 지출이 '+'로 나온다 — 위의 지출에는 들어 있고 저장해 둔 총자산에는 없어서다
+            description: data.report.isLateThisMonth ? '월말 자산을 저장한 뒤 적어 총자산에는 없는 돈' : '월말이 지난 뒤 적거나 고친 돈',
             value: lateEntryKrw,
           },
           {

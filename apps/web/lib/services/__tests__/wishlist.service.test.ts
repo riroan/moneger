@@ -83,7 +83,9 @@ describe('wishlist.service', () => {
     expect(await reopenWishlistItem('wish-1', 'user-1')).toBe(true);
     const { where, data } = (mockPrisma.wishlistItem.updateMany as jest.Mock).mock.calls[0][0];
     expect(where).toMatchObject({ id: 'wish-1', userId: 'user-1', deletedAt: null });
-    expect(Date.now() - where.resolvedAt.gte.getTime()).toBeLessThan(10 * 60 * 1000 + 1000);
+    const [recent, open] = where.OR;
+    expect(Date.now() - recent.resolvedAt.gte.getTime()).toBeLessThan(10 * 60 * 1000 + 1000);
+    expect(open).toEqual({ resolvedAt: null }); // 답만 끊겨 다시 눌러도 된 것이다
     expect(data).toEqual({ resolvedAs: null, resolvedAt: null });
     expect(await reopenWishlistItem('wish-1', 'user-1')).toBe(false);
   });
@@ -153,7 +155,7 @@ describe('wishlist.service', () => {
       expect(await updateWishlistItem('wish-1', 'user-1', { amount: 2000000 })).toBeNull();
       expect(mockPrisma.wishlistItem.updateMany).toHaveBeenCalledWith({
         where: { id: 'wish-1', userId: 'user-1', deletedAt: null, resolvedAs: null },
-        data: { amount: 2000000 },
+        data: { amount: 2000000, updatedAt: expect.any(Date) },
       });
     });
 

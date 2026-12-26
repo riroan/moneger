@@ -280,8 +280,8 @@ describe('getMonthlyAssetReport', () => {
 
     it('이번 달 증감에는 그 차이가 들어 있고, 저장된 그달의 증감에서는 뺀다', async () => {
       saved();
-      expect((await getMonthlyAssetReport('user-1', kstMonthKey(new Date()), 2)).report.lateEntryKrw).toBe(-13000);
-      expect((await getMonthlyAssetReport('user-1', prevMonth, 1)).report.lateEntryKrw).toBe(13000);
+      expect((await getMonthlyAssetReport('user-1', kstMonthKey(new Date()), 2)).report).toMatchObject({ lateEntryKrw: -13000, isLateThisMonth: false });
+      expect((await getMonthlyAssetReport('user-1', prevMonth, 1)).report).toMatchObject({ lateEntryKrw: 13000, isLateThisMonth: true });
     });
 
     it('그사이 계좌를 지웠으면 계좌 쪽 변화다', async () => {

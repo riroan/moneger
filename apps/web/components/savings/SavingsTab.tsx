@@ -18,6 +18,7 @@ import { useMutate } from '@/hooks/useMutate';
 import { useToast } from '@/contexts/ToastContext';
 import { send, unwrap } from '@/lib/client/post-once';
 import { filledPercent } from '@/lib/utils/percent';
+import type { GoalChanges } from './EditSavingsGoalModal';
 
 const AddSavingsGoalModal = lazyClient(() => import('./AddSavingsGoalModal'));
 const EditSavingsGoalModal = lazyClient(() => import('./EditSavingsGoalModal'));
@@ -141,18 +142,8 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
     onDataChange?.();
   };
 
-  const handleEditGoal = async (goalData: {
-    id: string;
-    name: string;
-    icon: string;
-    targetAmount: number;
-    targetYear: number;
-    targetMonth: number;
-    startAmount?: number;
-    accountId?: string | null;
-    brokerageAccountIds?: string[];
-  }) => {
-    const saved = await unwrap<{ movedAccounts?: MovedAccount[] } | undefined>(await send(`/api/savings/${goalData.id}`, 'PUT', goalData));
+  const handleEditGoal = async (id: string, changes: GoalChanges) => {
+    const saved = await unwrap<{ movedAccounts?: MovedAccount[] } | undefined>(await send(`/api/savings/${id}`, 'PUT', changes));
     const detail = movedAccountsText(saved?.movedAccounts);
     if (detail) showToast('저축 목표를 수정했습니다', 'success', { detail });
     await settle(Promise.all([fetchSavingsGoals(), fetchGoalValuations()]));
@@ -326,7 +317,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
                       <DotList
                         items={[
                           goal.isPrimary && <span key="primary" className="font-medium text-accent-yellow">대표</span>,
-                          goal.isExpired && <span key="expired" className="font-medium text-accent-yellow">목표일 지남</span>,
+                          goal.isExpired && !isDone(goal) && <span key="expired" className="font-medium text-accent-yellow">목표일 지남</span>,
                           goal.targetDate,
                           goal.accountName,
                         ]}

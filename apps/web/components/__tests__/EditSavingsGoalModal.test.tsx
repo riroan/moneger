@@ -25,27 +25,34 @@ it('처음 있던 돈을 고쳤을 때만 보낸다', async () => {
   const { onSave, save } = await open(Promise.resolve({ ok: true, json: async () => overview }));
   expect(screen.getByLabelText('목표를 만들 때 있던 돈')).toHaveValue('1,200,000');
   await save();
-  expect(onSave.mock.calls[0][0]).not.toHaveProperty('startAmount');
+  expect(onSave.mock.calls[0][1]).not.toHaveProperty('startAmount');
 
   fireEvent.change(screen.getByLabelText('목표를 만들 때 있던 돈'), { target: { value: '1000000' } });
   await save();
-  expect(onSave.mock.calls[1][0].startAmount).toBe(1000000);
+  expect(onSave.mock.calls[1][1].startAmount).toBe(1000000);
+});
+
+it('바꾼 것만 보낸다 — 다 보내면 휴대폰에서 방금 고친 목표 금액을 옛 금액으로 되돌린다', async () => {
+  const { onSave, save } = await open(Promise.resolve({ ok: true, json: async () => overview }));
+  fireEvent.change(screen.getByLabelText('목표 이름'), { target: { value: '일본 여행' } });
+  await save();
+  expect(onSave).toHaveBeenCalledWith('g1', { name: '일본 여행' });
 });
 
 it('증권 계좌 연결은 바꿨을 때만 보낸다', async () => {
   const { onSave, save } = await open(Promise.resolve({ ok: true, json: async () => overview }));
   await save();
-  expect(onSave.mock.calls[0][0]).not.toHaveProperty('brokerageAccountIds');
+  expect(onSave.mock.calls[0][1]).not.toHaveProperty('brokerageAccountIds');
 
   const account = screen.getByRole('button', { name: /123-45/ });
   expect(account).toHaveAttribute('aria-pressed', 'true');
   fireEvent.click(account);
   await save();
-  expect(onSave.mock.calls[1][0].brokerageAccountIds).toEqual([]);
+  expect(onSave.mock.calls[1][1].brokerageAccountIds).toEqual([]);
 });
 
 it('증권 계좌를 받지 못한 채 저장해도 연결을 풀지 않는다', async () => {
   const { onSave, save } = await open(new Promise(() => {}));
   await save();
-  expect(onSave.mock.calls[0][0]).not.toHaveProperty('brokerageAccountIds');
+  expect(onSave.mock.calls[0][1]).not.toHaveProperty('brokerageAccountIds');
 });

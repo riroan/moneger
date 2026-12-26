@@ -65,7 +65,7 @@ function SavingsCard({
               label: '목표일',
               value: primaryGoal.targetDate.replace(/ 목표$/, ''),
               // 저축 목록의 '목표일 지남'과 같은 색
-              sub: primaryGoal.isExpired && <span className="font-medium text-accent-yellow">지남</span>,
+              sub: primaryGoal.isExpired && primaryGoal.currentAmount < primaryGoal.targetAmount && <span className="font-medium text-accent-yellow">지남</span>,
             },
           ]}
         />

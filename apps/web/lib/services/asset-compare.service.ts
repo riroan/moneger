@@ -96,7 +96,7 @@ export interface AssetCompareResult {
     income: CompareCategoryRow[];
     expense: CompareCategoryRow[];
     savings: CompareCategoryRow[];
-    /** 뒤 달이 진행 중이면 두 달 모두 이 날까지만 센 것. 끝난 달이면 null */
+    /** 뒤 달이 진행 중이면 두 달 모두 이 날까지만 센 것. 끝난 달이거나, 말일이라 앞 달을 끝까지 세었으면 null */
     throughDay: number | null;
   };
 }
@@ -353,6 +353,7 @@ export async function compareMonths(
   // 진행 중인 달의 25일치를 지난달 한 달치와 맞대면 모든 지출이 '줄었음'이 된다 — 다른 화면처럼 같은 날까지만 센다
   const today = getKSTDateParts(new Date());
   const isOngoing = toYm.year === today.year && toYm.month === today.month;
+  const sameDay = getSameDayInKST(fromYm.year, fromYm.month);
   const [fromWindow, toWindow] = [fromYm, toYm].map(({ year, month }): FlowWindow => {
     const range = getMonthRangeKST(year, month);
     return isOngoing ? { ...range, endDate: getDayRangeKST(year, month, getSameDayInKST(year, month)).endDate } : range;
@@ -398,7 +399,7 @@ export async function compareMonths(
         rangeEnd: toMonthEnd.toISOString(),
       },
       rankings: { otherItems, investmentAccounts },
-      flows: { income, expense, savings, throughDay: isOngoing ? today.day : null },
+      flows: { income, expense, savings, throughDay: isOngoing && sameDay === today.day ? today.day : null },
     },
   };
 }

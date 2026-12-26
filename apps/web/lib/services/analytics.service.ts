@@ -136,7 +136,7 @@ export async function getAnalytics(userId: string, months: number): Promise<Anal
   const avgExpense = Math.round(nonEmptyMonths.reduce((sum, r) => sum + r.expense, 0) / count);
 
   // 이번 달은 아직 덜 쓴 게 당연하다 — 지난 달들도 같은 날까지만 더해 견준다
-  const pastMonths = monthList.slice(0, -1).filter((ym, i) => monthlyResults[i].expense > 0 && isMonthRecorded(firstDate, ym));
+  const pastMonths = monthList.slice(0, -1).filter((ym, i) => monthlyResults[i].expense > 0 && isMonthRecorded(firstDate, ym, getSameDayInKST(ym.year, ym.month, now)));
   const sameDayOf = new Map(pastMonths.map(({ year, month }) => [`${year}-${month}`, getSameDayInKST(year, month, now)]));
   const spentByToday = allExpenses.reduce((sum, tx) => {
     const { year, month, day } = getKSTDateParts(tx.date);

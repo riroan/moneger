@@ -43,7 +43,7 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
     if (!hasBalance) setBalanceError('지금 잔액을 입력해주세요');
     if (!hasName || !hasBalance) return;
     await runSave(async () => {
-      await unwrap(await saveItem('/api/accounts', account?.id, {
+      await unwrap(await saveItem('/api/accounts', account, {
         name: name.trim(),
         institution: institution.trim() || null,
         kind,

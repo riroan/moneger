@@ -156,6 +156,8 @@ export interface MonthlyAssetReport {
     flowSoFar: { incomeKrw: number; expenseKrw: number; savingsKrw: number };
     /** 저장된 월말 잔고에 들지 못하고 나중에 적은 수입−지출이 이 달의 증감에 준 몫 */
     lateEntryKrw: number;
+    /** 뒤늦게 적은 것이 이 달의 내역인지. 저장해 둔 총자산에는 없는 돈이라 지출이면 +로 되돌려 놓는다 */
+    isLateThisMonth: boolean;
     /** 이 달에서 적기 시작한 날. 전부터 적어 왔으면 1 */
     recordedFromDay: number;
     savingsRate: number | null;
@@ -1132,7 +1134,7 @@ async function getCurrentMonthReportDetail(
     snapshotsPromise.then(async (all) => {
       const { current, previous } = lastTwo(all);
       const [before, now] = await Promise.all([changedSinceStored(userId, previous), changedSinceStored(userId, current)]);
-      return { totalKrw: before.totalKrw - now.totalKrw, previousSavingsKrw: before.savingsKrw };
+      return { totalKrw: before.totalKrw - now.totalKrw, isOnlyThisMonth: before.totalKrw === 0 && now.totalKrw !== 0, previousSavingsKrw: before.savingsKrw };
     }),
     // 계좌를 지우면 저장해 둔 달에만 그 돈이 남는다. 뒤늦게 적은 내역이 아니라 계좌 쪽 변화다
     prisma.account.count({ where: { userId, deletedAt: { gte: startDate } } }).then((count) => count > 0),
@@ -1151,7 +1153,8 @@ async function getCurrentMonthReportDetail(
     expenseKrw: currentByToday?.expense ?? current.monthlyExpenseKrw,
     savingsKrw: currentByToday?.savings ?? current.monthlySavingsKrw,
   };
-  const previousFlow = previous && isMonthRecorded(firstDate, ymFromMonthKey(previousMonth(monthKey))) ? {
+  const previousYm = ymFromMonthKey(previousMonth(monthKey));
+  const previousFlow = previous && isMonthRecorded(firstDate, previousYm, isThisMonth(monthKey) ? getSameDayInKST(previousYm.year, previousYm.month) : undefined) ? {
     incomeKrw: previousByToday?.income ?? previous.monthlyIncomeKrw,
     expenseKrw: previousByToday?.expense ?? previous.monthlyExpenseKrw,
     savingsKrw: previousByToday?.savings ?? previous.monthlySavingsKrw,
@@ -1269,6 +1272,7 @@ async function getCurrentMonthReportDetail(
     flowSoFar,
     previousFlow,
     lateEntryKrw: isAccountDeleted ? 0 : lateKrw,
+    isLateThisMonth: late.isOnlyThisMonth,
     recordedFromDay: recordedFromDay(firstDate, { year, month }),
     accountAdjustmentKrw: accountAdjustmentKrw - roundWon(movedKrw) + (isAccountDeleted ? lateKrw : 0),
     newGoalKrw,

@@ -41,7 +41,7 @@ export default function LoanFormModal({ loan, onClose, onSaved }: LoanFormModalP
     if (Object.keys(errors).length > 0) return;
 
     await runSave(async () => {
-      await unwrap(await saveItem('/api/loans', loan?.id, {
+      await unwrap(await saveItem('/api/loans', loan && { ...loan, startDate: dateOnly(loan.startDate), maturityDate: dateOnly(loan.maturityDate) }, {
         name: name.trim(),
         balance: parsedBalance,
         interestRate: parsedRate,

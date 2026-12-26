@@ -9,7 +9,7 @@ import { currentMonthKey } from '@/lib/client/asset-report-url';
 import { useSave } from '@/hooks/useSave';
 import { useToast } from '@/contexts/ToastContext';
 import { send, unwrap } from '@/lib/client/post-once';
-import { errorText } from '@/lib/client/error-text';
+import { useUndo } from '@/hooks/useUndo';
 import { formatListDate } from '@/utils/formatters';
 import type { TransactionWithCategory } from '@/types';
 
@@ -59,6 +59,7 @@ export default function PickTransactionsSheet({ group, onClose, onSaved }: PickT
   const [month, setMonth] = useState(currentMonthKey);
   const [picked, setPicked] = useState<Map<string, number>>(new Map());
   const { showToast } = useToast();
+  const undo = useUndo();
   const { isSaving, error: saveError, save: runSave } = useSave(onClose);
   const [year, monthNumber] = month.split('-').map(Number);
   const { data, isStale, error, refetch } = useApi<TransactionWithCategory[]>(
@@ -87,10 +88,11 @@ export default function PickTransactionsSheet({ group, onClose, onSaved }: PickT
         action: {
           label: '되돌리기',
           onClick: () =>
-            void change('DELETE')
-              .then(() => showToast('그룹에서 도로 뺐습니다', 'success'))
-              .catch((e) => showToast(errorText(e, '되돌리지 못했습니다'), 'error'))
-              .then(onSaved),
+            void undo(async () => {
+              await change('DELETE');
+              onSaved();
+              return '그룹에서 도로 뺐습니다';
+            }),
         },
       });
       onSaved();

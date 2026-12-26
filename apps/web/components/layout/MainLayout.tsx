@@ -181,7 +181,8 @@ export default function MainLayout({ children, requiredFeature, skeleton = <Page
     // 화면이 보고 있는 것 모두와, 목록을 따로 들고 있는 전체 내역까지
     useModalStore.getState().notifyTransactionChange();
     await Promise.all([
-      fetchSession(),
+      // 적던 창이 있으면 로그인이 풀렸어도 내보내지 않는다 — 저장할 때 창 안에서 알려 준다(useSignedOutNotice)
+      !document.querySelector('[role=dialog]') && fetchSession(),
       isHome && refreshData(),
       // 다른 기기에서 만든 카테고리가 내역 추가 창에 없었다
       useCategoryStore.getState().refreshCategories(),

@@ -108,7 +108,8 @@ export async function updateWishlistItem(
 ) {
   const { count } = await prisma.wishlistItem.updateMany({
     where: { id, userId, ...OPEN },
-    data,
+    // 바꾼 것 없이 저장하면 data가 비고, 빈 updateMany는 세어 보지도 않고 0을 준다 — 그러면 '이미 정리된 항목'이 된다
+    data: { ...data, updatedAt: new Date() },
   });
   if (count === 0) return null;
 
@@ -148,10 +149,10 @@ export async function resolveWishlistItem(
 /** 잘못 누른 '구매 안 함'·'구매 완료'를 되돌릴 수 있는 시간. 지나면 기록은 바뀌지 않는다 */
 const REOPEN_WINDOW_MS = 10 * 60 * 1000;
 
-/** 방금 닫은 항목을 다시 연다. 담은 날과 고민할 날수는 그대로다 */
+/** 방금 닫은 항목을 다시 연다. 담은 날과 고민할 날수는 그대로다. 이미 열려 있으면(답만 끊겨 다시 눌렀다) 된 것이다 */
 export async function reopenWishlistItem(id: string, userId: string): Promise<boolean> {
   const { count } = await prisma.wishlistItem.updateMany({
-    where: { id, userId, deletedAt: null, resolvedAt: { gte: new Date(Date.now() - REOPEN_WINDOW_MS) } },
+    where: { id, userId, deletedAt: null, OR: [{ resolvedAt: { gte: new Date(Date.now() - REOPEN_WINDOW_MS) } }, { resolvedAt: null }] },
     data: { resolvedAs: null, resolvedAt: null },
   });
   return count > 0;

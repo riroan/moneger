@@ -157,8 +157,13 @@ export default function AssetYearPage({ userId }: { userId: string }) {
                       sub: !stats.isFromLastYear && '기록 시작',
                     },
                     { label: `${monthNumber(stats.latest.month)}월 자산`, value: formatCurrency(stats.latest.totalAssetKrw) },
-                    { label: `최고 ${monthNumber(stats.peak.month)}월`, value: formatCurrency(stats.peak.totalAssetKrw) },
-                    { label: `최저 ${monthNumber(stats.trough.month)}월`, value: formatCurrency(stats.trough.totalAssetKrw) },
+                    // 1월에는 한 달뿐이라 최고와 최저가 같다
+                    ...(stats.peak.totalAssetKrw !== stats.trough.totalAssetKrw
+                      ? [
+                          { label: `최고 ${monthNumber(stats.peak.month)}월`, value: formatCurrency(stats.peak.totalAssetKrw) },
+                          { label: `최저 ${monthNumber(stats.trough.month)}월`, value: formatCurrency(stats.trough.totalAssetKrw) },
+                        ]
+                      : []),
                     // 원금을 갚으면 총자산만 줄어 손해처럼 보인다
                     ...(stats.base.liabilityKrw !== 0 || stats.latest.liabilityKrw !== 0
                       ? [
@@ -197,7 +202,7 @@ export default function AssetYearPage({ userId }: { userId: string }) {
           >
             {stats.hasComparison && (
             <section className={CARD}>
-              <CardTitle className="mb-4" sub={changeSentence(deltaChart)}>월별 자산 증감</CardTitle>
+              <CardTitle className="mb-4" sub={deltaChart.length > 1 && changeSentence(deltaChart)}>월별 자산 증감</CardTitle>
               <div className="h-[240px] min-w-0 lg:h-[300px]">
                 <AssetDeltaChart data={deltaChart} />
               </div>

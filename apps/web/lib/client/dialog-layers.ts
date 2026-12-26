@@ -30,7 +30,8 @@ export function syncDialogGuard() {
   guardHref = window.location.href;
 }
 
-function ensureGuard() {
+/** 창이 떠 있으면 문지기를 끼운다. 떠 있는 채로 `leaveDialogGuard` 뒤에 주소를 바꿨으면 다시 불러야 '뒤로'가 창을 닫는다 */
+export function ensureGuard() {
   if (layers.length === 0 || isGuard(window.history.state)) return;
   // Next가 넣어 둔 값(__NA 등)을 지키지 않으면 돌아왔을 때 화면을 통째로 새로 받는다
   window.history.pushState({ ...window.history.state, [KEY]: true }, '');

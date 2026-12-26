@@ -30,7 +30,7 @@ export default function WishlistFormModal({ item, onClose, onSaved }: WishlistFo
     if (!hasName || parsedAmount <= 0) return;
 
     await runSave(async () => {
-      await unwrap(await saveItem('/api/wishlist', item?.id, { name: name.trim(), amount: parsedAmount, note: note.trim() || null }));
+      await unwrap(await saveItem('/api/wishlist', item, { name: name.trim(), amount: parsedAmount, note: note.trim() || null }));
       await onSaved();
     }, item ? '위시리스트를 수정하지 못했습니다' : '위시리스트에 담지 못했습니다', item ? undefined : '위시리스트에 담았습니다');
   };

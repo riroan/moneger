@@ -47,4 +47,12 @@ describe('연간 자산', () => {
     expect(screen.getByText('기록 시작')).toBeInTheDocument();
     expect(mockDelta).toHaveBeenLastCalledWith([{ label: '3월', delta: 100_000 }]);
   });
+
+  it('1월에는 견줄 달이 하나뿐이라 최고·최저와 가장 많이 늘어난 달을 말하지 않는다', async () => {
+    jest.setSystemTime(new Date('2027-01-10T03:00:00Z'));
+    open([1_000_000, 1_300_000]);
+    expect(await screen.findByText('2026년 12월보다')).toBeInTheDocument();
+    expect(screen.getByText('월별 자산 증감')).toBeInTheDocument();
+    expect(screen.queryByText(/최고|최저|가장 많이/)).not.toBeInTheDocument();
+  });
 });
