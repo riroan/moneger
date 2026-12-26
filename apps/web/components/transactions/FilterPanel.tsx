@@ -16,6 +16,7 @@ interface Category {
   name: string;
   type: 'INCOME' | 'EXPENSE';
   icon: string | null;
+  color?: string | null;
   recentCount?: number;
 }
 
@@ -190,11 +191,11 @@ export default function FilterPanel({
   const userId = useAuthStore((state) => state.userId);
   const incomeCategories = useMemo(() => byRecentUse(categories.filter((category) => category.type === 'INCOME')), [categories]);
   const expenseCategories = useMemo(() => byRecentUse(categories.filter((category) => category.type === 'EXPENSE')), [categories]);
-  const uncategorized = { id: UNCATEGORIZED_ID, name: categoryLabel(UNCATEGORIZED_ID), icon: null };
+  const uncategorized = { id: UNCATEGORIZED_ID, name: categoryLabel(UNCATEGORIZED_ID), icon: null, color: null };
   // 분석·결산에서 눌러 들어온 지운 카테고리는 목록이 오기 전에도, 유형을 바꿔도 켜진 채로 보여야 끌 수 있다
   const pickedDeleted = filterCategories
     .filter((id) => id !== UNCATEGORIZED_ID && ![...categories, ...deletedCategories].some((category) => category.id === id))
-    .map((id) => ({ id, name: categoryLabel(id), icon: null }));
+    .map((id) => ({ id, name: categoryLabel(id), icon: null, color: null }));
   const shownDeleted = deletedCategories.filter(
     (category) => filterType === 'ALL' || filterType === category.type || filterCategories.includes(category.id)
   );
@@ -285,7 +286,7 @@ export default function FilterPanel({
                           isSelected ? 'bg-accent-blue/20 text-accent-blue' : 'bg-bg-secondary text-text-secondary hover:text-text-primary'
                         }`}
                       >
-                        {Icon && <Icon aria-hidden className="shrink-0 text-base" />}
+                        {Icon && <Icon aria-hidden className="shrink-0 text-base" style={isSelected ? undefined : { color: cat.color ?? undefined }} />}
                         <span className="min-w-0 [overflow-wrap:anywhere]">{cat.name}</span>
                       </button>
                     );

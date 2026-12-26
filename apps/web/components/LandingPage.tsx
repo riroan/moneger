@@ -3,8 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import type { IconType } from 'react-icons';
-import { FaMoneyBillWave, FaCreditCard, FaChartLine } from 'react-icons/fa';
-import { MdAccountBalanceWallet, MdArrowForward, MdLock } from 'react-icons/md';
+import { MdArrowForward, MdBolt, MdCalendarMonth, MdPieChart, MdSpeed } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import Meter from '@/components/common/Meter';
 import ShareBar from '@/components/common/ShareBar';
@@ -17,11 +16,12 @@ import { PRIMARY_BTN, SECONDARY_BTN, SECONDARY_BTN_SM } from '@/components/commo
 
 const CTA = `${PRIMARY_BTN} flex-none gap-2 px-7`;
 
+// 가입하면 바로(무료 요금제에서) 되는 것만 적는다
 const FEATURES: { Icon: IconType; title: string; description: string; tone: string }[] = [
-  { Icon: FaMoneyBillWave, title: '수입 관리', description: '다양한 수입원을 등록하고 현금 흐름을 한눈에 파악하세요', tone: 'text-accent-mint' },
-  { Icon: FaCreditCard, title: '지출 분석', description: '카테고리마다 얼마를 썼는지 보고 줄일 곳을 찾으세요', tone: 'text-accent-coral' },
-  { Icon: FaChartLine, title: '저축 목표', description: '목표를 설정하고 저축 현황을 시각적으로 추적하세요', tone: 'text-accent-blue' },
-  { Icon: MdAccountBalanceWallet, title: '잔액 관리', description: '전월 대비 잔액 변화를 확인하고 재정 상태를 파악하세요', tone: 'text-accent-purple' },
+  { Icon: MdBolt, title: '빠른 기록', description: '자주 쓰는 내역은 한 번 눌러 그대로 적으세요', tone: 'text-accent-mint' },
+  { Icon: MdSpeed, title: '하루 예산', description: '남은 예산으로 하루에 얼마를 쓸 수 있는지 확인하세요', tone: 'text-accent-coral' },
+  { Icon: MdPieChart, title: '카테고리별 지출', description: '지난달 이맘때보다 더 쓴 곳을 찾으세요', tone: 'text-accent-blue' },
+  { Icon: MdCalendarMonth, title: '달력과 검색', description: '언제 어디에 썼는지 바로 찾으세요', tone: 'text-accent-purple' },
 ];
 
 // 예시 숫자끼리는 맞아떨어진다: 수입 280만 − 지출 64만 − 저축 50만 = 잔액 166만, 카테고리 합 = 지출
@@ -119,9 +119,7 @@ export default function LandingPage() {
             <ul className="mt-6 flex flex-wrap gap-x-4 gap-y-1 text-sm text-text-muted">
               <li>무료 이용</li>
               <li>광고 없음</li>
-              <li className="flex items-center gap-1">
-                <MdLock aria-hidden /> 데이터 보안
-              </li>
+              <li>데이터 보안</li>
             </ul>
           </div>
 
