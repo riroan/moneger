@@ -1,4 +1,3 @@
-import { prisma } from '@/lib/prisma';
 import { restoreTransaction, RESTORE_WINDOW_MS } from '../transaction.service';
 import { updateDailyBalanceInTransaction } from '../daily-balance.service';
 

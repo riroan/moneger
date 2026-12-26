@@ -94,9 +94,7 @@ function makeReport() {
       savingsRate: 30,
       emergencyMonths: 5.2,
       dailyExpenses: [],
-      recentExpenses: [],
       expenseCategories: [],
-      topExpenseCategories: [],
       primarySavingsGoal: null,
       savingsGoals: [],
       investment: {

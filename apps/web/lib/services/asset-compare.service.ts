@@ -5,22 +5,15 @@ import { UNCATEGORIZED_ID } from '@/lib/constants';
 import { accountName } from '@/lib/utils/account-name';
 import {
   getComparableSnapshot,
-  getFlowBetween,
   type MonthlyAssetSnapshotData,
 } from './monthly-asset.service';
 import { latestSnapshotWhere } from './brokerage-latest';
 
 /**
- * 두 달을 대조해 "얼마나 / 왜 / 어디서" 달라졌는지 계산한다.
+ * 두 달을 대조해 "얼마나 / 어디서" 달라졌는지 계산한다.
  *
- * 계산 규칙(엔지니어링 리뷰 확정):
- * - 투자·기타 항은 **양끝 스냅샷의 차이**로 구한다. 월별 델타를 더하면 망원경처럼 접혀
- *   같은 값이 나오므로 중간 달 순회가 불필요하다.
- * - `investmentPnlKrw`는 그 시점의 **누적** 미실현손익이라 월별로 더하면 중복 계상된다. 쓰지 않는다.
- * - 현금흐름은 **from 다음 달 1일 ~ to월 말일** 구간 1회 집계. 스냅샷은 해당 월 말일에
- *   freeze되므로 from월 거래는 이미 from 잔액에 반영돼 있다(from월부터 세면 한 달 중복).
- * - 저축 이체는 자산 안에서 자리만 옮기는 것이라 어떤 분해도 딱 떨어지지 않는다.
- *   남는 값은 감추지 않고 "설명되지 않은 차이"(= 가계부에 기록되지 않은 현금 변동)로 드러낸다.
+ * - 투자·기타는 **양끝 스냅샷의 차이**다. 월별 델타를 더하면 망원경처럼 접혀 같은 값이 나오므로 중간 달을 돌지 않는다.
+ * - 수입·지출·저축은 그 달 한 달치끼리 견준다.
  */
 
 export interface CompareMonthSide {
@@ -73,24 +66,12 @@ export interface AssetCompareResult {
     savings: CompareBucketDelta;
     other: CompareBucketDelta;
   };
-  breakdown: {
-    /** 평가손익이 아니다. 현금→증권 이체도 이 값을 올린다. */
-    investmentChangeKrw: number;
-    otherAssetChangeKrw: number;
-    recordedNetFlowKrw: number;
-    unexplainedKrw: number;
-    incomeKrw: number;
-    expenseKrw: number;
-    rangeStart: string;
-    rangeEnd: string;
-  };
   rankings: {
     otherItems: CompareRankRow[];
     investmentAccounts: CompareRankRow[];
   };
   /**
-   * 두 달의 **한 달치 흐름** 비교(수입·지출은 카테고리별, 저축은 목표별). 자산 분해와 창이 달라
-   * breakdown.recordedNetFlowKrw와 합이 맞지 않는다. 투자·기타는 잔액 차이라 rankings에 있다.
+   * 두 달의 **한 달치 흐름** 비교(수입·지출은 카테고리별, 저축은 목표별). 투자·기타는 잔액 차이라 rankings에 있다.
    */
   flows: {
     income: CompareCategoryRow[];
@@ -358,11 +339,7 @@ export async function compareMonths(
     const range = getMonthRangeKST(year, month);
     return isOngoing ? { ...range, endDate: getDayRangeKST(year, month, getSameDayInKST(year, month)).endDate } : range;
   });
-  // from월 거래는 이미 from 잔액에 반영됐다. 집계는 from 다음 달 1일부터.
-  const rangeStart = getMonthRangeKST(fromYm.year, fromYm.month + 1).startDate;
-
-  const [flow, otherItems, investmentAccounts, income, expense, savings] = await Promise.all([
-    getFlowBetween(userId, rangeStart, toMonthEnd),
+  const [otherItems, investmentAccounts, income, expense, savings] = await Promise.all([
     otherItemRanking(userId, fromMonthKey, toMonthKey),
     investmentAccountRanking(userId, fromMonthEnd, toMonthEnd),
     categoryRanking(userId, fromWindow, toWindow, 'INCOME'),
@@ -371,9 +348,6 @@ export async function compareMonths(
   ]);
 
   const totalDeltaKrw = toSnapshot.totalAssetKrw - fromSnapshot.totalAssetKrw;
-  const investmentChangeKrw = toSnapshot.investmentKrw - fromSnapshot.investmentKrw;
-  const otherAssetChangeKrw = toSnapshot.otherKrw - fromSnapshot.otherKrw;
-  const recordedNetFlowKrw = won(flow.income - flow.expense);
 
   return {
     ok: true,
@@ -386,17 +360,6 @@ export async function compareMonths(
         investment: bucket(fromSnapshot.investmentKrw, toSnapshot.investmentKrw),
         savings: bucket(fromSnapshot.savingsKrw, toSnapshot.savingsKrw),
         other: bucket(fromSnapshot.otherKrw, toSnapshot.otherKrw),
-      },
-      breakdown: {
-        investmentChangeKrw,
-        otherAssetChangeKrw,
-        recordedNetFlowKrw,
-        unexplainedKrw:
-          totalDeltaKrw - investmentChangeKrw - otherAssetChangeKrw - recordedNetFlowKrw,
-        incomeKrw: won(flow.income),
-        expenseKrw: won(flow.expense),
-        rangeStart: rangeStart.toISOString(),
-        rangeEnd: toMonthEnd.toISOString(),
       },
       rankings: { otherItems, investmentAccounts },
       flows: { income, expense, savings, throughDay: isOngoing && sameDay === today.day ? today.day : null },

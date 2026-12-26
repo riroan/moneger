@@ -128,15 +128,6 @@ export interface MonthlyDailyExpense {
   budgetPaceKrw: number | null;
 }
 
-export interface MonthlyRecentExpense {
-  id: string;
-  date: string;
-  description: string | null;
-  amount: number;
-  categoryName: string;
-  categoryColor: string | null;
-}
-
 export interface MonthlyAssetReport {
   months: string[];
   snapshots: MonthlyAssetSnapshotData[];
@@ -175,16 +166,7 @@ export interface MonthlyAssetReport {
     deletedGoalKrw?: number;
     emergencyMonths: number | null;
     dailyExpenses: MonthlyDailyExpense[];
-    recentExpenses: MonthlyRecentExpense[];
     expenseCategories: Array<{
-      categoryId: string;
-      name: string;
-      icon: string | null;
-      color: string | null;
-      amount: number;
-      budgetKrw: number | null;
-    }>;
-    topExpenseCategories?: Array<{
       categoryId: string;
       name: string;
       icon: string | null;
@@ -258,11 +240,6 @@ function percentDelta(current: number, previous: number): number | null {
 
 function dateKey(date: Date): string {
   return date.toISOString().slice(0, 10);
-}
-
-function kstDateKey(date: Date): string {
-  const parts = getKSTDateParts(date);
-  return `${parts.year}-${String(parts.month).padStart(2, '0')}-${String(parts.day).padStart(2, '0')}`;
 }
 
 // 저축 목표별 monthEnd 시점 잔액. 합칠 때(computeSnapshot)는, 증권 계좌에 연결되어 투자 평가액(investmentKrw)으로
@@ -604,7 +581,7 @@ async function getDisconnectedInvestment(userId: string, startDate: Date, endDat
 }
 
 // 임의 구간 [startDate, endDate]의 거래 집계. 한 달(getMonthlyFlow)과 여러 달 구간(월 비교)이 함께 쓴다.
-export async function getFlowBetween(userId: string, startDate: Date, endDate: Date) {
+async function getFlowBetween(userId: string, startDate: Date, endDate: Date) {
   const [incomeAgg, expenseAgg, savingsAgg] = await Promise.all([
     prisma.transaction.aggregate({
       where: { userId, deletedAt: null, date: { gte: startDate, lte: endDate }, type: 'INCOME' },
@@ -1040,7 +1017,6 @@ async function getCurrentMonthReportDetail(
     { dailyBalances, openings },
     dailyExpenseRows,
     fixedExpenseRows,
-    recentExpenseRows,
     categories,
     expenseRows,
     budgets,
@@ -1063,29 +1039,6 @@ async function getCurrentMonthReportDetail(
     getInvestmentDailyBalances(userId, startDate, endDate),
     getDailyExpenses(userId, startDate, endDate),
     getFixedExpenses(userId, year, month),
-    prisma.transaction.findMany({
-      where: {
-        userId,
-        deletedAt: null,
-        date: { gte: startDate, lte: endDate },
-        type: 'EXPENSE',
-        savingsGoalId: null,
-      },
-      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
-      take: 5,
-      select: {
-        id: true,
-        date: true,
-        description: true,
-        amount: true,
-        category: {
-          select: {
-            name: true,
-            color: true,
-          },
-        },
-      },
-    }),
     prisma.category.findMany({
       // 지운 카테고리도 이름이 필요하다 — 빼면 그 지출이 카테고리별 목록에서 사라져 합계가 총 지출보다 적었다
       where: { userId, type: 'EXPENSE' },
@@ -1271,15 +1224,6 @@ async function getCurrentMonthReportDetail(
     })
     .filter((row): row is NonNullable<typeof row> => row !== null)
     .sort((a, b) => b.amount - a.amount);
-  const recentExpenses = recentExpenseRows.map((row) => ({
-    id: row.id,
-    date: kstDateKey(row.date),
-    description: row.description,
-    amount: roundWon(row.amount),
-    categoryName: row.category?.name ?? '미분류',
-    categoryColor: row.category?.color ?? null,
-  }));
-
   return {
     expenseBudgetKrw: roundWon(budget.amount),
     expenseBudgetSpentKrw: roundWon(budgetSpent),
@@ -1304,9 +1248,7 @@ async function getCurrentMonthReportDetail(
     savingsRate: current.monthlyIncomeKrw > 0 ? Number(((current.monthlySavingsKrw / current.monthlyIncomeKrw) * 100).toFixed(1)) : null,
     emergencyMonths: averageExpense > 0 ? Number((current.cashKrw / averageExpense).toFixed(1)) : null,
     dailyExpenses,
-    recentExpenses,
     expenseCategories,
-    topExpenseCategories: expenseCategories,
     primarySavingsGoal: primaryGoal,
     savingsGoals: savingsGoalReports,
     investment: {

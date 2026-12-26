@@ -203,8 +203,7 @@ interface AssetReport {
     deletedGoalKrw?: number;
     emergencyMonths: number | null;
     dailyExpenses: DailyExpense[];
-    expenseCategories?: ExpenseCategoryReport[];
-    topExpenseCategories?: ExpenseCategoryReport[];
+    expenseCategories: ExpenseCategoryReport[];
     primarySavingsGoal: {
       id: string;
       name: string;
@@ -779,7 +778,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
   // 예산을 정하지 않은 카테고리까지 든 예상은 예산과 견줄 수 없다
   const projectedBudgetDelta =
     data.report.expenseBudgetKrw > 0 && data.report.expenseBudgetSpentKrw === current.monthlyExpenseKrw ? projectedMonthlyExpense - data.report.expenseBudgetKrw : null;
-  const expenseCategories = data.report.expenseCategories ?? data.report.topExpenseCategories ?? [];
+  const expenseCategories = data.report.expenseCategories;
   const topExpenseCategory = expenseCategories[0] ?? null;
   const viewCategory = (id: string) => viewTransactions('EXPENSE', [id], { year: Number(current.month.slice(0, 4)), month: Number(current.month.slice(5, 7)) });
   const topExpenseShare =

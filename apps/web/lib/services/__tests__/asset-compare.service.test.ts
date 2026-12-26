@@ -71,14 +71,6 @@ const TO_ROW = storedRow(TO, {
   pnl: 2_000_000,
 });
 
-function mockFlow({ income, expense, savings }: { income: number; expense: number; savings: number }) {
-  (prisma.transaction.aggregate as jest.Mock)
-    .mockReset()
-    .mockResolvedValueOnce({ _sum: { amount: income } })
-    .mockResolvedValueOnce({ _sum: { amount: expense } })
-    .mockResolvedValueOnce({ _sum: { amount: savings } });
-}
-
 function mockStoredMonths() {
   (prisma.monthlyAssetSnapshot.findUnique as jest.Mock).mockImplementation(async ({ where }) => {
     const month = where.userId_month.month as Date;
@@ -98,49 +90,14 @@ describe('compareMonths', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockStoredMonths();
-    mockFlow({ income: 15_000_000, expense: 9_000_000, savings: 3_000_000 });
     (prisma.assetSnapshot.findMany as jest.Mock).mockResolvedValue([]);
     (prisma.brokerageSnapshot.findMany as jest.Mock).mockResolvedValue([]);
-  });
-
-  // ★핵심★ 잔차 ≈ 0. 항등식이 아니라 상관관계가 맞는 데이터에서 0이 나오는지를 본다.
-  // investmentPnlKrw(누적 손익, 차이 800,000)를 잘못 쓰면 잔차가 2,200,000으로 튀어 실패한다.
-  it('상관관계가 맞는 데이터에서 "설명되지 않은 차이"가 0이다', async () => {
-    const result = await compare();
-
-    expect(result.totalDeltaKrw).toBe(9_500_000);
-    expect(result.breakdown.investmentChangeKrw).toBe(3_000_000);
-    expect(result.breakdown.otherAssetChangeKrw).toBe(500_000);
-    expect(result.breakdown.recordedNetFlowKrw).toBe(6_000_000);
-    expect(result.breakdown.unexplainedKrw).toBe(0);
-  });
-
-  it('가계부에 기록되지 않은 현금 변동은 잔차로 드러난다', async () => {
-    mockFlow({ income: 14_000_000, expense: 9_000_000, savings: 3_000_000 }); // 수입 100만 누락
-
-    const result = await compare();
-
-    expect(result.breakdown.unexplainedKrw).toBe(1_000_000);
-  });
-
-  it('집계 구간은 from 다음 달 1일 ~ to월 말일이다 (from월 거래 중복 계상 방지)', async () => {
-    await compare();
-
-    const where = (prisma.transaction.aggregate as jest.Mock).mock.calls[0][0].where;
-    expect(where.date.gte).toEqual(getMonthRangeKST(2026, 2).startDate);
-    expect(where.date.lte).toEqual(getMonthRangeKST(2026, 6).endDate);
-
-    // from월(1월) 마지막 순간은 제외, from 다음 달(2월) 첫 순간은 포함
-    const janLastInstant = getMonthRangeKST(2026, 1).endDate;
-    const febFirstInstant = getMonthRangeKST(2026, 2).startDate;
-    expect(janLastInstant.getTime()).toBeLessThan(where.date.gte.getTime());
-    expect(febFirstInstant.getTime()).toBeGreaterThanOrEqual(where.date.gte.getTime());
-    expect(febFirstInstant.getTime()).toBeLessThanOrEqual(where.date.lte.getTime());
   });
 
   it('버킷별 증감을 부호 그대로 낸다', async () => {
     const result = await compare();
 
+    expect(result.totalDeltaKrw).toBe(9_500_000);
     expect(result.buckets.cash).toEqual({ fromKrw: 10_000_000, toKrw: 13_000_000, deltaKrw: 3_000_000 });
     expect(result.buckets.investment.deltaKrw).toBe(3_000_000);
     expect(result.buckets.savings.deltaKrw).toBe(3_000_000);
@@ -156,54 +113,10 @@ describe('compareMonths', () => {
   });
 });
 
-// 연도 경계: from이 12월이면 `getMonthRangeKST(year, month + 1)`에 month=13이 넘어간다.
-// Date.UTC의 월 롤오버로 2027-01이 나오는데, 이 정확성이 JS Date semantics에 암묵적으로
-// 의존하므로 테스트로 고정한다(누가 "13은 이상한데?" 하고 고치다 깨뜨릴 수 있다).
-describe('compareMonths 연도 경계', () => {
-  const DEC = parseMonthKey('2026-12');
-  const MAR = parseMonthKey('2027-03');
-
-  // 두 달 모두 '저장된 과거 달'이어야 한다. 시계를 고정하지 않으면 해당 월에 실시간 계산 경로를 탄다.
-  beforeAll(() => jest.useFakeTimers({ now: new Date('2027-06-15T00:00:00Z') }));
-  afterAll(() => jest.useRealTimers());
-
-  beforeEach(() => {
-    jest.clearAllMocks();
-    (prisma.monthlyAssetSnapshot.findUnique as jest.Mock).mockImplementation(async ({ where }) =>
-      storedRow(where.userId_month.month as Date, {
-        cash: 1_000_000,
-        investment: 0,
-        savings: 0,
-        other: 0,
-        pnl: 0,
-      })
-    );
-    mockFlow({ income: 0, expense: 0, savings: 0 });
-    (prisma.assetSnapshot.findMany as jest.Mock).mockResolvedValue([]);
-    (prisma.brokerageSnapshot.findMany as jest.Mock).mockResolvedValue([]);
-  });
-
-  it('12월 → 다음 해 3월 비교의 집계 구간은 2027-01-01 ~ 2027-03 말일이다', async () => {
-    const outcome = await compareMonths('user-1', DEC, MAR);
-    expect(outcome.ok).toBe(true);
-
-    const where = (prisma.transaction.aggregate as jest.Mock).mock.calls[0][0].where;
-    expect(where.date.gte).toEqual(getMonthRangeKST(2027, 1).startDate);
-    expect(where.date.lte).toEqual(getMonthRangeKST(2027, 3).endDate);
-
-    // from월(2026-12) 마지막 순간은 제외, 2027-01 첫 순간은 포함
-    expect(getMonthRangeKST(2026, 12).endDate.getTime()).toBeLessThan(where.date.gte.getTime());
-    expect(getMonthRangeKST(2027, 1).startDate.getTime()).toBeGreaterThanOrEqual(
-      where.date.gte.getTime()
-    );
-  });
-});
-
 describe('compareMonths 항목 순위', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockStoredMonths();
-    mockFlow({ income: 15_000_000, expense: 9_000_000, savings: 3_000_000 });
     (prisma.brokerageSnapshot.findMany as jest.Mock).mockResolvedValue([]);
   });
 
@@ -257,7 +170,6 @@ describe('compareMonths 계좌 순위', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockStoredMonths();
-    mockFlow({ income: 15_000_000, expense: 9_000_000, savings: 3_000_000 });
     (prisma.assetSnapshot.findMany as jest.Mock).mockResolvedValue([]);
   });
 
@@ -313,7 +225,6 @@ describe('compareMonths 한 달치 흐름 (수입·지출·저축)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockStoredMonths();
-    mockFlow({ income: 15_000_000, expense: 9_000_000, savings: 3_000_000 });
     (prisma.assetSnapshot.findMany as jest.Mock).mockResolvedValue([]);
     (prisma.brokerageSnapshot.findMany as jest.Mock).mockResolvedValue([]);
     (prisma.category.findMany as jest.Mock).mockResolvedValue([
