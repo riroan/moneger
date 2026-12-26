@@ -9,7 +9,6 @@ import { LoadError, Skeleton } from '@/components/common';
 interface TrendData {
   month: string;
   amount: number;
-  cumulative: number;
 }
 
 interface SavingsTrendChartProps {

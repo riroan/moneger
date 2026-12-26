@@ -194,6 +194,7 @@ export default function DashboardTab({ onTransactionClick }: DashboardTabProps) 
           {features.includes('SAVINGS') && (
             <div className="order-5 empty:hidden">
               <SavingsCard
+                isThisMonth={isThisMonth}
                 primaryGoal={summary?.savings?.primaryGoal}
                 goals={summary?.savings?.goals}
                 isLoading={summary === null}

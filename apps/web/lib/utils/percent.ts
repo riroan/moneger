@@ -26,6 +26,9 @@ export function filledPercent(part: number, whole: number): number {
   return part > whole ? Math.max(rounded, 101) : 100;
 }
 
+/** 예산을 얼마나 썼는지: '42% 사용' */
+export const usedText = (percent: number): string => (percent > LIMIT ? percentText(percent) : `${percent}% 사용`);
+
 /** 전체에서 차지하는 몫. 조금이라도 있으면 '0%'라고 하지 않고, 다른 것이 섞여 있으면 '100%'라고 하지 않는다 */
 export function shareText(ratio: number): string {
   if (ratio > 0 && ratio < 1) return '1% 미만';

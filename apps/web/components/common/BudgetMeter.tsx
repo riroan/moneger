@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { formatCurrency } from '@moneger/shared';
-import { filledPercent } from '@/lib/utils/percent';
+import { filledPercent, usedText } from '@/lib/utils/percent';
 import Meter from './Meter';
 
 /** DESIGN.md: 66%부터 경고(yellow), 90%부터 위험(coral) */
@@ -25,14 +25,14 @@ export default function BudgetMeter({ spent, budget, right, label = '예산', is
   const remaining = budget - spent;
   return (
     <span className={`block ${className}`}>
-      <span role="img" aria-label={isZero ? `${label} ₩0` : `${label} ${percent}% 사용`} className="block">
+      <span role="img" aria-label={isZero ? `${label} ₩0` : `${label} ${usedText(percent)}`} className="block">
         <Meter value={percent} tone={budgetTone(percent)} isThin={isThin} />
       </span>
       <span className="mt-1.5 flex flex-wrap justify-between gap-x-2 text-xs text-text-muted tabular-nums">
         <span className={remaining < 0 ? 'text-accent-coral' : undefined}>
           {label} {remaining >= 0 ? `${formatCurrency(remaining)} 남음` : `${formatCurrency(-remaining)} 초과`}
         </span>
-        <span className="ml-auto text-right">{right ?? (isZero ? null : `${percent}% 사용`)}</span>
+        <span className="ml-auto text-right">{right ?? (isZero ? null : usedText(percent))}</span>
       </span>
     </span>
   );

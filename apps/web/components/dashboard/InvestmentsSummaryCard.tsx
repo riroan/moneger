@@ -86,7 +86,7 @@ export default function InvestmentsSummaryCard({ userId }: Props) {
 
       <CardStat
         value={formatCurrency(Number(data?.totalEquityKrw ?? 0))}
-        sub={unrealizedPnl == null ? '평가손익은 동기화한 뒤 보여줍니다' : [formatSignedCurrency(unrealizedPnl), unrealizedPnlRate].filter(Boolean).join(DOT)}
+        sub={unrealizedPnl == null ? '평가손익은 동기화한 뒤 보여줍니다' : `평가손익 ${[formatSignedCurrency(unrealizedPnl), unrealizedPnlRate].filter(Boolean).join(DOT)}`}
         subTone={unrealizedPnl == null ? undefined : pnlClass(unrealizedPnl)}
         rows={[
           ...(monthChange == null

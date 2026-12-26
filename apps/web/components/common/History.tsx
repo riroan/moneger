@@ -49,7 +49,7 @@ export function HistoryRow({ date, children, amount, amountSub, amountTone = 'te
       {action === null ? <span aria-hidden className="w-5 shrink-0" /> : action}
     </>
   );
-  const row = `flex w-full items-center gap-2 text-left text-sm tabular-nums ${onClick || action ? 'min-h-11' : 'min-h-9'}`;
+  const row = `flex w-full items-center gap-2 text-left text-sm tabular-nums ${onClick || action ? 'min-h-11' : 'min-h-9'} ${amountSub ? 'py-1.5' : ''}`;
   return (
     <li>
       {onClick ? (

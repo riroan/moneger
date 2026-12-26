@@ -19,7 +19,7 @@ export default function SettingsRow({ title, sub, value, isUnset = false, icon, 
     <button
       type="button"
       onClick={onClick}
-      className="flex min-h-14 w-full items-center gap-3 py-2 text-left transition-colors hover:bg-bg-card-hover focus-visible:outline-2 focus-visible:outline-accent-blue cursor-pointer"
+      className="flex min-h-14 w-full items-center gap-3 py-2 text-left transition-colors hover:bg-bg-card-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-blue cursor-pointer"
     >
       {icon && <IconTile icon={icon} color={color} />}
       <span className="min-w-0 flex-1">

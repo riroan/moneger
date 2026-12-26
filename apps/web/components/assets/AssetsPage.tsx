@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { formatCurrency, formatSignedCurrency, seoulTime } from '@moneger/shared';
 import { gainClass, pnlClass } from '@/lib/utils/pnl';
-import { comparedTo, moreOrLess, percentText, shareText } from '@/lib/utils/percent';
+import { comparedTo, moreOrLess, percentText, shareText, usedText } from '@/lib/utils/percent';
 import { monthWords } from '@/lib/utils/month-words';
 import { fullMonthLabel, moveMonth } from '@/lib/utils/month-key';
 import { BarRow, CARD, CardAction, Skeleton, CardTitle, DetailRows, DotList, EmptyState, IconTile, LoadError, MonthStepper, PageBar, PageColumns, PageLink, PageSkeleton, RowText, Segmented, ShareBar, SummaryHero } from '@/components/common';
@@ -855,7 +855,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
     {
       key: 'emergency',
       label: '비상금',
-      value: data.report.emergencyMonths == null ? UNKNOWN : `${Math.max(0, data.report.emergencyMonths).toFixed(1)}개월`,
+      value: data.report.emergencyMonths == null ? UNKNOWN : data.report.emergencyMonths >= 100 ? '100개월 이상' : `${Math.max(0, data.report.emergencyMonths).toFixed(1)}개월`,
       // 빨간 표시만 있고 무엇과 견줬는지 없었다
       sub: emergencyTone === 'good' ? '최근 지출 기준 현금 여력' : `최근 지출 기준 · ${CHECK_THRESHOLDS.emergencyMonths}개월 이상 권장`,
       tone: emergencyTone,
@@ -877,7 +877,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
     {
       key: 'expenseBudget',
       label: data.report.isCategoryBudget ? '카테고리 예산' : '예산',
-      value: data.report.expenseBudgetUsedPercent == null ? UNKNOWN : `${data.report.expenseBudgetUsedPercent}% 사용`,
+      value: data.report.expenseBudgetUsedPercent == null ? UNKNOWN : usedText(data.report.expenseBudgetUsedPercent),
       sub:
         expenseBudgetRemaining == null
           ? undefined
@@ -1193,7 +1193,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                     <span className={`whitespace-nowrap font-medium ${gainClass(-expensePaceDelta)}`}>
                       {money(Math.abs(expensePaceDelta))} {expensePaceDelta <= 0 ? '덜' : '더'}
                     </span>{' '}
-                    썼습니다
+                    썼습니다{isOngoing && upcomingFixed > 0 && ` (남은 고정비 ${money(upcomingFixed)} 제외)`}
                   </>
                 )}
               </p>

@@ -74,7 +74,7 @@ export default function TransactionsToolbar({
       <Segmented label="내역 종류" options={TYPES} value={filterType} onChange={onFilterType} />
 
       {activeFilters.length > 0 && (
-        <ul aria-label="적용된 필터" className="flex flex-wrap gap-2 lg:hidden">
+        <ul aria-label="적용된 필터" className="flex flex-wrap gap-2">
           {activeFilters.map((filter) => (
             <li key={filter.key}>
               <button

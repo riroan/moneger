@@ -24,12 +24,15 @@ interface SavingsCardProps {
   /** 목표 전체의 합 — 대표를 정하지 않았을 때 보여 준다 */
   goals?: { count: number; currentAmount: number; targetAmount: number };
   isLoading?: boolean;
+  /** 지난달을 보고 있어도 모은 돈은 오늘 것이다 */
+  isThisMonth?: boolean;
 }
 
 function SavingsCard({
   primaryGoal,
   goals,
   isLoading = false,
+  isThisMonth = true,
 }: SavingsCardProps) {
   if (isLoading) return <CardPending title="저축" />;
 
@@ -45,6 +48,7 @@ function SavingsCard({
         action={<MoreLink href="/savings" label={hasGoals ? '저축 전체 보기' : '저축 목표 정하기'}>{hasGoals ? '전체 보기' : '정하기'}</MoreLink>}
       >
         저축
+        {!isThisMonth && hasGoals && <>{' '}<span className="ml-1 whitespace-nowrap text-sm font-normal text-text-muted">오늘 기준</span></>}
       </CardTitle>
 
       {/* 대표 저축 목표 */}

@@ -109,7 +109,8 @@ export default function BudgetTab({
               onClick={onOpenTotalBudgetModal}
             />
 
-            <div className="mt-2 flex items-baseline justify-between gap-3 border-t border-[var(--border)] pb-1 pt-4">
+            {/* 오른쪽은 아래 줄들의 금액과 끝을 맞춘다(화살표 자리) */}
+            <div className="mt-2 flex items-baseline justify-between gap-3 border-t border-[var(--border)] pb-1 pr-6 pt-4">
               <h3 className="text-sm font-semibold text-text-primary lg:text-base">카테고리별</h3>
               {categoryBudgetTotal > 0 && (
                 <span className="whitespace-nowrap text-xs tabular-nums text-text-muted">합계 {won(categoryBudgetTotal)}</span>

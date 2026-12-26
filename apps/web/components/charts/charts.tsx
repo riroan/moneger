@@ -257,7 +257,7 @@ export function CategoryTrendsChart({ trends, isMobile }: { trends: AnalyticsRes
 }
 
 /** 월 저축 막대 하나. 지금까지 모은 돈은 화면 위 숫자에 있어, 단위가 다른 세로축을 하나 더 세우지 않는다 */
-export function SavingsFlowChart({ data }: { data: { label: string; amount: number; cumulative: number }[] }) {
+export function SavingsFlowChart({ data }: { data: { label: string; amount: number }[] }) {
   return (
     <ChartBox label={`월별 저축 그래프. ${data.map((row) => `${row.label} ${money(row.amount)}`).join(', ')}`}>
       <BarChart data={data} margin={{ top: 10, right: 0, left: 0, bottom: 0 }}>
@@ -274,10 +274,7 @@ export function SavingsFlowChart({ data }: { data: { label: string; amount: numb
           contentStyle={tooltipStyle}
           labelStyle={{ color: 'var(--text-secondary)', marginBottom: '4px' }}
           itemStyle={{ color: 'var(--text-primary)' }}
-          formatter={(value: number | undefined, _name, item) => [
-            `${formatCurrency(value ?? 0)} (누적 ${formatCurrency(item.payload.cumulative)})`,
-            '저축',
-          ]}
+          formatter={(value: number | undefined) => [formatCurrency(value ?? 0), '저축']}
         />
         <Bar {...DRAW} dataKey="amount" fill={COLOR_BLUE} radius={[4, 4, 0, 0]} maxBarSize={28} />
       </BarChart>

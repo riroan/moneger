@@ -424,7 +424,7 @@ input[type="number"]:focus::-webkit-outer-spin-button {
   display: none;
 }
 
-/* Remove focus outline from Recharts */
+/* 마우스로 누를 때 생기는 테두리만 없앤다. 키보드로 온 그래프는 아래에서 표시한다 */
 .recharts-wrapper,
 .recharts-surface,
 .recharts-wrapper *,
@@ -432,9 +432,17 @@ input[type="number"]:focus::-webkit-outer-spin-button {
   outline: none !important;
 }
 
-.recharts-wrapper:focus,
-.recharts-surface:focus {
-  outline: none !important;
+.recharts-surface:focus-visible {
+  outline: 2px solid var(--accent-blue) !important;
+  outline-offset: -2px;
+  border-radius: 12px;
+}
+
+/* 키보드로 연 값 상자는 그래프를 떠나도 남는다. recharts는 마우스가 나갈 때만 닫는다 */
+@media (hover: hover) {
+  .recharts-wrapper:not(:hover, :focus-within) :is(.recharts-tooltip-wrapper, .recharts-tooltip-cursor, .recharts-active-dot) {
+    visibility: hidden !important;
+  }
 }
 
 @property --angle {
