@@ -35,6 +35,8 @@ interface HomeHeroProps {
   onExpenseClick?: () => void;
   /** 없으면 줄만 보이고 눌리지 않는다(저축을 못 쓰는 요금제) — 화살표를 따라가면 잠긴 화면이었다 */
   onSavingsClick?: () => void;
+  /** 쓰기 시작한 지 얼마 안 됐고 예산이 없다 — 설정에 있어 있는 줄 모른다. 안 정하기로 한 사람에게 계속 권하지는 않는다 */
+  canSuggestBudget?: boolean;
   /** 예산 정하는 곳. 지난 달을 보고 있었으면 그 달 */
   budgetHref?: string;
 }
@@ -45,7 +47,7 @@ interface HomeHeroProps {
  * 넓은 화면에서도 같은 카드가 왼쪽 기둥에 들어간다(PageColumns와 같은 짜임).
  */
 function HomeHero(props: HomeHeroProps) {
-  const { isLoading = false, reserveBudget = true, balance, monthChange, budget, budgetSpent, dailyBudget = null, isCategoryBudget = false, monthName = '이번 달', budgetHref = '/settings?tab=budget' } = props;
+  const { isLoading = false, reserveBudget = true, balance, monthChange, budget, budgetSpent, dailyBudget = null, isCategoryBudget = false, canSuggestBudget = false, monthName = '이번 달', budgetHref = '/settings?tab=budget' } = props;
   const balanceText = formatCurrency(balance);
 
   const rows = [
@@ -103,6 +105,12 @@ function HomeHero(props: HomeHeroProps) {
               ) : undefined
             }
           />
+        </Link>
+      )}
+      {canSuggestBudget && !isLoading && budget === 0 && (
+        <Link href={budgetHref} className="-mb-2 mt-1 flex min-h-11 items-center justify-between gap-3 text-sm text-text-muted active:opacity-70">
+          하루 쓸 돈을 보려면
+          <span className="shrink-0 font-medium text-accent-blue">예산 정하기</span>
         </Link>
       )}
 

@@ -79,6 +79,16 @@ describe('analytics.service', () => {
       expect(result.expenseSoFar).toBe(300000);
     });
 
+    it('요일별 지출에는 고정비를 넣지 않는다', async () => {
+      const spent = (amount: number, recurringExpenseId: string | null) => ({ amount, date: new Date('2024-03-04T03:00:00Z'), categoryId: null, recurringExpenseId });
+      byQuery([spent(700000, 'rent'), spent(12000, null)], []);
+      (prisma.savingsGoal.findFirst as jest.Mock).mockResolvedValueOnce(null);
+      const result = await getAnalytics('user-1', 1);
+      expect(result.dowPattern.find((d) => d.amount > 0)).toEqual({ day: '월', amount: 12000 });
+      expect(result.months[0].expense).toBe(712000);
+      expect(result.categoryTrends.uncategorized).toBe(712000);
+    });
+
     it('지난 달 기록이 없으면 견줄 평균도 없다', async () => {
       byQuery([], []);
       (prisma.savingsGoal.findFirst as jest.Mock).mockResolvedValueOnce(null);

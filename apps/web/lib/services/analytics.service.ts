@@ -36,7 +36,10 @@ export interface AnalyticsResult {
   categoryTrends: {
     categories: CategoryTrend[];
     data: Record<string, number | string>[];
+    /** '기타' 가운데 카테고리를 정하지 않은 지출 */
+    uncategorized: number;
   };
+  /** 고정비를 뺀 지출 */
   dowPattern: { day: string; amount: number }[];
 }
 
@@ -71,14 +74,10 @@ export async function getAnalytics(userId: string, months: number): Promise<Anal
 
   // 월마다 합계를 따로 물으면 12개월에 48번을 오간다 → 기간 내역을 두 번에 받아 여기서 달별로 나눈다
   const [allExpenses, incomeAndSavings, primaryGoal, firstDate] = await Promise.all([
-    // 1. 전체 기간 지출 (월별 합계·카테고리 + 요일 패턴 + 상위 건 + 고정/변동용)
+    // 1. 전체 기간 지출 (월별 합계·카테고리 + 요일 패턴)
     prisma.transaction.findMany({
       where: { ...expenseWhereBase, date: { gte: periodStart, lte: periodEnd } },
-      select: {
-        id: true, amount: true, description: true, date: true, categoryId: true,
-        category: { select: { name: true, color: true } },
-      },
-      orderBy: { amount: 'desc' },
+      select: { amount: true, date: true, categoryId: true, recurringExpenseId: true },
     }),
 
     // 2. 전체 기간 수입·저축 (저축은 거래 유형과 무관하게 목표가 있는 것 전부)
@@ -200,6 +199,8 @@ export async function getAnalytics(userId: string, months: number): Promise<Anal
   const DOW_LABELS = ['일', '월', '화', '수', '목', '금', '토'];
   const dowSums = new Array(7).fill(0);
   allExpenses.forEach((tx) => {
+    // 결제일이 정해진 고정비는 습관이 아니다 — 25일 월세 하나로 '지출의 58%를 금요일에 썼습니다'가 됐다
+    if (tx.recurringExpenseId) return;
     // 서버 시간대(UTC)로 요일을 보면 오전 9시 전에 쓴 돈이 전날로 잡힌다
     const dow = toKST(tx.date).getUTCDay();
     dowSums[dow] += tx.amount;
@@ -215,7 +216,7 @@ export async function getAnalytics(userId: string, months: number): Promise<Anal
     averages: { income: avgIncome, expense: avgExpense, expenseByToday },
     expenseSoFar,
     monthlyTarget,
-    categoryTrends: { categories: orderedCategories, data: categoryTrendData },
+    categoryTrends: { categories: orderedCategories, data: categoryTrendData, uncategorized: totalByCategory.get(UNCATEGORIZED) ?? 0 },
     dowPattern,
   };
 }

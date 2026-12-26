@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { MdClose, MdSwapHoriz } from 'react-icons/md';
 import { formatCurrency, formatSignedCurrency } from '@moneger/shared';
 import { useModalStore } from '@/stores';
@@ -25,6 +26,7 @@ import { CARD, CardAction, CardTitle, DisclosureRow, DotList, EmptyState, Histor
 import { formatListDay } from '@/utils/formatters';
 import ConfirmModal from '@/components/settings/ConfirmModal';
 import { useApi, settle } from '@/lib/client/api';
+import { leaveDialogGuard } from '@/lib/client/dialog-layers';
 import { useMutate } from '@/hooks/useMutate';
 import { send, unwrap } from '@/lib/client/post-once';
 import { DOT } from '@/lib/utils/dot';
@@ -61,6 +63,7 @@ export default function AccountsTab() {
   const accounts = data?.accounts ?? [];
   const cash = data?.cash ?? null;
   const goals = goalData ?? [];
+  const router = useRouter();
   const [sheet, setSheet] = useState<SheetState>(null);
   /** 잔액 맞추기에서 '내역 먼저 추가'로 나갈 때 적던 통장 잔액. 돌아오면 그대로 있다 */
   const [enteredBalance, setEnteredBalance] = useState('');
@@ -408,6 +411,11 @@ export default function AccountsTab() {
           onSaved={() => {
             showToast('이체를 기록했습니다', 'success');
             return refresh();
+          }}
+          onGoal={(move) => {
+            useModalStore.getState().setGoalMove(move);
+            setSheet(null);
+            void leaveDialogGuard().then(() => router.push('/savings'));
           }}
         />
       )}

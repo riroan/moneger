@@ -24,6 +24,8 @@ interface DepositModalProps {
   goal: SavingsGoal;
   /** 넣는 대신 모은 돈을 꺼낸다 */
   withdraw?: boolean;
+  /** 다른 화면에서 이미 적은 금액 */
+  initialAmount?: string;
   onClose: () => void;
   /** date: 오늘이 아닐 때만 YYYY-MM-DD */
   onSave: (amount: number, date?: string) => Promise<void>;
@@ -31,9 +33,9 @@ interface DepositModalProps {
 
 const QUICK_AMOUNTS = [10000, 50000, 100000, 500000];
 
-export default function DepositModal({ goal, withdraw = false, onClose, onSave }: DepositModalProps) {
+export default function DepositModal({ goal, withdraw = false, initialAmount = '', onClose, onSave }: DepositModalProps) {
   const verb = withdraw ? '꺼내기' : '저축하기';
-  const [amount, setAmount] = useState('');
+  const [amount, setAmount] = useState(initialAmount);
   const recentDays = useRecentDays();
   const [date, setDate] = useState(() => kstDateInputValue());
   const { isSaving, error, save: runSave } = useSave(onClose);

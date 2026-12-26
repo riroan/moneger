@@ -856,23 +856,27 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
       key: 'emergency',
       label: '비상금',
       value: data.report.emergencyMonths == null ? UNKNOWN : `${Math.max(0, data.report.emergencyMonths).toFixed(1)}개월`,
-      sub: '최근 지출 기준 현금 여력',
+      // 빨간 표시만 있고 무엇과 견줬는지 없었다
+      sub: emergencyTone === 'good' ? '최근 지출 기준 현금 여력' : `최근 지출 기준 · ${CHECK_THRESHOLDS.emergencyMonths}개월 이상 권장`,
       tone: emergencyTone,
     },
     {
       key: 'savingsRate',
       label: '저축률',
       value: ratioText(data.report.savingsRate),
-      sub: savingsRateDelta == null
+      sub: [
+        savingsRateDelta == null
           ? '수입 가운데 저축한 몫'
           : Math.round(Math.abs(savingsRateDelta)) === 0
             ? `${versusName}${isOngoing ? '와' : '과'} 비슷합니다`
             : `${versusName}보다 ${percentagePoint(savingsRateDelta)}`,
+        savingsRateTone !== 'good' && `${CHECK_THRESHOLDS.savingsRate}% 이상 권장`,
+      ].filter(Boolean).join(' · '),
       tone: savingsRateTone,
     },
     {
       key: 'expenseBudget',
-      label: '예산',
+      label: data.report.isCategoryBudget ? '카테고리 예산' : '예산',
       value: data.report.expenseBudgetUsedPercent == null ? UNKNOWN : `${data.report.expenseBudgetUsedPercent}% 사용`,
       sub:
         expenseBudgetRemaining == null
@@ -1159,7 +1163,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                   {
                     label: '하루 쓸 수 있는 돈',
                     value: remainingDailyBudget == null ? UNKNOWN : money(remainingDailyBudget),
-                    below: upcomingFixed > 0 ? `고정비 ${money(upcomingFixed)} 제외` : undefined,
+                    below: upcomingFixed > 0 ? `고정비 ${money(upcomingFixed)} 제외` : data.report.isCategoryBudget ? '예산을 정한 카테고리에서' : undefined,
                   },
                   {
                     label: '가장 많이 쓴 곳',
@@ -1185,7 +1189,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                 ) : (
                   <>
                     {/* 위의 '예산 초과'는 한 달 예산과 견준 값이다. 어느 만큼과 견줬는지 밝힌다 */}
-                    {isOngoing ? `${elapsedDays}일치 예산보다` : '예산보다'}{' '}
+                    {isOngoing ? `${elapsedDays}일치 ` : ''}{data.report.isCategoryBudget && '카테고리 '}예산보다{' '}
                     <span className={`whitespace-nowrap font-medium ${gainClass(-expensePaceDelta)}`}>
                       {money(Math.abs(expensePaceDelta))} {expensePaceDelta <= 0 ? '덜' : '더'}
                     </span>{' '}

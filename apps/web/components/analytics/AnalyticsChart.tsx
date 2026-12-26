@@ -79,7 +79,13 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
   // 가장 많이 쓴 카테고리(목록은 많이 쓴 순)의 몫. 요일도 카테고리도 하나뿐이면 견줄 것이 없어 말하지 않는다
   const spentOn = (key: string) => categoryTrends.data.reduce((sum, row) => sum + (Number(row[key]) || 0), 0);
   const trendTotal = [...categoryTrends.categories.map((c) => c.id), 'others'].reduce((sum, key) => sum + spentOn(key), 0);
-  const topCategoryShare = trendTotal > 0 ? (spentOn(categoryTrends.categories[0]?.id) / trendTotal) * 100 : 0;
+  // 미분류가 가장 많으면 그것을 말한다 — 9%를 쓴 카테고리가 1등처럼 읽혔다
+  const topCategory = [
+    { name: '미분류', amount: categoryTrends.uncategorized },
+    ...categoryTrends.categories.slice(0, 1).map((category) => ({ name: category.name, amount: spentOn(category.id) })),
+  ].reduce((max, category) => (category.amount > max.amount ? category : max));
+  const topCategoryShare = trendTotal > 0 ? (topCategory.amount / trendTotal) * 100 : 0;
+  const hasFixed = dowTotal < months.reduce((sum, m) => sum + m.expense, 0);
   const peakDay = dowPattern.reduce((max, d) => (d.amount > max.amount ? d : max), dowPattern[0]);
 
   return (
@@ -140,7 +146,7 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
           <div className={CARD}>
             <CardTitle
               className="mb-4"
-              sub={dowPattern.filter((d) => d.amount > 0).length > 1 && <>지출의 {shareText((peakDay.amount / dowTotal) * 100)}를 <strong className="font-medium text-text-primary">{peakDay.day}요일</strong>에 썼습니다</>}
+              sub={dowPattern.filter((d) => d.amount > 0).length > 1 && <>{hasFixed && '고정비를 뺀 '}지출의 {shareText((peakDay.amount / dowTotal) * 100)}를 <strong className="font-medium text-text-primary">{peakDay.day}요일</strong>에 썼습니다</>}
             >
               요일별 지출
             </CardTitle>
@@ -155,7 +161,11 @@ export default function AnalyticsChart({ data, months: selectedMonths, userId }:
             <div className={CARD}>
               <CardTitle
                 className="mb-4"
-                sub={topCategoryShare > 0 && topCategoryShare < 100 && <>지출의 {shareText(topCategoryShare)}를 <strong className="font-medium text-text-primary">{categoryTrends.categories[0].name}</strong>에 썼습니다</>}
+                sub={topCategoryShare > 0 && topCategoryShare < 100 && (topCategory.name === '미분류' ? (
+                  <>지출의 {shareText(topCategoryShare)}가 <strong className="font-medium text-text-primary">미분류</strong>입니다</>
+                ) : (
+                  <>지출의 {shareText(topCategoryShare)}를 <strong className="font-medium text-text-primary">{topCategory.name}</strong>에 썼습니다</>
+                ))}
               >
                 카테고리별 지출 추이
               </CardTitle>

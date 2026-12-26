@@ -110,6 +110,9 @@ export default function DashboardTab({ onTransactionClick }: DashboardTabProps) 
     recentTransactions.length === 0 &&
     summary.transactionCount.income + summary.transactionCount.expense === 0;
 
+  /** 처음 두 달 */
+  const isNew = oldestTransactionDate !== null && year * 12 + month - (oldestTransactionDate.year * 12 + oldestTransactionDate.month) <= 1;
+
   const totalIncome = summary?.summary?.totalIncome || 0;
   const totalExpense = summary?.summary?.totalExpense || 0;
 
@@ -160,6 +163,7 @@ export default function DashboardTab({ onTransactionClick }: DashboardTabProps) 
             budget={summary?.budget?.amount || 0}
             budgetSpent={summary?.budget?.used ?? 0}
             isCategoryBudget={summary?.budget?.isCategoryOnly}
+            canSuggestBudget={isThisMonth && isNew && !!summary?.transactionCount.expense}
             dailyBudget={dailyBudget((summary?.budget?.amount ?? 0) - (summary?.budget?.used ?? 0) - (summary?.budget?.upcomingFixed ?? 0), year, month)}
             onBalanceClick={handleBalanceClick}
             onIncomeClick={handleIncomeClick}

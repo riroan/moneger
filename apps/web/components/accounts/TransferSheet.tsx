@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CurrencyInput, FieldError, DateField, SelectBox } from '@/components/common';
+import { CurrencyInput, FieldError, DateField, QuietButton, SelectBox } from '@/components/common';
 import { formatCurrency } from '@moneger/shared';
 import { DATE_REQUIRED, kstDateInputValue } from '@/hooks/useTransactionForm';
 import Sheet from '@/components/common/Sheet';
@@ -10,6 +10,7 @@ import { INPUT, LABEL } from '@/components/common/field-class';
 import type { Account } from './types';
 import { useRecentDays } from '@/hooks/useRecentDays';
 import { useSave } from '@/hooks/useSave';
+import type { GoalMove } from '@/stores';
 import { postOnce, unwrap } from '@/lib/client/post-once';
 import { dateFromInput } from '@/lib/date-utils';
 
@@ -19,6 +20,8 @@ interface Props {
   defaultToId?: string;
   onClose: () => void;
   onSaved: () => Promise<unknown>;
+  /** 이체가 아니라 목표에 저축한(꺼낸) 돈이라고 했다 */
+  onGoal: (move: GoalMove) => void;
 }
 
 interface AccountSelectProps {
@@ -64,7 +67,7 @@ function AccountSelect({ id, label, accounts, value, onChange, delta, at }: Acco
 }
 
 /** 계좌 이체 — 수입·지출이 아니라 통계·예산에 잡히지 않는다 */
-export default function TransferSheet({ accounts: current, defaultToId, onClose, onSaved }: Props) {
+export default function TransferSheet({ accounts: current, defaultToId, onClose, onSaved, onGoal }: Props) {
   // 연 때의 잔액. 저장하고 새 잔액이 오면 미리보기가 옮긴 금액을 한 번 더 뺐다
   const [accounts] = useState(current);
   const living = accounts.find((a) => a.isLiving);
@@ -145,9 +148,16 @@ export default function TransferSheet({ accounts: current, defaultToId, onClose,
       <div className="mb-5">
         <AccountSelect id="transfer-to" label="받는 계좌" accounts={accounts} value={toId} onChange={pickTo} delta={moved} at={movedAt} />
         {linkedGoals.length > 0 && (
-          <p className="mt-2 text-xs leading-5 text-text-secondary">
-            목표 {linkedGoals.map((goal) => `'${goal.name}'`).join(', ')}{from?.isLiving ? '에 모으는 돈이면 저축 화면에서 \'저축하기\'로' : '에서 꺼내는 돈이면 저축 화면에서 \'꺼내기\'로'} 적어주세요
-          </p>
+          <div className="mt-2">
+            <p className="text-xs leading-5 text-text-secondary">
+              목표{from?.isLiving ? '에 모으는' : '에서 꺼내는'} 돈이면 이체 대신 저축으로 적어주세요
+            </p>
+            {linkedGoals.map((goal) => (
+              <QuietButton key={goal.id} onClick={() => onGoal({ goalId: goal.id, withdraw: !from?.isLiving, amount })} className="mt-2 w-full max-sm:whitespace-normal">
+                {from?.isLiving ? `'${goal.name}'에 저축하기` : `'${goal.name}'에서 꺼내기`}
+              </QuietButton>
+            ))}
+          </div>
         )}
       </div>
 

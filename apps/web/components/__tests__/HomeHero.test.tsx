@@ -94,4 +94,13 @@ describe('HomeHero (홈 요약)', () => {
     fireEvent.click(screen.getByText(label));
     expect(onClick).toHaveBeenCalledTimes(1);
   });
+
+  it('예산이 없는 새 사용자에게만 예산을 권한다', () => {
+    const { rerender } = render(<HomeHero {...base} budget={0} canSuggestBudget />);
+    expect(screen.getByRole('link', { name: /예산 정하기/ })).toHaveAttribute('href', '/settings?tab=budget');
+    rerender(<HomeHero {...base} budget={0} />);
+    expect(screen.queryByRole('link', { name: /예산 정하기/ })).not.toBeInTheDocument();
+    rerender(<HomeHero {...base} budget={100000} canSuggestBudget />);
+    expect(screen.queryByRole('link', { name: /예산 정하기/ })).not.toBeInTheDocument();
+  });
 });

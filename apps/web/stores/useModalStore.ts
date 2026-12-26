@@ -19,7 +19,15 @@ export interface TransactionPreset {
   draft?: TransactionDraft;
 }
 
+/** 이체 시트에서 '저축하기로 적기'를 누르면 저축 화면이 이것으로 시트를 연다 */
+export interface GoalMove {
+  goalId: string;
+  withdraw: boolean;
+  amount: string;
+}
+
 interface ModalState {
+  goalMove: GoalMove | null;
   isTransactionModalOpen: boolean;
   preset: TransactionPreset | null;
   isEditModalOpen: boolean;
@@ -30,6 +38,7 @@ interface ModalState {
 }
 
 interface ModalActions {
+  setGoalMove: (move: GoalMove | null) => void;
   openTransactionModal: () => void;
   openTransactionModalWith: (preset: TransactionPreset) => void;
   closeTransactionModal: () => void;
@@ -54,6 +63,9 @@ export const useModalStore = create<ModalStore>((set) => ({
   isSavingsTransactionModalOpen: false,
   editingTransaction: null,
   transactionVersion: 0,
+  goalMove: null,
+
+  setGoalMove: (goalMove) => set({ goalMove }),
 
   openTransactionModal: () => set({ isTransactionModalOpen: true, preset: null }),
   openTransactionModalWith: (preset) => set({ isTransactionModalOpen: true, preset }),

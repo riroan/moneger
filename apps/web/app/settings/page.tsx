@@ -422,7 +422,7 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
       {isDeleteCategoryConfirmOpen && editingCategory && (
         <ConfirmModal
           title={`'${editingCategory.name}' 카테고리를 삭제할까요?`}
-          message={`지금까지의 내역은 이 이름으로 그대로 남고, 예산은 사라집니다.${stillUsedBy ? ` 고정비 ${stillUsedBy}도 계속 이 이름으로 적힙니다.` : ''} 되돌릴 수 없습니다.`}
+          message={`지금까지의 내역은 이 이름으로 그대로 남고, 예산은 사라집니다.${stillUsedBy ? ` 고정비 ${stillUsedBy}도 계속 이 이름으로 적힙니다.` : ''} 같은 이름으로 다시 만들면 내역이 다시 이어집니다.`}
           failure="카테고리를 삭제하지 못했습니다"
           onConfirm={() => handleDeleteCategory(editingCategory.id)}
           onCancel={() => setIsDeleteCategoryConfirmOpen(false)}

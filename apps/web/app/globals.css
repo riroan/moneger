@@ -452,7 +452,7 @@ input[type="number"]:focus::-webkit-outer-spin-button {
 }
 
 /* 입력 칸에 초점이 갈 때 고정된 저장 줄 뒤로 숨지 않게 그만큼 비워 두고 스크롤한다 */
-.sheet:has(.sheet-footer) {
+[role='dialog']:has(.sheet-footer) {
   scroll-padding-bottom: 6rem;
 }
 

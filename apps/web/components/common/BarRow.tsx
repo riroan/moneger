@@ -55,7 +55,7 @@ export default function BarRow({ name, value, icon, color, left, right, bar, bud
   return (
     <li className={`flat-row ${className}`}>
       {onClick ? (
-        <button type="button" onClick={onClick} onMouseEnter={() => onHover?.(true)} onMouseLeave={() => onHover?.(false)} className={`${row} cursor-pointer`}>
+        <button type="button" onClick={onClick} onMouseEnter={() => onHover?.(true)} onMouseLeave={() => onHover?.(false)} className={`${row} -my-3.5 cursor-pointer py-3.5`}>
           {body}
         </button>
       ) : (
