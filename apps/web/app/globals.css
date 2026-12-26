@@ -455,6 +455,12 @@ input[type="number"]:focus::-webkit-outer-spin-button {
 [role='dialog']:has(.sheet-footer) {
   scroll-padding-bottom: 6rem;
 }
+/* 눕힌 폰은 저장 줄이 고정되지 않는다(아래) */
+@media (max-height: 480px) and (min-width: 560px) {
+  [role='dialog']:has(.sheet-footer) {
+    scroll-padding-bottom: 1rem;
+  }
+}
 
 /* 알림은 하단 탭 바 위에 뜬다. 시트가 열려 있으면 더 높은 저장 줄 위로 — '추가' 버튼 윗부분을 덮었다 */
 @media (max-width: 639px) {

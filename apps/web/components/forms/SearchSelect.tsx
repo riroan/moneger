@@ -271,7 +271,7 @@ export default function SearchSelect({
             role={pending ? undefined : 'listbox'}
             aria-label={pending ? undefined : `${noun} 목록`}
             className={`absolute left-0 right-0 top-full z-20 mt-2 scroll-mb-2 overflow-y-auto overflow-x-hidden overscroll-contain rounded-[12px] border border-[var(--border)] bg-bg-card shadow-2xl ${
-              isTyping ? 'max-h-44' : 'max-h-60'
+              isTyping ? 'max-h-44' : 'max-h-[min(15rem,50dvh)]'
             }`}
           >
             {shown.map((option, i) => (

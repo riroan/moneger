@@ -33,7 +33,9 @@ interface DepositModalProps {
 
 const QUICK_AMOUNTS = [10000, 50000, 100000, 500000];
 
-export default function DepositModal({ goal, withdraw = false, initialAmount = '', onClose, onSave }: DepositModalProps) {
+export default function DepositModal({ goal: current, withdraw = false, initialAmount = '', onClose, onSave }: DepositModalProps) {
+  // 연 때의 목표. 저장하고 새 금액이 오면 '넣은 뒤'가 한 번 더 더해졌다
+  const [goal] = useState(current);
   const verb = withdraw ? '꺼내기' : '저축하기';
   const [amount, setAmount] = useState(initialAmount);
   const recentDays = useRecentDays();
