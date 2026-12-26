@@ -42,6 +42,6 @@ jest.mock('@/lib/services/account.service', () => {
     getLivingOffsetAt: jest.fn().mockResolvedValue(0),
     getCashBalanceAt: jest.fn().mockResolvedValue(0),
     getAccountAdjustmentTotal: jest.fn().mockResolvedValue(0),
-    getStorageTotalsAt: jest.fn().mockResolvedValue({ cash: 0, savings: 0, other: 0, linkedGoalIds: new Set() }),
+    getStorageTotalsAt: jest.fn().mockResolvedValue({ cash: 0, savings: 0, other: 0, linkedGoals: new Map() }),
   };
 });

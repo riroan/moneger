@@ -140,6 +140,14 @@ describe('보관 계좌 잔액', () => {
     expect(accountBucket('OTHER')).toBe('other');
   });
 
+  it('저장해 둔 달을 다시 셀 때는 지금의 연결 대신 그때의 목표로 저축을 더한다', async () => {
+    (prisma.account.findMany as jest.Mock).mockResolvedValue([{ id: 'a', kind: 'INSTALLMENT', savingsGoals: [{ id: 'g2' }] }]);
+    balanceFind.mockResolvedValue({ amount: 0, date: new Date('2026-10-01') });
+    tx.mockImplementation(async ({ where }) => ({ _sum: { amount: where.savingsGoal.id?.in.includes('g1') ? 300_000 : 0 } }));
+    expect(await getStorageTotalsAt('u1', now, new Map([['g1', 'a']]))).toMatchObject({ savings: 300_000 });
+    expect(await getStorageTotalsAt('u1', now)).toMatchObject({ savings: 0 });
+  });
+
   it('getStorageTotalsAt: 칸별 합계와 연결 목표 id(그때 있던 계좌만)', async () => {
     (prisma.account.findMany as jest.Mock).mockResolvedValueOnce([
       { id: 'a', kind: 'INSTALLMENT', savingsGoals: [{ id: 'g1' }] },
@@ -155,7 +163,7 @@ describe('보관 계좌 잔액', () => {
     tx.mockResolvedValue({ _sum: { amount: 0 } });
     const totals = await getStorageTotalsAt('u1', now);
     expect(totals).toMatchObject({ cash: 500_000, savings: 1_000_000, other: 0 });
-    expect([...totals.linkedGoalIds]).toEqual(['g1']);
+    expect([...totals.linkedGoals]).toEqual([['g1', 'a']]);
   });
 });
 

@@ -287,6 +287,9 @@ model MonthlyAssetSnapshot {
   monthlySavingsKrw   Float
   investmentPnlKrw    Float
   investmentChangeKrw Float?
+  // 저축이 아니라 계좌·증권 잔고로 센 저축 목표와 그 계좌(LinkedGoals). 그 뒤에 목표를 연결하거나 풀어도 이 달을 그때의 연결로 다시 셀 수 있게.
+  // null은 이 칸이 생기기 전에 저장한 달
+  linkedGoals         Json?
   sourceStatus        String   @default("computed")
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt

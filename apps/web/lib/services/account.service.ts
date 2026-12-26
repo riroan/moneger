@@ -75,14 +75,14 @@ async function transferNet(accountId: string, range: Range, db: Db = prisma): Pr
   return (incoming._sum.amount ?? 0) - (outgoing._sum.amount ?? 0);
 }
 
-/** 이 계좌에 연결된 저축 목표로 들어간 저축하기 합 */
-async function linkedGoalDeposits(accountId: string, range: Range, db: Db = prisma): Promise<number> {
+/** 이 계좌에 연결된 저축 목표로 들어간 저축하기 합. goalIds를 주면 지금의 연결 대신 그 목표들로 센다 */
+async function linkedGoalDeposits(accountId: string, range: Range, db: Db = prisma, goalIds?: string[]): Promise<number> {
   const result = await db.transaction.aggregate({
     where: {
       deletedAt: null,
       date: dateRange(range),
       // 목표를 지워도 넣은 돈은 계좌에 남아 있으므로 지운 목표의 저축하기도 센다
-      savingsGoal: { accountId },
+      savingsGoal: goalIds ? { id: { in: goalIds } } : { accountId },
     },
     _sum: { amount: true },
   });
@@ -169,52 +169,55 @@ export async function getCashBalanceAt(userId: string, at: Date): Promise<number
 }
 
 /** 보관 계좌의 T 시점 잔액. 처음 확인한 잔액보다 앞이면 아직 없던 계좌라 null */
-export async function getStorageBalanceAt(accountId: string, at: Date, db: Db = prisma): Promise<number | null> {
+export async function getStorageBalanceAt(accountId: string, at: Date, db: Db = prisma, goalIds?: string[]): Promise<number | null> {
   const anchor = await latestBalanceAt(accountId, at, db);
   if (!anchor) return null;
   const range = { after: anchor.date, upTo: at };
   const [transfers, deposits] = await Promise.all([
     transferNet(accountId, range, db),
-    linkedGoalDeposits(accountId, range, db),
+    linkedGoalDeposits(accountId, range, db, goalIds),
   ]);
   return anchor.amount + transfers + deposits;
 }
 
 /**
  * 자산 집계용: T 시점 보관 계좌 잔액을 구성비 칸별로 합한다.
- * linkedGoalIds — 이 계좌들에 연결돼 계좌 잔액으로 세는 저축 목표(저축 합계에서 빼야 이중계상이 안 된다).
+ * linkedGoals — 이 계좌들에 연결돼 계좌 잔액으로 세는 저축 목표 → 계좌(저축 합계에서 빼야 이중계상이 안 된다).
+ * linkedThen — 저장해 둔 달을 그때의 연결로 다시 셀 때, 그때의 목표 → 계좌. 없으면 지금의 연결로 센다.
  */
-export async function getStorageTotalsAt(userId: string, at: Date) {
+export async function getStorageTotalsAt(userId: string, at: Date, linkedThen?: Map<string, string>) {
   const accounts = await prisma.account.findMany({
     where: { userId, isLiving: false, deletedAt: null },
-    // 그 뒤에 지운 목표도 그때는 이 계좌의 돈이었다
-    select: { id: true, kind: true, savingsGoals: { where: { OR: [{ deletedAt: null }, { deletedAt: { gt: at } }] }, select: { id: true } } },
+    // 지운 목표에 넣었던 돈도 이 계좌에 남아 있다
+    select: { id: true, kind: true, savingsGoals: { select: { id: true } } },
   });
   const totals = { cash: 0, savings: 0, other: 0 };
-  const linkedGoalIds = new Set<string>();
-  const balances = await Promise.all(accounts.map((a) => getStorageBalanceAt(a.id, at)));
+  const linkedGoals = new Map<string, string>();
+  const goalsThen = (accountId: string) => linkedThen && [...linkedThen].filter(([, id]) => id === accountId).map(([goalId]) => goalId);
+  const balances = await Promise.all(accounts.map((a) => getStorageBalanceAt(a.id, at, prisma, goalsThen(a.id))));
   accounts.forEach((account, i) => {
     const balance = balances[i];
     if (balance === null) return; // 그때는 없던 계좌 — 연결 목표도 목표 금액으로 센다
     totals[accountBucket(account.kind)] += balance;
-    account.savingsGoals.forEach((g) => linkedGoalIds.add(g.id));
+    account.savingsGoals.forEach((g) => linkedGoals.set(g.id, account.id));
   });
-  return { ...totals, linkedGoalIds };
+  return { ...totals, linkedGoals };
 }
 
 /**
  * 기간 동안 계좌에서 기록으로 설명되지 않게 달라진 돈 — 잔액 맞추기 차이와 새로 등록하거나 지운 계좌.
  * 맞출 때 적어 둔 차이를 더하지 않고 '바뀐 잔액 − 기록된 움직임'으로 잰다. 맞춘 뒤에 빠뜨린 내역을 적으면 맞춤이 그만큼 줄어야
  * 하는데, 적어 둔 차이는 그대로라 같은 금액이 자산 변화 원인의 '기타'로 나왔다. 계좌 사이의 이체는 서로 지워진다.
+ * linkedBefore·linkedNow — 저장해 둔 달이면 그때의 목표 → 계좌. 없으면 지금의 연결로 센다.
  */
-export async function getAccountAdjustmentTotal(userId: string, startDate: Date, endDate: Date): Promise<number> {
+export async function getAccountAdjustmentTotal(userId: string, startDate: Date, endDate: Date, linkedBefore?: Map<string, string>, linkedNow?: Map<string, string>): Promise<number> {
   if (!(await prisma.account.findFirst({ where: { userId }, select: { id: true } }))) return 0;
   const before = new Date(startDate.getTime() - 1);
   const [cash, cashBefore, storage, storageBefore, flow, deposits] = await Promise.all([
     getCashBalanceAt(userId, endDate),
     getCashBalanceAt(userId, before),
-    getStorageTotalsAt(userId, endDate),
-    getStorageTotalsAt(userId, before),
+    getStorageTotalsAt(userId, endDate, linkedNow),
+    getStorageTotalsAt(userId, before, linkedBefore),
     rawCashFlow(userId, { after: before, upTo: endDate }),
     // 연결된 목표의 저축하기는 생활 계좌에서 보관 계좌로 옮긴 돈이다. 계좌를 등록하기 전 달의 것은 아직 목표 금액으로 센다
     prisma.transaction.aggregate({
@@ -222,7 +225,9 @@ export async function getAccountAdjustmentTotal(userId: string, startDate: Date,
         userId,
         deletedAt: null,
         date: { gte: startDate, lte: endDate },
-        savingsGoal: { account: { isLiving: false, deletedAt: null, balances: { some: { date: { lte: endDate } } } } },
+        savingsGoal: linkedNow
+          ? { id: { in: [...linkedNow.keys()] } }
+          : { account: { isLiving: false, deletedAt: null, balances: { some: { date: { lte: endDate } } } } },
       },
       _sum: { amount: true },
     }),

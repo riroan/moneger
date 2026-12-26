@@ -26,6 +26,7 @@ function makeReport(overrides: Partial<MonthlyAssetReport['current']> = {}): Mon
     monthlySavingsKrw: 1200000,
     investmentPnlKrw: 250000,
     investmentChangeKrw: 300000,
+    linkedGoals: {},
     sourceStatus: 'computed',
     stored: false,
   };
@@ -50,6 +51,7 @@ function makeReport(overrides: Partial<MonthlyAssetReport['current']> = {}): Mon
         monthlySavingsKrw: 1000000,
         investmentPnlKrw: 100000,
         investmentChangeKrw: null,
+        linkedGoals: {},
         sourceStatus: 'computed',
         stored: true,
       },

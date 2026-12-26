@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import { getCashBalanceAt } from '../account.service';
+import { getCashBalanceAt, getStorageTotalsAt } from '../account.service';
 import { getMonthlyAssetReport } from '../monthly-asset.service';
 import { buildMonthWindow, formatMonthKey, kstMonthKey } from '@/lib/utils/asset-month';
 
@@ -246,26 +246,29 @@ describe('getMonthlyAssetReport', () => {
     expect(report.snapshots[0]).toMatchObject({ savingsKrw: 5000, monthlyExpenseKrw: 1100000 });
   });
 
-  it('계좌로 옮겨 적고 지운 목표도 맞춤에서 지난달 몫을 뺀다 — 서로 지우는 두 줄이 나왔다', async () => {
-    (prisma.monthlyAssetSnapshot.findMany as jest.Mock).mockResolvedValue([]);
-    const goal = { id: 'g1', name: '적금', currentAmount: 33000, createdAt: new Date('2020-01-01'), deletedAt: new Date(), accountId: 'a1', account: { balances: [{ date: new Date() }] }, brokerageAccounts: [] };
-    (prisma.savingsGoal.findMany as jest.Mock).mockImplementation(async ({ where }) => {
-      const since = where.OR ? where.OR[1].deletedAt.gt : where.deletedAt?.gte;
-      return since && goal.deletedAt >= since ? [goal] : [];
+  describe('이달에 등록한 계좌로 옮겨 적은 목표', () => {
+    const none = { cash: 0, savings: 0, other: 0, linkedGoals: new Map<string, string>() };
+    beforeEach(() => {
+      (prisma.monthlyAssetSnapshot.findMany as jest.Mock).mockResolvedValue([]);
+      // 지난달 말에는 없던 계좌다
+      (getStorageTotalsAt as jest.Mock).mockImplementation(async (_: string, at: Date) => (at.getTime() < Date.now() ? none : { ...none, linkedGoals: new Map([['g1', 'a1']]) }));
     });
-    const { report } = await getMonthlyAssetReport('user-1', kstMonthKey(new Date()), 2);
-    expect(report).toMatchObject({ accountAdjustmentKrw: -33000, deletedGoalKrw: 0 });
-  });
+    afterEach(() => (getStorageTotalsAt as jest.Mock).mockResolvedValue(none));
 
-  it('이달에 등록한 계좌로 옮겨 적은 목표는 맞춤에서 지난달 몫을 뺀다', async () => {
-    (prisma.monthlyAssetSnapshot.findMany as jest.Mock).mockResolvedValue([]);
-    (prisma.savingsGoal.findMany as jest.Mock).mockImplementation(async ({ where }) =>
-      where.deletedAt
-        ? []
-        : [{ id: 'g1', name: '적금', currentAmount: 33000, targetAmount: 100000, targetYear: 2030, targetMonth: 1, createdAt: new Date('2020-01-01'), account: { balances: [{ date: new Date() }] }, brokerageAccounts: [] }]
-    );
-    const { report } = await getMonthlyAssetReport('user-1', kstMonthKey(new Date()), 2);
-    expect(report).toMatchObject({ accountAdjustmentKrw: -33000, newGoalKrw: 0 });
+    it('맞춤에서 지난달 몫을 뺀다', async () => {
+      const { report } = await getMonthlyAssetReport('user-1', kstMonthKey(new Date()), 2);
+      expect(report).toMatchObject({ accountAdjustmentKrw: -33000, newGoalKrw: 0 });
+    });
+
+    it('그 뒤에 지웠어도 같다 — 서로 지우는 두 줄이 나왔다', async () => {
+      const goal = { id: 'g1', name: '적금', currentAmount: 33000, createdAt: new Date('2020-01-01'), deletedAt: new Date(), brokerageAccounts: [] };
+      (prisma.savingsGoal.findMany as jest.Mock).mockImplementation(async ({ where }) => {
+        const since = where.OR ? where.OR[1].deletedAt.gt : where.deletedAt?.gte;
+        return since && goal.deletedAt >= since ? [goal] : [];
+      });
+      const { report } = await getMonthlyAssetReport('user-1', kstMonthKey(new Date()), 2);
+      expect(report).toMatchObject({ accountAdjustmentKrw: -33000, deletedGoalKrw: 0 });
+    });
   });
 
   describe('월말을 저장한 뒤에 바뀐 돈', () => {
@@ -384,46 +387,84 @@ describe('getMonthlyAssetReport', () => {
   });
 
   describe('증권 계좌에 연결한 저축 목표', () => {
-    /** 5월 말 목표에 3,000,000이 있고, 6월 10일에 500,000을 넣었다 */
-    const june = async (snapshots: [date: string, equity: number][], { gone = false, stored = [] as ReturnType<typeof storedRow>[] } = {}) => {
-      const row = ([date, totalEquityKrw]: [string, number]) => ({
-        accountId: 'b1', date: new Date(date), asOf: new Date(date), cashKrw: 0, positionsValueKrw: 0, totalEquityKrw, positions: [],
-        account: { displayName: 'b1', nickname: null, savingsGoalId: 'g1', connection: { broker: 'KIS' } },
+    type Row = [date: string, equity: number, account?: string];
+    /** 증권 계좌에 3,000,000이 있을 때 저장한 달 */
+    const saved = (month: number, savingsKrw: number, linkedGoals: object | null) =>
+      ({ ...storedRow(new Date(Date.UTC(2026, month - 1, 1)), savingsKrw), investmentKrw: 3000000, totalAssetKrw: savingsKrw + 3000000, linkedGoals });
+    /** 5월 말 목표에 3,000,000이 있고, 6월 10일에 500,000을 넣었다. goneAt에 증권 계좌를 끊었다 */
+    const june = async (rows: Row[], { goneAt = null as Date | null, stored = [] as object[], createdAt = new Date('2026-01-01') } = {}) => {
+      const row = ([date, totalEquityKrw, accountId = 'b1']: Row) => ({
+        accountId, date: new Date(date), asOf: new Date(date), cashKrw: 0, positionsValueKrw: 0, totalEquityKrw, positions: [],
+        account: { displayName: accountId, nickname: null, savingsGoalId: 'g1', connection: { broker: accountId } },
       });
+      const found = rows.map(row);
+      const isAfter = (date: Date, { gte, lte, lt }: { gte?: Date; lte?: Date; lt?: Date }) => (!gte || date >= gte) && (!lte || date <= lte) && (!lt || date < lt);
       (prisma.monthlyAssetSnapshot.findMany as jest.Mock).mockResolvedValue(stored);
-      (prisma.brokerageSnapshot.findMany as jest.Mock).mockImplementation(async ({ select }) => (gone ? [] : select?.positions ? snapshots.slice(-1).map(row) : snapshots.map(row)));
-      (prisma.brokerageAccount.findMany as jest.Mock).mockResolvedValue(gone ? [{ savingsGoalId: 'g1', snapshots: [{ id: 's1' }] }] : []);
-      (prisma.savingsGoal.findMany as jest.Mock).mockResolvedValue([
-        { id: 'g1', name: '노후', currentAmount: 3500000, targetAmount: 9000000, targetYear: 2030, targetMonth: 1, isPrimary: true, createdAt: new Date('2026-01-01'), account: null, brokerageAccounts: [{ id: 'b1' }] },
-      ]);
+      (prisma.brokerageSnapshot.groupBy as jest.Mock).mockImplementation(async ({ where }) => {
+        const { OR, deletedAt } = where.account.connection;
+        const isHeld = deletedAt ? goneAt && isAfter(goneAt, deletedAt) : !goneAt || goneAt > OR[1].deletedAt.gt;
+        const latest = new Map<string, Date>();
+        if (isHeld) found.filter(({ date }) => isAfter(date, where.date)).forEach(({ accountId, date }) => latest.set(accountId, date));
+        return [...latest].map(([accountId, date]) => ({ accountId, _max: { date } }));
+      });
+      (prisma.brokerageSnapshot.findMany as jest.Mock).mockImplementation(async ({ where }) => {
+        const matches = (cond: { OR?: never[]; accountId?: string; date: Date & { gte?: Date } }, one: (typeof found)[number]): boolean =>
+          cond.OR ? cond.OR.some((sub) => matches(sub, one)) : cond.accountId ? one.accountId === cond.accountId && +one.date === +cond.date : !goneAt && isAfter(one.date, cond.date);
+        return found.filter((one) => matches(where, one));
+      });
+      (prisma.savingsGoal.findMany as jest.Mock).mockImplementation(async ({ where }) => (where.deletedAt ? [] : [
+        { id: 'g1', name: '노후', currentAmount: 3500000, targetAmount: 9000000, targetYear: 2030, targetMonth: 1, isPrimary: true, createdAt, brokerageAccounts: [{ id: 'b1' }] },
+      ]));
       const depositDay = new Date('2026-06-10T03:00:00Z');
       (prisma.transaction.groupBy as jest.Mock).mockImplementation(async ({ by, where }) =>
         by[0] === 'savingsGoalId' && !(where.date?.gt >= depositDay) && !(where.date?.lte < depositDay) ? [{ savingsGoalId: 'g1', _sum: { amount: 500000 } }] : []
       );
+      (prisma.transaction.aggregate as jest.Mock).mockImplementation(async ({ where }) => ({ _sum: { amount: where.savingsGoalId === 'g1' && where.date.lte >= depositDay ? 500000 : 0 } }));
       const { report } = await getMonthlyAssetReport('user-1', new Date(Date.UTC(2026, 5, 1)), 2);
-      return { ...report.investment, lateEntryKrw: report.lateEntryKrw };
+      return { ...report.investment, lateEntryKrw: report.lateEntryKrw, newGoalKrw: report.newGoalKrw };
     };
+    afterEach(() => (prisma.brokerageSnapshot.groupBy as jest.Mock).mockImplementation(mockLatestDates));
 
     it('넣은 저축은 투자로 번 돈이 아니다', async () => {
       const investment = await june([['2026-05-29', 3000000], ['2026-06-20', 3500000]]);
-      expect(investment.accounts[0].savedKrw).toBe(500000);
-      expect(investment.connectedKrw).toBe(0);
+      expect(investment).toMatchObject({ gainKrw: 0, connectedKrw: 0, accounts: [{ savedKrw: 500000 }] });
+    });
+
+    it('두 증권사에 연결했으면 잔고가 는 쪽에 넣은 것으로 본다 — 한쪽은 잃고 한쪽은 번 것으로 보였다', async () => {
+      const { accounts } = await june([['2026-05-29', 2000000, 'KIS'], ['2026-05-29', 1000000, 'TOSS'], ['2026-06-20', 2010000, 'KIS'], ['2026-06-20', 1500000, 'TOSS']]);
+      expect(accounts.map(({ broker, savedKrw }) => [broker, savedKrw])).toEqual([['KIS', 0], ['TOSS', 500000]]);
     });
 
     it('이 달에 연결하면 저축으로 세던 돈은 빼고, 첫 잔고보다 뒤에 넣은 저축만 투자에서 뺀다', async () => {
       const early = await june([['2026-06-05', 3200000], ['2026-06-20', 3700000]]);
-      expect(early).toMatchObject({ connectedKrw: 200000, connectedGoalKrw: 3000000, accounts: [{ savedKrw: 500000 }] });
+      expect(early).toMatchObject({ gainKrw: 0, connectedKrw: 200000, connectedGoalKrw: 3000000, accounts: [{ savedKrw: 500000 }] });
       const late = await june([['2026-06-20', 3700000]]);
-      expect(late).toMatchObject({ connectedKrw: 200000, connectedGoalKrw: 3500000, accounts: [{ savedKrw: 0 }] });
+      expect(late).toMatchObject({ gainKrw: 0, connectedKrw: 200000, connectedGoalKrw: 3500000, accounts: [{ savedKrw: 0 }] });
+    });
+
+    it('이 달에 만든 목표의 처음 저축액은 번 돈이 아니라 연결한 계좌에 있던 돈이다', async () => {
+      const investment = await june([['2026-06-20', 3500000]], { createdAt: new Date('2026-06-03') });
+      expect(investment).toMatchObject({ gainKrw: 0, connectedKrw: 3000000, newGoalKrw: 0 });
     });
 
     it('이 달에 끊으면 다시 저축으로 세는 돈을 더한다', async () => {
-      expect(await june([], { gone: true })).toMatchObject({ connectedKrw: 3000000, connectedGoalKrw: -3000000 });
+      const investment = await june([['2026-05-29', 3100000]], { goneAt: new Date('2026-06-15') });
+      expect(investment).toMatchObject({ gainKrw: 0, connectedKrw: -100000, connectedGoalKrw: -3000000 });
     });
 
-    it('전부터 있던 계좌를 이 달에 연결하면, 저장해 둔 지난달에서 빠진 돈은 뒤늦게 적은 내역이 아니다', async () => {
-      const investment = await june([['2026-05-29', 3000000], ['2026-06-20', 3500000]], { stored: [storedRow(new Date(Date.UTC(2026, 4, 1)), 3000000)] });
-      expect(investment).toMatchObject({ connectedKrw: -3000000, connectedGoalKrw: 3000000, lateEntryKrw: 0 });
+    it('지난달을 저장한 뒤 연결하거나 풀어도 뒤늦게 적은 내역이 아니다', async () => {
+      const held: Row[] = [['2026-05-29', 3000000], ['2026-06-20', 3500000]];
+      const linked = { gainKrw: 0, connectedKrw: -3000000, connectedGoalKrw: 3000000, lateEntryKrw: 0 };
+      expect(await june(held, { stored: [saved(5, 3000000, {})] })).toMatchObject(linked);
+      // 그때의 연결을 적어 두지 않은 달은 줄어든 저축이 목표에 모인 돈과 꼭 맞을 때만 안다
+      expect(await june(held, { stored: [saved(5, 3000000, null)] })).toMatchObject(linked);
+      expect(await june(held, { stored: [saved(5, 0, { g1: { brokerage: ['b1'] } })] })).toMatchObject({ gainKrw: 0, connectedKrw: 0, lateEntryKrw: 0 });
+    });
+
+    it('저장해 둔 달은 그 뒤에 연결을 바꿔도 그대로다', async () => {
+      const held: Row[] = [['2026-05-29', 3000000], ['2026-06-20', 3000000]];
+      const stored = [saved(5, 3000000, {}), saved(6, 3500000, {})];
+      expect(await june(held, { stored })).toMatchObject({ gainKrw: 0, connectedKrw: 0, accounts: [{ savedKrw: 0 }] });
     });
   });
 
