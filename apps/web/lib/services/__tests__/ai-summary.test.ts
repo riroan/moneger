@@ -84,7 +84,9 @@ function makeReport(overrides: Partial<MonthlyAssetReport['current']> = {}): Mon
       savingsGoals: [],
       investment: {
         totalKrw: 5000000,
-        monthlyChangeKrw: 300000,
+        gainKrw: 300000,
+        connectedKrw: 0,
+        connectedGoalKrw: 0,
         unrealizedPnlKrw: 250000,
         snapshotDate: null,
         snapshotDateCount: 0,
@@ -133,7 +135,7 @@ describe('ai-summary service', () => {
     });
     report.report.savingsRate = null;
     report.report.emergencyMonths = null;
-    report.report.investment.monthlyChangeKrw = null;
+    report.report.investment.gainKrw = null;
 
     const messages = buildMessages(buildAiFacts(report));
 
@@ -144,10 +146,11 @@ describe('ai-summary service', () => {
 
   it('연결한 증권 계좌에 들어 있던 돈을 투자로 번 돈이라고 하지 않는다', () => {
     const report = makeReport();
-    report.report.investment.connectedKrw = 280000;
+    Object.assign(report.report.investment, { gainKrw: 20000, connectedKrw: 280000 });
     const facts = buildAiFacts(report);
     expect(facts.investmentChangeText).toBe(formatSignedCurrency(20000));
     expect(facts.changeDriversText).toContain(`증권 계좌 연결 ${formatSignedCurrency(280000)}`);
+    expect(JSON.stringify(facts)).not.toContain(formatSignedCurrency(300000));
   });
 
   it('넣은 돈보다 꺼낸 돈이 많은 달에는 저축률을 말하지 않는다', () => {

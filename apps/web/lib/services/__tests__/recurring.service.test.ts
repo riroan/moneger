@@ -51,6 +51,24 @@ jest.mock('@/lib/logger', () => ({
 
 const mockPrisma = prisma as jest.Mocked<typeof prisma>;
 
+/** 잠근 트랜잭션 안의 DB. expense는 잠근 뒤에 다시 읽은 고정비, processed는 그 달에 이미 적은 내역, sameId는 같은 번호의 내역 */
+function lockedDb(expense: unknown, processed: unknown = null, sameId: unknown = null) {
+  const create = jest.fn().mockResolvedValue({ id: 'tx-new', date: new Date() });
+  const update = jest.fn();
+  const findProcessed = jest.fn().mockResolvedValue(processed);
+  (mockPrisma.$transaction as jest.Mock).mockImplementation(async (run) =>
+    run({
+      recurringExpense: { findFirst: jest.fn().mockResolvedValue(expense), update },
+      transaction: {
+        create, findFirst: findProcessed, findUnique: jest.fn().mockResolvedValue(sameId),
+        groupBy: jest.fn().mockResolvedValue([]), aggregate: jest.fn().mockResolvedValue({ _sum: { amount: 0 } }), findMany: jest.fn().mockResolvedValue([]),
+      },
+      dailyBalance: { findFirst: jest.fn().mockResolvedValue(null), findUnique: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]), upsert: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
+    })
+  );
+  return { create, update, findProcessed };
+}
+
 describe('recurring.service', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -133,12 +151,10 @@ describe('recurring.service', () => {
       });
 
       it('이번 달 것도 적기로 하면 지난 결제일로 바로 적고 다음 달로 넘긴다', async () => {
-        const created = jest.fn().mockResolvedValue({ id: 'tx' });
-        (mockPrisma.transaction.findFirst as jest.Mock).mockResolvedValue(null);
-        (mockPrisma.$transaction as jest.Mock).mockImplementation(async () => created());
+        const { create, update } = lockedDb({ ...mockRecurring, dayOfMonth: 1, nextDueDate: new Date('2026-12-01T00:00:00Z') });
         expect(await add(true)).toBe('2026-12-01');
-        expect(created).toHaveBeenCalledTimes(1);
-        expect((mockPrisma.recurringExpense.update as jest.Mock).mock.calls[0][0].data.nextDueDate).toEqual(new Date('2027-01-01T00:00:00Z'));
+        expect(create).toHaveBeenCalledTimes(1);
+        expect(update.mock.calls[0][0].data.nextDueDate).toEqual(new Date('2027-01-01T00:00:00Z'));
       });
     });
   });
@@ -261,7 +277,7 @@ describe('recurring.service', () => {
       beforeEach(() => jest.useFakeTimers().setSystemTime(new Date('2026-12-23T03:00:00Z')));
       afterEach(() => jest.useRealTimers());
 
-      const run = async (nextDueDate: string, skippedMonth: string | null, skipMonth: boolean, processed: unknown = null) => {
+      const run = async (nextDueDate: string, skippedMonth: string | null, skipMonth: boolean, processed: unknown = null, seenDueDate?: string) => {
         const update = jest.fn().mockResolvedValue(mockRecurring);
         (mockPrisma.$transaction as jest.Mock).mockImplementation(async (cb) =>
           cb({
@@ -269,7 +285,7 @@ describe('recurring.service', () => {
             transaction: { findFirst: jest.fn().mockResolvedValue(processed) },
           })
         );
-        await updateRecurringExpense('rec-1', 'user-1', { skipMonth });
+        await updateRecurringExpense('rec-1', 'user-1', { skipMonth, seenDueDate });
         const { data } = update.mock.calls[0][0];
         const day = (date?: Date | null) => date?.toISOString().slice(0, 10);
         return data.nextDueDate && [day(data.nextDueDate), day(data.skippedMonth)];
@@ -284,6 +300,13 @@ describe('recurring.service', () => {
         jest.setSystemTime(new Date('2026-12-31T15:30:00Z')); // 1월 1일 0:30 KST
         expect(await run('2026-12-31', null, true)).toEqual(['2027-01-31', '2026-12-31']);
         expect(await run('2027-01-31', '2026-12-31', false)).toEqual(['2026-12-31', undefined]);
+      });
+
+      it('화면이 보던 달만 건너뛴다 — 밀린 달을 두 번 누르거나, 띄워 둔 사이 그 달이 적혔으면 다음 달까지 빠졌다', async () => {
+        // 11월 것을 이미 건너뛴 뒤 같은 요청이 한 번 더
+        expect(await run('2026-12-31', '2026-11-30', true, null, '2026-11-30')).toBeUndefined();
+        expect(await run('2026-12-31', '2026-11-30', true, null, '2026-12-31')).toEqual(['2027-01-31', '2026-12-31']);
+        await expect(run('2026-12-31', null, true, null, '2026-11-30')).rejects.toThrow('그사이 다음 결제일이 바뀌었습니다');
       });
 
       it('건너뛴 다음 달 것까지 나갔으면 되돌리지 않는다', async () => {
@@ -422,15 +445,44 @@ describe('recurring.service', () => {
 
     it('should skip already processed expenses (idempotency)', async () => {
       (mockPrisma.recurringExpense.findMany as jest.Mock).mockResolvedValue([entitledRecurring]);
-      (mockPrisma.transaction.findFirst as jest.Mock).mockResolvedValue({ id: 'tx-existing' });
-      (mockPrisma.recurringExpense.update as jest.Mock).mockResolvedValue(mockRecurring);
+      const { create } = lockedDb(entitledRecurring, { id: 'tx-existing' });
 
       const result = await processRecurringExpenses();
 
       expect(result.processed).toBe(1);
       expect(result.failed).toBe(0);
       // Should NOT have created a new transaction
-      expect(mockPrisma.transaction.create).not.toHaveBeenCalled();
+      expect(create).not.toHaveBeenCalled();
+    });
+
+    it('목록을 읽은 뒤에 건너뛰거나 멈췄으면 잠근 뒤에 읽은 값을 따른다', async () => {
+      jest.useFakeTimers().setSystemTime(new Date('2026-12-25T03:00:00Z'));
+      try {
+        const due = { ...entitledRecurring, dayOfMonth: 25, nextDueDate: new Date('2026-12-25T00:00:00Z') };
+        (mockPrisma.recurringExpense.findMany as jest.Mock).mockResolvedValue([due]);
+        const skipped = lockedDb({ ...due, nextDueDate: new Date('2027-01-25T00:00:00Z') });
+        await processRecurringExpenses();
+        expect(skipped.create).not.toHaveBeenCalled();
+        expect(skipped.update.mock.calls[0][0].data.nextDueDate).toEqual(new Date('2027-01-25T00:00:00Z'));
+
+        const paused = lockedDb(null);
+        await processRecurringExpenses();
+        expect(paused.create).not.toHaveBeenCalled();
+        expect(paused.update).not.toHaveBeenCalled();
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it.each([
+      ['다른 달로 옮겨 적은 것이면 다시 적지 않는다', null, 0],
+      ['지운 것이면 새 번호로 적는다', new Date(), 1],
+    ])('같은 번호의 내역이 있을 때: %s', async (_name, deletedAt, times) => {
+      (mockPrisma.recurringExpense.findMany as jest.Mock).mockResolvedValue([entitledRecurring]);
+      const { create } = lockedDb({ ...entitledRecurring, nextDueDate: new Date(Date.now() - 86_400_000) }, null, { deletedAt });
+      await processRecurringExpenses();
+      expect(create).toHaveBeenCalledTimes(times);
+      if (times) expect(create.mock.calls[0][0].data.id).toBeUndefined();
     });
 
     it('should return empty result when no expenses due', async () => {
@@ -454,16 +506,14 @@ describe('recurring.service', () => {
         { ...mockRecurring, id: 'pro-rec', user: { plan: 'PRO', planExpiresAt: null } },
         { ...mockRecurring, id: 'ultimate-rec', user: { plan: 'ULTIMATE', planExpiresAt: null } },
       ]);
-      (mockPrisma.transaction.findFirst as jest.Mock).mockResolvedValue({ id: 'tx-existing' });
-      (mockPrisma.recurringExpense.update as jest.Mock).mockResolvedValue(mockRecurring);
+      const { create, update } = lockedDb(mockRecurring, { id: 'tx-existing' });
 
       const result = await processRecurringExpenses();
 
       expect(result.total).toBe(2);
       expect(result.processed).toBe(2);
-      expect(mockPrisma.transaction.findFirst).toHaveBeenCalledTimes(2);
-      expect(mockPrisma.recurringExpense.update).toHaveBeenCalledTimes(2);
-      expect(mockPrisma.transaction.create).not.toHaveBeenCalled();
+      expect(update).toHaveBeenCalledTimes(2);
+      expect(create).not.toHaveBeenCalled();
     });
 
     it('늦게 돌면 오늘이 아니라 결제일로 기록하고, 결제일이 속한 달로 중복을 가린다', async () => {
@@ -472,14 +522,7 @@ describe('recurring.service', () => {
         (mockPrisma.recurringExpense.findMany as jest.Mock).mockResolvedValue([
           { ...entitledRecurring, dayOfMonth: 30, nextDueDate: new Date('2026-12-30T00:00:00Z') },
         ]);
-        (mockPrisma.transaction.findFirst as jest.Mock).mockResolvedValue(null);
-        const create = jest.fn().mockResolvedValue({ id: 'tx-new' });
-        (mockPrisma.$transaction as jest.Mock).mockImplementation(async (cb) =>
-          cb({
-            transaction: { create, groupBy: jest.fn().mockResolvedValue([]), aggregate: jest.fn().mockResolvedValue({ _sum: { amount: 0 } }), findMany: jest.fn().mockResolvedValue([]) },
-            dailyBalance: { findFirst: jest.fn().mockResolvedValue(null), findUnique: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]), upsert: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
-          })
-        );
+        const { create, findProcessed } = lockedDb({ ...entitledRecurring, dayOfMonth: 30, nextDueDate: new Date('2026-12-30T00:00:00Z') });
 
         await processRecurringExpenses();
 
@@ -487,7 +530,7 @@ describe('recurring.service', () => {
         expect(create.mock.calls[0][0].data.id).toBe(`${mockRecurring.id}-2026-12`);
         // 그날 0시(KST) — 아침 일찍 맞춘 계좌 잔액에서 이미 나간 돈을 또 빼지 않게
         expect(create.mock.calls[0][0].data.date).toEqual(new Date('2026-12-29T15:00:00Z'));
-        const { date, createdAt } = (mockPrisma.transaction.findFirst as jest.Mock).mock.calls[0][0].where;
+        const { date, createdAt } = findProcessed.mock.calls[0][0].where;
         // 지난달 몫을 이 달 날짜로 옮긴 내역은 이 달 몫으로 세지 않는다
         expect(createdAt.gte).toEqual(new Date('2026-11-30T15:00:00Z'));
         expect(date.gte).toEqual(new Date('2026-11-30T15:00:00Z'));
@@ -497,32 +540,12 @@ describe('recurring.service', () => {
       }
     });
 
-    it('should handle per-item errors gracefully', async () => {
-      (mockPrisma.recurringExpense.findMany as jest.Mock).mockResolvedValue([
-        entitledRecurring,
-        { ...entitledRecurring, id: 'rec-2' },
-      ]);
-      (mockPrisma.transaction.findFirst as jest.Mock)
-        .mockResolvedValueOnce(null) // first: no existing
-        .mockResolvedValueOnce(null); // second: no existing
+    it('하나를 적지 못해도 나머지는 적는다', async () => {
+      (mockPrisma.recurringExpense.findMany as jest.Mock).mockResolvedValue([entitledRecurring, { ...entitledRecurring, id: 'rec-2' }]);
+      lockedDb(entitledRecurring);
+      (mockPrisma.$transaction as jest.Mock).mockRejectedValueOnce(new Error('DB timeout'));
 
-      // First fails, second succeeds via idempotency path
-      const mockCreateTransaction = jest.fn()
-        .mockRejectedValueOnce(new Error('DB timeout'))
-        .mockResolvedValueOnce({ id: 'tx-new' });
-
-      // Mock the module-level createTransaction
-      jest.doMock('../transaction.service', () => ({
-        createTransaction: mockCreateTransaction,
-      }));
-
-      // Since we can't easily re-mock the import, test the error counting logic
-      // The actual processRecurringExpenses catches errors per item
-      const result = await processRecurringExpenses();
-
-      // With the mock setup, the first createTransaction call will use the real mock
-      // which calls prisma.$transaction. The test verifies the structure.
-      expect(result.total).toBe(2);
+      expect(await processRecurringExpenses()).toMatchObject({ total: 2, processed: 1, failed: 1, errors: [{ id: 'rec-1' }] });
     });
   });
 });

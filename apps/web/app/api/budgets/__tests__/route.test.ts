@@ -2,8 +2,10 @@ import { NextRequest } from 'next/server';
 import { GET, POST, DELETE } from '../route';
 import { prisma } from '@/lib/prisma';
 import { __setMockSessionUserId } from '@/lib/session';
+import { lockUser } from '@/lib/user-lock';
 
 jest.mock('@/lib/session');
+jest.mock('@/lib/user-lock', () => ({ lockUser: jest.fn() }));
 
 // Prisma mock
 jest.mock('@/lib/prisma', () => ({
@@ -127,6 +129,7 @@ describe('GET /api/budgets', () => {
 describe('POST /api/budgets', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    (prisma.$transaction as jest.Mock).mockImplementation((work: unknown) => (typeof work === 'function' ? work(prisma) : Promise.all(work as Promise<unknown>[])));
     __setMockSessionUserId('user-1');
   });
 
@@ -224,6 +227,15 @@ describe('POST /api/budgets', () => {
     expect(data.success).toBe(true);
     expect(data.data.categoryId).toBeNull();
     expect(data.data.amount).toBe(2000000);
+  });
+
+  it('잠근 뒤에 있는지 본다 — 처음 정할 때 두 번 눌리면 저마다 새로 만들고 서로를 지웠다', async () => {
+    const order: string[] = [];
+    (lockUser as jest.Mock).mockImplementationOnce(async () => void order.push('lock'));
+    (prisma.budget.findFirst as jest.Mock).mockImplementationOnce(async () => (order.push('read'), null));
+    (prisma.budget.create as jest.Mock).mockResolvedValue({ id: 'b1' });
+    await POST(new NextRequest('http://localhost:3000/api/budgets', { method: 'POST', body: JSON.stringify({ categoryId: null, amount: 1000, year: 2024, month: 1 }) }));
+    expect(order).toEqual(['lock', 'read']);
   });
 
   it('기본 소비예산을 성공적으로 저장해야 함', async () => {
@@ -442,6 +454,7 @@ describe('POST /api/budgets - 매달 쓰는 카테고리 예산', () => {
     jest.clearAllMocks();
     __setMockSessionUserId('user-1');
     (prisma.category.findFirst as jest.Mock).mockResolvedValue({ id: 'cat-1' });
+    (prisma.budget.updateMany as jest.Mock).mockResolvedValue({ count: 1 });
   });
 
   it('기본 예산을 바꾸고 그 달에만 정한 값은 지운다', async () => {

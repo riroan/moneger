@@ -115,7 +115,7 @@ export default function RecurringTab({ onDataChange }: RecurringTabProps) {
 
   /** 직접 내고 내역에도 적었거나 이번 달은 안 나갈 때. 그대로 두면 결제일에 한 번 더 적힌다 */
   const skipMonth = (expense: RecurringExpense, isSkip: boolean): Promise<void> =>
-    mutate(`/api/recurring/${expense.id}`, 'PUT', { skipMonth: isSkip }, {
+    mutate(`/api/recurring/${expense.id}`, 'PUT', isSkip ? { skipMonth: true, seenDueDate: expense.nextDueDate.slice(0, 10) } : { skipMonth: false }, {
       failure: isSkip ? `${dueMonthName(expense)}을 건너뛰지 못했습니다` : '되돌리지 못했습니다',
       done: isSkip ? `${dueMonthName(expense)}은 건너뜁니다` : `${dueMonthName(expense)}에도 적습니다`,
       action: isSkip ? { label: '되돌리기', onClick: () => void skipMonth(expense, false) } : undefined,

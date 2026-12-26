@@ -8,7 +8,7 @@ jest.mock('../daily-balance.service', () => ({ updateDailyBalanceInTransaction: 
 
 const tx = {
   transaction: { findFirst: jest.fn(), update: jest.fn() },
-  savingsGoal: { update: jest.fn() },
+  savingsGoal: { update: jest.fn(), findFirst: jest.fn() },
 };
 
 jest.mock('@/lib/prisma', () => ({

@@ -8,7 +8,6 @@ import {
   updateSavingsGoalWithPrimary,
   togglePrimarySavingsGoal,
   deleteSavingsGoal,
-  setSavingsGoalLinkedAccounts,
 } from '@/lib/services/savings.service';
 
 // PUT /api/savings/[id] - 저축 목표 수정 (+ 증권 계좌 연결)
@@ -42,14 +41,6 @@ export const PUT = authenticatedHandlerWithParams<{ id: string }>('update saving
     if (accountError) return accountError;
   }
 
-  // 증권 계좌 연결 변경이 포함된 경우: 소유권 검증 후 적용. 실패 시 목표 수정도 막는다.
-  if (Array.isArray(brokerageAccountIds)) {
-    const linkResult = await setSavingsGoalLinkedAccounts(id, userId, brokerageAccountIds);
-    if (!linkResult.ok) {
-      return errorResponse(linkResult.reason, 400);
-    }
-  }
-
   const save = () =>
     updateSavingsGoalWithPrimary(id, userId, {
       name, icon, isPrimary, startAmount,
@@ -57,6 +48,7 @@ export const PUT = authenticatedHandlerWithParams<{ id: string }>('update saving
       targetYear: targetYear === undefined ? undefined : Number(targetYear),
       targetMonth: targetMonth === undefined ? undefined : Number(targetMonth),
       ...(accountId !== undefined && { accountId: accountId || null }),
+      ...(Array.isArray(brokerageAccountIds) && { brokerageAccountIds }),
     });
   if (accountId === undefined) return successResponse(await save());
   const { result, movedAccounts } = await trackLinkedBalances(userId, [existingGoal.accountId, accountId], save);

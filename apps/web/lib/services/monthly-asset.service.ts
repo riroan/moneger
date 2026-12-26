@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import { getDayRangeKST, getKSTDateParts, getMonthRangeKST, getSameDayInKST } from '@/lib/date-utils';
+import { getDayRangeKST, getKSTDateParts, getKSTDayEndUTC, getMonthRangeKST, getSameDayInKST } from '@/lib/date-utils';
 import { UNCATEGORIZED_ID } from '@/lib/constants';
 import { accountName } from '@/lib/utils/account-name';
 import { amountInBudget, effectiveMonthlyBudget, isInBudget, type EffectiveBudget } from './budget-calculation';
@@ -85,6 +85,7 @@ interface OpeningBalance {
   openingKrw: number;
   isNewAccount: boolean;
 }
+type FirstBalance = OpeningBalance & { date: Date };
 
 export interface MonthlyInvestmentDailyBalance {
   date: string;
@@ -197,14 +198,17 @@ export interface MonthlyAssetReport {
     savingsGoals: MonthlySavingsGoalReport[];
     investment: {
       totalKrw: number;
-      /** 연결하거나 끊은 계좌에 들어 있던 돈까지 */
-      monthlyChangeKrw: number | null;
-      /** 그 가운데 이 달에 증권 계좌를 연결하거나 끊어서 바뀐 몫 */
-      connectedKrw?: number;
+      /** 이 달에 벌거나 잃은 돈 — 연결하거나 끊은 계좌의 돈과, 연결한 목표에 넣은 저축은 뺀다 */
+      gainKrw: number | null;
+      /** 이 달에 증권 계좌를 연결하거나 끊어서 총자산이 바뀐 몫 */
+      connectedKrw: number;
+      /** 그 계산에서 뺀, 저축 목표로 세던 돈. 있으면 화면이 그렇게 말한다 */
+      connectedGoalKrw: number;
       unrealizedPnlKrw: number;
       snapshotDate: string | null;
       snapshotDateCount: number;
-      accounts: (MonthlyInvestmentAccount & OpeningBalance)[];
+      /** savedKrw: 이 달에 이 계좌로 넣은 저축 */
+      accounts: (MonthlyInvestmentAccount & OpeningBalance & { savedKrw: number })[];
       dailyBalances: MonthlyInvestmentDailyBalance[];
       topPosition: {
         symbol: string;
@@ -461,7 +465,7 @@ async function getInvestmentDailyBalances(
   userId: string,
   startDate: Date,
   endDate: Date
-): Promise<{ dailyBalances: MonthlyInvestmentDailyBalance[]; openings: Map<string, OpeningBalance> }> {
+): Promise<{ dailyBalances: MonthlyInvestmentDailyBalance[]; openings: Map<string, FirstBalance> }> {
   const account = heldAt(userId, endDate);
   // 달이 시작할 때의 잔고. 월초에 못 받아온 계좌가 있으면 여기서부터 잇는다
   const openingWhere = await latestSnapshotWhere({ date: { lt: startDate }, account });
@@ -487,9 +491,9 @@ async function getInvestmentDailyBalances(
     },
   });
 
-  const openings = new Map<string, OpeningBalance>();
+  const openings = new Map<string, FirstBalance>();
   for (const row of rows) {
-    if (!openings.has(row.accountId)) openings.set(row.accountId, { openingKrw: roundWon(num(row.totalEquityKrw)), isNewAccount: row.date >= startDate });
+    if (!openings.has(row.accountId)) openings.set(row.accountId, { openingKrw: roundWon(num(row.totalEquityKrw)), isNewAccount: row.date >= startDate, date: row.date });
   }
 
   const byDateAndBroker = new Map<string, InvestmentDailyBalanceAccumulator>();
@@ -525,6 +529,59 @@ async function getInvestmentDailyBalances(
     }))
     .sort((a, b) => a.date.localeCompare(b.date) || a.broker.localeCompare(b.broker));
   return { dailyBalances, openings };
+}
+
+/**
+ * 증권 계좌에 연결한 목표의 돈은 계좌 잔고로 센다. 그래서 두 가지를 투자 변동에서 가려낸다:
+ *   savedKrw   — 이 달에 넣은 저축. 현금에서 계좌로 자리를 옮긴 돈이지 번 돈이 아니다
+ *   countedKrw — 이 달에 계좌를 연결한(끊은) 목표로 세던 돈. 이제 계좌 쪽(목표 쪽)에서 세므로 새로 생긴 돈이 아니다
+ *   recountedKrw — 전부터 있던 계좌를 이 달에 연결한 목표의 돈. 언제 연결했는지는 적어 두지 않아, 지난달을 저장한 뒤
+ *                  줄어든 저축(previousSavingsKrw)이 그 목표에 모인 돈과 꼭 맞으면 연결한 것으로 본다
+ */
+async function getLinkedGoalMoves(
+  userId: string,
+  startDate: Date,
+  endDate: Date,
+  accounts: MonthlyInvestmentAccount[],
+  openings: Map<string, FirstBalance>,
+  depositByGoal: Map<string, number>,
+  previousSavingsKrw: number
+) {
+  const beforeStart = new Date(startDate.getTime() - 1);
+  const now = linkedGoalValuations(accounts);
+  const gone = await prisma.brokerageAccount.findMany({
+    where: { savingsGoalId: { not: null }, connection: { userId, deletedAt: { gte: startDate, lte: endDate } } },
+    select: { savingsGoalId: true, snapshots: { where: { date: { lt: startDate }, totalEquityKrw: { gt: 0 } }, take: 1, select: { id: true } } },
+  });
+  const goneGoals = new Set(gone.filter((row) => row.snapshots.length > 0 && !now.has(row.savingsGoalId!)).map((row) => row.savingsGoalId!));
+
+  const savedByAccount = new Map<string, number>();
+  let savedKrw = 0;
+  let countedKrw = 0;
+  let recountedKrw = 0;
+  const sumOf = (rows: { goalId: string; balance: number }[], goalId: string) => roundWon(rows.find((row) => row.goalId === goalId)?.balance ?? 0);
+  for (const [goalId, { accountIds }] of now) {
+    const held = accountIds.map((id) => openings.get(id)).filter((opening) => opening !== undefined);
+    let saved = depositByGoal.get(goalId) ?? 0;
+    if (!held.some((opening) => !opening.isNewAccount && opening.openingKrw > 0)) {
+      // 처음 받아온 날까지 모인 돈은 그 계좌의 첫 잔고에 들어 있다
+      const since = held.reduce<Date>((first, { date }) => (date < first ? date : first), endDate);
+      const [then, before] = [getSavingsBalancesAt(userId, getKSTDayEndUTC(since)), getSavingsBalancesAt(userId, beforeStart)];
+      const counted = sumOf(await then, goalId);
+      saved -= counted - sumOf(await before, goalId);
+      countedKrw += counted;
+    } else if (previousSavingsKrw < 0 && recountedKrw === 0) {
+      const counted = sumOf(await getSavingsBalancesAt(userId, beforeStart), goalId);
+      if (counted === -previousSavingsKrw) recountedKrw = counted;
+    }
+    savedKrw += saved;
+    if (saved !== 0) savedByAccount.set(accountIds[0], saved);
+  }
+  if (goneGoals.size > 0) {
+    const before = await getSavingsBalancesAt(userId, beforeStart);
+    for (const goalId of goneGoals) countedKrw -= sumOf(before, goalId);
+  }
+  return { savedKrw, countedKrw, recountedKrw, savedByAccount };
 }
 
 /** 이 달에 끊은 증권 계좌의 마지막 잔고. 지난달에는 있던 돈이라, 빼지 않으면 그만큼 잃은 달로 보인다 */
@@ -899,10 +956,13 @@ async function loadSnapshots(
  * 저장해 둔 월말 기록과, 지금 있는 내역으로 다시 센 그달 말의 차이 — 월말이 지난 뒤 적거나 고친 돈이다.
  * 수입·지출의 차이로 재면 잔액을 맞추기 전 날짜로 적은 내역(잔액은 그대로)까지 세어 같은 금액이 '기타'로 되돌아 나왔다.
  */
-async function changedSinceStored(userId: string, snapshot: MonthlyAssetSnapshotData | null): Promise<number> {
-  if (!snapshot?.stored) return 0;
+async function changedSinceStored(userId: string, snapshot: MonthlyAssetSnapshotData | null): Promise<{ totalKrw: number; savingsKrw: number }> {
+  if (!snapshot?.stored) return { totalKrw: 0, savingsKrw: 0 };
   const now = await computeSnapshot(userId, parseMonthKey(snapshot.month));
-  return now.totalAssetKrw - now.investmentKrw - (snapshot.totalAssetKrw - snapshot.investmentKrw);
+  return {
+    totalKrw: now.totalAssetKrw - now.investmentKrw - (snapshot.totalAssetKrw - snapshot.investmentKrw),
+    savingsKrw: now.savingsKrw - snapshot.savingsKrw,
+  };
 }
 
 function lastTwo(snapshots: MonthlyAssetSnapshotData[]) {
@@ -966,7 +1026,7 @@ async function getCurrentMonthReportDetail(
     deletedGoals,
     savingsDepositRows,
     accountAdjustmentKrw,
-    lateKrw,
+    late,
     isAccountDeleted,
     averageExpense,
     firstDate,
@@ -1072,7 +1132,7 @@ async function getCurrentMonthReportDetail(
     snapshotsPromise.then(async (all) => {
       const { current, previous } = lastTwo(all);
       const [before, now] = await Promise.all([changedSinceStored(userId, previous), changedSinceStored(userId, current)]);
-      return before - now;
+      return { totalKrw: before.totalKrw - now.totalKrw, previousSavingsKrw: before.savingsKrw };
     }),
     // 계좌를 지우면 저장해 둔 달에만 그 돈이 남는다. 뒤늦게 적은 내역이 아니라 계좌 쪽 변화다
     prisma.account.count({ where: { userId, deletedAt: { gte: startDate } } }).then((count) => count > 0),
@@ -1159,6 +1219,9 @@ async function getCurrentMonthReportDetail(
   const newGoalKrw = roundWon(newGoals.reduce((sum, goal) => sum + startAmount(goal), 0));
   // 이달에 만들고 지웠으면 만들 때 적은 돈은 자산에 든 적이 없다
   const deletedGoalKrw = roundWon(goneGoals.reduce((sum, goal) => sum - goal.currentAmount + (isNew(goal) ? startAmount(goal) : 0), 0));
+  const linked = await getLinkedGoalMoves(userId, startDate, endDate, investment.accounts, openings, depositByGoal, late.previousSavingsKrw);
+  const lateKrw = late.totalKrw + linked.recountedKrw;
+  const openedKrw = [...openings.values()].reduce((sum, opening) => (opening.isNewAccount ? sum + opening.openingKrw : sum), 0) - disconnectedKrw;
   const primaryGoal = savingsGoalReports.find((goal) => goal.isPrimary) ?? savingsGoalReports[0] ?? null;
 
   const expenseCategories = expenseRows
@@ -1220,14 +1283,17 @@ async function getCurrentMonthReportDetail(
     savingsGoals: savingsGoalReports,
     investment: {
       totalKrw: current.investmentKrw,
-      monthlyChangeKrw: current.investmentChangeKrw,
       unrealizedPnlKrw: current.investmentPnlKrw,
       snapshotDate: investment.snapshotDate,
       snapshotDateCount: investment.snapshotDateCount,
-      connectedKrw: [...openings.values()].reduce((sum, opening) => (opening.isNewAccount ? sum + opening.openingKrw : sum), 0) - disconnectedKrw,
+      gainKrw: current.investmentChangeKrw == null ? null : current.investmentChangeKrw - openedKrw - linked.savedKrw,
+      connectedKrw: openedKrw - linked.countedKrw - linked.recountedKrw,
+      connectedGoalKrw: linked.countedKrw + linked.recountedKrw,
       accounts: investment.accounts.map((account) => ({
         ...account,
-        ...(openings.get(account.accountId) ?? { openingKrw: account.totalEquityKrw, isNewAccount: false }),
+        openingKrw: openings.get(account.accountId)?.openingKrw ?? account.totalEquityKrw,
+        isNewAccount: openings.get(account.accountId)?.isNewAccount ?? false,
+        savedKrw: linked.savedByAccount.get(account.accountId) ?? 0,
       })),
       dailyBalances,
       topPosition: investment.topPosition,

@@ -5,6 +5,7 @@ import { getKSTDateParts, getMonthRangeKST } from '@/lib/date-utils';
 import { thisMonthTarget } from '@/lib/utils/savings-goal';
 import { filledPercent } from '@/lib/utils/percent';
 import { Refusal } from '@/lib/refusal';
+import { lockUser } from '@/lib/user-lock';
 
 type TransactionClient = Prisma.TransactionClient;
 
@@ -59,10 +60,15 @@ export async function updateSavingsGoalWithPrimary(
     startAmount?: number;
     /** 연결할 보관 계좌. null이면 푼다. 내 계좌인지는 부르는 쪽이 확인한다(assertGoalAccount) */
     accountId?: string | null;
+    /** 연결할 증권 계좌 전부. 금액이 거절되면 연결도 바뀌지 않게 함께 저장한다 */
+    brokerageAccountIds?: string[];
   }
 ) {
-  const { startAmount, ...rest } = data;
+  const { startAmount, brokerageAccountIds, ...rest } = data;
   return prisma.$transaction(async (tx) => {
+    // 차이만 더하므로, 동시에 온 둘이 같은 옛 값을 보면 두 번 더해진다
+    await lockUser(tx, userId);
+    if (brokerageAccountIds) await linkBrokerageAccounts(tx, id, userId, brokerageAccountIds);
     if (data.isPrimary === true) {
       await tx.savingsGoal.updateMany({
         where: { userId, deletedAt: null, id: { not: id } },
@@ -286,36 +292,18 @@ export async function getActiveSavingsGoalsWithProgress(userId: string) {
  * 연결되면 monthly-asset.service가 그 목표의 원금을 savingsKrw에서 제외(평가액이 대신
  * 카운트)해 이중계상을 막는다.
  */
-export async function setSavingsGoalLinkedAccounts(
-  goalId: string,
-  userId: string,
-  accountIds: string[]
-): Promise<{ ok: true } | { ok: false; reason: string }> {
+async function linkBrokerageAccounts(tx: TransactionClient, goalId: string, userId: string, accountIds: string[]) {
   const unique = [...new Set(accountIds)];
 
   if (unique.length > 0) {
     // 소유권 검증: 모든 계좌가 이 유저의 (삭제 안 된) connection 소속이어야 한다.
-    const owned = await prisma.brokerageAccount.count({
+    const owned = await tx.brokerageAccount.count({
       where: { id: { in: unique }, connection: { userId, deletedAt: null } },
     });
-    if (owned !== unique.length) {
-      return { ok: false, reason: 'One or more brokerage accounts do not belong to the user' };
-    }
+    if (owned !== unique.length) throw new Refusal('증권 계좌를 다시 골라주세요');
   }
 
-  const clearWhere =
-    unique.length > 0
-      ? { savingsGoalId: goalId, id: { notIn: unique } }
-      : { savingsGoalId: goalId };
-
-  await prisma.$transaction([
-    // 이 목표에서 빠진 계좌 연결 해제
-    prisma.brokerageAccount.updateMany({ where: clearWhere, data: { savingsGoalId: null } }),
-    // 새 목록의 계좌를 이 목표에 연결
-    ...(unique.length > 0
-      ? [prisma.brokerageAccount.updateMany({ where: { id: { in: unique } }, data: { savingsGoalId: goalId } })]
-      : []),
-  ]);
-
-  return { ok: true };
+  // 이 목표에서 빠진 계좌는 풀고, 새 목록의 계좌를 연결한다
+  await tx.brokerageAccount.updateMany({ where: { savingsGoalId: goalId, id: { notIn: unique } }, data: { savingsGoalId: null } });
+  if (unique.length > 0) await tx.brokerageAccount.updateMany({ where: { id: { in: unique } }, data: { savingsGoalId: goalId } });
 }

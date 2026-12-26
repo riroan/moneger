@@ -4,6 +4,8 @@ import { lockUser } from '@/lib/user-lock';
 import { updateDailyBalanceInTransaction } from './daily-balance.service';
 import { createOnce } from './create-once';
 import { addToGoal, assertEnoughSaved } from './savings.service';
+import { keepGoalAccountPositive } from './account.service';
+import { Refusal } from '@/lib/refusal';
 import { CATEGORY_SELECT } from '@/lib/prisma-selects';
 import { getDayRangeKST, getMonthRangeKST, getKSTDayStartUTC, getKSTDayEndUTC, getKSTDateParts } from '@/lib/date-utils';
 import { PAGINATION, UNCATEGORIZED_ID } from '@/lib/constants';
@@ -69,35 +71,41 @@ const TRANSACTION_ORDER_BY: Record<string, Prisma.TransactionOrderByWithRelation
   cheapest: [{ amount: 'asc' }, { date: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
 };
 
+const CREATED = { category: { select: CATEGORY_SELECT } };
+
+/** 이미 사용자를 잠근 트랜잭션 안에서 내역 한 건을 적는다 */
+export async function addTransaction(tx: Prisma.TransactionClient, input: CreateTransactionInput) {
+  const { id, userId, type, amount, description, categoryId, groupId, recurringExpenseId, date } = input;
+  const transaction = await tx.transaction.create({
+    data: {
+      ...(id && { id }),
+      userId,
+      type,
+      amount,
+      description: description || null,
+      categoryId: categoryId || null,
+      groupId: groupId || null,
+      recurringExpenseId: recurringExpenseId || null,
+      date: date || new Date(),
+    },
+    include: CREATED,
+  });
+
+  await updateDailyBalanceInTransaction(tx, userId, transaction.date);
+
+  return transaction;
+}
+
 /**
  * 거래 생성
  */
 export async function createTransaction(input: CreateTransactionInput) {
-  const { userId, type, amount, description, categoryId, groupId, recurringExpenseId, date } = input;
-  const include = { category: { select: CATEGORY_SELECT } };
-
+  const { id: onceId, userId } = input;
   const create = (id?: string) => prisma.$transaction(async (tx) => {
     await lockUser(tx, userId);
-    const transaction = await tx.transaction.create({
-      data: {
-        ...(id && { id }),
-        userId,
-        type,
-        amount,
-        description: description || null,
-        categoryId: categoryId || null,
-        groupId: groupId || null,
-        recurringExpenseId: recurringExpenseId || null,
-        date: date || new Date(),
-      },
-      include,
-    });
-
-    await updateDailyBalanceInTransaction(tx, userId, transaction.date);
-
-    return transaction;
+    return addTransaction(tx, { ...input, id });
   });
-  return createOnce(input.id, create, (id) => prisma.transaction.findFirst({ where: { id, userId, deletedAt: null }, include }));
+  return createOnce(onceId, create, (id) => prisma.transaction.findFirst({ where: { id, userId, deletedAt: null }, include: CREATED }));
 }
 
 /** 잠근 뒤에 읽은 값이어야 한다 — 먼저 읽은 금액으로 셈하면, 다른 기기가 그사이 고친 만큼 저축 목표가 어긋난 채 남는다 */
@@ -123,17 +131,21 @@ export async function updateTransaction(id: string, userId: string, input: Updat
     await lockUser(tx, userId);
     const before = await tx.transaction.findFirst({ where: { id, userId, deletedAt: null }, select: MONEY_SELECT });
     if (!before) return null;
+    // 저축은 지출로 적은 돈을 목표에 더한 것이라, 수입으로 바꾸면 잔액만 두 번 늘고 목표는 그대로다
+    if (before.savingsGoalId && input.type === 'INCOME') throw new Refusal('저축 내역은 수입으로 바꿀 수 없습니다');
 
     // 저축 목표에서 꺼낸 내역은 음수다. 고치는 창은 크기만 보낸다
     const amount = input.amount !== undefined && before.amount < 0 ? -input.amount : input.amount;
     if (amount !== undefined) updateData.amount = amount;
     const goalChange = before.savingsGoalId && amount !== undefined ? amount - before.amount : 0;
 
-    const transaction = await tx.transaction.update({
-      where: { id },
-      data: updateData,
-      include: { category: { select: CATEGORY_SELECT } },
-    });
+    const transaction = await keepGoalAccountPositive(tx, userId, before.savingsGoalId, [before.date, input.date ?? before.date], () =>
+      tx.transaction.update({
+        where: { id },
+        data: updateData,
+        include: { category: { select: CATEGORY_SELECT } },
+      })
+    );
 
     // 기존 날짜 업데이트
     await updateDailyBalanceInTransaction(tx, userId, before.date);
@@ -165,7 +177,9 @@ export async function deleteTransaction(id: string, userId: string): Promise<boo
     const transaction = await tx.transaction.findFirst({ where: { id, userId, deletedAt: null }, select: MONEY_SELECT });
     if (!transaction) return false;
 
-    await tx.transaction.update({ where: { id }, data: { deletedAt: new Date() } });
+    await keepGoalAccountPositive(tx, userId, transaction.savingsGoalId, [transaction.date], () =>
+      tx.transaction.update({ where: { id }, data: { deletedAt: new Date() } })
+    );
     await updateDailyBalanceInTransaction(tx, userId, transaction.date);
 
     // 저축 목표가 연결된 거래인 경우 저축 목표 금액 차감
@@ -191,7 +205,9 @@ export async function restoreTransaction(id: string, userId: string, now: Date =
     });
     if (!deleted) return null;
 
-    await tx.transaction.update({ where: { id }, data: { deletedAt: null } });
+    await keepGoalAccountPositive(tx, userId, deleted.savingsGoalId, [deleted.date], () =>
+      tx.transaction.update({ where: { id }, data: { deletedAt: null } })
+    );
     await updateDailyBalanceInTransaction(tx, userId, deleted.date);
 
     if (deleted.savingsGoalId) await addToGoal(tx, deleted.savingsGoalId, deleted.amount);

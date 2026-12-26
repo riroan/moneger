@@ -160,6 +160,7 @@ describe('transaction.service', () => {
             updateMany: jest.fn().mockResolvedValue({ count: 0 }),
           },
           savingsGoal: {
+            findFirst: jest.fn().mockResolvedValue(null),
             update: jest.fn().mockResolvedValue({}),
           },
         };
@@ -181,7 +182,7 @@ describe('transaction.service', () => {
         callback({
           transaction: { findFirst, update, aggregate: jest.fn().mockResolvedValue({ _sum: { amount: 0 } }) },
           dailyBalance: { findUnique: jest.fn(), findFirst: jest.fn(), upsert: jest.fn(), updateMany: jest.fn() },
-          savingsGoal: { update: goalUpdate },
+          savingsGoal: { update: goalUpdate, findFirst: jest.fn().mockResolvedValue(null) },
         })
       );
       const added = () => goalUpdate.mock.calls.map(([{ data }]) => data.currentAmount.increment);
@@ -194,6 +195,14 @@ describe('transaction.service', () => {
       expect(await deleteTransaction('tx-1', 'user-1')).toBe(false);
       expect(added()).toHaveLength(2);
       expect(update).toHaveBeenCalledTimes(2);
+    });
+
+    it('저축 내역은 수입으로 바꾸지 못한다 — 잔액만 두 번 늘고 목표는 그대로다', async () => {
+      const update = jest.fn();
+      const findFirst = jest.fn().mockResolvedValue({ date: new Date('2024-01-15'), amount: 30000, savingsGoalId: 'goal-1' });
+      (prisma.$transaction as jest.Mock).mockImplementation((callback) => callback({ transaction: { findFirst, update } }));
+      await expect(updateTransaction('tx-1', 'user-1', { type: 'INCOME' })).rejects.toThrow('저축 내역은 수입으로 바꿀 수 없습니다');
+      expect(update).not.toHaveBeenCalled();
     });
 
     it('날짜가 변경되면 두 날짜 모두 DailyBalance를 업데이트해야 함', async () => {
@@ -222,6 +231,7 @@ describe('transaction.service', () => {
             }),
           },
           savingsGoal: {
+            findFirst: jest.fn().mockResolvedValue(null),
             update: jest.fn().mockResolvedValue({}),
           },
         };
@@ -256,6 +266,7 @@ describe('transaction.service', () => {
             updateMany: jest.fn().mockResolvedValue({ count: 0 }),
           },
           savingsGoal: {
+            findFirst: jest.fn().mockResolvedValue(null),
             update: jest.fn().mockImplementation(() => {
               savingsGoalUpdated = true;
               return Promise.resolve({});
@@ -292,6 +303,7 @@ describe('transaction.service', () => {
             updateMany: jest.fn().mockResolvedValue({ count: 0 }),
           },
           savingsGoal: {
+            findFirst: jest.fn().mockResolvedValue(null),
             update: jest.fn().mockResolvedValue({}),
           },
         };
@@ -325,6 +337,7 @@ describe('transaction.service', () => {
             updateMany: jest.fn().mockResolvedValue({ count: 0 }),
           },
           savingsGoal: {
+            findFirst: jest.fn().mockResolvedValue(null),
             update: jest.fn().mockImplementation((args) => {
               savingsGoalDecremented = args.data.currentAmount?.increment === -50000;
               return Promise.resolve({});

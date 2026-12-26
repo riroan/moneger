@@ -1,6 +1,8 @@
 import { prisma } from '@/lib/prisma';
-import type { RecurringExpense, TransactionType } from '@prisma/client';
-import { createTransaction } from './transaction.service';
+import type { Prisma, RecurringExpense, TransactionType } from '@prisma/client';
+import { addTransaction } from './transaction.service';
+import { lockUser } from '@/lib/user-lock';
+import { Refusal } from '@/lib/refusal';
 import { getKSTDayStartUTC, getMonthRangeKST, toKSTDateForDB } from '@/lib/date-utils';
 import { logger } from '@/lib/logger';
 import { CATEGORY_SELECT } from '@/lib/prisma-selects';
@@ -31,6 +33,8 @@ interface UpdateRecurringExpenseInput {
   isActive?: boolean;
   /** 이번 달 몫을 건너뛴다(직접 냈거나 이번 달은 안 나갈 때). false면 건너뛴 것을 되돌린다 */
   skipMonth?: boolean;
+  /** 건너뛰기를 누른 화면이 보고 있던 다음 결제일(YYYY-MM-DD). 두 번 눌리거나 띄워 둔 사이 달이 바뀌면 다른 달까지 빠진다 */
+  seenDueDate?: string;
 }
 
 /**
@@ -161,6 +165,7 @@ export async function updateRecurringExpense(
   input: UpdateRecurringExpenseInput
 ) {
   return prisma.$transaction(async (tx) => {
+    await lockUser(tx, userId);
     const existing = await tx.recurringExpense.findFirst({
       where: { id, userId, deletedAt: null },
     });
@@ -201,7 +206,10 @@ export async function updateRecurringExpense(
       if (input.skipMonth) {
         // 기록하지 못한 지난달 몫이 남아 있으면 그달만 — 이번 달까지 함께 건너뛰면 두 달이 빠진다
         const due = unpaidDueDate(existing, day);
-        if (due) Object.assign(updateData, { nextDueDate: advanceNextDueDate(due, day), skippedMonth: due });
+        const seen = input.seenDueDate ? new Date(input.seenDueDate) : existing.nextDueDate;
+        const isDone = isSkipped(existing, seen);
+        if (!isDone && seen.getTime() !== existing.nextDueDate.getTime()) throw new Refusal('그사이 다음 결제일이 바뀌었습니다. 화면을 새로고침한 뒤 다시 확인해주세요');
+        if (due && !isDone) Object.assign(updateData, { nextDueDate: advanceNextDueDate(due, day), skippedMonth: due });
       } else if (existing.skippedMonth) {
         const due = dueInMonthOf(existing.skippedMonth, day);
         // 건너뛴 바로 다음 결제일을 기다리는 동안만 되돌린다
@@ -456,17 +464,29 @@ export async function getUpcomingAlerts(userId: string) {
 const CATCH_UP_MS = 31 * 24 * 60 * 60 * 1000;
 
 /** 결제일이 된 고정비 하나를 내역에 적고 다음 결제일로 넘긴다 */
-async function recordDue(expense: RecurringExpense, today: Date) {
+async function recordDue(listed: RecurringExpense, today: Date) {
+  await prisma.$transaction(async (tx) => {
+    await lockUser(tx, listed.userId);
+    // 목록을 읽은 뒤에 건너뛰거나 멈추거나 고쳤을 수 있다 — 옛 값으로 적으면 건너뛴 달도 적힌다
+    const expense = await tx.recurringExpense.findFirst({ where: { id: listed.id, isActive: true, deletedAt: null } });
+    if (expense) await recordLocked(tx, expense, today);
+  });
+}
+
+async function recordLocked(tx: Prisma.TransactionClient, expense: RecurringExpense, today: Date) {
   // 결제일 기준으로 처리한다. 크론이 하루 늦게 돌아 달이 넘어가도(30일 → 1일) 그 달 몫으로 남기고,
   // 다음 달 몫은 '이미 처리됨'으로 건너뛰지 않게 된다.
   let due = expense.nextDueDate;
   while (today.getTime() - due.getTime() > CATCH_UP_MS) due = advanceNextDueDate(due, expense.dayOfMonth);
 
   // 멱등성: 결제일이 속한 달에 이미 이 고정비로 만든 거래가 있으면 날짜만 넘긴다
-  if (due.getTime() <= today.getTime() && !(await findProcessedInMonth(prisma, expense.id, due))) {
-    await createTransaction({
-      // 예약 실행이 겹쳐 돌아도 한 달에 한 번만 적히게 번호를 고정비와 달로 정한다
-      id: `${expense.id}-${due.toISOString().slice(0, 7)}`,
+  // 번호도 고정비와 달로 정해, 그 달 몫을 다른 달로 옮겨 적었어도 다시 적지 않는다. 지운 것이면 새 번호로 적는다
+  const id = `${expense.id}-${due.toISOString().slice(0, 7)}`;
+  const sameId = due.getTime() <= today.getTime() ? await tx.transaction.findUnique({ where: { id }, select: { deletedAt: true } }) : null;
+  const isRecorded = (sameId && !sameId.deletedAt) || (await findProcessedInMonth(tx, expense.id, due));
+  if (due.getTime() <= today.getTime() && !isRecorded) {
+    await addTransaction(tx, {
+      id: sameId ? undefined : id,
       userId: expense.userId,
       type: expense.type,
       amount: expense.amount,
@@ -478,7 +498,7 @@ async function recordDue(expense: RecurringExpense, today: Date) {
     });
   }
 
-  await prisma.recurringExpense.update({
+  await tx.recurringExpense.update({
     where: { id: expense.id },
     data: { nextDueDate: due.getTime() <= today.getTime() ? advanceNextDueDate(due, expense.dayOfMonth) : due },
   });

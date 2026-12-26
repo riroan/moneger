@@ -90,8 +90,8 @@ export function buildAiFacts(report: MonthlyAssetReport, now = new Date()): AiFa
   const netOperatingFlow = current.monthlyIncomeKrw - current.monthlyExpenseKrw;
   const afterSavingsCashFlow = netOperatingFlow - current.monthlySavingsKrw;
   // 연결하거나 끊은 증권 계좌에 들어 있던 돈은 벌거나 잃은 돈이 아니다
-  const connected = report.report.investment.connectedKrw ?? 0;
-  const investmentChange = (report.report.investment.monthlyChangeKrw ?? current.investmentChangeKrw ?? 0) - connected;
+  const connected = report.report.investment.connectedKrw;
+  const investmentChange = report.report.investment.gainKrw ?? 0;
   const registered = (report.report.accountAdjustmentKrw ?? 0) + (report.report.newGoalKrw ?? 0) + (report.report.deletedGoalKrw ?? 0);
   // 자산 화면의 '변화 원인'과 같은 기준. 저축은 자리를 옮긴 돈이라 총자산을 바꾸지 않는다
   const otherAdjustment =
@@ -203,10 +203,10 @@ export function buildAiFacts(report: MonthlyAssetReport, now = new Date()): AiFa
       text: `자산 비중은 ${allocationChanges.map((item) => `${item.label} ${percentagePoint(item.delta)}`).join(', ')} 달라졌습니다`,
     });
   }
-  if (report.report.investment.monthlyChangeKrw != null && report.report.investment.monthlyChangeKrw !== 0) {
+  if (investmentChange !== 0) {
     insightCandidates.push({
       priority: 61,
-      text: `투자 자산은 한 달 동안 ${signedKrw(report.report.investment.monthlyChangeKrw)} 움직였습니다`,
+      text: `투자 자산은 한 달 동안 ${signedKrw(investmentChange)} 움직였습니다`,
     });
   }
   const topInsights = insightCandidates
@@ -251,7 +251,7 @@ export function buildAiFacts(report: MonthlyAssetReport, now = new Date()): AiFa
     investmentPnlText:
       current.investmentKrw <= 0 ? null : signedKrw(report.report.investment.unrealizedPnlKrw),
     investmentChangeText:
-      report.report.investment.monthlyChangeKrw == null ? null : signedKrw(investmentChange),
+      report.report.investment.gainKrw == null ? null : signedKrw(investmentChange),
     changeDriversText:
       driverItems.length === 0
         ? null

@@ -4,7 +4,7 @@ import { extendLoan, getLoanBalanceAt, parseDateOnly, updateLoan } from '../loan
 jest.mock('@/lib/prisma', () => ({
   prisma: {
     loan: { findFirst: jest.fn(), update: jest.fn(), aggregate: jest.fn() },
-    loanExtension: { create: jest.fn(), updateMany: jest.fn(), deleteMany: jest.fn(), count: jest.fn() },
+    loanExtension: { create: jest.fn(), updateMany: jest.fn(), deleteMany: jest.fn(), findMany: jest.fn() },
     $transaction: jest.fn(),
   },
 }));
@@ -24,7 +24,7 @@ beforeEach(() => {
   (prisma.$transaction as jest.Mock).mockImplementation((ops: Promise<unknown>[]) => Promise.all(ops));
   (prisma.loanExtension.create as jest.Mock).mockResolvedValue({ id: 'ext-1' });
   (prisma.loan.update as jest.Mock).mockResolvedValue({ id: 'loan-1' });
-  (prisma.loanExtension.count as jest.Mock).mockResolvedValue(0);
+  (prisma.loanExtension.findMany as jest.Mock).mockResolvedValue([]);
 });
 
 describe('parseDateOnly', () => {
@@ -81,11 +81,23 @@ describe('updateLoan', () => {
   });
 
   it('연장하기 전 만기로 되돌리면 그 연장은 이력과 횟수에서 뺀다', async () => {
-    (prisma.loanExtension.count as jest.Mock).mockResolvedValue(1);
+    (prisma.loanExtension.findMany as jest.Mock).mockResolvedValue([{ previousRate: 3.1 }]);
     await updateLoan('loan-1', 'user-1', { maturityDate: '2026-01-31' });
     const next = new Date('2026-01-31T00:00:00.000Z');
     expect(prisma.loanExtension.deleteMany).toHaveBeenCalledWith({ where: { loanId: 'loan-1', previousMaturityDate: { gte: next } } });
-    expect((prisma.loan.update as jest.Mock).mock.calls[0][0].data).toEqual({ maturityDate: next, extensionCount: { decrement: 1 } });
+    expect((prisma.loan.update as jest.Mock).mock.calls[0][0].data).toEqual({ maturityDate: next, interestRate: 3.1, extensionCount: { decrement: 1 } });
+  });
+
+  it('되돌리면서 금리도 따로 고쳤으면 고친 금리로 둔다', async () => {
+    (prisma.loanExtension.findMany as jest.Mock).mockResolvedValue([{ previousRate: 3.1 }]);
+    const rateSent = async (interestRate: number) => {
+      (prisma.loan.update as jest.Mock).mockClear();
+      await updateLoan('loan-1', 'user-1', { maturityDate: '2026-01-31', interestRate });
+      return (prisma.loan.update as jest.Mock).mock.calls[0][0].data.interestRate;
+    };
+    expect(await rateSent(3.9)).toBe(3.9);
+    // 고치는 창은 손대지 않은 금리도 보낸다
+    expect(await rateSent(existing.interestRate)).toBe(3.1);
   });
 
   it('만기를 그대로 두고 저장하면 이력을 건드리지 않는다', async () => {

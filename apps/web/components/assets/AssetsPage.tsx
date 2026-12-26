@@ -90,6 +90,8 @@ interface InvestmentAccount {
   /** 달의 변동을 재기 시작하는 잔고. 이 달에 처음 연결했으면 첫 잔고 */
   openingKrw: number;
   isNewAccount: boolean;
+  /** 이 달에 이 계좌로 넣은 저축 */
+  savedKrw: number;
 }
 
 interface InvestmentDailyBalance {
@@ -215,9 +217,12 @@ interface AssetReport {
     savingsGoals: SavingsGoalReport[];
     investment: {
       totalKrw: number;
-      monthlyChangeKrw: number | null;
-      /** 그 가운데 증권 계좌를 연결하거나 끊어서 바뀐 몫 */
-      connectedKrw?: number;
+      /** 이 달에 벌거나 잃은 돈 */
+      gainKrw: number | null;
+      /** 증권 계좌를 연결하거나 끊어서 총자산이 바뀐 몫 */
+      connectedKrw: number;
+      /** 그 계산에서 뺀, 저축 목표로 세던 돈 */
+      connectedGoalKrw: number;
       unrealizedPnlKrw: number;
       snapshotDate: string | null;
       snapshotDateCount: number;
@@ -483,7 +488,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
       a.date.localeCompare(b.date)
     );
     const visibleOpeningKrw = visibleInvestmentAccounts.reduce((sum, account) => sum + account.openingKrw, 0);
-    const brokerChangeKrw = activeInvestmentBroker === 'ALL' ? null : visibleInvestmentTotalKrw - visibleOpeningKrw;
+    const brokerChangeKrw = activeInvestmentBroker === 'ALL' ? null : visibleInvestmentAccounts.reduce((sum, account) => sum + account.totalEquityKrw - account.openingKrw - account.savedKrw, 0);
     const visibleNewKrw = visibleInvestmentAccounts.reduce((sum, account) => (account.isNewAccount ? sum + account.openingKrw : sum), 0);
 
     return {
@@ -627,9 +632,8 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
     data.snapshots.find((snapshot) => snapshot.month === moveMonth(current.month, -1)) ??
     data.snapshots[data.snapshots.length - 2] ??
     null;
-  // 연결하거나 끊은 계좌에 들어 있던 돈은 벌거나 잃은 돈이 아니다
-  const connectedInvestment = data.report.investment.connectedKrw ?? 0;
-  const investmentChange = (data.report.investment.monthlyChangeKrw ?? 0) - connectedInvestment;
+  const connectedInvestment = data.report.investment.connectedKrw;
+  const investmentChange = data.report.investment.gainKrw ?? 0;
   const hasAssets = anyAsset(current);
   const hasPreviousAssets = previousSnapshot != null && anyAsset(previousSnapshot);
   // 수입·지출·자산 중 하나라도 있는가
@@ -677,7 +681,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
           {
             key: 'connected',
             label: '증권 계좌 연결',
-            description: '연결하거나 끊은 계좌에 들어 있던 돈',
+            description: data.report.investment.connectedGoalKrw ? '계좌에 있던 돈과 저축으로 세던 돈의 차이' : '연결하거나 끊은 계좌에 들어 있던 돈',
             value: connectedInvestment,
           },
           ...(accountAdjustment !== 0

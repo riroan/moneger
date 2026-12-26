@@ -1,3 +1,4 @@
+import { lockUser } from '@/lib/user-lock';
 import { prisma } from '@/lib/prisma';
 import {
   successResponse,
@@ -110,56 +111,20 @@ export const POST = authenticatedHandler('save budget', async (request, { userId
     return successResponseWithMessage({ categoryId: budgetCategoryId, amount }, 'Budget saved successfully', 201);
   }
 
-  const existingBudget = await prisma.budget.findFirst({
-    where: {
-      userId,
-      categoryId: budgetCategoryId,
-      month: monthDate,
-    },
-    orderBy: { updatedAt: 'desc' },
+  const where = { userId, categoryId: budgetCategoryId, month: monthDate };
+  const include = { category: { select: { id: true, name: true, icon: true, color: true } } };
+  const budget = await prisma.$transaction(async (tx) => {
+    // 처음 정할 때 두 번 눌리면 저마다 새로 만들고 서로를 지워 예산이 사라졌다
+    await lockUser(tx, userId);
+    const existing = await tx.budget.findFirst({ where, orderBy: { updatedAt: 'desc' } });
+    const saved = existing
+      ? await tx.budget.update({ where: { id: existing.id }, data: { amount, deletedAt: null }, include })
+      : await tx.budget.create({ data: { ...where, amount }, include });
+    if (budgetCategoryId === null) {
+      await tx.budget.updateMany({ where: { ...where, deletedAt: null, id: { not: saved.id } }, data: { deletedAt: new Date() } });
+    }
+    return saved;
   });
-
-  const budgetPayload = {
-    amount,
-    deletedAt: null,
-  };
-
-  const budget = existingBudget
-    ? await prisma.budget.update({
-      where: { id: existingBudget.id },
-      data: budgetPayload,
-      include: {
-        category: {
-          select: { id: true, name: true, icon: true, color: true },
-        },
-      },
-    })
-    : await prisma.budget.create({
-      data: {
-        userId,
-        categoryId: budgetCategoryId,
-        amount,
-        month: monthDate,
-      },
-      include: {
-        category: {
-          select: { id: true, name: true, icon: true, color: true },
-        },
-      },
-    });
-
-  if (budgetCategoryId == null) {
-    await prisma.budget.updateMany({
-      where: {
-        userId,
-        categoryId: null,
-        month: monthDate,
-        deletedAt: null,
-        id: { not: budget.id },
-      },
-      data: { deletedAt: new Date() },
-    });
-  }
 
   return successResponseWithMessage(budget, 'Budget saved successfully', 201);
 });

@@ -36,15 +36,14 @@ export const POST = authenticatedHandlerWithParams<{ id: string }>('deposit to s
   const transactionDate = date ? dateFromInput(date) : new Date();
   // 저축한 금액은 오늘 늘고 잔액은 그날 줄어, 그동안 같은 돈이 두 번 잡힌다(이체와 같은 규칙)
   if (transactionDate > new Date()) return errorResponse(FUTURE_SAVING, 400);
-  const deposit = async (transactionId?: string) => {
-    if (withdraw === true) await assertGoalAccountHolds(userId, savingsGoal, amount, transactionDate);
-    return prisma.$transaction(async (tx) => {
+  const deposit = (transactionId?: string) =>
+    prisma.$transaction(async (tx) => {
       await lockUser(tx, userId);
+      if (withdraw === true) await assertGoalAccountHolds(tx, userId, savingsGoal, amount, transactionDate);
       const result = await depositToSavingsGoal(tx, id, userId, withdraw === true ? -amount : amount, savingsGoal.name, transactionDate, transactionId);
       await updateDailyBalanceInTransaction(tx, userId, transactionDate);
       return result;
     });
-  };
   const { updatedGoal, transaction } = await createOnce(onceId(request), deposit, async (transactionId) => {
     const saved = await prisma.transaction.findFirst({ where: { id: transactionId, userId, savingsGoalId: id, deletedAt: null } });
     // 이미 더해진 뒤의 목표
