@@ -54,8 +54,11 @@ const tooltipStyle = {
   fontSize: '12px',
 };
 
-/** 기본값(1.5초)은 숫자를 보러 온 사람을 기다리게 한다. 동작 줄이기 설정이면 recharts가 스스로 끈다 */
-const DRAW = { animationDuration: 400 } as const;
+/** 기본값(1.5초)은 숫자를 보러 온 사람을 기다리게 한다. recharts는 동작 줄이기 설정을 보지 않아 직접 끈다 */
+const DRAW = {
+  animationDuration: 400,
+  isAnimationActive: typeof window !== 'undefined' && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+} as const;
 
 function money(value: number): string {
   return formatCurrency(Math.round(value));
