@@ -7,7 +7,7 @@ import SettingsRow from './SettingsRow';
 
 const STEPS = {
   ios: [
-    { icon: MdIosShare, text: "브라우저의 공유 버튼을 누릅니다. 안 보이면 ⋯ 안에 있습니다" },
+    { icon: MdIosShare, text: "브라우저의 공유 버튼을 누릅니다. 안 보이면 ⋯ 안에 있습니다." },
     { icon: MdAddBox, text: "목록을 내려 '홈 화면에 추가'를 고릅니다" },
     { icon: MdCheck, text: "오른쪽 위 '추가'를 누릅니다" },
   ],

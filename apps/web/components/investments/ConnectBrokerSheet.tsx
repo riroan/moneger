@@ -153,7 +153,7 @@ export default function ConnectBrokerSheet({ brokers, onClose, onSaved }: Connec
         <Field label="별명" note="선택" value={label} onChange={setLabel} placeholder={`예: ${brokerName(broker)} 주계좌`} />
         {/* 결과가 나와도 버튼이 밀리지 않게 빈 줄을 둔다 */}
         <p role="status" className="-mt-2 min-h-5 text-sm text-accent-mint">
-          {isVerified && '연결을 확인했습니다. 저장하면 잔고를 가져옵니다'}
+          {isVerified && '연결을 확인했습니다. 저장하면 잔고를 가져옵니다.'}
         </p>
       </div>
     </Sheet>

@@ -124,7 +124,7 @@ export default function AccountTab({ userName, userEmail, userId, onDeleteAccoun
                 passwordSuccess ? (
                   <span role="status" className="font-medium text-accent-mint">{passwordSuccess}</span>
                 ) : hasPassword ? undefined : (
-                  'Google로 가입한 계정입니다. 비밀번호를 만들면 이메일로도 로그인할 수 있습니다'
+                  'Google로 가입한 계정입니다. 비밀번호를 만들면 이메일로도 로그인할 수 있습니다.'
                 )
               }
               expanded={isPasswordOpen}

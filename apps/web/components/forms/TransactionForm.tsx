@@ -164,7 +164,7 @@ export default function TransactionForm({
       />
       {looksLikeSaving && (
         <p className="-mt-3 text-xs leading-5 text-text-secondary">
-          지출로 셉니다. 저축 목표에 모으는 돈이면 저축 화면에서 &apos;저축하기&apos;로 적어주세요
+          지출로 셉니다. 저축 목표에 모으는 돈이면 저축 화면에서 &apos;저축하기&apos;로 적어주세요.
         </p>
       )}
 

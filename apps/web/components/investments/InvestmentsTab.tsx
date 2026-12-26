@@ -393,7 +393,7 @@ export default function InvestmentsTab() {
 
         {!summary.hasConnections && <section className={CARD}>
             <EmptyState title="증권 계좌를 연결해보세요" action={{ label: '증권사 연결', onClick: () => setIsAddOpen(true) }}>
-              {brokerName('KIS')}·{brokerName('TOSS')}의 보유 종목과 평가금액을 자동으로 가져와 총자산에 더합니다. 조회만 하고 주문은 하지 않습니다
+              {brokerName('KIS')}·{brokerName('TOSS')}의 보유 종목과 평가금액을 자동으로 가져와 총자산에 더합니다. 조회만 하고 주문은 하지 않습니다.
             </EmptyState>
           </section>}
 

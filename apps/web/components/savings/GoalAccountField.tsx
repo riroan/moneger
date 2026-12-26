@@ -36,7 +36,7 @@ export default function GoalAccountField({ id, value, onChange, note }: GoalAcco
         options={[{ value: '', label: '고르지 않음' }, ...accounts.map((account) => ({ value: account.id, label: account.name }))]}
         onChange={(next) => onChange(next, accounts.find((account) => account.id === next))}
       />
-      <p className="mt-1.5 text-xs text-text-muted">등록한 계좌에 모으고 있다면 골라주세요. 자산에 한 번만 셉니다{note && `. ${note}`}</p>
+      <p className="mt-1.5 text-xs text-text-muted">등록한 계좌에 모으고 있다면 골라주세요. 자산에 한 번만 셉니다.{note && ` ${note}.`}</p>
     </div>
   );
 }

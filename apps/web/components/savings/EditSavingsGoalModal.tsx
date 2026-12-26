@@ -86,8 +86,8 @@ export default function EditSavingsGoalModal({ goal, onClose, onSave }: EditSavi
   );
   /** 누르기 전에는 null — 고르지 않았으면 보내지 않아, 다른 곳에서 바꾼 연결을 옛 목록으로 되돌리지 않는다 */
   const [pickedAccountIds, setPickedAccountIds] = useState<string[] | null>(null);
-  const selectedAccountIds =
-    pickedAccountIds ?? brokerageAccounts.filter((account) => account.savingsGoalId === goal.id).map((account) => account.id);
+  const linkedAccountIds = brokerageAccounts.filter((account) => account.savingsGoalId === goal.id).map((account) => account.id);
+  const selectedAccountIds = pickedAccountIds ?? linkedAccountIds;
 
   const [nameError, setNameError] = useState('');
   const [targetAmountError, setTargetAmountError] = useState('');
@@ -197,7 +197,7 @@ export default function EditSavingsGoalModal({ goal, onClose, onSave }: EditSavi
         {targetAmountError && <FieldError>{targetAmountError}</FieldError>}
       </div>
 
-      <GoalAccountField id="edit-savings-goal-modal-account" value={accountId} onChange={pickAccount} note={accountId && pickedAccountIds?.length === 0 ? '증권 계좌 연결은 풀립니다' : undefined} />
+      <GoalAccountField id="edit-savings-goal-modal-account" value={accountId} onChange={pickAccount} note={accountId && linkedAccountIds.length > 0 && selectedAccountIds.length === 0 ? '증권 계좌 연결은 풀립니다' : undefined} />
 
       {/* 저축하기로 모은 돈은 내역에서 고친다. 여기서는 처음 적은 금액만 */}
       <div className="mb-5">
