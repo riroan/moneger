@@ -36,6 +36,7 @@ it('잠근 뒤에 읽는다 — 동시에 온 둘이 같은 옛 값을 보면 �
 it('증권 계좌 연결은 목표 수정과 한 묶음이다. 남의 계좌면 아무것도 바꾸지 않는다', async () => {
   const link = prisma.brokerageAccount.updateMany as jest.Mock;
   (prisma.brokerageAccount.count as jest.Mock).mockResolvedValue(1);
+  (prisma.savingsGoal.findUniqueOrThrow as jest.Mock).mockResolvedValue({ accountId: null, brokerageAccounts: [{ id: 'b1' }] });
   await updateSavingsGoalWithPrimary('g1', 'u1', { brokerageAccountIds: ['b1'] });
   expect(link.mock.calls.map(([call]) => call.data.savingsGoalId)).toEqual([null, 'g1']);
 
@@ -44,4 +45,18 @@ it('증권 계좌 연결은 목표 수정과 한 묶음이다. 남의 계좌면 
   await expect(updateSavingsGoalWithPrimary('g1', 'u1', { brokerageAccountIds: ['b1', 'other'] })).rejects.toThrow('증권 계좌를 다시 골라주세요');
   expect(link).not.toHaveBeenCalled();
   expect(update).not.toHaveBeenCalled();
+});
+
+it('보관 계좌와 증권 계좌를 함께 연결하지 않는다 — 저축하기 한 번이 두 번 잡힌다', async () => {
+  const goal = (accountId: string | null, brokerage: string[]) =>
+    (prisma.savingsGoal.findUniqueOrThrow as jest.Mock).mockResolvedValue({ accountId, brokerageAccounts: brokerage.map((id) => ({ id })) });
+  (prisma.brokerageAccount.count as jest.Mock).mockResolvedValue(1);
+  const refused = '보관 계좌와 증권 계좌 가운데 하나만 연결할 수 있습니다';
+  goal('a1', ['b1']);
+  await expect(updateSavingsGoalWithPrimary('g1', 'u1', { brokerageAccountIds: ['b1'] })).rejects.toThrow(refused);
+  goal(null, ['b1']);
+  await expect(updateSavingsGoalWithPrimary('g1', 'u1', { accountId: 'a1' })).rejects.toThrow(refused);
+  // 바꿔 타는 것은 된다
+  goal('a1', ['b1']);
+  await expect(updateSavingsGoalWithPrimary('g1', 'u1', { accountId: null, brokerageAccountIds: ['b1'] })).resolves.toBeUndefined();
 });

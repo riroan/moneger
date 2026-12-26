@@ -153,7 +153,7 @@ export default function TransferSheet({ accounts: current, defaultToId, onClose,
               목표{from?.isLiving ? '에 모으는' : '에서 꺼내는'} 돈이면 이체 대신 저축으로 적어주세요
             </p>
             {linkedGoals.map((goal) => (
-              <QuietButton key={goal.id} onClick={() => onGoal({ goalId: goal.id, withdraw: !from?.isLiving, amount })} className="mt-2 w-full max-sm:whitespace-normal">
+              <QuietButton key={goal.id} onClick={() => onGoal({ goalId: goal.id, withdraw: !from?.isLiving, amount, date })} className="mt-2 w-full max-sm:whitespace-normal">
                 {from?.isLiving ? `'${goal.name}'에 저축하기` : `'${goal.name}'에서 꺼내기`}
               </QuietButton>
             ))}

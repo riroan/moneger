@@ -25,6 +25,9 @@ interface Props {
   onSaved: () => Promise<unknown>;
 }
 
+/** 금액 칸 아래라 저장 줄에 가렸다. 처음 나올 때만 — 그 자리에 바로 쓴 ref는 글자를 칠 때마다 불려 이름 칸이 밀려났다 */
+const showOnce = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: 'nearest' });
+
 export default function AccountFormSheet({ account, presetLiving = false, hasLiving, recordedNow, scheduled, onClose, onSaved }: Props) {
   const isEdit = account !== null;
   const [name, setName] = useState(account?.name ?? '');
@@ -185,8 +188,8 @@ export default function AccountFormSheet({ account, presetLiving = false, hasLiv
           />
           {balanceError && <FieldError>{balanceError}</FieldError>}
           {isLiving && recordedNow !== null && balance !== '' && (
-            // 첫 맞추기 — 저장하면 홈 잔액이 이 금액으로 바뀌므로 차이를 미리 보여 준다. 금액 칸 아래라 저장 줄에 가렸다
-            <div ref={(el) => el?.scrollIntoView?.({ block: 'nearest' })} className="mt-3 rounded-[12px] bg-bg-secondary p-3 text-xs" aria-live="polite">
+            // 첫 맞추기 — 저장하면 홈 잔액이 이 금액으로 바뀌므로 차이를 미리 보여 준다
+            <div ref={showOnce} className="mt-3 rounded-[12px] bg-bg-secondary p-3 text-xs" aria-live="polite">
               <div className="flex justify-between gap-3">
                 <span className="text-text-muted">지금 Moneger 잔액(내역 기록)</span>
                 <span className="tabular-nums text-text-secondary">{formatCurrency(recordedNow)}</span>

@@ -474,6 +474,11 @@ describe('getMonthlyAssetReport', () => {
       expect(await june(held, { stored: [saved(5, 0, { g1: { brokerage: ['b1'] } })] })).toMatchObject({ gainKrw: 0, connectedKrw: 0, lateEntryKrw: 0 });
     });
 
+    it('연결하기 전에 넣은 저축은 투자로 잃은 돈이 아니다 — 잔고는 그대로다', async () => {
+      const investment = await june([['2026-05-29', 3000000], ['2026-06-20', 3000000]], { stored: [saved(5, 3000000, {})] });
+      expect(investment).toMatchObject({ gainKrw: 0, connectedKrw: -3500000, accounts: [{ savedKrw: 0 }] });
+    });
+
     it('지난달에 연결돼 있다 풀린 목표에 이 달에 넣은 저축도 번 돈이 아니다. 잔고가 는 만큼만', async () => {
       // 지금은 연결된 증권 계좌가 없다
       const unlinked = async (equity: number) => {

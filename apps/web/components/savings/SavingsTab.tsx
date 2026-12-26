@@ -104,11 +104,11 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
   const { showToast } = useToast();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedGoal, setSelectedGoal] = useState<SavingsGoal | null>(null);
-  const [picked, setMoving] = useState<{ goal: SavingsGoal; withdraw: boolean; amount?: string } | null>(null);
+  const [picked, setMoving] = useState<{ goal: SavingsGoal; withdraw: boolean; amount?: string; date?: string } | null>(null);
   // 계좌 이체 시트에서 넘어왔으면 그 목표와 금액으로 바로 연다
   const { goalMove, setGoalMove } = useModalStore();
   const movedTo = goalMove && savingsGoals.find((goal) => goal.id === goalMove.goalId);
-  const moving = picked ?? (goalMove && movedTo ? { goal: movedTo, withdraw: goalMove.withdraw, amount: goalMove.amount } : null);
+  const moving = picked ?? (goalMove && movedTo ? { goal: movedTo, withdraw: goalMove.withdraw, amount: goalMove.amount, date: goalMove.date } : null);
   const [deleteTargetGoal, setDeleteTargetGoal] = useState<SavingsGoal | null>(null);
   const [expandedGoals, setExpandedGoals] = useState<Set<string>>(new Set());
   const { historyOf, loadMore } = useMoreHistory('savingsGoalId');
@@ -371,6 +371,7 @@ export default function SavingsTab({ userId, onDataChange }: SavingsTabProps) {
           goal={moving.goal}
           withdraw={moving.withdraw}
           initialAmount={moving.amount}
+          initialDate={moving.date}
           onClose={() => {
             setMoving(null);
             setGoalMove(null);

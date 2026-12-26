@@ -26,6 +26,7 @@ jest.mock('@/lib/prisma', () => ({
     accountBalance: { findFirst: jest.fn(), aggregate: jest.fn(), create: jest.fn(), createMany: jest.fn() },
     accountTransfer: { aggregate: jest.fn(), findMany: jest.fn(), create: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
     savingsGoal: { findFirst: jest.fn(), update: jest.fn() },
+    brokerageAccount: { count: jest.fn() },
     $transaction: jest.fn(),
     $queryRaw: jest.fn(),
   },
@@ -341,6 +342,14 @@ describe('쓰기', () => {
       accountId: 'park',
       movedAccounts: [{ name: '파킹', before: 1_000_000, after: 1_200_000 }],
     });
+  });
+
+  it('증권 계좌에 연결한 목표는 보관 계좌에 또 연결하지 않는다 — 저축이 두 번 잡힌다', async () => {
+    (prisma.savingsGoal.findFirst as jest.Mock).mockResolvedValueOnce({ id: 'g1', accountId: null });
+    accountFind.mockResolvedValueOnce({ id: 'park', isLiving: false });
+    (prisma.brokerageAccount.count as jest.Mock).mockResolvedValueOnce(1);
+    await expect(linkGoalToAccount('u1', 'g1', 'park')).rejects.toThrow('증권 계좌에 연결한 목표입니다');
+    expect(prisma.savingsGoal.update).not.toHaveBeenCalled();
   });
 
   it('저축한 돈을 이미 다른 데로 옮겼으면 연결을 풀지 못한다 — 계좌가 마이너스가 된다', async () => {

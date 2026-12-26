@@ -523,9 +523,9 @@ export async function keepGoalAccountPositive<T>(tx: Db, userId: string, goalId:
   }));
   if (!goal || !goal.account) return change();
   const { id, name } = goal.account;
-  // 그 뒤에 잔액을 다시 확인했으면 그 사이에 모자라는 돈은 이자처럼 적지 않은 돈이고, 확인한 잔액은 바뀌지 않는다. 그날만 본다 —
+  // 그 뒤에 잔액을 다시 확인했으면 그 사이에 모자라는 돈은 이자처럼 적지 않은 돈이고, 확인한 잔액은 바뀌지 않는다. 보지 않는다 —
   // 다 막으면 이체도 지울 수 없고 잔액을 다시 갱신해도 풀리지 않아, 잘못 적은 저축을 고칠 길이 없었다
-  const points = (await Promise.all(dates.map(async (date) => ((await confirmedAfter(tx, id, date, now)) ? [date] : lowPoints(tx, id, date, now))))).flat();
+  const points = (await Promise.all(dates.map(async (date) => ((await confirmedAfter(tx, id, date, now)) ? [] : lowPoints(tx, id, date, now))))).flat();
   const balances = () => Promise.all(points.map((at) => getStorageBalanceAt(id, at, tx)));
   const before = await balances();
   const result = await change();
@@ -736,7 +736,12 @@ export async function trackLinkedBalances<T>(
 export async function linkGoalToAccount(userId: string, goalId: string, accountId: string | null) {
   const goal = await prisma.savingsGoal.findFirst({ where: { id: goalId, userId, deletedAt: null } });
   if (!goal) throw new AccountError('저축 목표를 찾을 수 없습니다');
-  if (accountId !== null) await assertGoalAccount(userId, accountId);
+  if (accountId !== null) {
+    await assertGoalAccount(userId, accountId);
+    if (await prisma.brokerageAccount.count({ where: { savingsGoalId: goal.id, connection: { deletedAt: null } } })) {
+      throw new AccountError('증권 계좌에 연결한 목표입니다. 저축 화면의 목표 수정에서 바꿔주세요');
+    }
+  }
   const { result, movedAccounts } = await trackLinkedBalances(userId, goal, accountId, () =>
     prisma.savingsGoal.update({ where: { id: goal.id }, data: { accountId } })
   );

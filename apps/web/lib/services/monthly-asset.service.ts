@@ -519,9 +519,10 @@ async function getInvestmentDailyBalances(
 /**
  * 증권 계좌에 연결한 목표에 이 달에 넣은 저축은 현금에서 계좌로 자리를 옮긴 돈이지 번 돈이 아니다.
  *   saved   — 전부터 있던 계좌로 들어간 돈. 투자 변동에서 뺀다
- *   arrived — 이 달에 처음 받아온 계좌면 그날까지 넣은 돈. 첫 잔고에 들어 있으므로 연결한 돈에서 뺀다
- * 이 달에 연결을 푼 목표(goalsBefore에만 있다)는 풀기 전에 넣었는지 모른다. 잔고가 는 만큼만 계좌로 들어간 돈으로 본다 —
- * 그 돈은 이제 목표 쪽에서도 세므로 연결한 돈에 더한다
+ *   arrived — 계좌로 센 목표에 넣었지만 투자 변동에는 없는 돈. 연결한 돈에서 뺀다.
+ *             이 달에 처음 받아온 계좌면 그날까지 넣은 돈이 첫 잔고에 들어 있다
+ * 이 달에 연결하거나 푼 목표는 연결돼 있는 동안 넣었는지 모른다. 잔고가 는 만큼만 계좌로 들어간 돈으로 본다.
+ * 푼 목표의 그 돈은 이제 목표 쪽에서도 세므로 연결한 돈에 더한다
  */
 async function getDepositsToInvestment(
   goals: LinkedGoals,
@@ -532,17 +533,20 @@ async function getDepositsToInvestment(
   startDate: Date
 ) {
   const equity = new Map(accounts.map((account) => [account.accountId, account.totalEquityKrw]));
-  const growthOf = (accountIds: string[]) => accountIds.map((id) => [id, equity.get(id)! - (openings.get(id)?.openingKrw ?? 0)] as const);
   const savedByAccount = new Map<string, number>();
   let savedKrw = 0;
   let arrivedKrw = 0;
-  for (const [goalId, link] of Object.entries(goals)) {
-    if (!('brokerage' in link)) continue;
-    // 그 뒤에 지운 계좌는 빠져 있다
-    const accountIds = link.brokerage.filter((id) => equity.has(id));
-    const held = accountIds.flatMap((id) => openings.get(id) ?? []);
+  const brokerageOf = (links: LinkedGoals, goalId: string) => {
+    const link = links[goalId];
+    return link && 'brokerage' in link ? link.brokerage : null;
+  };
+  const linked = await Promise.all([...new Set([...Object.keys(goals), ...Object.keys(goalsBefore)])].map(async (goalId) => {
+    const now = brokerageOf(goals, goalId);
+    const before = brokerageOf(goalsBefore, goalId);
+    const held = (now ?? []).flatMap((id) => openings.get(id) ?? []);
+    const isNewAccount = held.length > 0 && !held.some((opening) => !opening.isNewAccount && opening.openingKrw > 0);
     let arrived = 0;
-    if (held.length > 0 && !held.some((opening) => !opening.isNewAccount && opening.openingKrw > 0)) {
+    if (isNewAccount) {
       const since = held.reduce((first, { date }) => (date < first ? date : first), held[0].date);
       const { _sum } = await prisma.transaction.aggregate({
         where: { savingsGoalId: goalId, deletedAt: null, date: { gte: startDate, lte: getKSTDayEndUTC(since) } },
@@ -550,21 +554,24 @@ async function getDepositsToInvestment(
       });
       arrived = roundWon(_sum.amount ?? 0);
     }
-    const saved = (depositByGoal.get(goalId) ?? 0) - arrived;
-    arrivedKrw += arrived;
+    return {
+      // 그 뒤에 지운 계좌는 빠져 있다. 이 달에 뗀 계좌에 넣었을 수도 있다
+      accountIds: [...new Set([...(now ?? []), ...(before ?? [])])].filter((id) => equity.has(id)),
+      deposit: (depositByGoal.get(goalId) ?? 0) - arrived,
+      arrived,
+      isLinked: now !== null,
+      isSure: now !== null && (before !== null || isNewAccount),
+    };
+  }));
+  // 넣은 곳이 분명한 목표부터. 그새 다른 목표가 이어받은 계좌면 남은 만큼만 그 목표의 것이다
+  for (const { accountIds, deposit, arrived, isLinked, isSure } of linked.sort((a, b) => Number(b.isSure) - Number(a.isSure))) {
+    const growth = accountIds.map((id) => [id, equity.get(id)! - (openings.get(id)?.openingKrw ?? 0) - (savedByAccount.get(id) ?? 0)] as const);
+    const sign = deposit < 0 ? -1 : 1;
+    const room = growth.reduce((sum, [, amount]) => sum + Math.max(amount * sign, 0), 0);
+    const saved = isSure ? deposit : Math.min(deposit * sign, room) * sign;
     savedKrw += saved;
-    splitSaved(saved, growthOf(accountIds)).forEach(([id, amount]) => savedByAccount.set(id, amount));
-  }
-  for (const [goalId, link] of Object.entries(goalsBefore)) {
-    if (!('brokerage' in link) || (goals[goalId] && 'brokerage' in goals[goalId])) continue;
-    // 그새 다른 목표가 이어받은 계좌면 는 돈은 그 목표의 것이다
-    const growth = growthOf(link.brokerage.filter((id) => equity.has(id) && !savedByAccount.has(id)));
-    const deposit = depositByGoal.get(goalId) ?? 0;
-    const room = growth.reduce((sum, [, amount]) => sum + (deposit < 0 ? Math.min(amount, 0) : Math.max(amount, 0)), 0);
-    const saved = deposit < 0 ? Math.max(deposit, room) : Math.min(deposit, room);
-    arrivedKrw -= saved;
-    savedKrw += saved;
-    splitSaved(saved, growth).forEach(([id, amount]) => savedByAccount.set(id, amount));
+    arrivedKrw += isLinked ? arrived + deposit - saved : -saved;
+    splitSaved(saved, growth).forEach(([id, amount]) => savedByAccount.set(id, (savedByAccount.get(id) ?? 0) + amount));
   }
   return { savedKrw, arrivedKrw, savedByAccount };
 }

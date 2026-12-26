@@ -92,12 +92,16 @@ export default function EditSavingsGoalModal({ goal, onClose, onSave }: EditSavi
   const [nameError, setNameError] = useState('');
   const [targetAmountError, setTargetAmountError] = useState('');
 
-  const toggleAccount = (accountId: string) =>
-    setPickedAccountIds(
-      selectedAccountIds.includes(accountId)
-        ? selectedAccountIds.filter((id) => id !== accountId)
-        : [...selectedAccountIds, accountId]
-    );
+  // 같은 돈이 두 번 잡히지 않게 보관 계좌와 증권 계좌 가운데 한쪽만
+  const pickAccount = (next: string) => {
+    setAccountId(next);
+    if (next && selectedAccountIds.length > 0) setPickedAccountIds([]);
+  };
+  const toggleAccount = (id: string) => {
+    const isOn = selectedAccountIds.includes(id);
+    setPickedAccountIds(isOn ? selectedAccountIds.filter((picked) => picked !== id) : [...selectedAccountIds, id]);
+    if (!isOn) setAccountId('');
+  };
 
   const handleSave = async () => {
     let hasError = false;
@@ -193,7 +197,7 @@ export default function EditSavingsGoalModal({ goal, onClose, onSave }: EditSavi
         {targetAmountError && <FieldError>{targetAmountError}</FieldError>}
       </div>
 
-      <GoalAccountField id="edit-savings-goal-modal-account" value={accountId} onChange={setAccountId} />
+      <GoalAccountField id="edit-savings-goal-modal-account" value={accountId} onChange={pickAccount} note={accountId && pickedAccountIds?.length === 0 ? '증권 계좌 연결은 풀립니다' : undefined} />
 
       {/* 저축하기로 모은 돈은 내역에서 고친다. 여기서는 처음 적은 금액만 */}
       <div className="mb-5">
@@ -255,7 +259,9 @@ export default function EditSavingsGoalModal({ goal, onClose, onSave }: EditSavi
             })}
           </div>
           <p className="text-xs text-text-muted mt-2">
-            연결하면 자산에서 원금 대신 평가금액으로 한 번만 세고, 손익도 보여줍니다
+            {goal.accountId && !accountId && selectedAccountIds.length > 0
+              ? '위에서 고른 계좌 대신 증권 계좌에 연결합니다'
+              : '연결하면 자산에서 원금 대신 평가금액으로 한 번만 세고, 손익도 보여줍니다'}
           </p>
         </div>
       )}

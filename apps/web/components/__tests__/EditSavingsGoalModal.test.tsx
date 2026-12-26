@@ -11,11 +11,11 @@ const overview = { data: { connections: [{ broker: 'TOSS', accounts: [{ id: 'b1'
 
 beforeEach(() => clearApiCache());
 
-async function open(response: Promise<unknown>) {
+async function open(response: Promise<unknown>, extra: { accountId?: string } = {}) {
   global.fetch = jest.fn(() => response) as jest.Mock;
   const onSave = jest.fn().mockResolvedValue(undefined);
   await act(async () => {
-    render(<EditSavingsGoalModal goal={goal} onClose={jest.fn()} onSave={onSave} />, { wrapper: ToastProvider });
+    render(<EditSavingsGoalModal goal={{ ...goal, ...extra }} onClose={jest.fn()} onSave={onSave} />, { wrapper: ToastProvider });
   });
   const save = () => act(async () => { fireEvent.click(screen.getByRole('button', { name: '저장' })); });
   return { onSave, save };
@@ -55,4 +55,13 @@ it('증권 계좌를 받지 못한 채 저장해도 연결을 풀지 않는다',
   const { onSave, save } = await open(new Promise(() => {}));
   await save();
   expect(onSave.mock.calls[0][1]).not.toHaveProperty('brokerageAccountIds');
+});
+
+it('보관 계좌에 연결한 목표를 증권 계좌로 바꾸면 보관 계좌 연결은 푼다 — 같은 돈이 두 번 잡혔다', async () => {
+  const free = { data: { connections: [{ broker: 'TOSS', accounts: [{ id: 'b1', displayName: '123-45', nickname: null, savingsGoalId: null }] }] } };
+  const { onSave, save } = await open(Promise.resolve({ ok: true, json: async () => free }), { accountId: 'a1' });
+  fireEvent.click(screen.getByRole('button', { name: /123-45/ }));
+  expect(screen.getByText('위에서 고른 계좌 대신 증권 계좌에 연결합니다')).toBeInTheDocument();
+  await save();
+  expect(onSave).toHaveBeenCalledWith('g1', { accountId: null, brokerageAccountIds: ['b1'] });
 });

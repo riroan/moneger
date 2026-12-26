@@ -69,6 +69,15 @@ export async function updateSavingsGoalWithPrimary(
     // 차이만 더하므로, 동시에 온 둘이 같은 옛 값을 보면 두 번 더해진다
     await lockUser(tx, userId);
     if (brokerageAccountIds) await linkBrokerageAccounts(tx, id, userId, brokerageAccountIds);
+    if (data.accountId || brokerageAccountIds?.length) {
+      const goal = await tx.savingsGoal.findUniqueOrThrow({
+        where: { id },
+        select: { accountId: true, brokerageAccounts: { where: { connection: { deletedAt: null } }, select: { id: true }, take: 1 } },
+      });
+      const accountId = data.accountId === undefined ? goal.accountId : data.accountId;
+      // 둘 다 이으면 저축하기 한 번이 보관 계좌와 증권 잔고에 두 번 잡힌다
+      if (accountId && goal.brokerageAccounts.length > 0) throw new Refusal('보관 계좌와 증권 계좌 가운데 하나만 연결할 수 있습니다');
+    }
     if (data.isPrimary === true) {
       await tx.savingsGoal.updateMany({
         where: { userId, deletedAt: null, id: { not: id } },

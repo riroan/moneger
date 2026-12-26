@@ -24,6 +24,7 @@ export interface GoalMove {
   goalId: string;
   withdraw: boolean;
   amount: string;
+  date: string;
 }
 
 interface ModalState {
