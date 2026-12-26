@@ -462,17 +462,30 @@ export async function createTransfer(userId: string, input: TransferInput, onceI
   );
 }
 
+/**
+ * `from`에 돈이 들고 나면 잔액이 달라지는 때 가운데 바닥일 수 있는 때 — 그날과, 그 뒤에 돈이 나간 날, 지금. 다시 확인한 잔액이 있으면 거기까지다.
+ * 그날과 지금만 보면, 11월에 옮긴 돈을 12월 저축이 메워 11월의 마이너스를 놓친다.
+ */
+async function lowPoints(tx: Db, accountId: string, from: Date, now: Date): Promise<Date[]> {
+  const { _min: confirmed } = await tx.accountBalance.aggregate({ where: { accountId, date: { gt: from, lte: now } }, _min: { date: true } });
+  const date = confirmed.date ? { gt: from, lt: confirmed.date } : { gt: from, lte: now };
+  const [sent, taken] = await Promise.all([
+    tx.accountTransfer.findMany({ where: { fromAccountId: accountId, deletedAt: null, date }, select: { date: true } }),
+    tx.transaction.findMany({ where: { savingsGoal: { accountId }, amount: { lt: 0 }, deletedAt: null, date }, select: { date: true } }),
+  ]);
+  return [from, ...[...sent, ...taken].map((row) => row.date), ...(confirmed.date ? [] : [now])];
+}
+
+/** 그날부터 가장 적을 때의 잔액. 처음 확인하기 전 날짜면 견줄 잔액이 없어 Infinity다 — 그 돈은 나중에 확인한 잔액에 이미 들어 있다 */
+async function lowestBalanceSince(tx: Db, accountId: string, from: Date, now: Date): Promise<number> {
+  const dates = await lowPoints(tx, accountId, from, now);
+  const balances = await Promise.all(dates.map((at) => getStorageBalanceAt(accountId, at, tx)));
+  return Math.min(...balances.map((balance) => balance ?? Infinity));
+}
+
 /** 보관 계좌에 그만한 돈이 있는가. 모자라면 얼마 있는지와 함께 던진다. 잠근 뒤에(tx) 봐야 동시에 온 둘이 같은 돈을 두 번 옮기지 않는다 */
 async function assertAccountHolds(tx: Db, account: { id: string; name: string }, amount: number, date: Date, now: Date, verb: '보낼' | '꺼낼') {
-  const anchor = await latestBalanceAt(account.id, now, tx);
-  const balances = await Promise.all([
-    getStorageBalanceAt(account.id, date, tx),
-    // 마지막으로 확인한 뒤에 나간 돈은 지금 잔액에서도 빠진다. 그날 뒤에 이미 나간 돈까지 본다
-    anchor && date > anchor.date ? getStorageBalanceAt(account.id, now, tx) : null,
-  ]);
-  // 처음 확인하기 전 날짜면 견줄 잔액이 없다 — 그 돈은 나중에 확인한 잔액에 이미 들어 있다
-  const known = balances.filter((balance) => balance !== null);
-  const available = known.length > 0 ? Math.min(...known) : Infinity;
+  const available = await lowestBalanceSince(tx, account.id, date, now);
   if (amount > available) {
     throw new AccountError(`${account.name} 잔액(${formatCurrency(Math.round(available))})보다 많이 ${verb} 수 없습니다. 이자가 붙었으면 잔액을 먼저 갱신해주세요`);
   }
@@ -495,7 +508,8 @@ export async function keepGoalAccountPositive<T>(tx: Db, userId: string, goalId:
   }));
   if (!goal || !goal.account) return change();
   const { id, name } = goal.account;
-  const balances = () => Promise.all([...dates, now].map((at) => getStorageBalanceAt(id, at, tx)));
+  const points = (await Promise.all(dates.map((date) => lowPoints(tx, id, date, now)))).flat();
+  const balances = () => Promise.all(points.map((at) => getStorageBalanceAt(id, at, tx)));
   const before = await balances();
   const result = await change();
   const after = await balances();
@@ -585,11 +599,8 @@ export async function deleteTransfer(userId: string, transferId: string, now = n
   // 지운 계좌도 본다 — 만기로 돌려받고 지운 적금의 첫 이체만 지우면 돌려받은 돈이 두 번 잡힌다
   const to = await prisma.account.findFirst({ where: { id: transfer.toAccountId, isLiving: false } });
   const anchor = to && (await latestBalanceAt(to.id, now));
-  if (to && anchor && transfer.date > anchor.date) {
-    const balance = (await getStorageBalanceAt(to.id, now)) ?? 0;
-    if (balance < transfer.amount) {
-      throw new AccountError(`${to.name}에서 이미 옮긴 돈이라 삭제할 수 없습니다. 그 뒤의 이체부터 삭제해주세요`);
-    }
+  if (to && anchor && transfer.date > anchor.date && (await lowestBalanceSince(prisma, to.id, transfer.date, now)) < transfer.amount) {
+    throw new AccountError(`${to.name}에서 이미 옮긴 돈이라 삭제할 수 없습니다. 그 뒤의 이체부터 삭제해주세요`);
   }
   return prisma.accountTransfer.update({ where: { id: transfer.id }, data: { deletedAt: now } });
 }
@@ -671,18 +682,33 @@ export interface MovedAccount {
 
 /**
  * 목표의 계좌를 바꾸면(save) 두 계좌의 잔액이 얼마에서 얼마가 되는지. 마지막으로 잔액을 확인한 뒤의 저축하기가 이 계좌의 돈이 되거나
- * 계좌에서 빠지는데, 말해 주지 않으면 연결만 했는데 잔액이 저절로 바뀐 것으로 보인다.
+ * 계좌에서 빠지는데, 말해 주지 않으면 연결만 했는데 잔액이 저절로 바뀐 것으로 보인다. 그 돈을 이미 다른 데로 옮겨 마이너스가 되면 막는다.
  */
-export async function trackLinkedBalances<T>(userId: string, accountIds: (string | null | undefined)[], save: () => Promise<T>, now = new Date()) {
-  const accounts = await prisma.account.findMany({
-    where: { userId, deletedAt: null, isLiving: false, id: { in: accountIds.filter((id): id is string => !!id) } },
+export async function trackLinkedBalances<T>(
+  userId: string,
+  goal: { id: string; accountId: string | null },
+  accountId: string | null,
+  save: () => Promise<T>,
+  now = new Date()
+) {
+  const accounts = goal.accountId === accountId ? [] : await prisma.account.findMany({
+    where: { userId, deletedAt: null, isLiving: false, id: { in: [goal.accountId, accountId].filter((id) => id !== null) } },
     select: { id: true, name: true },
   });
-  const balances = () => Promise.all(accounts.map(async ({ id }) => Math.round((await getStorageBalanceAt(id, now)) ?? 0)));
-  const before = await balances();
+  const changes = await Promise.all(accounts.map(async ({ id, name }) => {
+    const [anchor, balance] = await Promise.all([latestBalanceAt(id, now), getStorageBalanceAt(id, now)]);
+    if (!anchor || balance === null) return { name, before: 0, after: 0 };
+    const { _sum } = await prisma.transaction.aggregate({
+      where: { savingsGoalId: goal.id, deletedAt: null, date: dateRange({ after: anchor.date, upTo: now }) },
+      _sum: { amount: true },
+    });
+    const deposits = _sum.amount ?? 0;
+    return { name, before: Math.round(balance), after: Math.round(id === accountId ? balance + deposits : balance - deposits) };
+  }));
+  const short = changes.find(({ before, after }) => after < 0 && after < before);
+  if (short) throw new AccountError(`연결을 바꾸면 ${short.name} 잔액이 모자랍니다. 잔액을 먼저 갱신해주세요`);
+  const movedAccounts: MovedAccount[] = changes.filter(({ before, after }) => before !== after);
   const result = await save();
-  const after = await balances();
-  const movedAccounts: MovedAccount[] = accounts.flatMap(({ name }, i) => (before[i] === after[i] ? [] : [{ name, before: before[i], after: after[i] }]));
   return { result, movedAccounts };
 }
 
@@ -691,7 +717,7 @@ export async function linkGoalToAccount(userId: string, goalId: string, accountI
   const goal = await prisma.savingsGoal.findFirst({ where: { id: goalId, userId, deletedAt: null } });
   if (!goal) throw new AccountError('저축 목표를 찾을 수 없습니다');
   if (accountId !== null) await assertGoalAccount(userId, accountId);
-  const { result, movedAccounts } = await trackLinkedBalances(userId, [goal.accountId, accountId], () =>
+  const { result, movedAccounts } = await trackLinkedBalances(userId, goal, accountId, () =>
     prisma.savingsGoal.update({ where: { id: goal.id }, data: { accountId } })
   );
   return { ...result, movedAccounts };

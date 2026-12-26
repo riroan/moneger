@@ -20,7 +20,7 @@ import { peekApi, refreshMountedApi, useApi, settle } from '@/lib/client/api';
 import { AccountTab, CategoryTab, BudgetTab } from '@/components/settings';
 import type { CategoryFormData } from '@/components/settings';
 import { LoadError, PageBar, PageSkeleton, Segmented } from '@/components/common';
-import { send, unwrap } from '@/lib/client/post-once';
+import { saveItem, send, unwrap } from '@/lib/client/post-once';
 import type { PastSpending } from '@/lib/utils/past-spending';
 import { leaveDialogGuard } from '@/lib/client/dialog-layers';
 import { MONTH_KEY } from '@/lib/utils/month-key';
@@ -203,7 +203,7 @@ function SettingsPage({ tab, month }: { tab: string | null; month: string | null
         defaultBudget: defaultBudgetAmount,
       }));
     } else if (editingCategory) {
-      await unwrap(await send(`/api/categories/${editingCategory.id}`, 'PATCH', {
+      await unwrap(await saveItem('/api/categories', editingCategory, {
         name: data.name,
         icon: data.icon,
         color: data.color,

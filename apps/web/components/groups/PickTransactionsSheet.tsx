@@ -89,8 +89,8 @@ export default function PickTransactionsSheet({ group, onClose, onSaved }: PickT
           label: '되돌리기',
           onClick: () =>
             void undo(async () => {
-              await change('DELETE');
-              onSaved();
+              // 답만 끊겼으면 서버에서는 이미 빠졌다
+              await change('DELETE').finally(onSaved);
               return '그룹에서 도로 뺐습니다';
             }),
         },

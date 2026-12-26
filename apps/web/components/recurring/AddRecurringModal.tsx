@@ -38,6 +38,7 @@ export default function AddRecurringModal({ picks = [], onClose, onSave }: AddRe
   const [dayOfMonth, setDayOfMonth] = useState(1);
   const [includeThisMonth, setIncludeThisMonth] = useState(false);
   const [categoryId, setCategoryId] = useState('');
+  const [tapped, setTapped] = useState<MonthlyPick | null>(null);
   // 앞서 받아 둔 목록이 있으면 여는 즉시 보인다
   const categories = useCategoryStore((state) => state.categories);
   const { isSaving, error, save: runSave } = useSave(onClose);
@@ -46,12 +47,15 @@ export default function AddRecurringModal({ picks = [], onClose, onSave }: AddRe
   const [descriptionError, setDescriptionError] = useState('');
   const [amountError, setAmountError] = useState('');
   const due = dueDays(dayOfMonth);
-  // 이번 달 것을 손으로 적었는데 이번 달부터 시작하면 두 번 적힌다
-  const picked = picks.find((pick) => pick.description === description.trim());
+  // 이번 달 것을 손으로 적었는데 이번 달부터 시작하면 두 번 적힌다. 눌러서 채운 뒤 이름만 다듬어도 같은 지출이다
+  const name = description.trim();
+  const isStillTapped = !!tapped && !!name && (name.includes(tapped.description) || String(Math.round(tapped.amount)) === amount);
+  const picked = isStillTapped ? tapped : picks.find((pick) => pick.description === name);
   const isPaid = !!picked?.isPaidThisMonth;
   const canInclude = due.isPassed && !isPaid;
 
   const fill = (pick: MonthlyPick) => {
+    setTapped(pick);
     setDescription(pick.description);
     setAmount(String(Math.round(pick.amount)));
     setDayOfMonth(pick.dayOfMonth);
@@ -63,7 +67,7 @@ export default function AddRecurringModal({ picks = [], onClose, onSave }: AddRe
   const handleSave = async () => {
     let hasError = false;
 
-    if (!description.trim()) {
+    if (!name) {
       setDescriptionError('이름을 입력해주세요');
       hasError = true;
     } else {
@@ -83,7 +87,7 @@ export default function AddRecurringModal({ picks = [], onClose, onSave }: AddRe
     await runSave(async () => {
       const saved = await unwrap<{ beforeReconciled?: boolean } | undefined>(await postOnce('/api/recurring', {
         amount: parsedAmount,
-        description: description.trim(),
+        description: name,
         categoryId: categoryId || null,
         dayOfMonth,
         includeThisMonth: canInclude && includeThisMonth,
@@ -129,7 +133,7 @@ export default function AddRecurringModal({ picks = [], onClose, onSave }: AddRe
                 name={pick.description}
                 amount={pick.amount}
                 color={pick.categoryColor}
-                active={pick === picked && String(Math.round(pick.amount)) === amount && pick.dayOfMonth === dayOfMonth}
+                active={pick.categoryId === picked?.categoryId && pick.description === name && String(Math.round(pick.amount)) === amount && pick.dayOfMonth === dayOfMonth}
                 onClick={() => fill(pick)}
               />
             ))}

@@ -38,6 +38,25 @@ describe('고정비 추가의 매달 적은 내역', () => {
     expect(await save()).toMatchObject({ description: '넷플릭스', amount: 17000, dayOfMonth: 5, startNextMonth: true, includeThisMonth: false });
   });
 
+  it('채운 뒤 이름만 다듬어도 이번 달 것은 이미 적은 것이고, 다른 지출로 고쳐 쓰면 아니다', async () => {
+    open([pick({ isPaidThisMonth: true })]);
+    fireEvent.click(screen.getByRole('button', { name: /넷플릭스/ }));
+    const name = screen.getByLabelText('이름');
+    fireEvent.change(name, { target: { value: '월세' } });
+    fireEvent.change(screen.getByLabelText('금액'), { target: { value: '500000' } });
+    expect(screen.queryByText(/이미 적어/)).not.toBeInTheDocument();
+    fireEvent.change(name, { target: { value: '넷플릭스 프리미엄' } });
+    expect(await save()).toMatchObject({ description: '넷플릭스 프리미엄', startNextMonth: true });
+  });
+
+  it('이름이 같고 카테고리가 다르면 누른 것을 따른다', async () => {
+    open([pick({ description: '보험' }), pick({ description: '보험', categoryId: 'c2', amount: 30000, isPaidThisMonth: true })]);
+    const chip = screen.getAllByRole('button', { name: /보험/ })[1];
+    fireEvent.click(chip);
+    expect(chip).toHaveAttribute('aria-pressed', 'true');
+    expect(await save()).toMatchObject({ amount: 30000, startNextMonth: true });
+  });
+
   it('이번 달 것을 아직 안 적었으면 지금 적을지 고른다', async () => {
     open([pick({})]);
     fireEvent.click(screen.getByRole('button', { name: /넷플릭스/ }));

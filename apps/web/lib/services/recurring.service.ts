@@ -145,7 +145,11 @@ export async function createRecurringExpense(input: CreateRecurringExpenseInput)
     onceId,
     (id) =>
       prisma.recurringExpense.create({
-        data: { id, userId, amount, description, type, categoryId: categoryId || null, dayOfMonth, nextDueDate },
+        data: {
+          id, userId, amount, description, type, categoryId: categoryId || null, dayOfMonth, nextDueDate,
+          // 손으로 적은 달은 건너뛴 달이다. 적어 두지 않으면 결제일을 고치거나 멈췄다 재개할 때 이번 달 것이 또 적힌다
+          skippedMonth: startNextMonth ? dueThisMonth(dayOfMonth) : null,
+        },
         include,
       }),
     (id) => prisma.recurringExpense.findFirst({ where: { id, userId, deletedAt: null }, include })

@@ -51,7 +51,7 @@ export const PUT = authenticatedHandlerWithParams<{ id: string }>('update saving
       ...(Array.isArray(brokerageAccountIds) && { brokerageAccountIds }),
     });
   if (accountId === undefined) return successResponse(await save());
-  const { result, movedAccounts } = await trackLinkedBalances(userId, [existingGoal.accountId, accountId], save);
+  const { result, movedAccounts } = await trackLinkedBalances(userId, existingGoal, accountId || null, save);
   return successResponse({ ...result, movedAccounts });
 });
 

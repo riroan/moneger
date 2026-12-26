@@ -48,6 +48,17 @@ describe('postOnce', () => {
     expect(fetchMock()).toHaveBeenLastCalledWith('/api/loans/loan-1', expect.objectContaining({ method: 'PATCH', body: '{"name":"전세"}' }));
   });
 
+  it('고친 값을 보내다 답이 끊겼으면, 처음 값으로 되돌려 놓아도 다시 보낸다', async () => {
+    const sent = () => JSON.parse(fetchMock().mock.calls.at(-1)[1].body);
+    const before = { id: 'loan-1', name: '전세', balance: 17000 };
+    fetchMock().mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValue(answer(200));
+    await saveItem('/api/loans', before, { name: '전세', balance: 20000 }).catch(() => {});
+    await saveItem('/api/loans', before, { name: '전세', balance: 17000 });
+    expect(sent()).toEqual({ balance: 17000 });
+    await saveItem('/api/loans', before, { name: '전세', balance: 17000 });
+    expect(sent()).toEqual({});
+  });
+
   it('저장한 것만 다른 탭에 알린다 — 어느 방법으로 보냈든', async () => {
     const told = () => localStorage.getItem('moneger.changedAt') !== null;
     for (const [status, expected] of [[400, false], [200, true]] as const) {

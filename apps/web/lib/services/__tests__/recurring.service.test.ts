@@ -147,6 +147,8 @@ describe('recurring.service', () => {
         (mockPrisma.recurringExpense.create as jest.Mock).mockImplementation(async ({ data }) => ({ ...mockRecurring, ...data }));
         const created = await createRecurringExpense({ userId: 'user-1', amount: 1000, description: '넷플릭스', dayOfMonth: 23, startNextMonth: true });
         expect(created!.nextDueDate).toEqual(new Date('2027-01-23T00:00:00Z'));
+        // 결제일을 고치거나 멈췄다 재개해도 이번 달 것을 또 적지 않게
+        expect(created!.skippedMonth).toEqual(new Date('2026-12-23T00:00:00Z'));
         expect(mockPrisma.recurringExpense.update).not.toHaveBeenCalled();
       });
 

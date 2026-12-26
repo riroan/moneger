@@ -4,7 +4,7 @@ import { useCallback } from 'react';
 import { formatCurrency, getKSTDateParts } from '@moneger/shared';
 import { useAuthStore, useModalStore } from '@/stores';
 import { useToast } from '@/contexts/ToastContext';
-import { postOnce, send, unwrap } from '@/lib/client/post-once';
+import { changedFields, isRefusedError, postOnce, send, unwrap } from '@/lib/client/post-once';
 import type { TransactionFormData } from './useTransactionForm';
 import { useUndo } from './useUndo';
 import type { TransactionWithCategory } from '@/types';
@@ -30,11 +30,9 @@ function monthMoved(from: Date, to?: string): { month: string; day: number } | n
 export function changedOnly(before: TransactionWithCategory, data: Partial<TransactionFormData>): Partial<TransactionFormData> {
   const isTypeChanged = data.type !== undefined && data.type !== before.type;
   return {
-    type: isTypeChanged ? data.type : undefined,
-    amount: data.amount !== Math.abs(before.amount) ? data.amount : undefined,
-    description: data.description !== (before.description ?? '') ? data.description : undefined,
-    categoryId: isTypeChanged || data.categoryId !== (before.categoryId ?? '') ? data.categoryId : undefined,
-    groupId: data.groupId !== (before.groupId ?? '') ? data.groupId : undefined,
+    ...changedFields({ ...before, amount: Math.abs(before.amount) }, data),
+    // 수입과 지출은 카테고리가 다르다
+    ...(isTypeChanged && { categoryId: data.categoryId }),
     date: data.date,
   };
 }
@@ -84,12 +82,16 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
   /** 위시리스트에서 사서 적은 것을 되돌린다: 내역과 위시리스트를 함께 */
   const undoPurchase = useCallback((transactionId: string, wishlistItemId: string) =>
     undo(async () => {
-      // 위시리스트부터 — 내역을 먼저 지우고 여기서 끊기면 산 것도 살 것도 사라졌다
-      await unwrap(await send(`/api/wishlist/${wishlistItemId}/resolve`, 'DELETE'));
-      const deleted = await send(`/api/transactions/${transactionId}`, 'DELETE');
-      // 답만 끊겨 다시 눌렀거나 그사이 직접 지웠다
-      if (deleted.status !== 404) await unwrap(deleted);
-      void refresh();
+      try {
+        // 위시리스트부터 — 내역을 먼저 지우고 여기서 끊기면 산 것도 살 것도 사라졌다
+        await unwrap(await send(`/api/wishlist/${wishlistItemId}/resolve`, 'DELETE'));
+        const deleted = await send(`/api/transactions/${transactionId}`, 'DELETE');
+        // 답만 끊겨 다시 눌렀거나 그사이 직접 지웠다
+        if (deleted.status !== 404) await unwrap(deleted);
+      } finally {
+        // 반만 됐어도 위시리스트에는 다시 담겨 있다
+        void refresh();
+      }
       return '내역을 지우고 위시리스트에 다시 담았습니다';
     }), [refresh, undo]);
 
@@ -162,7 +164,8 @@ export function useTransactionHandlers(options: UseTransactionHandlersOptions = 
                 await unwrap(await send(`/api/transactions/${id}/restore`, 'POST'));
               } catch (e) {
                 failed.push(id);
-                failure = e;
+                // 하나라도 신호가 끊긴 것이면 '다시 시도'를 붙인다
+                if (!failure || !isRefusedError(e)) failure = e;
               }
             }
             if (failed.length < left.length) await refresh();
