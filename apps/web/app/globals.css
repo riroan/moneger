@@ -555,8 +555,10 @@ input[type="number"]:focus::-webkit-outer-spin-button {
   main .bg-bg-card:not([data-print-split]) {
     break-inside: avoid;
   }
+  /* 제목이 버튼과 한 줄에 있으면 그 줄째로 뒤의 카드에 붙인다 */
   h2,
-  h3 {
+  h3,
+  :has(> h2) {
     break-after: avoid;
   }
   /* 그래프는 화면 폭으로 그려져 있어 종이 폭에 맞춘다 */
