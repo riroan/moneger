@@ -9,6 +9,7 @@ import { formatCurrency, formatSignedCurrency, seoulTime } from '@moneger/shared
 import { gainClass } from '@/lib/utils/pnl';
 import { percentText } from '@/lib/utils/percent';
 import { useApi } from '@/lib/client/api';
+import { DOT } from '@/lib/utils/dot';
 import { useShownYear } from '@/hooks/useShownYear';
 import { useViewTransactions } from '@/hooks/useFilterHandlers';
 import type { FilterType } from '@/stores';
@@ -115,6 +116,11 @@ export default function AssetYearPage({ userId }: { userId: string }) {
     [rows]
   );
 
+  // 1월에는 한 달뿐이라 최고와 최저가 같다
+  const extremes =
+    stats && stats.peak.totalAssetKrw !== stats.trough.totalAssetKrw ? [{ name: '최고', at: stats.peak }, { name: '최저', at: stats.trough }] : [];
+  const extremeOf = (snapshot: YearSnapshot) => extremes.find(({ at }) => at === snapshot)?.name;
+
   /** 연간 현금흐름의 줄에서 더한 달들의 내역으로 */
   const flowTarget = (name: string, type: FilterType, amount: number) =>
     amount === 0 ? undefined : {
@@ -154,16 +160,13 @@ export default function AssetYearPage({ userId }: { userId: string }) {
                     {
                       label: `${stats.baseLabel} 자산`,
                       value: formatCurrency(stats.base.totalAssetKrw),
-                      sub: !stats.isFromLastYear && '기록 시작',
+                      sub: !stats.isFromLastYear && ['기록 시작', extremeOf(stats.base)].filter(Boolean).join(DOT),
                     },
-                    { label: `${monthNumber(stats.latest.month)}월 자산`, value: formatCurrency(stats.latest.totalAssetKrw) },
-                    // 1월에는 한 달뿐이라 최고와 최저가 같다
-                    ...(stats.peak.totalAssetKrw !== stats.trough.totalAssetKrw
-                      ? [
-                          { label: `최고 ${monthNumber(stats.peak.month)}월`, value: formatCurrency(stats.peak.totalAssetKrw) },
-                          { label: `최저 ${monthNumber(stats.trough.month)}월`, value: formatCurrency(stats.trough.totalAssetKrw) },
-                        ]
-                      : []),
+                    { label: `${monthNumber(stats.latest.month)}월 자산`, value: formatCurrency(stats.latest.totalAssetKrw), sub: extremeOf(stats.latest) },
+                    // 꾸준히 늘면 이번 달이 곧 최고라 같은 금액이 두 줄이 된다 — 위 두 줄에 없는 달만
+                    ...extremes
+                      .filter(({ at }) => at !== stats.base && at !== stats.latest)
+                      .map(({ name, at }) => ({ label: `${name} ${monthNumber(at.month)}월`, value: formatCurrency(at.totalAssetKrw) })),
                     // 원금을 갚으면 총자산만 줄어 손해처럼 보인다
                     ...(stats.base.liabilityKrw !== 0 || stats.latest.liabilityKrw !== 0
                       ? [
