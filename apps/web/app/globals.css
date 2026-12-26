@@ -1,5 +1,19 @@
 @import "tailwindcss";
 
+/* RowText에서 금액이 아래 줄로 내려가는 폭: 320px 화면에서 글자가 쓰는 폭(line-fit.ts)보다 조금 넓게.
+   더 넓히면 390px에서 짧은 이름까지 금액이 내려가고, 좁히면 데스크톱 홈의 옆 칸(16.6em)이 빠진다 */
+@custom-variant stacked {
+  @container (width < 18.2em) {
+    &:where([data-stack='text'], [data-stack='text'] *) { @slot; }
+  }
+  @container (width < 16.8em) {
+    &:where([data-stack='icon'], [data-stack='icon'] *) { @slot; }
+  }
+  @container (width < 14.2em) {
+    &:where([data-stack='icon-arrow'], [data-stack='icon-arrow'] *) { @slot; }
+  }
+}
+
 :root,
 [data-theme="dark"] {
   /* 체크박스·날짜 달력·스크롤바 같은 브라우저 기본 부품도 테마를 따르게 한다(다크에서 체크박스가 하얗게 떴다) */

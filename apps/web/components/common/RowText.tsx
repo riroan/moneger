@@ -19,7 +19,7 @@ interface RowTextProps {
 
 /**
  * 목록 한 줄의 글자: 이름 왼쪽, 금액 오른쪽, 그 아래 설명. 좁은 자리에서 긴 이름은 한 줄을 다 쓰고 금액은 아래 줄 오른쪽으로.
- * 화면이 아니라 이 줄의 폭으로 가른다 — 데스크톱 홈의 옆 칸도 휴대폰만큼 좁다. 18.2em은 320px 화면의 아이콘 없는 줄까지 든다
+ * 화면이 아니라 이 줄의 폭으로 가른다(globals.css의 stacked) — 데스크톱 홈의 옆 칸도 휴대폰만큼 좁다
  */
 export default function RowText({ title, value, meta, metaTone = 'text-text-muted', valueTone = 'text-text-primary', isMuted = false, hasIcon = true, hasArrow = false }: RowTextProps) {
   const isStacked =
@@ -29,14 +29,14 @@ export default function RowText({ title, value, meta, metaTone = 'text-text-mute
     needsOwnLine(title, typeof value === 'string' ? value : '₩1,000,000', { hasIcon, hasArrow, meta: typeof meta === 'string' ? meta : undefined });
   return (
     <span className="@container block min-w-0 flex-1 text-sm lg:text-base">
-      <span className={`block ${isStacked ? '@max-[18.2em]:flex @max-[18.2em]:items-baseline @max-[18.2em]:gap-x-3 @max-[18.2em]:flex-wrap' : ''}`}>
-        <span className={`flex items-baseline justify-between gap-3 ${isStacked ? '@max-[18.2em]:contents' : ''}`}>
-          <span className={`min-w-0 font-medium [overflow-wrap:anywhere] ${isMuted ? 'text-text-muted' : 'text-text-primary'} ${isStacked ? '@max-[18.2em]:w-full' : ''}`}>{title}</span>
+      <span data-stack={isStacked ? (!hasIcon ? 'text' : hasArrow ? 'icon-arrow' : 'icon') : undefined} className="block stacked:flex stacked:flex-wrap stacked:items-baseline stacked:gap-x-3">
+        <span className="flex items-baseline justify-between gap-3 stacked:contents">
+          <span className={`min-w-0 font-medium [overflow-wrap:anywhere] stacked:w-full ${isMuted ? 'text-text-muted' : 'text-text-primary'}`}>{title}</span>
           {value !== undefined && (
-            <span className={`shrink-0 whitespace-nowrap font-semibold tabular-nums ${isMuted ? 'text-text-muted' : valueTone} ${isStacked ? '@max-[18.2em]:order-last @max-[18.2em]:ml-auto' : ''}`}>{value}</span>
+            <span className={`shrink-0 whitespace-nowrap font-semibold tabular-nums stacked:order-last stacked:ml-auto ${isMuted ? 'text-text-muted' : valueTone}`}>{value}</span>
           )}
         </span>
-        {meta && <span className={`mt-0.5 block text-xs [overflow-wrap:anywhere] lg:text-sm ${metaTone} ${isStacked ? '@max-[18.2em]:min-w-0 @max-[18.2em]:flex-auto' : ''}`}>{meta}</span>}
+        {meta && <span className={`mt-0.5 block text-xs [overflow-wrap:anywhere] stacked:min-w-0 stacked:flex-auto lg:text-sm ${metaTone}`}>{meta}</span>}
       </span>
     </span>
   );
