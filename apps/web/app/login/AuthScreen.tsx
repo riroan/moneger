@@ -195,13 +195,14 @@ export default function AuthScreen({ startWithSignup = false }: AuthScreenProps)
     }
 
     setIsLoading(true);
+    const failure = isSignup ? '가입하지 못했습니다. 잠시 뒤 다시 시도해주세요' : '로그인하지 못했습니다. 잠시 뒤 다시 시도해주세요';
 
     try {
       let isTaken = false;
       if (isSignup) {
         const signup = await postJson('/api/auth/signup', { email, password, name });
         // 가입은 됐는데 답만 끊긴 뒤 다시 누르면 '이미 사용 중'이 된다. 이메일이 이미 있으면 이 비밀번호로 들어가지는지 본다
-        if (!signup.ok && signup.status !== 409) throw new Error(errorText(signup.data.error, '오류가 발생했습니다'));
+        if (!signup.ok && signup.status !== 409) throw new Error(errorText(signup.data.error, failure));
         isTaken = !signup.ok;
       }
 
@@ -209,11 +210,11 @@ export default function AuthScreen({ startWithSignup = false }: AuthScreenProps)
       const login = await postJson('/api/auth/login', { email, password });
       if (!login.ok) {
         if (isTaken) throw new Error('이미 사용 중인 이메일입니다');
-        if (!isSignup) throw new Error(errorText(login.data.error, '오류가 발생했습니다'));
+        if (!isSignup) throw new Error(errorText(login.data.error, failure));
         switchMode(false);
         setPassword('');
         setPasswordConfirm('');
-        setSuccessMessage('가입했습니다. 로그인해주세요.');
+        setSuccessMessage('가입했습니다. 로그인해주세요');
         return;
       }
 
@@ -222,7 +223,7 @@ export default function AuthScreen({ startWithSignup = false }: AuthScreenProps)
       setAuth({ userId: user.id, userName: user.name || '', userEmail: user.email });
       router.push('/');
     } catch (err) {
-      setError(errorText(err, '오류가 발생했습니다'));
+      setError(errorText(err, failure));
     } finally {
       setIsLoading(false);
     }

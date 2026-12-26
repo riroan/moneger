@@ -932,7 +932,7 @@ export default function AssetsPage({ userId }: AssetsPageProps) {
                 </EmptyState>
               ) : (
                 // 지난달에는 이제 와서 등록할 수 없다
-                <EmptyState title={`${monthName} 자산 기록이 없습니다`}>다른 달을 골라 보세요</EmptyState>
+                <EmptyState title={`${monthName} 자산 기록이 없습니다`}>다른 달을 골라보세요</EmptyState>
               )}
             </section>
           ) : (

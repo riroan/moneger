@@ -27,6 +27,6 @@ export const POST = authenticatedHandler('test brokerage credentials', async (re
     await testCredentials(broker, credentials);
     return successResponse({ ok: true });
   } catch (err) {
-    return errorResponse(brokerageErrorText(err, '증권사에 연결하지 못했습니다. 잠시 뒤에 다시 시도해주세요'), 400);
+    return errorResponse(brokerageErrorText(err, '증권사에 연결하지 못했습니다. 잠시 뒤 다시 시도해주세요'), 400);
   }
 });

@@ -52,7 +52,7 @@ export function movedAccountsText(moved: MovedAccount[] | undefined): string | u
   return moved.map(({ name, before, after }) => `${name} 잔액 ${formatCurrency(before)} → ${formatCurrency(after)}`).join(', ');
 }
 
-/** 마지막 확인이 이 일수보다 오래되면 '맞춰 보세요'를 띄운다 */
+/** 마지막 확인이 이 일수보다 오래되면 '맞춰보세요'를 띄운다 */
 export const STALE_DAYS = 30;
 
 /** KST 달력 날짜 차이. 24시간으로 나누면 어제 저녁에 맞춘 것이 오늘 아침에도 '오늘'로 나온다 */

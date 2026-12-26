@@ -136,7 +136,7 @@ export default function AssetYearPage({ userId }: { userId: string }) {
       ) : !stats ? (
         <section className={CARD}>
           <EmptyState title={`${year}년 자산 기록이 없습니다`} action={year === thisYear ? { label: '계좌 등록', href: '/accounts' } : undefined}>
-            {year === thisYear ? '계좌나 저축을 등록하면 달마다 어떻게 바뀌었는지 보여줍니다' : '다른 해를 골라 보세요'}
+            {year === thisYear ? '계좌나 저축을 등록하면 달마다 어떻게 바뀌었는지 보여줍니다' : '다른 해를 골라보세요'}
           </EmptyState>
         </section>
       ) : (

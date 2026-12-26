@@ -43,7 +43,7 @@ export const POST = authenticatedHandler('create brokerage connection', async (r
     return successResponse(conn, 201);
   } catch (err) {
     if (err instanceof BrokerageError) {
-      return errorResponse(brokerageErrorText(err, '증권사에 연결하지 못했습니다. 잠시 뒤에 다시 시도해주세요'), 400);
+      return errorResponse(brokerageErrorText(err, '증권사에 연결하지 못했습니다. 잠시 뒤 다시 시도해주세요'), 400);
     }
     if (err instanceof DuplicateBrokerageConnectionError) {
       return errorResponse('이미 연결된 증권사입니다', 409);
