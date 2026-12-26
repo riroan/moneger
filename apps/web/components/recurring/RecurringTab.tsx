@@ -12,6 +12,7 @@ import { formatCurrency, seoulTime } from '@moneger/shared';
 import { aheadLabel, daysAhead } from '@/utils/formatters';
 import { getIconComponent } from '@/components/settings/constants';
 import { useApi, settle } from '@/lib/client/api';
+import type { MonthlyPick } from '@/lib/services/monthly-pick.service';
 import { useMoreHistory } from '@/hooks/useMoreHistory';
 import { useMutate } from '@/hooks/useMutate';
 import { useToast } from '@/contexts/ToastContext';
@@ -86,6 +87,8 @@ export default function RecurringTab({ onDataChange }: RecurringTabProps) {
   usePreload([AddRecurringModal, EditRecurringModal]);
   const { data, isLoading, error, refetch } = useApi<RecurringExpense[]>('/api/recurring');
   const { data: summary, error: summaryError, refetch: refetchSummary } = useApi<RecurringSummary>('/api/recurring/summary');
+  // 추가 창을 열자마자 보이게 목록 다음에 받아 둔다. 못 받아도 직접 적으면 된다
+  const { data: picks, refetch: refetchPicks } = useApi<MonthlyPick[]>(data ? '/api/recurring/picks' : null);
   const expenses = data ?? [];
   const { mutate, pending } = useMutate();
   const { showToast } = useToast();
@@ -98,6 +101,7 @@ export default function RecurringTab({ onDataChange }: RecurringTabProps) {
 
   const fetchData = () => {
     onDataChange?.();
+    void refetchPicks();
     return settle(Promise.all([refetch(), refetchSummary()]));
   };
 
@@ -321,6 +325,7 @@ export default function RecurringTab({ onDataChange }: RecurringTabProps) {
       {/* 모달 */}
       {isAddModalOpen && (
         <AddRecurringModal
+          picks={picks}
           onClose={() => setIsAddModalOpen(false)}
           onSave={fetchData}
         />

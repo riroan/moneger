@@ -17,6 +17,8 @@ interface CreateRecurringExpenseInput {
   dayOfMonth: number;
   /** 결제일이 지난 뒤에 등록해도 이번 달 몫을 바로 적는다 */
   includeThisMonth?: boolean;
+  /** 이번 달 것은 손으로 적었다. 결제일이 아직 오지 않았거나 오늘이어도 다음 달부터 적는다 */
+  startNextMonth?: boolean;
   /** 앱이 붙인 번호 */
   id?: string;
 }
@@ -128,9 +130,11 @@ function findProcessedInMonth(db: Pick<typeof prisma, 'transaction'>, recurringE
  * 정기 지출 생성
  */
 export async function createRecurringExpense(input: CreateRecurringExpenseInput) {
-  const { id: onceId, userId, amount, description, type = 'EXPENSE', categoryId, dayOfMonth, includeThisMonth } = input;
+  const { id: onceId, userId, amount, description, type = 'EXPENSE', categoryId, dayOfMonth, includeThisMonth, startNextMonth } = input;
 
-  const nextDueDate = includeThisMonth ? dueThisMonth(dayOfMonth) : calculateNextDueDate(dayOfMonth);
+  const nextDueDate = startNextMonth
+    ? advanceNextDueDate(dueThisMonth(dayOfMonth), dayOfMonth)
+    : includeThisMonth ? dueThisMonth(dayOfMonth) : calculateNextDueDate(dayOfMonth);
 
   const include = { category: { select: CATEGORY_SELECT } };
   const created = await createOnce(
@@ -142,7 +146,7 @@ export async function createRecurringExpense(input: CreateRecurringExpenseInput)
       }),
     (id) => prisma.recurringExpense.findFirst({ where: { id, userId, deletedAt: null }, include })
   );
-  if (!includeThisMonth || !created) return created;
+  if (startNextMonth || !includeThisMonth || !created) return created;
   // 예약 실행을 기다리면 내일까지 '25일 지남'으로 보인다
   await recordDue(created, toKSTDateForDB(new Date()));
   return { ...created, beforeReconciled: await isBeforeReconciled(userId, getKSTDayStartUTC(nextDueDate)) };

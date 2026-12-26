@@ -97,6 +97,7 @@ describe('POST /api/recurring', () => {
       categoryId: null,
       dayOfMonth: 25,
       includeThisMonth: false,
+      startNextMonth: false,
     });
   });
 });

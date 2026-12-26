@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { seoulTime } from '@moneger/shared';
 import { CurrencyInput, INPUT, LABEL, PRIMARY_BTN, SECONDARY_BTN, saveLabel, SelectBox, Sheet, SwitchRow, FieldError } from '@/components/common';
 import CategoryDropdown from '@/components/forms/CategoryDropdown';
+import { PickChip, PickChips } from '@/components/forms/PickChips';
+import type { MonthlyPick } from '@/lib/services/monthly-pick.service';
 import { useCategoryStore } from '@/stores';
 import { useToast } from '@/contexts/ToastContext';
 import { useSave } from '@/hooks/useSave';
@@ -12,23 +14,25 @@ import { postOnce, unwrap } from '@/lib/client/post-once';
 
 const DAYS = Array.from({ length: 31 }, (_, i) => ({ value: i + 1, label: `매월 ${i + 1}일` }));
 
-/** 이번 달 결제일이 이미 지났으면 그날과 다음 결제일을 말로, 아니면 null */
-function passedDay(dayOfMonth: number): { day: string; next: string } | null {
+/** 이번 달 결제일과 다음 결제일을 말로 */
+function dueDays(dayOfMonth: number): { isPassed: boolean; day: string; next: string } {
   const today = seoulTime();
   const on = (monthsAhead: number) => {
     const last = new Date(today.getFullYear(), today.getMonth() + 1 + monthsAhead, 0);
     return { month: last.getMonth() + 1, day: Math.min(dayOfMonth, last.getDate()) };
   };
   const [due, next] = [on(0), on(1)];
-  return due.day < today.getDate() ? { day: `${due.month}월 ${due.day}일`, next: `${next.month}월 ${next.day}일` } : null;
+  return { isPassed: due.day < today.getDate(), day: `${due.month}월 ${due.day}일`, next: `${next.month}월 ${next.day}일` };
 }
 
 interface AddRecurringModalProps {
+  /** 매달 손으로 적어 온 지출. 누르면 이름·금액·날짜·카테고리를 채운다 */
+  picks?: MonthlyPick[];
   onClose: () => void;
   onSave: () => Promise<unknown>;
 }
 
-export default function AddRecurringModal({ onClose, onSave }: AddRecurringModalProps) {
+export default function AddRecurringModal({ picks = [], onClose, onSave }: AddRecurringModalProps) {
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
   const [dayOfMonth, setDayOfMonth] = useState(1);
@@ -41,7 +45,20 @@ export default function AddRecurringModal({ onClose, onSave }: AddRecurringModal
 
   const [descriptionError, setDescriptionError] = useState('');
   const [amountError, setAmountError] = useState('');
-  const passed = passedDay(dayOfMonth);
+  const due = dueDays(dayOfMonth);
+  // 이번 달 것을 손으로 적었는데 이번 달부터 시작하면 두 번 적힌다
+  const picked = picks.find((pick) => pick.description === description.trim());
+  const isPaid = !!picked?.isPaidThisMonth;
+  const canInclude = due.isPassed && !isPaid;
+
+  const fill = (pick: MonthlyPick) => {
+    setDescription(pick.description);
+    setAmount(String(Math.round(pick.amount)));
+    setDayOfMonth(pick.dayOfMonth);
+    setCategoryId(categories.some((category) => category.id === pick.categoryId) ? pick.categoryId : '');
+    setDescriptionError('');
+    setAmountError('');
+  };
 
   const handleSave = async () => {
     let hasError = false;
@@ -69,7 +86,8 @@ export default function AddRecurringModal({ onClose, onSave }: AddRecurringModal
         description: description.trim(),
         categoryId: categoryId || null,
         dayOfMonth,
-        includeThisMonth: !!passed && includeThisMonth,
+        includeThisMonth: canInclude && includeThisMonth,
+        startNextMonth: isPaid,
       }));
       showToast('고정비를 추가했습니다', 'success', { detail: saved?.beforeReconciled ? BEFORE_RECONCILED : undefined });
       await onSave();
@@ -102,6 +120,23 @@ export default function AddRecurringModal({ onClose, onSave }: AddRecurringModal
         </>
       }
     >
+      {picks.length > 0 && (
+        <div className="mb-5">
+          <PickChips title="매달 적은 내역">
+            {picks.map((pick) => (
+              <PickChip
+                key={`${pick.categoryId}-${pick.description}`}
+                name={pick.description}
+                amount={pick.amount}
+                color={pick.categoryColor}
+                active={pick === picked && String(Math.round(pick.amount)) === amount && pick.dayOfMonth === dayOfMonth}
+                onClick={() => fill(pick)}
+              />
+            ))}
+          </PickChips>
+        </div>
+      )}
+
       {/* 이름 */}
       <div className="mb-5">
         <label htmlFor="add-recurring-modal-1" className={LABEL}>
@@ -147,11 +182,12 @@ export default function AddRecurringModal({ onClose, onSave }: AddRecurringModal
         </label>
         <SelectBox id="add-recurring-modal-day" options={DAYS} value={dayOfMonth} onChange={setDayOfMonth} />
         {/* 말없이 다음 달부터 시작하면 이번 달 월세가 통째로 빠진 채 지나간다 */}
-        {passed && (
+        {isPaid && <p className="mt-2 text-xs text-text-muted" aria-live="polite">이번 달 것은 이미 적어 {due.next}부터 적습니다</p>}
+        {canInclude && (
           <>
             <SwitchRow label="이번 달 것도 적기" checked={includeThisMonth} onChange={setIncludeThisMonth} className="mt-1" />
             <p className="text-xs text-text-muted" aria-live="polite">
-              {includeThisMonth ? `${passed.day} 지출을 지금 바로 적습니다` : `${passed.next}부터 적습니다`}
+              {includeThisMonth ? `${due.day} 지출을 지금 바로 적습니다` : `${due.next}부터 적습니다`}
             </p>
           </>
         )}

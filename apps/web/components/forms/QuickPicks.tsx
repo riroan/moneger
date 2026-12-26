@@ -1,9 +1,9 @@
 'use client';
 
-import { formatCurrency } from '@moneger/shared';
 import { useApi } from '@/lib/client/api';
 import { QUICK_PICKS_URL } from '@/lib/client/quick-picks-url';
 import type { QuickPick } from '@/lib/services/quick-pick.service';
+import { PickChip, PickChips } from './PickChips';
 
 interface QuickPicksProps {
   onPick: (pick: QuickPick) => void;
@@ -44,39 +44,18 @@ export default function QuickPicks({ onPick, current }: QuickPicksProps) {
   if (picks.length === 0) return null;
 
   return (
-    <div>
-      <div className="mb-2 text-sm font-medium text-text-secondary">최근 기록</div>
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] pointer-fine:pb-2 pointer-fine:[scrollbar-width:thin]">
-        {picks.map((pick) => {
-          const active = isSame(pick, current);
-          return (
-            <button
-              key={`${pick.type}-${pick.description}-${pick.categoryId}-${pick.amount}`}
-              type="button"
-              onClick={() => onPick(pick)}
-              aria-pressed={active}
-              className={`flex min-h-11 max-w-[220px] shrink-0 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 transition-colors ${
-                active
-                  ? 'border-accent-blue bg-accent-blue/20'
-                  : 'border-[var(--border)] bg-bg-secondary hover:bg-bg-card-hover'
-              }`}
-            >
-              <span
-                className="h-2 w-2 shrink-0 rounded-full"
-                style={{ backgroundColor: pick.categoryColor ?? 'var(--text-muted)' }}
-              />
-              <span className="min-w-0 truncate text-sm text-text-primary">{pick.description || pick.categoryName}</span>
-              <span
-                className={`shrink-0 text-xs font-medium tabular-nums ${
-                  pick.type === 'INCOME' ? 'text-accent-mint' : 'text-accent-coral'
-                }`}
-              >
-                {formatCurrency(pick.amount)}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
+    <PickChips title="최근 기록">
+      {picks.map((pick) => (
+        <PickChip
+          key={`${pick.type}-${pick.description}-${pick.categoryId}-${pick.amount}`}
+          name={pick.description || pick.categoryName}
+          amount={pick.amount}
+          color={pick.categoryColor}
+          tone={pick.type === 'INCOME' ? 'text-accent-mint' : 'text-accent-coral'}
+          active={isSame(pick, current)}
+          onClick={() => onPick(pick)}
+        />
+      ))}
+    </PickChips>
   );
 }

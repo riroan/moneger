@@ -68,6 +68,7 @@ export const POST = authenticatedHandler('create recurring expense', async (requ
     categoryId: categoryId || null,
     dayOfMonth: parseInt(dayOfMonth),
     includeThisMonth: body.includeThisMonth === true,
+    startNextMonth: body.startNextMonth === true,
     id: onceId(request),
   });
 
