@@ -4,7 +4,7 @@ import { logger } from '@/lib/logger';
 import { hasBearerSecret } from '@/lib/request-guard';
 import { toKST } from '@/lib/date-utils';
 import { upsertMonthlyAssetSnapshot } from '@/lib/services/monthly-asset.service';
-import { formatMonthKey, kstMonthKeyFromYM, parseMonthKey } from '@/lib/utils/asset-month';
+import { formatMonthKey, kstMonthEndUTC, kstMonthKeyFromYM, parseMonthKey, previousMonth, ymFromMonthKey } from '@/lib/utils/asset-month';
 import { MONTH_KEY } from '@/lib/utils/month-key';
 
 function currentKstMonth() {
@@ -18,6 +18,7 @@ function currentKstMonth() {
 
 // POST /api/cron/assets-monthly
 // 월말 KST 기준으로 모든 활성 사용자의 월간 자산 스냅샷을 멱등 저장한다.
+// 말일이 아니면 지난달 기록이 빠진 사람 것만 채운다 — 말일 실행이 실패하거나 자정을 넘기면 그 달이 영영 비었다.
 // 테스트/수동 보정은 ?force=true 로 실행할 수 있다.
 // 과거 달 백필은 ?month=YYYY-MM (sourceStatus='backfill'로 구분 저장). ?dryRun=true면
 // 저장하지 않고 저장될 값만 돌려준다 — 실행 전 확인용.
@@ -33,27 +34,28 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'month must be YYYY-MM' }, { status: 400 });
   }
 
-  const current = currentKstMonth();
+  const { year, month, day, lastDay } = currentKstMonth();
+  const thisMonth = kstMonthKeyFromYM(year, month);
   // month를 명시한 백필은 의도된 실행이므로 월말 가드를 적용하지 않는다.
-  if (!monthParam && !force && current.day !== current.lastDay) {
-    return NextResponse.json({
-      success: true,
-      skipped: true,
-      reason: 'not month end in KST',
-      date: `${current.year}-${String(current.month).padStart(2, '0')}-${String(current.day).padStart(2, '0')}`,
-    });
-  }
-
-  const monthKey = monthParam
-    ? parseMonthKey(monthParam)
-    : kstMonthKeyFromYM(current.year, current.month);
+  const isCatchUp = !monthParam && !force && day !== lastDay;
+  const monthKey = monthParam ? parseMonthKey(monthParam) : isCatchUp ? previousMonth(thisMonth) : thisMonth;
   const sourceStatus = monthParam ? 'backfill' : force ? 'manual' : 'cron';
 
   try {
+    const target = ymFromMonthKey(monthKey);
     const users = await prisma.user.findMany({
-      where: { deletedAt: null },
+      where: {
+        deletedAt: null,
+        ...(isCatchUp && {
+          createdAt: { lte: kstMonthEndUTC(target.year, target.month) },
+          monthlyAssetSnapshots: { none: { month: monthKey } },
+        }),
+      },
       select: { id: true },
     });
+    if (isCatchUp && users.length === 0) {
+      return NextResponse.json({ success: true, skipped: true, reason: 'not month end in KST, nothing missing' });
+    }
 
     const results = [];
     for (const user of users) {

@@ -153,9 +153,9 @@ export function useTransactionForm(options: UseTransactionFormOptions = {}) {
       categoryId: selectedCategory,
       groupId: selectedGroup,
       // 추가의 '오늘'은 지금 다시 본다 — 자정 전에 연 창을 자정 뒤에 저장하면 보이는 날짜와 다른 날에 적혔다
-      date: date === (isEdit ? initialDate : kstDateInputValue()) ? undefined : date,
+      date: !isEdit && date === kstDateInputValue() ? undefined : date,
     };
-  }, [type, amount, description, selectedCategory, selectedGroup, date, isEdit, initialDate]);
+  }, [type, amount, description, selectedCategory, selectedGroup, date, isEdit]);
 
   return {
     // Form state

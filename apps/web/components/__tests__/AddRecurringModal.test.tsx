@@ -46,6 +46,10 @@ describe('고정비 추가의 매달 적은 내역', () => {
     fireEvent.change(screen.getByLabelText('금액'), { target: { value: '500000' } });
     expect(screen.queryByText(/이미 적어/)).not.toBeInTheDocument();
     fireEvent.change(name, { target: { value: '넷플릭스 프리미엄' } });
+    // 이름만 겹친다. 금액도 날짜도 다르면 28일 것은 아직 안 적었다
+    fireEvent.change(screen.getByLabelText('지출일'), { target: { value: '28' } });
+    expect(screen.queryByText(/이미 적어/)).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('지출일'), { target: { value: '5' } });
     expect(await save()).toMatchObject({ description: '넷플릭스 프리미엄', startNextMonth: true });
   });
 

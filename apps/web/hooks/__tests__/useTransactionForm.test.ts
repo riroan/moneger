@@ -324,7 +324,7 @@ describe('useTransactionForm', () => {
       );
 
       expect(result.current.formState.date).toBe('2026-09-21');
-      expect(result.current.getFormData().date).toBeUndefined();
+      expect(result.current.getFormData().date).toBe('2026-09-21');
 
       act(() => {
         result.current.setters.setDate('2026-09-23');

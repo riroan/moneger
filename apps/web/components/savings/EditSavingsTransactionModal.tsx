@@ -56,8 +56,7 @@ function Content({
     if (parsed <= 0) setAmountError(`${amountLabel}을 입력해주세요`);
     if (!date) setDateError(DATE_REQUIRED);
     if (parsed <= 0 || !date) return;
-    // 바꾸지 않은 날짜는 보내지 않는다 — 적은 시각이 사라진다
-    void runSave(() => onSave({ amount: parsed, date: date !== initialDate ? date : undefined }), '저축 내역을 수정하지 못했습니다');
+    void runSave(() => onSave({ amount: parsed, date }), '저축 내역을 수정하지 못했습니다');
   };
 
   return (

@@ -166,12 +166,14 @@ describe("위시리스트의 '지출로 기록'", () => {
 });
 
 describe('수정할 때 보내는 것', () => {
-  const before = { id: 't1', type: 'EXPENSE', amount: 7000, description: '점심', categoryId: 'c1', groupId: null } as unknown as TransactionWithCategory;
-  const form = { type: 'EXPENSE' as const, amount: 7000, description: '점심', categoryId: 'c1', groupId: '', date: undefined };
+  const before = { id: 't9', type: 'EXPENSE', amount: 7000, description: '점심', categoryId: 'c1', groupId: null, date: '2026-12-20T04:30:00.000Z' } as unknown as TransactionWithCategory;
+  const form = { type: 'EXPENSE' as const, amount: 7000, description: '점심', categoryId: 'c1', groupId: '', date: '2026-12-20' };
   const sent = (data: object, from = before) => JSON.parse(JSON.stringify(changedOnly(from, { ...form, ...data })));
 
   it('바꾼 것만 보낸다 — 다 보내면 다른 기기에서 방금 고친 금액을 옛 금액으로 되돌린다', () => {
     expect(sent({ description: '저녁' })).toEqual({ description: '저녁' });
+    expect(sent({ date: '2026-12-02' })).toEqual({ date: '2026-12-02' });
+    // 바꾸지 않은 날짜를 보내면 적은 시각이 사라진다
     expect(sent({})).toEqual({});
   });
 

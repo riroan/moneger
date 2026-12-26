@@ -32,16 +32,16 @@ export async function postOnce(url: string, data: unknown, limitMs = SAVE_LIMIT_
   return response;
 }
 
-/** 고친 값을 보냈는데 답을 받지 못한 칸 — 서버에는 이미 바뀌었을 수도 있다 */
-let unsureFields: string[] = [];
+/** 항목 id → 고친 값을 보냈는데 답을 받지 못한 칸. 서버에는 이미 바뀌었을 수도 있다 */
+const unsureFields = new Map<string, Set<string>>();
 
 /**
  * 창을 연 뒤 바꾼 값만. 다 보내면 휴대폰에서 방금 고친 금액을, 이름만 바꾼 컴퓨터 화면이 옛 금액으로 되돌렸다.
  * 답을 못 받은 칸은 창을 열 때의 값으로 되돌려 놓았어도 보낸다 — 빼면 저장됐다고 닫히고 서버에는 끊긴 저장의 값이 남았다.
  * 비어 있는 값은 null이든 ''이든 같다. before는 data와 같은 모양(날짜는 'YYYY-MM-DD')으로 준다
  */
-export function changedFields<T extends object>(before: Partial<Record<keyof T, unknown>>, data: T): Partial<T> {
-  const isSame = (key: keyof T) => (before[key] ?? '') === (data[key] ?? '') && !unsureFields.includes(key as string);
+export function changedFields<T extends object>(before: Partial<Record<keyof T, unknown>> & { id: string }, data: T): Partial<T> {
+  const isSame = (key: keyof T) => (before[key] ?? '') === (data[key] ?? '') && !unsureFields.get(before.id)?.has(key as string);
   return Object.fromEntries(Object.entries(data).filter(([key]) => !isSame(key as keyof T))) as Partial<T>;
 }
 
@@ -56,13 +56,17 @@ export function saveItem<T extends object>(url: string, before: (Partial<Record<
  */
 export async function send(url: string, method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', data?: unknown, limitMs = SAVE_LIMIT_MS): Promise<Response> {
   if (method === 'POST') return postOnce(url, data, limitMs);
-  if (data) unsureFields = Object.keys(data);
+  const itemId = url.split('/').at(-1)!;
+  const unsure = [...(unsureFields.get(itemId) ?? [])];
+  const sent = Object.keys(data ?? {});
+  unsureFields.set(itemId, new Set([...unsure, ...sent]));
   const response = await fetch(url, {
     method,
     ...(data !== undefined && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }),
     signal: withTimeLimit(limitMs),
   });
-  if (response.status < 500) unsureFields = [];
+  // 거절되면 이번에 보낸 것은 적히지 않았지만, 그 앞에 끊긴 저장은 여전히 모른다
+  if (response.status < 500) unsureFields.set(itemId, new Set(response.ok ? unsure.filter((key) => !sent.includes(key)) : unsure));
   if (response.ok) tellOtherTabs('changed');
   return response;
 }

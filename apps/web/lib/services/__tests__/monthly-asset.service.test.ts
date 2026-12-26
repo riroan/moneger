@@ -295,6 +295,19 @@ describe('getMonthlyAssetReport', () => {
     });
   });
 
+  it('연결을 적어 두지 않은 달 뒤에 적금 계좌에 이은 목표 — 넣은 돈이 계좌에서 다시 저축으로 잡혀도 알아본다', async () => {
+    const [prevMonth] = buildMonthWindow(kstMonthKey(new Date()), 2);
+    (prisma.monthlyAssetSnapshot.findMany as jest.Mock).mockResolvedValue([storedRow(prevMonth, 33000)]);
+    // 33,000 가운데 8,000은 계좌 잔액을 확인한 뒤에 넣은 돈이다
+    (getStorageTotalsAt as jest.Mock).mockImplementation(async (_user: string, _at: Date, linkedThen?: Map<string, string>) => {
+      const linkedGoals = linkedThen ?? new Map([['g1', 'a1']]);
+      return { cash: 0, savings: linkedGoals.has('g1') ? 8000 : 0, other: 0, linkedGoals };
+    });
+    const { report } = await getMonthlyAssetReport('user-1', prevMonth, 1);
+    expect(report).toMatchObject({ lateEntryKrw: 0, accountAdjustmentKrw: 0 });
+    (getStorageTotalsAt as jest.Mock).mockResolvedValue({ cash: 0, savings: 0, other: 0, linkedGoals: new Map() });
+  });
+
   it('앞날로 적어 둔 지출만 있으면 지난달과 견주지 않는다', async () => {
     jest.useFakeTimers({ now: new Date('2026-12-03T03:00:00Z'), doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
     (prisma.transaction.aggregate as jest.Mock).mockImplementation(async ({ where }) => {
@@ -459,6 +472,17 @@ describe('getMonthlyAssetReport', () => {
       // 그때의 연결을 적어 두지 않은 달은 줄어든 저축이 목표에 모인 돈과 꼭 맞을 때만 안다
       expect(await june(held, { stored: [saved(5, 3000000, null)] })).toMatchObject(linked);
       expect(await june(held, { stored: [saved(5, 0, { g1: { brokerage: ['b1'] } })] })).toMatchObject({ gainKrw: 0, connectedKrw: 0, lateEntryKrw: 0 });
+    });
+
+    it('지난달에 연결돼 있다 풀린 목표에 이 달에 넣은 저축도 번 돈이 아니다. 잔고가 는 만큼만', async () => {
+      // 지금은 연결된 증권 계좌가 없다
+      const unlinked = async (equity: number) => {
+        const stored = [saved(5, 0, { g1: { brokerage: ['b1'] } }), saved(6, 3500000, {})];
+        return june([['2026-05-29', 3000000], ['2026-06-20', equity]], { stored });
+      };
+      expect(await unlinked(3500000)).toMatchObject({ connectedKrw: 3500000, accounts: [{ savedKrw: 500000 }] });
+      // 푼 뒤에 다른 데 저축했다
+      expect(await unlinked(3000000)).toMatchObject({ connectedKrw: 3000000, accounts: [{ savedKrw: 0 }] });
     });
 
     it('저장해 둔 달은 그 뒤에 연결을 바꿔도 그대로다', async () => {

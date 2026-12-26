@@ -59,6 +59,20 @@ describe('postOnce', () => {
     expect(sent()).toEqual({});
   });
 
+  it('답이 끊긴 칸은 그 항목에만 남고, 거절된 저장으로는 지워지지 않는다', async () => {
+    const sent = () => JSON.parse(fetchMock().mock.calls.at(-1)[1].body);
+    const before = { id: 'loan-2', name: '전세', balance: 17000 };
+    fetchMock().mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValue(answer(200));
+    await saveItem('/api/loans', before, { name: '전세', balance: 20000 }).catch(() => {});
+    // 다른 대출의 이름만 바꿨다 — 잔금까지 보내면 휴대폰에서 고친 값을 옛 값으로 되돌린다
+    await saveItem('/api/loans', { ...before, id: 'loan-3' }, { name: '월세', balance: 17000 });
+    expect(sent()).toEqual({ name: '월세' });
+    fetchMock().mockResolvedValueOnce(answer(400));
+    await saveItem('/api/loans', before, { name: '', balance: 17000 });
+    await saveItem('/api/loans', before, { name: '전세', balance: 17000 });
+    expect(sent()).toEqual({ balance: 17000 });
+  });
+
   it('저장한 것만 다른 탭에 알린다 — 어느 방법으로 보냈든', async () => {
     const told = () => localStorage.getItem('moneger.changedAt') !== null;
     for (const [status, expected] of [[400, false], [200, true]] as const) {

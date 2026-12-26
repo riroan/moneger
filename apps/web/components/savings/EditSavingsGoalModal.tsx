@@ -122,11 +122,9 @@ export default function EditSavingsGoalModal({ goal, onClose, onSave }: EditSavi
 
     await runSave(async () => {
       const { year, month } = parseTargetDate(goal.targetDate);
-      const before = { ...goal, targetYear: year, targetMonth: month };
+      const before = { ...goal, targetYear: year, targetMonth: month, startAmount: startAmountOf(goal) };
       await onSave(goal.id, {
-        ...changedFields(before, { name: name.trim(), icon: selectedIcon, targetAmount: targetNum, targetYear, targetMonth }),
-        ...(startNum !== startAmountOf(goal) && { startAmount: startNum }),
-        ...(accountId !== (goal.accountId ?? '') && { accountId: accountId || null }),
+        ...changedFields(before, { name: name.trim(), icon: selectedIcon, targetAmount: targetNum, targetYear, targetMonth, startAmount: startNum, accountId: accountId || null }),
         ...(pickedAccountIds && { brokerageAccountIds: pickedAccountIds }),
       });
     }, '목표를 수정하지 못했습니다');

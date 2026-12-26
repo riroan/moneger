@@ -47,9 +47,11 @@ export default function AddRecurringModal({ picks = [], onClose, onSave }: AddRe
   const [descriptionError, setDescriptionError] = useState('');
   const [amountError, setAmountError] = useState('');
   const due = dueDays(dayOfMonth);
-  // 이번 달 것을 손으로 적었는데 이번 달부터 시작하면 두 번 적힌다. 눌러서 채운 뒤 이름만 다듬어도 같은 지출이다
+  // 이번 달 것을 손으로 적었는데 이번 달부터 시작하면 두 번 적힌다. 눌러서 채운 뒤 이름·금액·날짜 가운데 하나만 다듬었으면 같은 지출이다 —
+  // '보험'을 눌러 '자동차보험' 82,000원 28일로 고친 것까지 같다고 보면 28일 것이 빠진다
   const name = description.trim();
-  const isStillTapped = !!tapped && !!name && (name.includes(tapped.description) || String(Math.round(tapped.amount)) === amount);
+  const isStillTapped = !!tapped && !!name
+    && [name.includes(tapped.description), String(Math.round(tapped.amount)) === amount, tapped.dayOfMonth === dayOfMonth].filter(Boolean).length > 1;
   const picked = isStillTapped ? tapped : picks.find((pick) => pick.description === name);
   const isPaid = !!picked?.isPaidThisMonth;
   const canInclude = due.isPassed && !isPaid;

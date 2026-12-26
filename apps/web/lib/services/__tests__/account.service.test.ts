@@ -331,10 +331,10 @@ describe('쓰기', () => {
   it('목표를 연결해 계좌 잔액이 달라지면 얼마에서 얼마가 됐는지 알려 준다', async () => {
     (prisma.savingsGoal.findFirst as jest.Mock).mockResolvedValueOnce({ id: 'g1', accountId: null });
     accountFind.mockResolvedValueOnce({ id: 'park', isLiving: false });
-    (prisma.account.findMany as jest.Mock).mockResolvedValue([{ id: 'park', name: '파킹' }]);
+    (prisma.account.findMany as jest.Mock).mockResolvedValue([{ id: 'park', name: '파킹', savingsGoals: [] }]);
     balanceFind.mockResolvedValue({ amount: 1_000_000, date: new Date('2026-12-01') });
     // 잔액을 확인한 뒤 이 목표에 저축한 20만 원이 연결하는 순간 이 계좌의 돈이 된다
-    tx.mockImplementation(async ({ where }) => ({ _sum: { amount: where.savingsGoalId === 'g1' ? 200_000 : 0 } }));
+    tx.mockImplementation(async ({ where }) => ({ _sum: { amount: where.savingsGoal.id?.in.includes('g1') ? 200_000 : 0 } }));
     (prisma.savingsGoal.update as jest.Mock).mockResolvedValue({ id: 'g1', accountId: 'park' });
     await expect(linkGoalToAccount('u1', 'g1', 'park')).resolves.toEqual({
       id: 'g1',
@@ -345,11 +345,17 @@ describe('쓰기', () => {
 
   it('저축한 돈을 이미 다른 데로 옮겼으면 연결을 풀지 못한다 — 계좌가 마이너스가 된다', async () => {
     (prisma.savingsGoal.findFirst as jest.Mock).mockResolvedValue({ id: 'g1', accountId: 'park' });
-    (prisma.account.findMany as jest.Mock).mockResolvedValue([{ id: 'park', name: '적금' }]);
+    (prisma.account.findMany as jest.Mock).mockResolvedValue([{ id: 'park', name: '적금', savingsGoals: [{ id: 'g1' }] }]);
     balanceFind.mockResolvedValue({ amount: 0, date: new Date('2026-12-01') });
-    tx.mockResolvedValue({ _sum: { amount: 500_000 } });
-    transfer(0, 300_000);
-    await expect(linkGoalToAccount('u1', 'g1', null)).rejects.toThrow('연결을 바꾸면 적금 잔액이 모자랍니다. 잔액을 먼저 갱신해주세요');
+    // 이 계좌의 저축은 모두 g1의 것이라, 풀면 남는 저축이 없다
+    tx.mockImplementation(async ({ where }) => ({ _sum: { amount: where.savingsGoal.id ? 0 : 500_000 } }));
+    (prisma.accountTransfer.findMany as jest.Mock).mockResolvedValue([{ date: new Date('2026-12-10') }]);
+    moved(0, 300_000);
+    const refused = () => expect(linkGoalToAccount('u1', 'g1', null)).rejects.toThrow('연결을 바꾸면 적금 잔액이 모자랍니다. 잔액을 먼저 갱신해주세요');
+    await refused();
+    // 그 뒤에 다른 돈이 들어와 지금은 모자라지 않아도, 옮긴 날부터는 마이너스였다
+    transfers.mockImplementation(async ({ where }) => ({ _sum: { amount: where.fromAccountId ? 300_000 : where.date.lte >= now ? 900_000 : 0 } }));
+    await refused();
     expect(prisma.savingsGoal.update).not.toHaveBeenCalled();
   });
 
@@ -481,6 +487,14 @@ describe('저축 내역을 고치거나 지울 때 연결한 계좌 (keepGoalAcc
     transfers.mockImplementation(async ({ where }) => ({ _sum: { amount: where.fromAccountId && where.date.lte >= new Date('2026-11-25') ? 100_000 : 0 } }));
     tx.mockImplementation(async ({ where }) => ({ _sum: { amount: first + (where.date.lte >= new Date('2026-12-10') ? 100_000 : 0) } }));
     await expect(keepGoalAccountPositive(prisma, 'u1', 'g1', [new Date('2026-11-20')], async () => (first = 0), now)).rejects.toThrow('예금 잔액이 모자랍니다');
+  });
+
+  it('그 뒤에 잔액을 다시 확인했으면 그 사이의 모자람은 막지 않는다 — 이체도 못 지우고 갱신해도 안 풀렸다', async () => {
+    // 이자 5만 원을 저축으로 잘못 보태 적었다. 모두 옮긴 뒤 0원으로 확인해 두었다
+    (prisma.accountBalance.aggregate as jest.Mock).mockResolvedValue({ _min: { date: new Date('2026-12-20') } });
+    (prisma.accountTransfer.findMany as jest.Mock).mockResolvedValue([{ date: new Date('2026-12-15') }]);
+    await expect(change(300_000, 250_000, 0)).resolves.toBe(250_000);
+    expect(prisma.accountTransfer.findMany).not.toHaveBeenCalled();
   });
 
   it('이미 마이너스인 계좌를 나아지게 하는 것은 막지 않는다', async () => {

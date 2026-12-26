@@ -5,7 +5,7 @@ import { formatCurrency, getKSTDateParts } from '@moneger/shared';
 import { useAuthStore, useModalStore } from '@/stores';
 import { useToast } from '@/contexts/ToastContext';
 import { changedFields, isRefusedError, postOnce, send, unwrap } from '@/lib/client/post-once';
-import type { TransactionFormData } from './useTransactionForm';
+import { toDateInputValue, type TransactionFormData } from './useTransactionForm';
 import { useUndo } from './useUndo';
 import type { TransactionWithCategory } from '@/types';
 
@@ -25,15 +25,15 @@ function monthMoved(from: Date, to?: string): { month: string; day: number } | n
 
 /**
  * 창을 연 뒤 바꾼 것만. 다 보내면 휴대폰에서 방금 고친 금액을, 내용만 바꾼 컴퓨터 화면이 옛 금액으로 되돌렸다.
- * 종류와 카테고리는 서로 맞아야 해서 종류를 바꿨으면 함께 보낸다. 꺼낸 내역은 음수인데 창에서는 크기만 고친다
+ * 종류와 카테고리는 서로 맞아야 해서 종류를 바꿨으면 함께 보낸다. 꺼낸 내역은 음수인데 창에서는 크기만 고친다.
+ * 바꾸지 않은 날짜를 보내면 적은 시각이 사라진다
  */
 export function changedOnly(before: TransactionWithCategory, data: Partial<TransactionFormData>): Partial<TransactionFormData> {
   const isTypeChanged = data.type !== undefined && data.type !== before.type;
   return {
-    ...changedFields({ ...before, amount: Math.abs(before.amount) }, data),
+    ...changedFields({ ...before, amount: Math.abs(before.amount), date: toDateInputValue(new Date(before.date)) }, data),
     // 수입과 지출은 카테고리가 다르다
     ...(isTypeChanged && { categoryId: data.categoryId }),
-    date: data.date,
   };
 }
 

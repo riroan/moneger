@@ -96,8 +96,8 @@ describe('updateLoan', () => {
       return (prisma.loan.update as jest.Mock).mock.calls[0][0].data.interestRate;
     };
     expect(await rateSent(3.9)).toBe(3.9);
-    // 고치는 창은 손대지 않은 금리도 보낸다
-    expect(await rateSent(existing.interestRate)).toBe(3.1);
+    // 창은 바꾼 값만 보낸다. 연장할 때와 같은 금리로 적었어도 지금 적은 금리다
+    expect(await rateSent(existing.interestRate)).toBe(existing.interestRate);
     // 연장한 뒤에 따로 고쳐 둔 금리다
     (prisma.loanExtension.findMany as jest.Mock).mockResolvedValue([{ previousRate: 3.1, newRate: 3.1 }]);
     await updateLoan('loan-1', 'user-1', { maturityDate: '2026-01-31' });

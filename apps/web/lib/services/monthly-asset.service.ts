@@ -520,15 +520,19 @@ async function getInvestmentDailyBalances(
  * 증권 계좌에 연결한 목표에 이 달에 넣은 저축은 현금에서 계좌로 자리를 옮긴 돈이지 번 돈이 아니다.
  *   saved   — 전부터 있던 계좌로 들어간 돈. 투자 변동에서 뺀다
  *   arrived — 이 달에 처음 받아온 계좌면 그날까지 넣은 돈. 첫 잔고에 들어 있으므로 연결한 돈에서 뺀다
+ * 이 달에 연결을 푼 목표(goalsBefore에만 있다)는 풀기 전에 넣었는지 모른다. 잔고가 는 만큼만 계좌로 들어간 돈으로 본다 —
+ * 그 돈은 이제 목표 쪽에서도 세므로 연결한 돈에 더한다
  */
 async function getDepositsToInvestment(
   goals: LinkedGoals,
+  goalsBefore: LinkedGoals,
   accounts: MonthlyInvestmentAccount[],
   openings: Map<string, FirstBalance>,
   depositByGoal: Map<string, number>,
   startDate: Date
 ) {
   const equity = new Map(accounts.map((account) => [account.accountId, account.totalEquityKrw]));
+  const growthOf = (accountIds: string[]) => accountIds.map((id) => [id, equity.get(id)! - (openings.get(id)?.openingKrw ?? 0)] as const);
   const savedByAccount = new Map<string, number>();
   let savedKrw = 0;
   let arrivedKrw = 0;
@@ -549,7 +553,17 @@ async function getDepositsToInvestment(
     const saved = (depositByGoal.get(goalId) ?? 0) - arrived;
     arrivedKrw += arrived;
     savedKrw += saved;
-    const growth = accountIds.map((id) => [id, equity.get(id)! - (openings.get(id)?.openingKrw ?? 0)] as const);
+    splitSaved(saved, growthOf(accountIds)).forEach(([id, amount]) => savedByAccount.set(id, amount));
+  }
+  for (const [goalId, link] of Object.entries(goalsBefore)) {
+    if (!('brokerage' in link) || (goals[goalId] && 'brokerage' in goals[goalId])) continue;
+    // 그새 다른 목표가 이어받은 계좌면 는 돈은 그 목표의 것이다
+    const growth = growthOf(link.brokerage.filter((id) => equity.has(id) && !savedByAccount.has(id)));
+    const deposit = depositByGoal.get(goalId) ?? 0;
+    const room = growth.reduce((sum, [, amount]) => sum + (deposit < 0 ? Math.min(amount, 0) : Math.max(amount, 0)), 0);
+    const saved = deposit < 0 ? Math.max(deposit, room) : Math.min(deposit, room);
+    arrivedKrw -= saved;
+    savedKrw += saved;
     splitSaved(saved, growth).forEach(([id, amount]) => savedByAccount.set(id, amount));
   }
   return { savedKrw, arrivedKrw, savedByAccount };
@@ -943,19 +957,23 @@ async function changedSinceStored(userId: string, snapshot: MonthlyAssetSnapshot
   if (!snapshot?.stored) return { totalKrw: 0, linked: linkedThen ?? {} };
   const monthKey = parseMonthKey(snapshot.month);
   const now = await computeSnapshot(userId, monthKey, null, 'computed', undefined, linkedThen);
-  const totalKrw = now.totalAssetKrw - now.investmentKrw - (snapshot.totalAssetKrw - snapshot.investmentKrw);
+  const lateKrw = (then: MonthlyAssetSnapshotData) => then.totalAssetKrw - then.investmentKrw - (snapshot.totalAssetKrw - snapshot.investmentKrw);
+  const totalKrw = lateKrw(now);
   if (linkedThen) return { totalKrw, linked: linkedThen };
 
   // 그때의 연결을 적어 두지 않은 달. 줄어든 저축이 지금 연결된 목표에 모인 돈과 꼭 맞으면 그 뒤에 연결한 것으로 본다
+  // (예금·적금에 연결했으면 넣은 돈이 계좌 쪽에서 다시 저축으로 잡히니, 목표마다 연결을 풀어 보고 저축이 얼마나 느는지로 견준다)
   const linked = now.linkedGoals!;
-  const { year, month } = ymFromMonthKey(monthKey);
-  const balances = (await getSavingsBalancesAt(userId, kstMonthEndUTC(year, month))).filter((goal) => linked[goal.goalId]);
-  const linkedLater = pickExactSum(balances.slice(0, 12), snapshot.savingsKrw - now.savingsKrw) ?? [];
-  const isLater = (goalId: string) => linkedLater.some((goal) => goal.goalId === goalId);
-  return {
-    totalKrw: totalKrw + linkedLater.reduce((sum, goal) => sum + roundWon(goal.balance), 0),
-    linked: Object.fromEntries(Object.entries(linked).filter(([goalId]) => !isLater(goalId))),
-  };
+  const without = (goalIds: string[]) => Object.fromEntries(Object.entries(linked).filter(([goalId]) => !goalIds.includes(goalId)));
+  const recount = (links: LinkedGoals) => computeSnapshot(userId, monthKey, null, 'computed', undefined, links);
+  const freed = await Promise.all(Object.keys(linked).slice(0, 12).map(async (goalId) => ({
+    goalId,
+    balance: (await recount(without([goalId]))).savingsKrw - now.savingsKrw,
+  })));
+  const linkedLater = pickExactSum(freed, snapshot.savingsKrw - now.savingsKrw) ?? [];
+  if (linkedLater.length === 0) return { totalKrw, linked };
+  const linkedBefore = without(linkedLater.map((goal) => goal.goalId));
+  return { totalKrw: lateKrw(await recount(linkedBefore)), linked: linkedBefore };
 }
 
 /** 합이 꼭 target인 목표들. 없으면 null */
@@ -1187,7 +1205,7 @@ async function getCurrentMonthReportDetail(
   const [allDeposits, lastMonthGoals, deposits] = await Promise.all([
     newGoals.length + goneGoals.length > 0 ? depositsByGoal(userId) : new Map<string, number>(),
     previous && relinkedIds.length > 0 ? getSavingsBalancesAt(userId, new Date(startDate.getTime() - 1)) : [],
-    getDepositsToInvestment(linkedNow, investment.accounts, openings, depositByGoal, startDate),
+    getDepositsToInvestment(linkedNow, linkedBefore, investment.accounts, openings, depositByGoal, startDate),
   ]);
   const startAmount = (goal: { id: string; currentAmount: number }) => goal.currentAmount - (allDeposits.get(goal.id) ?? 0);
   const newGoalKrw = roundWon(newGoals.reduce((sum, goal) => sum + startAmount(goal), 0));

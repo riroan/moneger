@@ -469,16 +469,26 @@ export async function createTransfer(userId: string, input: TransferInput, onceI
 
 /**
  * `from`에 돈이 들고 나면 잔액이 달라지는 때 가운데 바닥일 수 있는 때 — 그날과, 그 뒤에 돈이 나간 날, 지금. 다시 확인한 잔액이 있으면 거기까지다.
+ * goalId는 이 계좌에 연결하려는 목표 — 그 목표에서 꺼낸 날도 본다.
  * 그날과 지금만 보면, 11월에 옮긴 돈을 12월 저축이 메워 11월의 마이너스를 놓친다.
  */
-async function lowPoints(tx: Db, accountId: string, from: Date, now: Date): Promise<Date[]> {
-  const { _min: confirmed } = await tx.accountBalance.aggregate({ where: { accountId, date: { gt: from, lte: now } }, _min: { date: true } });
-  const date = confirmed.date ? { gt: from, lt: confirmed.date } : { gt: from, lte: now };
+async function lowPoints(tx: Db, accountId: string, from: Date, now: Date, goalId?: string): Promise<Date[]> {
+  const confirmed = await confirmedAfter(tx, accountId, from, now);
+  const date = confirmed ? { gt: from, lt: confirmed } : { gt: from, lte: now };
   const [sent, taken] = await Promise.all([
     tx.accountTransfer.findMany({ where: { fromAccountId: accountId, deletedAt: null, date }, select: { date: true } }),
-    tx.transaction.findMany({ where: { savingsGoal: { accountId }, amount: { lt: 0 }, deletedAt: null, date }, select: { date: true } }),
+    tx.transaction.findMany({
+      where: { OR: [{ savingsGoal: { accountId } }, ...(goalId ? [{ savingsGoalId: goalId }] : [])], amount: { lt: 0 }, deletedAt: null, date },
+      select: { date: true },
+    }),
   ]);
-  return [from, ...[...sent, ...taken].map((row) => row.date), ...(confirmed.date ? [] : [now])];
+  return [from, ...[...sent, ...taken].map((row) => row.date), ...(confirmed ? [] : [now])];
+}
+
+/** `from` 뒤에 처음으로 잔액을 다시 확인한 때 */
+async function confirmedAfter(tx: Db, accountId: string, from: Date, now: Date): Promise<Date | null> {
+  const { _min } = await tx.accountBalance.aggregate({ where: { accountId, date: { gt: from, lte: now } }, _min: { date: true } });
+  return _min.date;
 }
 
 /** 그날부터 가장 적을 때의 잔액. 처음 확인하기 전 날짜면 견줄 잔액이 없어 Infinity다 — 그 돈은 나중에 확인한 잔액에 이미 들어 있다 */
@@ -513,7 +523,9 @@ export async function keepGoalAccountPositive<T>(tx: Db, userId: string, goalId:
   }));
   if (!goal || !goal.account) return change();
   const { id, name } = goal.account;
-  const points = (await Promise.all(dates.map((date) => lowPoints(tx, id, date, now)))).flat();
+  // 그 뒤에 잔액을 다시 확인했으면 그 사이에 모자라는 돈은 이자처럼 적지 않은 돈이고, 확인한 잔액은 바뀌지 않는다. 그날만 본다 —
+  // 다 막으면 이체도 지울 수 없고 잔액을 다시 갱신해도 풀리지 않아, 잘못 적은 저축을 고칠 길이 없었다
+  const points = (await Promise.all(dates.map(async (date) => ((await confirmedAfter(tx, id, date, now)) ? [date] : lowPoints(tx, id, date, now))))).flat();
   const balances = () => Promise.all(points.map((at) => getStorageBalanceAt(id, at, tx)));
   const before = await balances();
   const result = await change();
@@ -687,7 +699,7 @@ export interface MovedAccount {
 
 /**
  * 목표의 계좌를 바꾸면(save) 두 계좌의 잔액이 얼마에서 얼마가 되는지. 마지막으로 잔액을 확인한 뒤의 저축하기가 이 계좌의 돈이 되거나
- * 계좌에서 빠지는데, 말해 주지 않으면 연결만 했는데 잔액이 저절로 바뀐 것으로 보인다. 그 돈을 이미 다른 데로 옮겨 마이너스가 되면 막는다.
+ * 계좌에서 빠지는데, 말해 주지 않으면 연결만 했는데 잔액이 저절로 바뀐 것으로 보인다. 그 돈을 이미 다른 데로 옮겨 어느 날이든 마이너스가 되면 막는다.
  */
 export async function trackLinkedBalances<T>(
   userId: string,
@@ -698,21 +710,24 @@ export async function trackLinkedBalances<T>(
 ) {
   const accounts = goal.accountId === accountId ? [] : await prisma.account.findMany({
     where: { userId, deletedAt: null, isLiving: false, id: { in: [goal.accountId, accountId].filter((id) => id !== null) } },
-    select: { id: true, name: true },
+    select: { id: true, name: true, savingsGoals: { select: { id: true } } },
   });
-  const changes = await Promise.all(accounts.map(async ({ id, name }) => {
-    const [anchor, balance] = await Promise.all([latestBalanceAt(id, now), getStorageBalanceAt(id, now)]);
-    if (!anchor || balance === null) return { name, before: 0, after: 0 };
-    const { _sum } = await prisma.transaction.aggregate({
-      where: { savingsGoalId: goal.id, deletedAt: null, date: dateRange({ after: anchor.date, upTo: now }) },
-      _sum: { amount: true },
-    });
-    const deposits = _sum.amount ?? 0;
-    return { name, before: Math.round(balance), after: Math.round(id === accountId ? balance + deposits : balance - deposits) };
+  const changes = await Promise.all(accounts.map(async ({ id, name, savingsGoals }) => {
+    const anchor = await latestBalanceAt(id, now);
+    if (!anchor) return { name, before: 0, after: 0, isShort: false };
+    const others = savingsGoals.map((linked) => linked.id).filter((goalId) => goalId !== goal.id);
+    const goalsAfter = id === accountId ? [...others, goal.id] : others;
+    const points = await lowPoints(prisma, id, anchor.date, now, goal.id);
+    const balances = await Promise.all(points.map(async (at) => {
+      const [before, after] = await Promise.all([getStorageBalanceAt(id, at), getStorageBalanceAt(id, at, prisma, goalsAfter)]);
+      return { before: Math.round(before ?? 0), after: Math.round(after ?? 0) };
+    }));
+    // 마지막은 지금이다
+    return { name, ...balances[balances.length - 1], isShort: balances.some(({ before, after }) => after < 0 && after < before) };
   }));
-  const short = changes.find(({ before, after }) => after < 0 && after < before);
+  const short = changes.find(({ isShort }) => isShort);
   if (short) throw new AccountError(`연결을 바꾸면 ${short.name} 잔액이 모자랍니다. 잔액을 먼저 갱신해주세요`);
-  const movedAccounts: MovedAccount[] = changes.filter(({ before, after }) => before !== after);
+  const movedAccounts: MovedAccount[] = changes.filter(({ before, after }) => before !== after).map(({ name, before, after }) => ({ name, before, after }));
   const result = await save();
   return { result, movedAccounts };
 }
