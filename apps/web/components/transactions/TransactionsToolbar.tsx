@@ -16,8 +16,8 @@ interface TransactionsToolbarProps {
   onSearch: (value: string) => void;
   filterType: FilterType;
   onFilterType: (value: FilterType) => void;
-  /** 필터 시트에서 건 조건들 — 무엇이 걸려 있는지 보이고 하나씩 뺄 수 있다 */
-  activeFilters: ActiveFilter[];
+  /** 필터 시트에서 건 조건의 수 */
+  filterCount: number;
   onOpenFilters: () => void;
 }
 
@@ -34,7 +34,7 @@ export default function TransactionsToolbar({
   onSearch,
   filterType,
   onFilterType,
-  activeFilters,
+  filterCount,
   onOpenFilters,
 }: TransactionsToolbarProps) {
   return (
@@ -60,9 +60,9 @@ export default function TransactionsToolbar({
           type="button"
           onClick={onOpenFilters}
           aria-haspopup="dialog"
-          aria-label={activeFilters.length > 0 ? `필터 (${activeFilters.length}개 적용됨)` : '필터'}
+          aria-label={filterCount > 0 ? `필터 (${filterCount}개 적용됨)` : '필터'}
           className={`relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] border text-xl cursor-pointer lg:hidden ${
-            activeFilters.length > 0
+            filterCount > 0
               ? 'border-accent-blue bg-accent-blue/20 text-accent-blue'
               : 'border-[var(--border)] bg-bg-card text-text-secondary'
           }`}
@@ -72,24 +72,28 @@ export default function TransactionsToolbar({
       </div>
 
       <Segmented label="내역 종류" options={TYPES} value={filterType} onChange={onFilterType} />
-
-      {activeFilters.length > 0 && (
-        <ul aria-label="적용된 필터" className="flex flex-wrap gap-2">
-          {activeFilters.map((filter) => (
-            <li key={filter.key}>
-              <button
-                type="button"
-                onClick={filter.onRemove}
-                aria-label={`${filter.label} 조건 빼기`}
-                className="tap-target inline-flex min-h-8 items-center gap-1 rounded-full bg-accent-blue/20 pl-3 pr-2 text-sm font-medium text-accent-blue cursor-pointer"
-              >
-                {filter.label}
-                <MdClose aria-hidden className="text-base" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
+  );
+}
+
+/** 걸린 조건 — 무엇이 걸려 있는지 보이고 하나씩 뺄 수 있다. 데스크톱에서 필터 칸 위에 두면 고를 때마다 칸이 밀려 목록 쪽에 둔다 */
+export function ActiveFilters({ filters }: { filters: ActiveFilter[] }) {
+  if (filters.length === 0) return null;
+  return (
+    <ul aria-label="적용된 필터" className="flex flex-wrap gap-2">
+      {filters.map((filter) => (
+        <li key={filter.key}>
+          <button
+            type="button"
+            onClick={filter.onRemove}
+            aria-label={`${filter.label} 조건 빼기`}
+            className="tap-target inline-flex min-h-8 items-center gap-1 rounded-full bg-accent-blue/20 pl-3 pr-2 text-sm font-medium text-accent-blue cursor-pointer"
+          >
+            {filter.label}
+            <MdClose aria-hidden className="text-base" />
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -6,7 +6,7 @@ const props = {
   onSearch: jest.fn(),
   filterType: 'ALL' as const,
   onFilterType: jest.fn(),
-  activeFilters: [],
+  filterCount: 0,
   onOpenFilters: jest.fn(),
 };
 

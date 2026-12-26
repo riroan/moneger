@@ -4,7 +4,7 @@ import { useRef, useEffect, useMemo, useState } from 'react';
 import { useAppStore, useAuthStore, useTransactionStore, useCategoryStore, useModalStore } from '@/stores';
 import { useTransactions } from '@/hooks/useTransactions';
 import FilterPanel from '@/components/transactions/FilterPanel';
-import TransactionsToolbar, { type ActiveFilter } from '@/components/transactions/TransactionsToolbar';
+import TransactionsToolbar, { ActiveFilters, type ActiveFilter } from '@/components/transactions/TransactionsToolbar';
 import TransactionList from '@/components/transactions/TransactionList';
 import { CARD, EmptyState, LoadError, PageColumns, QuietButton, Skeleton, StatRows } from '@/components/common';
 import { useApi } from '@/lib/client/api';
@@ -247,7 +247,7 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
                 // 종류를 바꾸면 반대편 카테고리 조건은 결과가 늘 0건이다
                 if (type !== 'ALL') setFilterCategories(filterCategories.filter((id) => id === UNCATEGORIZED_ID || [...categories, ...deletedCategories].find((c) => c.id === id)?.type === type));
               }}
-              activeFilters={activeFilters}
+              filterCount={activeFilters.length}
               onOpenFilters={() => setIsFilterOpen(true)}
             />
             <FilterPanel
@@ -277,6 +277,7 @@ export default function TransactionsTab({ onTransactionClick }: TransactionsTabP
           </>
         }
       >
+        <ActiveFilters filters={activeFilters} />
         <div data-print-split className={CARD}>
           {/* 찾은 것이 없으면 ₩0 합계는 알려 주는 게 없다 */}
           {(isFirstLoad || totalCount > 0) && <>
